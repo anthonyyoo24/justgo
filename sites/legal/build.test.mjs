@@ -541,7 +541,7 @@ test('the billing Privacy candidate names Superwall, stays unapproved and publis
     [
       'Information we collect',
       'Where your journal is kept',
-      'Subscriptions and Superwall',
+      'Subscriptions',
       'How we use information',
       'Who receives it',
       'How long we keep it',
@@ -553,12 +553,11 @@ test('the billing Privacy candidate names Superwall, stays unapproved and publis
     ],
   );
   for (const promise of [
-    /We use Superwall to show the subscription screen and to record purchases made through Apple\./,
-    /Superwall processes this information for us as our service provider\./,
-    /your JustGO account identifier when you&#39;re signed in\. Without sign-in, Superwall uses a random identifier/,
-    /Superwall receives no journal entries, feelings, reflections, email address or sign-in tokens\./,
-    /We don&#39;t use it for ads, we don&#39;t share it with ad networks and we don&#39;t use it to track you across other companies&#39; apps or websites\./,
-    /We never receive your payment card or Apple account details\./,
+    /Superwall, our service provider, shows the subscription screen and records purchases, using your purchase history, an app ID and basic device details\./,
+    /JustGO still creates an anonymous account on our servers, so you can buy and restore a subscription\. It holds an account identifier, your sign-in sessions and your subscription, and none of your journal\./,
+    /Delete all my data does the same for an anonymous account\./,
+    /We never receive your card or Apple account details\./,
+    /It gets no journal entries or email and isn&#39;t used for ads\./,
     /When you delete your account, we ask Superwall to delete its information about you\./,
     /Cancel your subscription<\/strong> in your Apple account&#39;s subscription settings\./,
     /Deleting the app, your journal or your account does not cancel it\./,
@@ -570,5 +569,76 @@ test('the billing Privacy candidate names Superwall, stays unapproved and publis
   assert.doesNotMatch(
     privacy,
     /superwallOnly|QStash|Supabase|Cloudflare|Sentry|Vercel|Gmail|us-east|Workers|Hyperdrive|\bbeta\b|<!--|DATA_INVENTORY|P16-/,
+  );
+});
+
+// Paid billing's Terms candidate waits for Anthony's approval in its own file.
+// When it replaces the draft, move these checks to the draft test.
+test('the billing Terms candidate adds Subscriptions, stays unapproved and publishes only once approved and dated', async () => {
+  const [candidate, draft, privacySource] = await Promise.all(
+    [
+      'TERMS_BILLING_CANDIDATE.md',
+      'TERMS_DRAFT.md',
+      'PRIVACY_POLICY_DRAFT.md',
+    ].map((name) =>
+      readFile(new URL(`../../docs/legal/${name}`, import.meta.url), 'utf8'),
+    ),
+  );
+  const document = parseDocument(candidate);
+  assert.equal(document.status, 'owner-review-required');
+  assert.equal(document.effectiveDate, 'pending');
+  assert.equal(document.version, 'terms-billing-candidate');
+  assert.throws(
+    () =>
+      renderSite({ privacySource, termsSource: candidate, production: true }),
+    /explicit owner approval/,
+  );
+  const approved = candidate
+    .replace(
+      '<!-- publication-status: owner-review-required -->',
+      '<!-- publication-status: owner-approved -->',
+    )
+    .replace(
+      '<!-- effective-date: pending -->',
+      '<!-- effective-date: 2026-12-01 -->',
+    );
+  const terms = renderSite({
+    privacySource,
+    termsSource: approved,
+    production: true,
+  }).get('terms/index.html');
+  assert.deepEqual(
+    [...terms.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((match) => match[1]),
+    [
+      'About JustGO',
+      'Using JustGO',
+      'The app license',
+      'Your account',
+      'Subscriptions',
+      'Your content',
+      'Your data',
+      'Availability',
+      'Changes and contact',
+    ],
+  );
+  // Every section but Subscriptions keeps the published text.
+  const publicText = (source) =>
+    source
+      .slice(source.indexOf('<!-- public:start -->'))
+      .replace(/\n## Subscriptions\n[\s\S]*?(?=\n## )/, '');
+  assert.equal(publicText(candidate), publicText(draft));
+  for (const promise of [
+    /Starting a challenge needs a JustGO Pro subscription\./,
+    /Apple handles payment, renewal, cancellation and refunds\./,
+    /We never see your billing details and can’t issue refunds\./,
+    /Pro lasts until the end of the period you paid for\./,
+    /Deleting the app or your account doesn’t cancel the subscription\./,
+  ])
+    assert.match(terms, promise);
+  // Prices, plan names and providers stay out of the public text, so a paywall
+  // test or a price change needs no new Terms.
+  assert.doesNotMatch(
+    terms,
+    /\$|US\$|\d+-day|\bAnnual\b|\bMonthly\b|Superwall|StoreKit|Supabase|Cloudflare|Sentry|\bbeta\b|<!--|P16-/,
   );
 });

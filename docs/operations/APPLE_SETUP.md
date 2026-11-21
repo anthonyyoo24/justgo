@@ -200,7 +200,7 @@ on, after Anthony approves the [Privacy candidate](../legal/PRIVACY_POLICY_BILLI
 | Purchases → Purchase History     | App Functionality and Analytics | Yes    | No       | Apple and Superwall report each purchase, renewal and refund. The API unlocks access from it, and Superwall measures the paywall with it. |
 | Usage Data → Product Interaction | App Functionality and Analytics | Yes    | No       | Superwall records paywall opens, closes, purchases and restores to show the paywall and compare its versions.                             |
 | Identifiers → Device ID          | Add Analytics                   | Yes    | No       | Superwall receives the identifier for vendor and its own device ID with the paywall events.                                               |
-| Identifiers → User ID            | Keep the current answer         | Yes    | No       | Superwall receives the JustGO owner ID after sign-in.                                                                                     |
+| Identifiers → User ID            | Keep the current answer         | Yes    | No       | Superwall receives the JustGO owner ID, a guest's server account included.                                                                |
 
 Keep **Data used to track you** empty and add no App Tracking Transparency
 prompt while Superwall's MMP install attribution, Apple Search Ads attribution
