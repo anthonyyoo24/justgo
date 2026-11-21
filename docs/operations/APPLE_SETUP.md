@@ -50,14 +50,15 @@ and the Superwall webhook writes `billing_events`. They hold no receipt, signed
 transaction, payload, key or secret.
 
 - `app_store_subscriptions` has one row per Apple original transaction ID. It
-  holds the owner's JustGO user ID (empty for a guest purchase), the product ID,
-  the environment (`Production` or `Sandbox`), the verified expiry, the
-  revocation time after a refund, the latest transaction ID and the
-  `appAccountToken`. An owner reads only its own rows. A guest row is reached
-  only through the one original transaction ID the API verified with Apple in
-  that request. The owner, once set, never changes, and the API cannot delete a
-  row. Delete-all and account deletion keep the row bound to its owner, so a
-  deleted account's purchase never passes to someone else. The recovery ledger
+  holds the owner's JustGO user ID, which is never empty, the product ID, the
+  environment (`Production` or `Sandbox`), the verified expiry, the revocation
+  time after a refund, the latest transaction ID and the `appAccountToken`. An
+  owner reads only its own rows. A row a guest account holds is reached by
+  another caller only through the one original transaction ID the API verified
+  with Apple in that request. The owner changes only away from a guest account,
+  deleted or not, and only in verification, never in the webhook or repair. The
+  API cannot delete a row. Delete-all and account deletion keep a signed-in
+  account's row bound to it, so its purchase never passes to someone else. The recovery ledger
   replays the table, so a restore keeps owner bindings and refunds.
   `checked_at` records when the webhook or repair last stored Apple's answer.
 - The row keeps the newest Apple answer, whatever order answers commit in. An
@@ -77,20 +78,21 @@ transaction, payload, key or secret.
 ## Verifying a purchase
 
 `POST /v1/billing/verifications` takes the transaction ID the phone got from
-StoreKit, with or without a JustGO bearer. The API asks Apple's Get Transaction
+StoreKit and needs a JustGO bearer, from a guest account or a signed-in one
+(P16-13). With no bearer it answers 401. The API asks Apple's Get Transaction
 Info for it before any database transaction opens, checks the signed answer
 against the pinned Apple Root CA - G3 fingerprint, and refuses a different
 bundle, environment or transaction ID. It stores the row by its original
-transaction ID and answers with the access contract. A revoked or expired
-subscription answers `unpaid`.
+transaction ID under the bearer's account and answers with the access contract.
+A revoked or expired subscription answers `unpaid`. Every row has an owner, and
+the database refuses one without.
 
-- A signed-in owner gets the row when the `appAccountToken` is empty or names
-  them. A token that names another account answers 409, and so does a row
-  another account owns.
-- A guest purchase stays a guest row with no owner. When a signed-in owner sends
-  a guest row whose token does not name them, the row stays a guest row and the
-  answer says `guest_subscription`. Moving it into the account is the job of
-  guest adoption.
+- The `appAccountToken` must be empty, name the caller, or name a guest
+  account. A token that names any other account, or no account the API knows,
+  answers 409.
+- A row a guest account holds moves to the caller, so a guest who later signs
+  in under another account keeps the purchase. A row a signed-in account holds
+  stays with it, and any other caller gets 409.
 
 The route exists only when `BILLING_ENABLED` is `true`. It is `false` by
 default, and then the app stays free. With the flag on, the API refuses to start
@@ -112,9 +114,11 @@ from the saved rows only, whatever readers the runtime passes in.
   its revocation if earlier, so a completion made while paid still uploads after
   the subscription ends. A completion started later is refused.
 - Rows belong to the owner, not to a data epoch, so delete-all keeps access.
-- A guest request carries no transaction Apple confirmed, so `/v1/guest/access`
-  answers `unpaid` and `/v1/guest/challenges` answers 403. A guest learns of its
-  subscription only from `POST /v1/billing/verifications`.
+- A guest account reads its access from `/v1/access` and the catalog from
+  `/v1/challenges` with its bearer, like a signed-in account. The older guest
+  routes stay: a request with no bearer carries no transaction Apple
+  confirmed, so `/v1/guest/access` answers `unpaid` and `/v1/guest/challenges`
+  answers 403.
 
 ## Access on the phone
 
@@ -183,6 +187,66 @@ Vault only. Tests sign with self-made secrets from
 `apps/api/tests/billing/svix.ts` and answer from the stub store, never
 Superwall or Apple.
 
+## App Privacy answers for billing
+
+These are the proposed App Store Connect answers that billing adds. They cover
+Superwall at `superwallOnly` and the API's subscription records, as
+[Billing and Superwall](../legal/DATA_INVENTORY.md#billing-and-superwall)
+describes. They are not entered yet ([#94][g94]). Enter them when billing turns
+on, after Anthony approves the [Privacy candidate](../legal/PRIVACY_POLICY_BILLING_CANDIDATE.md) `privacy-billing-candidate`.
+
+| Data type                        | Purposes                        | Linked | Tracking | Why                                                                                                                                       |
+| -------------------------------- | ------------------------------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Purchases → Purchase History     | App Functionality and Analytics | Yes    | No       | Apple and Superwall report each purchase, renewal and refund. The API unlocks access from it, and Superwall measures the paywall with it. |
+| Usage Data → Product Interaction | App Functionality and Analytics | Yes    | No       | Superwall records paywall opens, closes, purchases and restores to show the paywall and compare its versions.                             |
+| Identifiers → Device ID          | Add Analytics                   | Yes    | No       | Superwall receives the identifier for vendor and its own device ID with the paywall events.                                               |
+| Identifiers → User ID            | Keep the current answer         | Yes    | No       | Superwall receives the JustGO owner ID, a guest's server account included.                                                                |
+
+Keep **Data used to track you** empty and add no App Tracking Transparency
+prompt while Superwall's MMP install attribution, Apple Search Ads attribution
+and Google Ads and Meta conversion integrations stay off. Turning one on changes
+these answers to tracking. SuperwallKit's own privacy manifest declares only
+Purchase History for App Functionality, not linked. The answers above are wider,
+because the app links the data to its owner and uses it to measure the paywall.
+
+## Paywall legal links
+
+Apple requires an app with an auto-renewing subscription to link its Terms of
+Use (EULA) and Privacy Policy in the app and in the App Store listing. JustGO
+uses Apple's standard EULA, which the [Terms](https://justgo-legal.anthonyyoo24.workers.dev/terms/)
+already name.
+
+| Link           | Address                                                           |
+| -------------- | ----------------------------------------------------------------- |
+| Terms of Use   | https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ |
+| Privacy Policy | https://justgo-legal.anthonyyoo24.workers.dev/privacy/            |
+
+Anthony sets both on each paywall in the Superwall editor, and adds the Terms of
+Use link to the App Store description, because the app uses the standard EULA
+rather than a custom one. The Privacy Policy URL is already saved in App Store
+Connect. The paywall must keep showing the price, the period and how to cancel
+next to the links.
+
+## Superwall erasure on account deletion
+
+After account deletion commits, the API asks Superwall to erase that owner
+with `POST https://api.superwall.com/v2/applications/<application id>/user_erasures`,
+whose `app_user_id` is the JustGO owner ID the phone identifies with. It runs
+with no owner transaction open and before the Auth user deletion, through
+`outboundFetch()`. It sends `acknowledge_active_subscriptions: true`, because
+deleting the account never cancels the App Store subscription and the delete
+screens say so. Superwall holds the request 25 days before it erases, and a
+repeat returns the request it already scheduled. The erasure is best effort: a
+refusal, a timeout or an outage still returns the deletion receipt, and only a
+replayed deletion asks again. Nothing from Superwall's answer reaches a
+response or a log.
+
+With `BILLING_ENABLED` on, the API refuses to start without
+`SUPERWALL_API_KEY` (a Superwall API key with the `app_users:erase` scope, 16 to
+512 printable characters) and `SUPERWALL_APPLICATION_ID` (the numeric
+application ID). Keep the key in the function secrets only. Tests answer from a
+fake transport, never Superwall.
+
 ## Owner tasks still open
 
 - Complete banking, tax and the paid-app agreement before sales.
@@ -190,6 +254,12 @@ Superwall or Apple.
   create the subscription group and products, and map them to entitlements and
   the paywall. Keep these credentials out of docs and mobile source. Prepared
   billing code does not authorize this setup.
+- Before billing turns on: approve and publish the [Privacy candidate](../legal/PRIVACY_POLICY_BILLING_CANDIDATE.md)
+  `privacy-billing-candidate` through [the approval steps](../legal/APPROVALS.md#recording-an-approval),
+  accept [Superwall's DPA](https://superwall.com/legal/dpa), keep the Superwall
+  integrations in [Billing and Superwall](../legal/DATA_INVENTORY.md#billing-and-superwall)
+  off, set the [paywall legal links](#paywall-legal-links) and enter the
+  [App Privacy answers for billing](#app-privacy-answers-for-billing).
 - Pick the external beta cohort and dates ([#97][g97]).
 - For the paid launch ([#107][g107], [#110][g110]), complete App Store metadata,
   current screenshots, the icon, age and content declarations, the support URL,

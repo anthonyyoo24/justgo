@@ -13,6 +13,7 @@ import { IdentityService } from './identity/service.js';
 import { createFreeAccess } from './access/free-access.js';
 import { createManagedAuthVerifier } from './identity/managed-verifier.js';
 import { createManagedAuthDeletion } from './identity/managed-deletion.js';
+import { createSuperwallErasure } from './identity/superwall-erasure.js';
 import {
   createAppleSubscriptions,
   createAppleTransactions,
@@ -72,6 +73,9 @@ export function buildRuntimeApp(
                   managedAuthVerifier: createManagedAuthVerifier(
                     config.SUPABASE_URL,
                     config.SUPABASE_PUBLISHABLE_KEY,
+                    undefined,
+                    // A guest account exists only to own a purchase.
+                    { guests: config.BILLING_ENABLED },
                   ),
                 }
               : {}),
@@ -82,6 +86,13 @@ export function buildRuntimeApp(
                   managedAuthDeletion: createManagedAuthDeletion(
                     config.SUPABASE_URL,
                     config.SUPABASE_AUTH_SECRET_KEY,
+                  ),
+                }
+              : {}),
+            ...(config.SUPERWALL_ERASURE
+              ? {
+                  superwallErasure: createSuperwallErasure(
+                    config.SUPERWALL_ERASURE,
                   ),
                 }
               : {}),
