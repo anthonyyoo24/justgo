@@ -555,7 +555,9 @@ test('the billing Privacy candidate names Superwall, stays unapproved and publis
   for (const promise of [
     /We use Superwall to show the subscription screen and to record purchases made through Apple\./,
     /Superwall processes this information for us as our service provider\./,
-    /your JustGO account identifier when you&#39;re signed in\. Without sign-in, Superwall uses a random identifier/,
+    /your JustGO account identifier, or your anonymous account&#39;s identifier before you sign in\./,
+    /JustGO still creates an anonymous account on our servers, so you can buy and restore a subscription\. It holds an account identifier, your sign-in sessions and your subscription, and none of your journal\./,
+    /Delete all my data does the same for an anonymous account\./,
     /Superwall receives no journal entries, feelings, reflections, email address or sign-in tokens\./,
     /We don&#39;t use it for ads, we don&#39;t share it with ad networks and we don&#39;t use it to track you across other companies&#39; apps or websites\./,
     /We never receive your payment card or Apple account details\./,

@@ -4,7 +4,7 @@ The revised Phase 13 implementation was technically reconciled October 21, 2026.
 
 The candidate offers:
 
-- durable phone journals without server account creation;
+- durable phone journals without server account creation, while billing is off. With billing on, each guest also gets an anonymous server account that holds no journal ([guest server accounts](#guest-server-accounts));
 - optional managed Apple or Google sign-in with private synchronization of account history and journals;
 - a separate, off-by-default private CloudKit choice;
 - one Data screen for Export data, Import data and Delete all my data.
@@ -46,7 +46,7 @@ Before preview and explicit confirmation, Import validates the bounded ZIP and i
 
 | Data                                                                      | Purpose                                                           | Location and recipients                                                                                                      | Retention / boundary                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guest collection UUID                                                     | Durable phone ownership without signup                            | Installation metadata and owner-bound SQLite and AsyncStorage. Private CloudKit only if enabled.                             | No guest server account. Disclosed sign-in adopts the phone's entries automatically. Durable pending, copied and consumed states preserve the source until target acceptance and retirement. There is no guest selector.                                                                                                                                                                                        |
+| Guest collection UUID                                                     | Durable phone ownership without signup                            | Installation metadata and owner-bound SQLite and AsyncStorage. Private CloudKit only if enabled.                             | No guest server account while billing is off. With billing on, see [guest server accounts](#guest-server-accounts). Disclosed sign-in adopts the phone's entries automatically. Durable pending, copied and consumed states preserve the source until target acceptance and retirement. There is no guest selector.                                                                                             |
 | Canonical account, provider subject, app device and live session IDs      | Authentication, account mapping and isolation                     | Supabase Auth, private API and PostgreSQL, and nonsecret phone metadata                                                      | Canonical ownership comes from the verified provider subject. Email, file or account IDs supplied by a client are not proof.                                                                                                                                                                                                                                                                                    |
 | Provider tokens and PKCE verifier                                         | Managed authentication                                            | Native OS-backed `WHEN_UNLOCKED_THIS_DEVICE_ONLY` SecureStore. Tab sessionStorage in the web adapter. Bearer JWT over HTTPS. | Chunked, bounded, atomic token writes. No raw token in AsyncStorage, logs or downloads. Logout revokes the app session, then clears SDK state. Actual signed-device protection remains open.                                                                                                                                                                                                                    |
 | Provider-supplied email and basic profile                                 | Provider sign-in                                                  | Apple or Google, and Supabase Auth, according to the supplied token and profile                                              | The app requests no Apple name or email scope. Google/provider tokens may still supply profile data. No application authorization by email. Verify actual provider configuration and profile retention.                                                                                                                                                                                                         |
@@ -174,8 +174,10 @@ billing flag turns on.
 `expo-superwall` 1.8.0) drops trigger-fire events, user attributes and app
 `track` calls, and still sends its own events:
 
-- the app user ID: the JustGO owner ID after `identify(ownerId)` for an account,
-  or Superwall's random alias for a guest. Logout calls `reset()`;
+- the app user ID: the JustGO owner ID after `identify(ownerId)`, for an
+  account or a guest's server account. Superwall's random alias stays only
+  until a guest's server account exists and after logout, which calls `reset()`
+  because a signed-out phone gets no guest account;
 - device fields: Superwall's device ID, the identifier for vendor, model, OS and
   app versions, bundle ID, install date, locale, language, region, currency,
   time zone, radio type, interface style, font size, low-power mode and Apple Pay
@@ -215,9 +217,30 @@ events, attributes, aliases and subscription records. It keeps some purchase
 records, such as revenue amounts and dates, with the user ID, device IDs, attributes, IP addresses and user agents
 removed; its page lists what it keeps. Deletion does not cancel an App Store subscription. P16-11 makes Delete
 account ask Superwall to delete that owner, and the Privacy candidate says so,
-so the candidate publishes only after P16-11 lands. A guest has no owner ID to
-delete by, so its Superwall alias stays until Superwall's own retention ends or
-the user writes in. Superwall's compliance contact is compliance@superwall.com.
+so the candidate publishes only after P16-11 lands. A guest's Delete all my data
+calls `DELETE /v1/account` with the guest bearer, so the same erasure runs for
+its server account. A random alias that was never identified, from a guest with
+no server account yet or a signed-out phone, has no owner ID to delete by, so it
+stays until Superwall's own retention ends or the user writes in. Superwall's
+compliance contact is compliance@superwall.com.
+
+**Guest server accounts.** With billing on, Continue makes an anonymous
+Supabase user and a JustGO guest account in the background
+([P16-13](../implementation-plan/phase-16-billing.md) in #580, P16-14 in #585),
+so a guest's purchase, access check and catalog download have an owner. The
+account holds a `users` row, its `managed_auth_accounts` mapping with
+`guest = true`, its app sessions with the device ID, and any subscription rows.
+The anonymous Auth user has no email or identity. The guest bearer reaches only
+`/v1/access`, `/v1/challenges`, `POST /v1/billing/verifications`, the session
+routes and `DELETE /v1/account`, so the guest's journal, history and completions
+stay on the phone. An Apple or Google sign-in links to the same Auth user, keeps
+the account ID and subscription and ends the guest flag. When the provider
+already has an account, the phone signs in to it, and the guest's subscription
+moves to that account when it is verified again. The guest account it leaves
+behind stays until the abandoned-guest cleanup (P16-15, #582, still open) and its
+schedule (gate #581) remove it, so the candidate gives no period for it.
+A guest's Delete all my data deletes the guest account, its Auth user and its
+Superwall data, then makes a new one. With billing off, none of this runs.
 
 JustGO's own subscription records are in
 [What the API stores](../operations/APPLE_SETUP.md#what-the-api-stores-about-purchases).
@@ -333,7 +356,7 @@ Phase 13A PR 5 rewrote the public Privacy Policy and Terms in plain language at 
 - **Files.** A signed-in download first syncs and needs a connection, and a signed-out account download may omit newer cloud changes. Older journal-only files restore writing, not a complete history, and cannot recreate a deleted account. Unsaved editor text and unfinished challenges are not in downloads or recovery.
 - **Legal reader.** Opening Terms & Privacy or continuing past it records no agreement, legal version or analytics permission.
 - **Paid access.** Account and data controls stay reachable when paid challenge access ends.
-- **Billing.** The candidate names Superwall but leaves out the device field list, the dashboard features that must stay off, the guest-alias gap and the API table names. [Billing and Superwall](#billing-and-superwall) owns them.
+- **Billing.** The candidate names Superwall but leaves out the device field list, the dashboard features that must stay off, the unidentified-alias gap, the guest account's tables and routes and the API table names. [Billing and Superwall](#billing-and-superwall) owns them.
 
 ## App Store disclosure preparation
 
