@@ -541,7 +541,7 @@ test('the billing Privacy candidate names Superwall, stays unapproved and publis
     [
       'Information we collect',
       'Where your journal is kept',
-      'Subscriptions and Superwall',
+      'Subscriptions',
       'How we use information',
       'Who receives it',
       'How long we keep it',
@@ -553,14 +553,11 @@ test('the billing Privacy candidate names Superwall, stays unapproved and publis
     ],
   );
   for (const promise of [
-    /We use Superwall to show the subscription screen and to record purchases made through Apple\./,
-    /Superwall processes this information for us as our service provider\./,
-    /your JustGO account identifier, or your anonymous account&#39;s identifier before you sign in\./,
+    /Superwall, our service provider, shows the subscription screen and records purchases, using your purchase history, an app ID and basic device details\./,
     /JustGO still creates an anonymous account on our servers, so you can buy and restore a subscription\. It holds an account identifier, your sign-in sessions and your subscription, and none of your journal\./,
     /Delete all my data does the same for an anonymous account\./,
-    /Superwall receives no journal entries, feelings, reflections, email address or sign-in tokens\./,
-    /We don&#39;t use it for ads, we don&#39;t share it with ad networks and we don&#39;t use it to track you across other companies&#39; apps or websites\./,
-    /We never receive your payment card or Apple account details\./,
+    /We never receive your card or Apple account details\./,
+    /It gets no journal entries or email and isn&#39;t used for ads\./,
     /When you delete your account, we ask Superwall to delete its information about you\./,
     /Cancel your subscription<\/strong> in your Apple account&#39;s subscription settings\./,
     /Deleting the app, your journal or your account does not cancel it\./,
@@ -631,18 +628,11 @@ test('the billing Terms candidate adds Subscriptions, stays unapproved and publi
       .replace(/\n## Subscriptions\n[\s\S]*?(?=\n## )/, '');
   assert.equal(publicText(candidate), publicText(draft));
   for (const promise of [
-    /Starting a challenge needs a JustGO subscription\./,
-    /JustGO sells auto-renewing subscriptions through Apple’s App Store\./,
-    /Unless you cancel at least 24 hours before the trial ends, the subscription continues and Apple charges the plan’s price\./,
-    /Your subscription renews automatically for the same length, unless you cancel at least 24 hours before the current period ends\./,
-    /You can cancel at any time in your Apple account’s subscription settings\./,
-    /Deleting the app, your journal or your JustGO account does not cancel a subscription\./,
-    /<a href="https:\/\/reportaproblem\.apple\.com\/">reportaproblem\.apple\.com<\/a>/,
-    /We can’t issue refunds ourselves\./,
-    /A new price never applies to a period you’ve already paid for\./,
-    /Your history, journal and reflections stay, and you can still export or delete them\./,
-    /the subscription moves into that JustGO account along with the journal on this phone\./,
-    /Restoring a subscription doesn’t bring back a journal that wasn’t signed in, synced with iCloud or exported\./,
+    /Starting a challenge needs a JustGO Pro subscription\./,
+    /Apple handles payment, renewal, cancellation and refunds\./,
+    /We never see your billing details and can’t issue refunds\./,
+    /Pro lasts until the end of the period you paid for\./,
+    /Deleting the app or your account doesn’t cancel the subscription\./,
   ])
     assert.match(terms, promise);
   // Prices, plan names and providers stay out of the public text, so a paywall
