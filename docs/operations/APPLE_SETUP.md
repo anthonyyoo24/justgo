@@ -208,6 +208,9 @@ and Google Ads and Meta conversion integrations stay off. Turning one on changes
 these answers to tracking. SuperwallKit's own privacy manifest declares only
 Purchase History for App Functionality, not linked. The answers above are wider,
 because the app links the data to its owner and uses it to measure the paywall.
+When billing turns on, add Purchase History and the Analytics purposes to
+`ios.privacyManifests` in `apps/mobile/app.config.ts`, which lists the types the
+app itself collects.
 
 ## Paywall legal links
 
