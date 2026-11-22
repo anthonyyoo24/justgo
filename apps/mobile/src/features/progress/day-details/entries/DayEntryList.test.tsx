@@ -159,14 +159,15 @@ it('keeps trailing padding at zero, so the last row meets the viewport and the s
   const style = StyleSheet.flatten(
     screen.getByTestId('day-sheet-entry-list').props.contentContainerStyle,
   );
-  expect(
-    style.paddingBottom ??
-      style.paddingBlockEnd ??
-      style.paddingVertical ??
-      style.paddingBlock ??
-      style.padding ??
-      0,
-  ).toBe(0);
+  // #387: each key separately, so a zero on one cannot hide padding on another.
+  for (const key of [
+    'paddingBottom',
+    'paddingBlockEnd',
+    'paddingVertical',
+    'paddingBlock',
+    'padding',
+  ] as const)
+    expect([key, style[key] ?? 0]).toEqual([key, 0]);
 });
 
 describe('scrolling an opening row into view', () => {
