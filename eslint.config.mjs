@@ -314,7 +314,11 @@ export default tseslint.config(
         {
           paths: [
             ...mobileImportBans,
-            ...['react-native', 'react-native-gesture-handler'].map((name) => ({
+            ...[
+              'react-native',
+              'react-native-gesture-handler',
+              'react-native-web',
+            ].map((name) => ({
               name,
               importNames: virtualizedLists,
               message: dayEntryListFix,
@@ -329,6 +333,7 @@ export default tseslint.config(
               group: [
                 '@react-native/virtualized-lists/*',
                 'react-native/Libraries/Lists/*',
+                'react-native/Libraries/Animated/components/Animated*List',
               ],
               message: dayEntryListFix,
             },

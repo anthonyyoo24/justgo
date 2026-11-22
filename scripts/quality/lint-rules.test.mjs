@@ -177,6 +177,10 @@ const cases = [
     ...[
       "import { VirtualizedList } from '@react-native/virtualized-lists'; export const List = VirtualizedList;",
       "import FlatList from 'react-native/Libraries/Lists/FlatList'; export const List = FlatList;",
+      // #384: Animated list components and the web build of the same lists.
+      "import AnimatedFlatList from 'react-native/Libraries/Animated/components/AnimatedFlatList'; export const List = AnimatedFlatList;",
+      "import AnimatedSectionList from 'react-native/Libraries/Animated/components/AnimatedSectionList'; export const List = AnimatedSectionList;",
+      "import { FlatList } from 'react-native-web'; export const List = FlatList;",
     ].map((source) => ['no-restricted-imports', source, filePath]),
     // The JSX list ban replaces the route and feature syntax bans unless it repeats them.
     ...[
