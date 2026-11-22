@@ -48,8 +48,8 @@ Our servers and database are in the United States. We store your account, histor
 Apple handles payment. We never receive your card or Apple account details. Superwall, our service provider, shows the subscription screen, records how you use it and records your purchases. Superwall receives:
 
 - **An account identifier:** your JustGO account's identifier, including your anonymous account's, or a random identifier while the phone has neither.
-- **Device details:** a Superwall device identifier, the app's identifier for your device, your phone model, system and app versions, install date, language, region, currency, time zone, network type, display, text size and Low Power Mode settings, whether Apple Pay is available, and your IP address.
-- **How you use the subscription screen:** when it opens and closes, when you decline, and when a purchase or restore starts, succeeds or fails, plus when the app opens and how often you've seen the screen.
+- **Device details:** a Superwall device identifier, the app's identifier for your device, your phone model, system and app versions, JustGO's app identifier, install date, language, locale, region, currency, time zone, network type, light or dark mode, text size and Low Power Mode settings, whether Apple Pay is available, and your IP address.
+- **How you use the subscription screen:** when it opens and closes, when you decline, and when a purchase or restore starts, succeeds or fails, plus when the app opens or starts a new session and how often you've seen the screen.
 - **Your purchases:** your subscription status and purchases, and the renewals, cancellations and refunds Apple reports.
 
 Superwall uses this to show the subscription screen, check your subscription and tell us how the screen performs. It gets no journal entries or email and isn't used for ads.
