@@ -171,12 +171,19 @@ it('binds private writing as data and rolls back a failed multi-entry commit', a
 
 it('labels only storage failures inside a transaction as SQLITE_TRANSACTION', async () => {
   const backend = backendWithDriver();
-  for (const code of ['CONFLICT', 'STOPPED'] as const) {
+  // #416: every journal error but an outage keeps its own label, or none.
+  for (const [code, diagnostic] of [
+    ['CONFLICT', undefined],
+    ['STOPPED', undefined],
+    ['INVALID_ENTRY', 'LOCAL_ENTRY_INVALID'],
+    ['WRONG_ACCOUNT', 'LOCAL_OWNER_MISMATCH'],
+  ] as const) {
+    const raised = new LocalJournalError(code, diagnostic);
     const refused = await backend
-      .transaction(owner, () => Promise.reject(new LocalJournalError(code)))
+      .transaction(owner, () => Promise.reject(raised))
       .catch((error: unknown) => error);
-    expect(refused).toBeInstanceOf(LocalJournalError);
-    expect(refused).toMatchObject({ code, diagnostic: undefined });
+    expect(refused).toBe(raised);
+    expect(refused).toMatchObject({ code, diagnostic });
   }
   mockFailCommit = true;
   await expect(
