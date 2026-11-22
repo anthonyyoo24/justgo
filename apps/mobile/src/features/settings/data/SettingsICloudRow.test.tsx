@@ -470,6 +470,30 @@ it('keeps consent and an activation to the route visit that started them', async
   expect(screen.queryByTestId('icloud-sync-sheet')).toBeNull();
   expect(screen.queryByRole('alert')).toBeNull();
 });
+it('ends consent and an activation when the route loses focus, before any return', async () => {
+  let finish!: () => void;
+  mockCoordinator.synchronize.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const screen = await render(
+    <SettingsICloudRow disabled={false} onBusyChange={jest.fn()} />,
+  );
+  await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled());
+  await fireEvent.press(screen.getByRole('switch'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Start Syncing' }));
+  await waitFor(() =>
+    expect(mockCoordinator.synchronize).toHaveBeenCalledTimes(1),
+  );
+  // #387: a blur with no focus after it runs only the effect's cleanup.
+  await act(async () => mockFocus.blur());
+  expect(screen.queryByTestId('icloud-sync-sheet')).toBeNull();
+  await act(async () => finish());
+  expect(mockStatus.enabled).toBe(false);
+  expect(screen.queryByRole('alert')).toBeNull();
+});
 it('does not commit an activation that finishes after the selected collection changes', async () => {
   let finish!: () => void;
   mockCoordinator.synchronize.mockImplementationOnce(

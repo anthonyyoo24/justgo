@@ -144,6 +144,7 @@ it('enforces expiry, per-device revocation, and independent revocable recovery k
 it('re-reads the credential under the owner lock, so a revocation that commits while recovery waits wins', async () => {
   const a = await account();
   const holder = await admin.connect();
+  let committed = false;
   try {
     await holder.query('begin');
     await holder.query('select id from justgo.users where id=$1 for update', [
@@ -169,9 +170,11 @@ it('re-reads the credential under the owner lock, so a revocation that commits w
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     await holder.query('commit');
+    committed = true;
     expect(await recovery).toMatchObject({ code: 'CREDENTIAL_REJECTED' });
   } catch (error) {
-    await holder.query('rollback');
+    // Roll back only an open transaction, and never let a failed rollback hide the error.
+    if (!committed) await holder.query('rollback').catch(() => {});
     throw error;
   } finally {
     holder.release();
