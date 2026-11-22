@@ -107,8 +107,31 @@ const restoredCompletion = {
   displayTimeZone: 'America/Toronto',
   activityDate: '2026-09-18',
 };
+const secret = 'b'.repeat(64);
+const code = 'ABCDEF0123456789';
 const validInput: Record<string, { query?: string; payload?: unknown }> = {
   'post /v1/auth/session': { payload: { deviceId: id } },
+  'post /v1/sessions': {
+    payload: { kind: 'renewal', sessionId: id, sessionToken: secret },
+  },
+  'patch /v1/attempts/{id}': {},
+  'post /v1/credentials': { payload: { id, credential: secret, kind: 'sync' } },
+  'delete /v1/devices/{id}': {},
+  'delete /v1/credentials/{id}': {},
+  'post /v1/transfers': {
+    payload: {
+      deviceId: id,
+      sessionId: id,
+      sessionToken: secret,
+      credential: secret,
+      id,
+      code,
+      claimSecret: secret,
+    },
+  },
+  'delete /v1/transfers/{id}': { payload: { code } },
+  'post /v1/transfer-inspections': { payload: { code } },
+  'post /v1/transfer-approvals': { payload: { code, verification: '123456' } },
   'post /v1/auth/logout': { payload: { scope: 'session' } },
   'delete /v1/account': { payload: { confirmation: 'delete-account' } },
   'get /v1/attempts': { query: 'date=2026-10-01' },
@@ -147,7 +170,18 @@ const validInput: Record<string, { query?: string; payload?: unknown }> = {
 };
 
 type Dependency =
-  'managed verifier' | 'guest' | 'entitlement' | 'upload' | 'apple';
+  | 'database'
+  | 'managed verifier'
+  | 'guest'
+  | 'entitlement'
+  | 'upload'
+  | 'apple';
+// These authenticate with their own secret, so a bearer request stops before
+// any dependency and the probe that needs valid input cannot reach one.
+const ownSecretRoutes = [
+  'post /v1/billing/superwall-events',
+  'post /v1/billing/repair',
+];
 type Probe = {
   status: string;
   rateLimit: 'open' | 'down';
@@ -236,9 +270,10 @@ function probeApp(
   reached = new Set<Dependency>(),
 ) {
   const database = drizzle.mock();
-  vi.spyOn(database, 'transaction').mockRejectedValue(
-    new Error('database offline'),
-  );
+  vi.spyOn(database, 'transaction').mockImplementation(() => {
+    reached.add('database');
+    return Promise.reject(new Error('database offline'));
+  });
   const offline = (dependency: Dependency) => () => {
     reached.add(dependency);
     return Promise.reject(new Error('provider offline'));
@@ -304,10 +339,23 @@ describe.each(modes)(
         let exercised = 0;
         for (const { key, method, path, operation, parameters } of operations) {
           if (billing && paidGuestRoutes.includes(key)) continue;
+          if (
+            probe.reaches &&
+            method !== 'get' &&
+            !validInput[key] &&
+            !ownSecretRoutes.includes(key)
+          )
+            mismatches.push(`${key} has no validInput entry`);
           const request = probe.request(key, method, path, parameters);
           if (!request) continue;
+          const reachedHere = new Set<Dependency>();
           const response = await apiRequest(
-            probeApp(legacyIdentityEnabled, billing, probe.rateLimit, reached),
+            probeApp(
+              legacyIdentityEnabled,
+              billing,
+              probe.rateLimit,
+              reachedHere,
+            ),
             {
               method: method.toUpperCase(),
               url: request.url,
@@ -318,9 +366,16 @@ describe.each(modes)(
               payload: request.payload,
             },
           );
+          for (const dependency of reachedHere) reached.add(dependency);
           const status = String(response.statusCode);
           const documented = operation.responses[status];
           if (operation.responses[probe.status]) exercised++;
+          if (
+            probe.reaches &&
+            operation.responses[probe.status] &&
+            reachedHere.size === 0
+          )
+            mismatches.push(`${key} reached no dependency`);
           if (operation.responses[probe.status] && status !== probe.status)
             mismatches.push(
               `${key} documents ${probe.status} but returned ${status}`,

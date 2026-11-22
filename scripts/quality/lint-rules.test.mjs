@@ -464,11 +464,19 @@ const cases = [
     'export const owner = (claims: { email?: string }) => claims.email;',
     "export const owner = (claims: Record<string, unknown>) => claims['email'];",
     "import { sql } from 'drizzle-orm'; export const find = (address: string) => sql`select id from justgo.users where email = ${address}`;",
+    'export class Owner { #eMail = ""; read() { return this.#eMail; } }',
+    'export const looksLikeAddress = (claim: string) => /email/.test(claim);',
+    'export const owner = (claims: { e_mail?: string }) => claims.e_mail;',
   ].map((source) => [
     'no-restricted-syntax',
     source,
     'apps/api/src/identity/managed-service.ts',
   ]),
+  [
+    'no-restricted-syntax',
+    'export const owner = (claims) => claims.email;',
+    'apps/api/src/identity/managed-service.js',
+  ],
 ];
 
 // The typed rules' project service lints only files on disk, and no source
