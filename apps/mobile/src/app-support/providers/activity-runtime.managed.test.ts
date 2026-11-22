@@ -490,6 +490,16 @@ it.each(['guest', 'account'] as const)(
     ]);
     expect(uploaded).toContain('Adopted');
     expect(uploaded).not.toContain('admission-sentinel');
+    // #387: the iCloud records written for the account carry none of it either.
+    runtime.setEnvironment({ active: true, online: true });
+    await target.synchronize();
+    await runtime.getICloudCoordinator()!.synchronize();
+    const written = jest
+      .mocked(cloud.transport.write)
+      .mock.calls.filter(([{ collection }]) => collection !== 'guest')
+      .flatMap(([{ records }]) => records.map((record) => record.value));
+    expect(written.join('\n')).toContain('Adopted');
+    expect(written.join('\n')).not.toContain('admission-sentinel');
   },
 );
 

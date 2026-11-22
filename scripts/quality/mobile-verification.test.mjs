@@ -89,6 +89,36 @@ process.exit(19);
   );
 });
 
+test('mobile doctor clears skip variables a shell exported and keeps the directory opt-in', (t) => {
+  const fixture = commandFixture(
+    t,
+    'expo-doctor',
+    `require('node:fs').writeFileSync(process.env.JUSTGO_VERIFICATION_RECORD,
+  JSON.stringify(Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => name.startsWith('EXPO_')))));
+`,
+  );
+  const result = spawnSync('/bin/sh', ['-c', mobilePackage.scripts.doctor], {
+    cwd: fixture.directory,
+    env: {
+      ...fixture.env,
+      EXPO_OFFLINE: '1',
+      EXPO_NO_DEPENDENCY_VALIDATION: '1',
+      EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: '1',
+      EXPO_DOCTOR_WARN_ON_NETWORK_ERRORS: '1',
+      EXPO_DOCTOR_ENABLE_DIRECTORY_CHECK: '1',
+      EXPO_NO_DOTENV: '0',
+    },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(fixture.record)), {
+    EXPO_DOCTOR_ENABLE_DIRECTORY_CHECK: '1',
+    EXPO_NO_CACHE: '1',
+    EXPO_NO_DOTENV: '1',
+  });
+});
+
 test('mobile singleton overrides and the lockfile agree with declared versions', () => {
   const workspace = readFileSync(
     new URL('../../pnpm-workspace.yaml', import.meta.url),

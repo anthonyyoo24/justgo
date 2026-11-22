@@ -64,14 +64,14 @@ For pane checks, save screenshots under the same run folder and read `read_netwo
   sessionStorage.clear();
   ```
 
-- Before `git worktree remove`, run `bin/verify worktree teardown`. The `.local/` ignore rule matches only folders, so git lists the `.local` link as untracked and `git worktree remove` refuses the worktree. While the link exists, stage files by name, not with `git add -A`.
+- Before `git worktree remove`, run `bin/verify worktree teardown`. The root `.gitignore` ignores `.local` as a folder or a link, so `git add -A` never stages the link. While the link exists, every `.local` path, such as `.local/journey-results` and `.local/journey-report`, writes into the main checkout's `.local` and replaces that checkout's copy.
 - `bin/verify stop` also stops the database when a `bin/verify` command started it (marker `.local/verify-justgo/database-started`). Otherwise it leaves the database running. Never stop a database or kill a process by name.
 - Cleanup never touches `.local/verify-justgo/<run-id>/`. Confirm the evidence is still there before you report.
 
 ## Helpers
 
 - `bin/verify doctor | drive <feature>... | serve | stop | worktree prepare|teardown`: the entry point. Run it from the repository root.
-- `bin/verify worktree prepare`: in a linked worktree, links `.local` to the main checkout's, replaces any linked `node_modules` with `pnpm install --frozen-lockfile` and runs `db:local`, which writes the missing `.env` files. It refuses in the main checkout and when `.local` is a folder or links elsewhere. `bin/verify worktree teardown` refuses while this worktree is serving, removes only the `.local` link and prints the `git worktree remove` command to run from the main checkout.
+- `bin/verify worktree prepare`: in a linked worktree, creates the main checkout's `.local` when it is missing, links `.local` to it, replaces any linked `node_modules` with `pnpm install --frozen-lockfile` and starts the database as `serve` and `drive` do, so `bin/verify stop` stops one it started. Its `db:local` writes the missing `.env` files. It refuses in the main checkout and when `.local` is a folder or links elsewhere. `bin/verify worktree teardown` refuses while this worktree is serving, removes only the `.local` link and prints the `git worktree remove` command to run from the main checkout.
 - `bin/doctor.ts`: the read-only health report behind `doctor`.
 - `bin/serve.ts start|stop`: starts and stops the interactive services and records their process groups.
 - `drives/evidence.ts`: `capture` and `writeProof` for screenshots, accessibility trees and side-effect proofs.

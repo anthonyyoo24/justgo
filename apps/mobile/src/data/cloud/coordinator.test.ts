@@ -192,6 +192,42 @@ it('keeps saved deck order and venue out of completion and writing uploads', asy
   expect(bodies).toContain('Kept');
   expect(bodies).not.toMatch(deckFields);
 });
+it('keeps saved deck order and venue out of import and adoption uploads', async () => {
+  const source = setup();
+  source.repository.deckPreferences.save(deckPreferences);
+  await source.repository.complete(input(), card);
+  await source.repository.submitReflection(uuid(1), uuid(2), { text: 'Kept' });
+  const data = await source.repository.snapshotData();
+  const bodies = async (
+    run: (sync: CloudDataCoordinator) => Promise<unknown>,
+  ) => {
+    const { repository, sync, remote } = setup(new MemoryStorage(), server());
+    repository.deckPreferences.save(deckPreferences);
+    const putCompletions = jest.spyOn(remote.transport, 'putCompletions');
+    const putVersions = jest.spyOn(remote.transport, 'putVersions');
+    await run(sync);
+    return JSON.stringify([
+      ...putCompletions.mock.calls,
+      ...putVersions.mock.calls,
+    ]);
+  };
+  // #391: import (with restoreDeleted) and guest adoption send their own uploads.
+  const imported = await bodies((sync) =>
+    sync.importData({
+      owner: { id: owner, kind: 'account' },
+      exportedAt: '2026-10-20T10:00:00.000Z',
+      ...data,
+      preferences: null,
+      legacyJournalOnly: false,
+    }),
+  );
+  const adopted = await bodies((sync) => sync.adoptData(data));
+  for (const uploaded of [imported, adopted]) {
+    expect(uploaded).toContain('Kept');
+    expect(uploaded).not.toMatch(deckFields);
+  }
+  expect(imported).toContain('"restoreDeleted":true');
+});
 it('replaces a known ancestor but preserves both concurrent edits', async () => {
   const { repository, sync, remote } = setup();
   await repository.complete(input(), card);
