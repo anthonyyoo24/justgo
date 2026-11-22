@@ -1,4 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { ManagedIdentityController } from '../auth/managed-controller';
 import { ProviderAuthError, type ManagedAuth } from '../auth/types';
 import type { ManagedIdentityState } from '../auth/managed-state';
@@ -120,6 +121,15 @@ it.each([false, true])(
         .getAllByRole('button')
         .map((button) => button.props.accessibilityLabel),
     ).toEqual(['Sign in with Apple', 'Sign in with Google', 'Continue']);
+    // #416: the Privacy Policy promises this copy as rendered text, before sign-in.
+    const copy =
+      'Signing in saves your challenge history, feelings and reflections to JustGO’s cloud to sync across devices. Saved entries on this phone are included.';
+    expect(screen.getByText(copy)).toBeTruthy();
+    const rendered = JSON.stringify(screen.toJSON());
+    for (const provider of ['Apple', 'Google'])
+      expect(rendered.indexOf(`Sign in with ${provider}`)).toBeGreaterThan(
+        rendered.indexOf(copy),
+      );
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
     expect(
       screen.queryByText(/By continuing|recovery key|transfer code/i),
@@ -130,6 +140,35 @@ it.each([false, true])(
     expect(mockBeginEntry).not.toHaveBeenCalled();
   },
 );
+
+// #415: the 34 pt home-indicator inset pads the fixed Continue footer once, and
+// the scroll content above it adds none.
+it('pads only the Continue footer with the bottom safe area', async () => {
+  const s = await setup(false);
+  const screen = await render(<WelcomeScreen controller={s.controller} />);
+  const footer = screen.getByRole('button', { name: 'Continue' }).parent;
+  // The scroll view is the footer's sibling, and the Jest host keeps its
+  // content container style as a prop.
+  const scroll = footer?.parent?.children.find(
+    (child) => typeof child !== 'string' && child.type === 'RCTScrollView',
+  );
+  const content = StyleSheet.flatten(
+    typeof scroll === 'object' ? scroll.props.contentContainerStyle : undefined,
+  );
+  expect(content).toMatchObject({ paddingTop: expect.any(Number) });
+  for (const key of [
+    'paddingBottom',
+    'paddingBlockEnd',
+    'paddingVertical',
+    'paddingBlock',
+    'padding',
+    'marginBottom',
+  ] as const)
+    expect([key, content[key] ?? 0]).toEqual([key, 0]);
+  expect(StyleSheet.flatten(footer?.props.style)).toMatchObject({
+    paddingBottom: 34,
+  });
+});
 
 it.each([
   ['Apple', false],
