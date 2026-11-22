@@ -32,7 +32,9 @@ export const attempt = (n = 1): Attempt => ({
   activityDate: today,
   reflection: null,
 });
-// No fixture card uses the bookstore venue, so it is the selected venue's sentinel.
+// No journal or completion fixture names the bookstore venue, so it is the
+// selected venue's sentinel. challenge-catalog.ts builds bookstore cards, so a
+// deck check must not serialize catalog cards into the payload it matches.
 export const deckPreferences: DeckPreferences = {
   selected: 'bookstore',
   orders: { bookstore: ['deck-order-sentinel'] },
