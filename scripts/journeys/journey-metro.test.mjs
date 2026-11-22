@@ -57,7 +57,7 @@ for (const ports of [
   },
 ]) {
   const api = `${journeyServiceUrls(ports).api}${ports.JUSTGO_JOURNEY_API_TRAILING_SLASH ? '/' : ''}`;
-  test(`isolated web provider resolves fault adapters at ${api}; native and other callers retain normal storage`, () => {
+  test(`isolated web provider resolves fault adapters at ${api}; iOS gets only the environment and provider, and keeps normal storage`, () => {
     const output = load(
       {
         JUSTGO_JOURNEY_FIXTURES: '1',
@@ -77,20 +77,22 @@ for (const ports of [
  console.log(config.resolver.resolveRequest(context,'../../data/activity/persistence/storage','ios').filePath);
  console.log(config.resolver.resolveRequest({...context,originModulePath:'another'},'../../data/activity/persistence/storage','web').filePath);
  console.log(config.resolver.resolveRequest(context,'expo/virtual/env','web').filePath.endsWith('test-support/journey-environment.ts'));
- console.log(config.resolver.resolveRequest(context,'expo/virtual/env','ios').filePath);
+ console.log(config.resolver.resolveRequest(context,'expo/virtual/env','ios').filePath.endsWith('test-support/journey-environment.ts'));
+ console.log(config.resolver.resolveRequest(context,'expo/virtual/env','android').filePath);
  const journalContext={...context,originModulePath:process.cwd()+'/apps/mobile/src/data/journal/factory.ts'};
  console.log(config.resolver.resolveRequest(journalContext,'./storage','web').filePath.endsWith('test-support/journey-local-journal.ts'));
  console.log(config.resolver.resolveRequest(journalContext,'./storage','ios').filePath);
  console.log(config.resolver.resolveRequest(context,'./storage','web').filePath);
  const authContext={...context,originModulePath:process.cwd()+'/apps/mobile/src/app-support/identity/auth/create-managed-identity.ts'};
  console.log(config.resolver.resolveRequest(authContext,'./managed-auth','web').filePath.endsWith('test-support/journey-managed-auth.ts'));
- console.log(config.resolver.resolveRequest(authContext,'./managed-auth','ios').filePath);
+ console.log(config.resolver.resolveRequest(authContext,'./managed-auth','ios').filePath.endsWith('test-support/journey-native-managed-auth.ts'));
+ console.log(config.resolver.resolveRequest(authContext,'./managed-auth','android').filePath);
  console.log(config.resolver.resolveRequest(context,'./managed-auth','web').filePath);
  `,
     );
     assert.equal(
       output.trim(),
-      'true\nnormal\nnormal\ntrue\nnormal\ntrue\nnormal\nnormal\ntrue\nnormal\nnormal',
+      'true\nnormal\nnormal\ntrue\ntrue\nnormal\ntrue\nnormal\nnormal\ntrue\ntrue\nnormal\nnormal',
     );
   });
 }

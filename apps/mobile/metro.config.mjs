@@ -42,13 +42,16 @@ if (process.env.JUSTGO_JOURNEY_FIXTURES === '1') {
     throw new Error('Journey fixtures require the isolated loopback API URL');
   const normalResolve = config.resolver.resolveRequest;
   config.resolver.resolveRequest = (context, moduleName, platform) => {
-    if (platform === 'web' && moduleName === 'expo/virtual/env')
+    // iOS shares only the guarded environment and the synthetic provider. Its
+    // storage, journal and Keychain stay real, so a simulator drive tests them.
+    const fixturePlatform = platform === 'web' || platform === 'ios';
+    if (fixturePlatform && moduleName === 'expo/virtual/env')
       return {
         type: 'sourceFile',
         filePath: path.join(configRoot, 'test-support/journey-environment.ts'),
       };
     if (
-      platform === 'web' &&
+      fixturePlatform &&
       context.originModulePath ===
         path.join(
           configRoot,
@@ -58,7 +61,12 @@ if (process.env.JUSTGO_JOURNEY_FIXTURES === '1') {
     )
       return {
         type: 'sourceFile',
-        filePath: path.join(configRoot, 'test-support/journey-managed-auth.ts'),
+        filePath: path.join(
+          configRoot,
+          platform === 'web'
+            ? 'test-support/journey-managed-auth.ts'
+            : 'test-support/journey-native-managed-auth.ts',
+        ),
       };
     if (
       platform === 'web' &&

@@ -57,7 +57,28 @@ drive)
 serve)
   id=$(run_id serve)
   database
-  tsx_node "$skill/bin/serve.ts" start "$id"
+  tsx_node "$skill/bin/serve.ts" start "$id" "$@"
+  ;;
+native)
+  case "${1:-}" in
+  build | clean)
+    tsx_node "$skill/bin/native.ts" "$1"
+    ;;
+  drive)
+    shift
+    [ $# -gt 0 ] || {
+      echo "Usage: bin/verify native drive <case>..." >&2
+      exit 2
+    }
+    id=$(run_id "native-$1")
+    echo "Evidence: .local/verify-justgo/$id/native"
+    JUSTGO_VERIFY_RUN_ID=$id tsx_node "$skill/bin/native.ts" drive "$@"
+    ;;
+  *)
+    echo "Usage: bin/verify native build | drive <case>... | clean" >&2
+    exit 2
+    ;;
+  esac
   ;;
 stop)
   status=0
@@ -138,7 +159,7 @@ worktree)
   esac
   ;;
 *)
-  echo "Usage: bin/verify doctor | drive <feature> | serve | stop | worktree prepare|teardown" >&2
+  echo "Usage: bin/verify doctor | drive <feature> | serve [--native] | native build|drive|clean | stop | worktree prepare|teardown" >&2
   exit 2
   ;;
 esac
