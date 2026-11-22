@@ -162,7 +162,10 @@ const cases = [
     restricted: true,
   },
   ...[
+    'apps/mobile/src/app/BoundaryFixture.tsx',
     'apps/mobile/src/app-support/identity/auth/BoundaryFixture.ts',
+    'apps/mobile/src/app-support/providers/BoundaryFixture.ts',
+    'apps/mobile/src/app-support/saving/BoundaryFixture.ts',
     'apps/mobile/src/data/journal/BoundaryFixture.ts',
     'apps/mobile/src/features/reflections/BoundaryFixture.ts',
   ].map((file) => ({
@@ -676,7 +679,15 @@ const cases = [
       '@fullstory/react-native',
       '@logrocket/react-native',
       '@newrelic/react-native-agent',
+      'newrelic-react-native-agent',
       '@braze/react-native-sdk',
+      'logrocket',
+      'logrocket-react',
+      '@microsoft/clarity',
+      'react-native-fbsdk',
+      'smartlook-react-native-sdk',
+      'react-native-uxcam',
+      '@kochava/react-native-tracker',
     ].map((sdk) => [
       `mobile code with ${sdk}`,
       'apps/mobile/src/app-support/BoundaryFixture.ts',
