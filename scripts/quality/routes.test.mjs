@@ -101,20 +101,34 @@ test('the installation preference providers wrap the account and access provider
     'MotionPreferencesProvider',
     'HapticsPreferencesProvider',
   ];
+  const providers = ['AppProvider', ...preferences];
   const renders = [];
+  const created = [];
   const sourceRoot = join(appRoot, '..');
+  // #368: read every source kind, since a .ts, .js or .jsx file can render a provider too.
   for (const path of files(sourceRoot).filter(
-    (path) => path.endsWith('.tsx') && !/\.test\.tsx$/.test(path),
+    (path) =>
+      /\.(?:tsx?|jsx?)$/.test(path) && !/\.test\.(?:tsx?|jsx?)$/.test(path),
   )) {
     const source = ts.createSourceFile(
       path,
       readFileSync(path, 'utf8'),
       ts.ScriptTarget.Latest,
       true,
-      ts.ScriptKind.TSX,
+      /\.jsx?$/.test(path) ? ts.ScriptKind.JSX : ts.ScriptKind.TSX,
     );
     (function visit(node, ancestors) {
       let inner = ancestors;
+      // createElement() hides the nesting from this check, so a provider renders only as JSX.
+      if (
+        ts.isCallExpression(node) &&
+        /(?:^|\.)createElement$/.test(node.expression.getText(source)) &&
+        node.arguments[0] &&
+        providers.includes(node.arguments[0].getText(source))
+      )
+        created.push(
+          `${relative(sourceRoot, path)} renders ${node.arguments[0].getText(source)} through createElement()`,
+        );
       if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
         const tag = (
           ts.isJsxElement(node) ? node.openingElement : node
@@ -125,8 +139,16 @@ test('the installation preference providers wrap the account and access provider
       ts.forEachChild(node, (child) => visit(child, inner));
     })(source, []);
   }
+  assert.deepEqual(created, [], 'render the providers as JSX');
   const appProviders = renders.filter(({ tag }) => tag === 'AppProvider');
   assert.ok(appProviders.length > 0, 'AppProvider is rendered');
+  // The nesting check runs first, so a lost provider names the fix rather than a count.
+  for (const render of appProviders)
+    for (const tag of preferences)
+      assert.ok(
+        render.ancestors.includes(tag),
+        `${render.file} renders AppProvider outside ${tag}. Keep ${tag} above AppProvider, because the preference belongs to the installation, not to an account`,
+      );
   for (const render of renders.filter(({ tag }) => preferences.includes(tag)))
     assert.equal(
       render.file,
@@ -139,12 +161,6 @@ test('the installation preference providers wrap the account and access provider
       1,
       `${tag} renders only in the root layout, once per installation`,
     );
-  for (const render of appProviders)
-    for (const tag of preferences)
-      assert.ok(
-        render.ancestors.includes(tag),
-        `${render.file} renders AppProvider outside ${tag}. Keep ${tag} above AppProvider, because the preference belongs to the installation, not to an account`,
-      );
 });
 
 test('mobile and CI typechecking generate route types before TypeScript reads them', () => {
