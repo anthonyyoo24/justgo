@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspect } from 'node:util';
-import { Client, Pool } from 'pg';
+import { Client, Pool, escapeIdentifier, escapeLiteral } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { localTestDatabaseUrl } from '../../apps/api/scripts/local-test-database.ts';
 import { IdentityService } from '../../apps/api/src/identity/service.ts';
@@ -19,6 +19,8 @@ import { restoreLocal } from './restore-local.mjs';
 import {
   cleanupRehearsal,
   dropStaleRehearsal,
+  pendingDatabases,
+  rehearsalLocked,
   rehearsalMarker,
 } from './rehearsal-cleanup.mjs';
 import { readPolicy } from './configuration.mjs';
@@ -89,6 +91,7 @@ export async function rehearse(env = process.env) {
   const suffix = randomBytes(6).toString('hex');
   const sourceName = `justgo_restore_${suffix}`;
   const targetName = `justgo_restore_${randomBytes(6).toString('hex')}`;
+  const rejectedName = `justgo_restore_${randomBytes(6).toString('hex')}`;
   const clients = [],
     pools = [],
     ownedDatabases = [];
@@ -110,9 +113,12 @@ export async function rehearse(env = process.env) {
     admin = new Client({ connectionString: adminUrl.href, ssl: false });
     await admin.connect();
     const createOwnedDatabase = async (name) => {
-      await admin.query(`create database ${name} template template0`);
+      const database = escapeIdentifier(name);
+      await admin.query(`create database ${database} template template0`);
       ownedDatabases.push(name);
-      await admin.query(`comment on database ${name} is '${rehearsalMarker}'`);
+      await admin.query(
+        `comment on database ${database} is ${escapeLiteral(rehearsalMarker)}`,
+      );
     };
     step = 'isolated setup';
     await dropStaleRehearsal(admin);
@@ -122,6 +128,9 @@ export async function rehearse(env = process.env) {
     );
     ownsRole = true;
     await admin.query(`alter role justgo_backup password '${password}'`);
+    await admin.query(
+      `comment on role justgo_backup is ${escapeLiteral(pendingDatabases([sourceName, targetName, rejectedName]))}`,
+    );
     for (const name of [sourceName, targetName])
       await createOwnedDatabase(name);
     const source = new Client(sourceConfig);
@@ -477,7 +486,6 @@ export async function rehearse(env = process.env) {
     assert.equal(beforeHookAwaited && afterHookAwaited, true);
     assert.equal(result.writersMayOpen, false);
     step = 'closed-target acceptance failure';
-    const rejectedName = `justgo_restore_${randomBytes(6).toString('hex')}`;
     await createOwnedDatabase(rejectedName);
     const rejectedUrl = new URL(targetUrl);
     rejectedUrl.pathname = `/${rejectedName}`;
@@ -585,8 +593,12 @@ export async function rehearse(env = process.env) {
     await target.query('begin');
     await reconcileLedger(target, JSON.parse(decrypted.stdout));
     await target.query('commit');
-  } catch {
-    failure = new Error(`Recovery rehearsal failed during ${step}`);
+  } catch (error) {
+    failure = new Error(
+      error instanceof Error && error.message === rehearsalLocked
+        ? `Recovery rehearsal failed during ${step}: ${rehearsalLocked}`
+        : `Recovery rehearsal failed during ${step}`,
+    );
   } finally {
     await cleanupRehearsal(
       { pools, clients, ownedDatabases, ownsRole, admin, directory },

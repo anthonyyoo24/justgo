@@ -12,8 +12,8 @@ const cleanupOrder = [
   'pool 2',
   'client 1',
   'client 2',
-  `drop database ${secondDatabase} with(force)`,
-  `drop database ${firstDatabase} with(force)`,
+  `drop database "${secondDatabase}" with(force)`,
+  `drop database "${firstDatabase}" with(force)`,
   'drop role justgo_backup',
   'admin',
   'directory',
@@ -87,7 +87,7 @@ test('every cleanup failure is isolated and makes a successful rehearsal fail sa
 
 test('cleanup retains the original sanitized rehearsal failure and reports no raw error', async () => {
   const { resources, options, calls, reports } = fixture(
-    `drop database ${secondDatabase} with(force)`,
+    `drop database "${secondDatabase}" with(force)`,
     'reject',
   );
   const failure = new Error(
@@ -148,7 +148,7 @@ test('a database cleanup error still removes temporary key material from disk', 
   try {
     await writeFile(key, 'synthetic private key', { mode: 0o600 });
     const { resources } = fixture(
-      `drop database ${secondDatabase} with(force)`,
+      `drop database "${secondDatabase}" with(force)`,
       'throw',
     );
     resources.directory = directory;
