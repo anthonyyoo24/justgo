@@ -119,9 +119,16 @@ function listeners(url: string) {
     }));
 }
 
-async function get(url: string, timeout = 10_000) {
+async function get(
+  url: string,
+  timeout = 10_000,
+  headers: Record<string, string> = {},
+) {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
+    const response = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(timeout),
+    });
     return { status: response.status, body: await response.text() };
   } catch {
     return { status: 0, body: '' };
@@ -132,6 +139,7 @@ const statePath = '.local/verify-justgo/serving.json';
 const serving = existsSync(statePath)
   ? (JSON.parse(readFileSync(statePath, 'utf8')) as {
       runId: string;
+      native?: boolean;
       servers: { pid: number }[];
     })
   : undefined;
@@ -160,12 +168,39 @@ function hostedOrigins() {
     );
 }
 
+/** The bundle URL the web page or, natively, the iOS manifest names. */
+async function bundleUrl() {
+  if (!serving?.native) {
+    const page = await get(`${journeyAppUrl}/recovery`);
+    const script = /<script src="([^"]+\.bundle\?[^"]+)"/.exec(page.body)?.[1];
+    return {
+      status: page.status,
+      url: script && new URL(script, journeyAppUrl),
+    };
+  }
+  const manifest = await get(`${journeyAppUrl}/`, 10_000, {
+    'expo-platform': 'ios',
+  });
+  let url: URL | undefined;
+  try {
+    url = new URL(
+      (JSON.parse(manifest.body) as { launchAsset: { url: string } })
+        .launchAsset.url,
+    );
+    // Source text, not Hermes bytecode, and every module, not the lazy entry.
+    url.searchParams.set('lazy', 'false');
+    url.searchParams.delete('transform.bytecode');
+  } catch {
+    url = undefined;
+  }
+  return { status: manifest.status, url };
+}
+
 async function app() {
-  const page = await get(`${journeyAppUrl}/recovery`);
-  const script = /<script src="([^"]+\.bundle\?[^"]+)"/.exec(page.body)?.[1];
-  if (!script) return { status: page.status };
+  const { status, url } = await bundleUrl();
+  if (!url) return { status };
   // The first request compiles the bundle; allow Metro's cold build time.
-  const bundle = await get(new URL(script, journeyAppUrl).href, 180_000);
+  const bundle = await get(url.href, 180_000);
   const env = (name: string) =>
     new RegExp(`"${name}": \\{ enumerable: true, value: "([^"]*)" \\}`).exec(
       bundle.body,
@@ -174,7 +209,8 @@ async function app() {
     bundle.body.includes(origin),
   );
   return {
-    status: page.status,
+    platform: serving?.native ? 'ios' : 'web',
+    status,
     bundle: bundle.status,
     apiOrigin: env('EXPO_PUBLIC_API_URL'),
     servedProject: env('EXPO_PUBLIC_PROJECT_ROOT'),

@@ -1,6 +1,6 @@
 ---
 name: verify-justgo
-description: Launch, health-check, drive and clean up the JustGO web app (Expo web, fixture API, local Postgres) to prove a user-facing change works, with masked screenshots and database side effects as evidence. Use after a JustGO UI, API or data change, before claiming it works, or when asked to run, check or screenshot the app. Covers Playwright drives, the built-in browser pane and the unproven native simulator path.
+description: Launch, health-check, drive and clean up the JustGO web app (Expo web, fixture API, local Postgres) to prove a user-facing change works, with masked screenshots and database side effects as evidence. Use after a JustGO UI, API or data change, before claiming it works, or when asked to run, check or screenshot the app. Covers Playwright drives, the built-in browser pane and the iOS Simulator drive.
 ---
 
 # Verify JustGO
@@ -70,10 +70,11 @@ For pane checks, save screenshots under the same run folder and read `read_netwo
 
 ## Helpers
 
-- `bin/verify doctor | drive <feature>... | serve | stop | worktree prepare|teardown`: the entry point. Run it from the repository root.
+- `bin/verify doctor | drive <feature>... | serve [--native] | native build|drive <case>...|clean | stop | worktree prepare|teardown`: the entry point. Run it from the repository root.
 - `bin/verify worktree prepare`: in a linked worktree, creates the main checkout's `.local` when it is missing, links `.local` to it, replaces any linked `node_modules` with `pnpm install --frozen-lockfile` and starts the database as `serve` and `drive` do, so `bin/verify stop` stops one it started. Its `db:local` writes the missing `.env` files. It refuses in the main checkout and when `.local` is a folder or links elsewhere. `bin/verify worktree teardown` refuses while this worktree is serving, removes only the `.local` link and prints the `git worktree remove` command to run from the main checkout.
 - `bin/doctor.ts`: the read-only health report behind `doctor`.
 - `bin/serve.ts start|stop`: starts and stops the interactive services and records their process groups.
+- `bin/native.ts build|drive|clean`: the simulator build, the AXe drive and its cases, and build cleanup.
 - `drives/evidence.ts`: `capture` and `writeProof` for screenshots, accessibility trees and side-effect proofs.
 - `drives/cleanup.spec.ts`: fixture-account teardown against a served API.
 - `verify.config.ts`: the Playwright config that `drive` and `stop` layer over `e2e/playwright.config.ts`.
@@ -94,20 +95,21 @@ Run one instance per machine and one drive at a time. Queue further drives into 
 
 ## Native
 
-Unproven. On 2026-11-05 the Mac had no simulator devices, only the iOS 26.5 runtime. No current JustGO simulator build was installed. The archived `.app` files in `.local/` date from September and October 6, before the Sentry SDK and the current native modules, so they cannot run today's JavaScript. Three things are missing:
+Proven on the iOS Simulator on 2026-11-22 (#114): Welcome, the account case (sign-in, relaunch, provider switch, logout) and the challenge case (accept, complete, reflect, Progress, relaunch). It needs Xcode, an iOS simulator runtime, CocoaPods and the [AXe](https://github.com/cameroncooke/AXe) CLI (`brew install cameroncooke/axe/axe`). Ask Anthony before installing any of them. Android is out of scope.
 
-1. A current EAS `development-simulator` build (README, "iOS development"). Build it on EAS, never locally on this Mac.
-2. A guarded native Metro launch pinned to the loopback fixture API. The journey fixture seam resolves only for web. `pnpm run dev:mobile` targets hosted staging. `apps/mobile/.env`, `.env.local` and `.env.development.local` all hold a hosted API origin, so a plain `expo start` would likely serve that origin to the simulator (inference).
-3. One booted simulator, for example `xcrun simctl create` and `boot` with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`, kept closed during builds.
+1. `bin/verify native build` makes a local Debug simulator app under `.local/verify-justgo/native-build/`. It runs `expo prebuild --platform ios --clean` with no `EXPO_PUBLIC_*` variables and no dotenv, so the app gets the default fixture-safe config (development bundle ID, Apple sign-in only, no iCloud, Google client or Sentry upload), then `pod install` and an ad-hoc signed `xcodebuild`. It uses no signing identity, uploads nothing and never touches App Store Connect. It took about 7 minutes cold on the 16 GB Mac mini. Rebuild only after a native or config change. JavaScript changes reach the app through Metro.
+2. `bin/verify serve --native` starts the same database, fixture API and journey environment as `serve`, but Metro serves iOS instead of web. Metro maps `expo/virtual/env` to the guarded journey environment and the managed-auth module to `test-support/journey-native-managed-auth.ts`, the fixture provider with its session in the app's real Keychain storage. Storage and journal fault seams stay web-only. Run `bin/verify doctor`. It reads the iOS bundle and reports `"platform": "ios"`.
+3. `bin/verify native drive <case>...` (`welcome`, `account`, `challenge`) creates a simulator named `JustGO verify <run-id>`, and for each case erases it, boots it, installs the app and opens the development client on the served Metro. It drives the app through the accessibility tree with `axe tap --label` or `--id`, reads Postgres through the migrator role, saves a screenshot and a masked `.ui.json` tree per step, samples the app's TCP peers with `lsof`, and deletes the simulator at the end. `proof.json` holds each case's result and the peers seen. Any peer outside loopback fails the run, except NetInfo's reachability probe, which it lists apart (#608).
+4. `bin/verify stop`, then `bin/verify native clean` to remove the build and the generated `apps/mobile/ios/`.
 
-With those in place, the Claude desktop app's iOS Simulator tool (`mcp__Claude_Code_iOS_Simulator__control`) would drive it: `attach`, then `launch` with the `.app` path, then `open_url` with `justgo://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081`, then `tap`, `swipe` and `text` on what `screenshot` shows. Prove one feature from the map that way before trusting this section.
+Evidence goes to `.local/verify-justgo/<run-id>/native/<case>/`, where the run ID defaults to a UTC timestamp plus `native-<first case>`. For interactive checks, `axe describe-ui --udid <udid>` prints the same tree the drive reads, and `axe screenshot` saves the screen. Drive the visible controls, never a debug hook.
 
 ## Gotchas
 
 - Running from a worktree: before Metro, `serve`, `drive` or the journeys, run `bin/verify worktree prepare` in the worktree. Its `pnpm install --frozen-lockfile` clones every package from the shared pnpm store, so it takes seconds and adds almost no disk. Never symlink `node_modules` from another checkout. Doctor reports a linked `node_modules` as broken. With symlinks, Metro can serve another checkout's transform, so the journey sign-in seam does not load ("Sign-in isn't configured"), or a run passes on the wrong tree. If two runs of the same check disagree, the claim is Inconclusive until you can explain the difference.
 - Never verify with `pnpm run dev:web`, `dev:api` or `dev:mobile`. The saved mobile `.env` files point at hosted staging, and Expo's virtual env can prefer `.env.local` even when CLI variables override it. `serve` and `drive` replace that module with the guarded journey environment. Doctor checks the served bundle.
 - `justgo_test` keeps rows from earlier runs (42 users on 2026-11-05). Compare doctor counts before and after instead of expecting zero.
-- Expo logs `Unable to run simctl` when Command Line Tools are selected. Web runs ignore it.
+- Expo logs `Unable to run simctl` when Command Line Tools are selected. Web runs ignore it. `bin/native.ts` sets `DEVELOPER_DIR` to Xcode for its own commands only, so nothing system-wide changes.
 - Right after navigation, `find` in the pane can miss controls that are still rendering. Read the page again before concluding a control is absent.
 - `bin/verify drive` passes its config after the wrapper's own `--config`. Playwright uses the last one, so the wrapper's guards still run.
 - Web evidence does not establish native behavior. The web build uses an in-memory vault, not Keychain. A reload is not a native relaunch and does not test SQLite, Keychain or AsyncStorage durability or the OS lifecycle. Browser offline events are not NetInfo. Web toasts are Sonner, not `sonner-native`. Fonts fall back to CSS families. Modal isolation exists only in `useModalIsolation.web.ts`. Journal fault injection loads only through the web journey seam. Native has no fault switch, so storage-failure cases need lower-level tests. Browser, export and component checks also cannot establish gestures, the software keyboard, VoiceOver, native Apple or Google OAuth, hosted Auth revocation or deletion, or real CloudKit sync. Keychain tests prove JavaScript schema and error wiring only.
@@ -120,10 +122,19 @@ With those in place, the Claude desktop app's iOS Simulator tool (`mcp__Claude_C
 - Install a failure route before the navigation that starts the targeted work. For a one-shot fault after sign-in, first send the old page to `about:blank` so its background requests cannot consume the fault. Wait on the intended request, not on a sleep or a longer timeout.
 - A phone development server on LAN port 8081 blocks the drive's Expo port. Move the drive with `JUSTGO_JOURNEY_APP_PORT`.
 - `e2e/local-sync.spec.ts`, `cleanup-isolation.spec.ts` and `network-isolation.spec.ts` test the repository and fixture safety, not UI. A native drive does not replace them.
-- The Maestro flow and `test:native` were retired on November 2. Do not restore them.
+- The Maestro flow and `test:native` were retired on November 2. Do not restore them. The native drive uses AXe instead.
 - Uncached illustrations load over HTTP from Metro in a development client. Offline artwork needs a self-contained build.
 - Earlier simulator drags (XcodeBuildMCP, mirrored pointer, Computer Use) did not commit native gestures. Drive the equivalent button path and leave swipe feel to a physical phone.
 - Typing through the simulator's hardware keyboard shows no software keyboard, so it cannot check keyboard-open layout.
 - For native transition frames, record with `xcrun simctl io <udid> recordVideo` and read the real sample timestamps.
 - Moving a simulator or phone between worktrees can leave Keychain data in a newer schema, which can surface as a generic secure-storage failure. Compare the persisted schemas. Do not reset Keychain or loosen validation.
+- A native drive never reuses a simulator. A Keychain item outlives an app uninstall on a simulator, so synthetic fixture sessions could leak into a later run. The drive erases its own simulator between cases and deletes it after the run. Never point it at another simulator or a phone.
+- Another worktree's Metro often holds `*:8081`. Set `JUSTGO_JOURNEY_APP_PORT=8082` (or another free port) for `serve --native`, `doctor`, `native drive` and `stop` alike. The development client URL carries the port.
+- The development client first shows iOS's "Open in “JustGO”?" sheet, then its own developer menu. `open()` taps `Open` and the menu's `xmark` close button. A tap right after the menu closes, or during a screen transition, can be lost, so `tap()` retries until the next screen appears. Wait for the next screen; do not add sleeps.
+- React Native switches show in the AXe tree as `CheckBox` with `AXValue` `1` or `0`. The tab bar exposes `Button: Home` and `Button: Progress`, and the Settings entry is `Link: Open Settings`.
+- `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT` under a non-UTF-8 locale. `bin/native.ts` sets `LANG=en_US.UTF-8` for it.
+- Do not move or copy a `DerivedData` folder. Swift's precompiled module cache records its absolute path, and a moved cache fails with `missing required module 'SwiftShims'`. Delete it and rebuild.
+- `lsof` sampling of the app's TCP peers misses connections that open and close between samples. It backs up the served-bundle check in doctor and the API's loopback binding. It does not replace them.
+- Every iOS launch contacts `clients3.google.com:443`, NetInfo's default reachability probe (#608). Web uses its own origin, so web journeys never show it. Google rotates the probe's addresses and the app resolves them apart from Node, so the drive recognizes it as a Google frontend (`*.1e100.net`) on 443 and lists it under `reachabilityProbe`. That also hides any other Google HTTPS call, so read the peers. Remove the exception when #608 is fixed.
+- A drive's screenshots are taken before any text is typed, and the `.ui.json` trees mask every `AXValue` longer than one character. A `failure.png` can show typed synthetic text. Keep it local.
 - Transitive DOM and jsdom packages that Expo and Jest require are not removable because their names mention browsers.

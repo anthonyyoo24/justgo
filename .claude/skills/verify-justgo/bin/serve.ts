@@ -10,6 +10,7 @@ import { assertJourneyPortsAvailable } from '../../../../scripts/journeys/journe
 type Serving = {
   runId: string;
   root: string;
+  native?: boolean;
   servers: { name: string; pid: number; url: string; log: string }[];
 };
 
@@ -56,7 +57,7 @@ async function waitUntilServing(url: string, timeout: number, pid: number) {
   throw new Error(`Service for ${url} was not ready within ${timeout} ms`);
 }
 
-async function start(runId: string) {
+async function start(runId: string, native: boolean) {
   const current = readServing();
   if (current)
     throw new Error(
@@ -73,9 +74,20 @@ async function start(runId: string) {
   }
   const runDir = path.join(root, '.local/verify-justgo', runId);
   mkdirSync(runDir, { recursive: true });
-  const serving: Serving = { runId, root, servers: [] };
+  const serving: Serving = { runId, root, native, servers: [] };
   try {
-    for (const server of [journeys.webServer ?? []].flat()) {
+    for (const configured of [journeys.webServer ?? []].flat()) {
+      // Native serving swaps Expo web for the same Metro without --web, which
+      // the simulator's development client loads from.
+      const server =
+        native && configured.name === 'Expo web'
+          ? {
+              ...configured,
+              name: 'Expo native',
+              command: configured.command?.replace(' --web ', ' '),
+              url: `${new URL(configured.url ?? '').origin}/status`,
+            }
+          : configured;
       if (!server.command || !server.url) continue;
       const name = server.name ?? server.command;
       const log = path.join(
@@ -123,12 +135,16 @@ async function stop() {
   console.info(`Stopped run ${serving.runId}; its evidence stays in place`);
 }
 
-const [command, runId = ''] = process.argv.slice(2);
+const [command, runId = '', mode] = process.argv.slice(2);
 try {
-  if (command === 'start' && /^[A-Za-z0-9-]{1,80}$/.test(runId))
-    await start(runId);
+  if (
+    command === 'start' &&
+    /^[A-Za-z0-9-]{1,80}$/.test(runId) &&
+    (mode === undefined || mode === '--native')
+  )
+    await start(runId, mode === '--native');
   else if (command === 'stop') await stop();
-  else throw new Error('Usage: serve.ts start <run-id> | stop');
+  else throw new Error('Usage: serve.ts start <run-id> [--native] | stop');
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

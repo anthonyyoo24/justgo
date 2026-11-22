@@ -330,8 +330,8 @@ export function createJourneyManagedAuth(options: {
   return { auth, control };
 }
 
-// Metro maps only create-managed-identity's web import to this factory after
-// validating the local fixture environment. Native and production keep the SDK.
+// Metro maps create-managed-identity's web import to this factory after
+// validating the local fixture environment. iOS uses journey-native-managed-auth.ts.
 export function createManagedAuth(): ManagedAuth {
   if (typeof window === 'undefined')
     throw new ProviderAuthError('CONFIGURATION');
