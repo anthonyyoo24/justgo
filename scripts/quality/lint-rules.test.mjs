@@ -177,6 +177,10 @@ const cases = [
     ...[
       "import { VirtualizedList } from '@react-native/virtualized-lists'; export const List = VirtualizedList;",
       "import FlatList from 'react-native/Libraries/Lists/FlatList'; export const List = FlatList;",
+      // #384: Animated list components and the web build of the same lists.
+      "import AnimatedFlatList from 'react-native/Libraries/Animated/components/AnimatedFlatList'; export const List = AnimatedFlatList;",
+      "import AnimatedSectionList from 'react-native/Libraries/Animated/components/AnimatedSectionList'; export const List = AnimatedSectionList;",
+      "import { FlatList } from 'react-native-web'; export const List = FlatList;",
     ].map((source) => ['no-restricted-imports', source, filePath]),
     // The JSX list ban replaces the route and feature syntax bans unless it repeats them.
     ...[
@@ -460,11 +464,19 @@ const cases = [
     'export const owner = (claims: { email?: string }) => claims.email;',
     "export const owner = (claims: Record<string, unknown>) => claims['email'];",
     "import { sql } from 'drizzle-orm'; export const find = (address: string) => sql`select id from justgo.users where email = ${address}`;",
+    'export class Owner { #eMail = ""; read() { return this.#eMail; } }',
+    'export const looksLikeAddress = (claim: string) => /email/.test(claim);',
+    'export const owner = (claims: { e_mail?: string }) => claims.e_mail;',
   ].map((source) => [
     'no-restricted-syntax',
     source,
     'apps/api/src/identity/managed-service.ts',
   ]),
+  [
+    'no-restricted-syntax',
+    'export const owner = (claims) => claims.email;',
+    'apps/api/src/identity/managed-service.js',
+  ],
 ];
 
 // The typed rules' project service lints only files on disk, and no source

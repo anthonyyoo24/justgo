@@ -198,7 +198,7 @@ export default tseslint.config(
     rules: { 'justgo/rls-context': 'error' },
   },
   {
-    files: ['apps/api/src/**/*.{ts,mts,cts}'],
+    files: ['apps/api/src/**/*.{ts,mts,cts,js,mjs,cjs}'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -207,9 +207,11 @@ export default tseslint.config(
           `${ownerTransactionCallback} MemberExpression[object.name=/^(db|pool|database)$/]`,
         ].map((selector) => ({ selector, message: ownerTransactionFix })),
         ...[
-          'Identifier[name=/e-?mail/i]',
-          'Literal[value=/e-?mail/i]',
-          'TemplateElement[value.raw=/e-?mail/i]',
+          'Identifier[name=/e[-_]?mail/i]',
+          'PrivateIdentifier[name=/e[-_]?mail/i]',
+          'Literal[value=/e[-_]?mail/i]',
+          'Literal[regex.pattern=/e[-_]?mail/i]',
+          'TemplateElement[value.raw=/e[-_]?mail/i]',
         ].map((selector) => ({
           selector,
           message:
@@ -314,7 +316,11 @@ export default tseslint.config(
         {
           paths: [
             ...mobileImportBans,
-            ...['react-native', 'react-native-gesture-handler'].map((name) => ({
+            ...[
+              'react-native',
+              'react-native-gesture-handler',
+              'react-native-web',
+            ].map((name) => ({
               name,
               importNames: virtualizedLists,
               message: dayEntryListFix,
@@ -329,6 +335,7 @@ export default tseslint.config(
               group: [
                 '@react-native/virtualized-lists/*',
                 'react-native/Libraries/Lists/*',
+                'react-native/Libraries/Animated/components/Animated*List',
               ],
               message: dayEntryListFix,
             },

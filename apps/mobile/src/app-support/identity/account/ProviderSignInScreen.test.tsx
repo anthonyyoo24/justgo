@@ -263,6 +263,21 @@ async function foreground() {
   await waitFor(() => expect(runtime?.client.queries.isFetching()).toBe(0));
 }
 
+// #416: the Privacy Policy promises this copy as rendered text, before sign-in.
+it('shows the cloud-sync copy above the provider buttons', async () => {
+  await mount();
+  const copy =
+    'Signing in saves your challenge history, feelings and reflections to JustGO’s cloud service so they can sync across your signed-in devices.';
+  expect(screen.getByText(copy)).toBeTruthy();
+  const providers = screen
+    .getAllByRole('button', { name: /^Sign in with / })
+    .map((button) => String(button.props.accessibilityLabel));
+  expect(providers.length).toBeGreaterThan(0);
+  const rendered = JSON.stringify(screen.toJSON());
+  for (const label of providers)
+    expect(rendered.indexOf(label)).toBeGreaterThan(rendered.indexOf(copy));
+});
+
 // #507: the foreground retry after the Apple sheet erased the refusal.
 it('keeps the identity-exists refusal on the switch screen after the app returns to the foreground (#507)', async () => {
   await mount();

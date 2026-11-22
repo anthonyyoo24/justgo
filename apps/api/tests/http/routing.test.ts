@@ -195,14 +195,15 @@ describe('HTTP routing', () => {
     });
     const accepting = spies(legacySetup);
     const refusing = spies(managedSetup);
+    const bootstrap = {
+      kind: 'bootstrap',
+      deviceId: randomUUID(),
+      sessionId: randomUUID(),
+      sessionToken: 'a'.repeat(64),
+      credential: 'b'.repeat(64),
+    };
     for (const payload of [
-      {
-        kind: 'bootstrap',
-        deviceId: randomUUID(),
-        sessionId: randomUUID(),
-        sessionToken: 'a'.repeat(64),
-        credential: 'b'.repeat(64),
-      },
+      bootstrap,
       {
         kind: 'transfer',
         code: 'ABCDEF0123456789',
@@ -216,7 +217,8 @@ describe('HTTP routing', () => {
       expect(accepted.statusCode).toBe(200);
       expect(accepted.json()).toEqual(session);
     }
-    expect(accepting.bootstrap).toHaveBeenCalledOnce();
+    // Recovery calls bootstrap(data, false), so the one argument proves bootstrap.
+    expect(accepting.bootstrap).toHaveBeenCalledExactlyOnceWith(bootstrap);
     expect(accepting.redeem).toHaveBeenCalledExactlyOnceWith(
       'ABCDEF0123456789',
       'c'.repeat(64),

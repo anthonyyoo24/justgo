@@ -156,9 +156,14 @@ function boundaryMessage(filename, specifier, kind, typeOnly) {
   if (
     mobileSource &&
     under(mobileModule, 'apps/mobile/src/app-support/diagnostics') &&
-    ['app-support/identity', 'data', 'features'].some((owner) =>
-      under(file, `apps/mobile/src/${owner}`),
-    ) &&
+    [
+      'app',
+      'app-support/identity',
+      'app-support/providers',
+      'app-support/saving',
+      'data',
+      'features',
+    ].some((owner) => under(file, `apps/mobile/src/${owner}`)) &&
     !testSource
   )
     return 'Identity, writing, recovery and deletion never depend on diagnostics delivery. Let the error reach the route fallback, which reports it from apps/mobile/src/app-support/fallbacks.';
