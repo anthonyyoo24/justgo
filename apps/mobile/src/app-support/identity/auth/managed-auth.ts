@@ -191,10 +191,15 @@ export function createManagedAuth(
             const code = callback.searchParams.get('code');
             const error = callback.searchParams.get('error');
             window.history.replaceState(null, '', '/auth/callback');
-            // Supabase Auth relays a provider's own error with no error_code and
-            // sets error_code on every error it raises itself, including its own
-            // access_denied. So only a relayed denial is the user cancelling, and
-            // the SDK still holds whatever session it had before the redirect.
+            // Supabase Auth relays a provider's own error with no error_code. Most
+            // errors Auth raises itself set error_code, including its own
+            // access_denied, so a denial with none is read as the user cancelling,
+            // and the SDK still holds whatever session it had before the redirect.
+            // A few Auth errors also arrive with no error_code: an unmapped
+            // error, a server_error while issuing the token, and a Postgres
+            // PT403 from an Auth hook or trigger, which arrives as
+            // access_denied and reads as a cancel. JustGO adds no Auth hook or
+            // trigger that raises PT403 (docs/operations/ACCOUNT_SYNC_SETUP.md).
             const cancelled =
               !callback.searchParams.has('error_code') &&
               (error === 'access_denied' ||
