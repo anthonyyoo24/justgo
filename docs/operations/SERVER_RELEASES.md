@@ -168,6 +168,86 @@ error delivery and outbound adapter routes in the pinned Edge runtime against
 loopback `justgo_test`. CI runs it in the `database` job. It is local evidence only,
 not hosted CPU, latency or account acceptance.
 
+## Load test
+
+`apps/api/scripts/load-test.ts` measures saving, history and purchase checks
+against loopback `justgo_test` with synthetic accounts. It refuses any other
+database, a non-`justgo_runtime` login, `NODE_ENV=production` and Vercel. The
+API runs in the script's process with the hosted rate limits, the fixture
+sign-in provider and the stub Apple store, so nothing leaves the machine. A
+forked driver then runs three phases:
+
+1. **Sign-in burst.** Every user (at least `LOAD_BURST`) exchanges a provider
+   session through `POST /v1/auth/session` at once.
+2. **Setup, untimed by the mixed numbers.** Each user verifies one purchase and
+   uploads `LOAD_SEED` completions and journal versions in batches of 50, all
+   users at once.
+3. **Mixed, `LOAD_SECONDS` long.** Each user loops with no pause: 40% save one
+   completion and its journal version, 15% read the whole history at 50 a page,
+   25% `GET /v1/access`, 15% `GET /v1/progress/summary` and 5% verify a purchase.
+
+The server samples the pool queue, lock waits, active backends, event-loop p99
+and the CPU of the API and of Postgres, and prints them with the driver's
+p50, p95 and p99 per operation and status counts. Prepare the database, then run
+it from `apps/api`:
+
+```bash
+DATABASE_POOL_MAX=1 LOAD_USERS=50 LOAD_SECONDS=30 LOAD_SEED=200 npx tsx --env-file=.env scripts/load-test.ts
+```
+
+`LOAD_SHARED_ADDRESS=on` sends every request from one client address, as a
+carrier NAT or a shared Wi-Fi would.
+
+### Results, 2026-11-22
+
+On the Mac mini (Apple M4, 10 cores) with Homebrew PostgreSQL 17, 30 seconds a
+run. All requests answered 200 unless the row says otherwise, and no run saw a
+lock wait.
+
+| Pool | Users            | Mixed req/s | Mixed p50 / p99 (ms) | Setup upload p50 (ms) | API CPU | Postgres CPU | Errors                                                               |
+| ---- | ---------------- | ----------- | -------------------- | --------------------- | ------- | ------------ | -------------------------------------------------------------------- |
+| 1    | 50               | 266         | 180 / 250            | 1,536                 | 83%     | 15%          | none                                                                 |
+| 5    | 50               | 331         | 146 / 220            | 754                   | 104%    | 23%          | none                                                                 |
+| 1    | 200              | 316         | 603 / 745            | 4,989                 | 81%     | 17%          | 235 of 1,495 setup uploads 503 after the 5-second pool wait          |
+| 5    | 200              | 336         | 568 / 728            | 3,074                 | 104%    | 23%          | none                                                                 |
+| 5    | 200, one address | 342         | 343 / 462            | 1,820                 | 104%    | 23%          | 80 of 200 sign-ins and every purchase check past the 60th answer 429 |
+
+Purchase checks ran about twice the other operations' latency, because each one
+writes the subscription and reads access back. The sign-in burst of 200 finished
+in 0.2 to 0.3 seconds on either pool.
+
+What the numbers say:
+
+- **The single API process is the limit.** It stays at about one full core
+  while Postgres uses under a quarter of one, and the pool queue holds nearly
+  every user. A fifth connection adds only about 25% throughput. Hosted, each
+  Edge isolate has its own pool, so isolates, not the pool, add capacity.
+- **Pool 1 fails a large upload burst.** 200 accounts uploading 50-row batches
+  into one process at once pushed some waits past `connectionTimeoutMillis`
+  (5 seconds), and those requests answered 503 `UNAVAILABLE`. Pool 5 served the
+  same burst. A first sync after sign-in is that kind of burst.
+- **The per-address limits bind first behind a shared address.** One address
+  gets 120 sign-ins (`managed-auth`) and 60 purchase checks (`billing`) every 10
+  minutes. Users past them got 429, and those without a saved purchase then got
+  403 `ACCESS_REQUIRED` from the progress summary. Saves, history and access
+  were not affected. The per-account limits (600 write batches and 3,000
+  history pages every 10 minutes) were never reached.
+
+Proposals, none applied. Each needs Anthony's go, because the pool is a function
+secret and the limits trade abuse protection for shared-network headroom:
+
+- Set the `DATABASE_POOL_MAX` function secret to 3 once a hosted run shows how
+  many isolates serve the load. Isolates times pool must stay under the
+  Supavisor client limit of the compute size. Leave the code default at 1.
+- Before outside testers, decide whether 120 sign-ins and 60 purchase checks an
+  address every 10 minutes are enough for venues and carrier NAT, or whether
+  those two lanes should key on the account after verification.
+
+This is local evidence only. It leaves out the hosted Auth call each request
+makes, network time to the database, isolate scaling, the Superwall webhook and
+repair routes, and floods of invalid bearers. Gate
+[#101](https://github.com/anthonyyoo24/justgo/issues/101) keeps the hosted run.
+
 ## Staging database
 
 The staging database is the Supabase project **JustGo US**, project ref
