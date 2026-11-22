@@ -84,6 +84,28 @@ const config: ExpoConfig = {
     bundleIdentifier: bundleIdentifier ?? 'dev.justgo.foundation',
     supportsTablet: false,
     usesAppleSignIn: true,
+    // Data JustGO itself collects, matching the published App Privacy label.
+    // SDK manifests declare their own types, and CocoaPods adds the SDKs'
+    // required-reason APIs to this file at pod install.
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyCollectedDataTypes: [
+        'UserID',
+        'DeviceID',
+        'EmailAddress',
+        'ProductInteraction',
+        'OtherUserContent',
+        'Health',
+      ].map((type) => ({
+        NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: [
+          'NSPrivacyCollectedDataTypePurposeAppFunctionality',
+        ],
+      })),
+    },
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       ...(iCloudContainer
