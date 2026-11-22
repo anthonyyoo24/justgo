@@ -1,6 +1,6 @@
 // Load test for saving, history and purchase checks. Loopback justgo_test only,
-// synthetic accounts only. The server runs in this process with the production
-// default rate limits; the load driver runs in a child process so the server's
+// synthetic accounts only. The server runs in this process with the configured
+// rate limits; the load driver runs in a child process so the server's
 // CPU and event loop are measured on their own. Method and results live in
 // docs/operations/SERVER_RELEASES.md ("Load test").
 import { execFileSync, fork } from 'node:child_process';
@@ -381,7 +381,7 @@ async function driver() {
         const page = await call(
           'history-page',
           'GET',
-          `${path}?limit=50${cursor ? `&cursor=${cursor}` : ''}`,
+          `${path}?${new URLSearchParams({ limit: '50', ...(cursor ? { cursor } : {}) })}`,
           user,
         );
         if (page.status !== 200) return;
