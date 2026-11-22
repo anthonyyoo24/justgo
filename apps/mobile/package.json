@@ -64,7 +64,7 @@
     "test": "jest",
     "export:web": "expo export --platform web",
     "export:ios": "expo export --platform ios",
-    "doctor": "EXPO_NO_CACHE=1 EXPO_NO_DOTENV=1 expo-doctor",
+    "doctor": "unset EXPO_OFFLINE EXPO_NO_DEPENDENCY_VALIDATION $(env | cut -d= -f1 | grep -x 'EXPO_DOCTOR_[A-Za-z0-9_]*' | grep -vx EXPO_DOCTOR_ENABLE_DIRECTORY_CHECK); EXPO_NO_CACHE=1 EXPO_NO_DOTENV=1 expo-doctor",
     "test:coverage": "jest --coverage"
   },
   "private": true
