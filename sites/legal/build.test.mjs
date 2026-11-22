@@ -553,9 +553,7 @@ test('the billing Privacy candidate names Superwall, stays unapproved and publis
     ],
   );
   for (const promise of [
-    /Superwall, our service provider, shows the subscription screen, records how you use it and records your purchases\./,
-    /a Superwall device identifier, the app&#39;s identifier for your device,[^<]*and your IP address\./,
-    /when it opens and closes, when you decline, and when a purchase or restore starts, succeeds or fails/,
+    /Superwall, our service provider, shows the subscription screen and records purchases, using your purchase history, an app ID and basic device details\./,
     /JustGO still creates an anonymous account on our servers, so you can buy and restore a subscription\. It holds an account identifier, your sign-in sessions and your subscription, and none of your journal\./,
     /Delete all my data does the same for an anonymous account\./,
     /We never receive your card or Apple account details\./,
