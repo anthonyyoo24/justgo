@@ -54,6 +54,36 @@ describe('Expo project configuration', () => {
     ]);
   });
 
+  it('declares the app-collected App Privacy types and no tracking in the app privacy manifest', () => {
+    const { default: config } = require('./app.config');
+    const manifest = config.ios.privacyManifests;
+    expect(manifest.NSPrivacyTracking).toBe(false);
+    expect(manifest.NSPrivacyTrackingDomains).toEqual([]);
+    expect(manifest.NSPrivacyAccessedAPITypes).toBeUndefined();
+    expect(
+      manifest.NSPrivacyCollectedDataTypes.map(
+        (entry: { NSPrivacyCollectedDataType: string }) =>
+          entry.NSPrivacyCollectedDataType,
+      ),
+    ).toEqual([
+      'NSPrivacyCollectedDataTypeUserID',
+      'NSPrivacyCollectedDataTypeDeviceID',
+      'NSPrivacyCollectedDataTypeEmailAddress',
+      'NSPrivacyCollectedDataTypeProductInteraction',
+      'NSPrivacyCollectedDataTypeOtherUserContent',
+      'NSPrivacyCollectedDataTypeHealth',
+    ]);
+    for (const entry of manifest.NSPrivacyCollectedDataTypes) {
+      expect(entry).toMatchObject({
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: [
+          'NSPrivacyCollectedDataTypePurposeAppFunctionality',
+        ],
+      });
+    }
+  });
+
   it('packages an opaque 1024-pixel branded store icon', () => {
     const { default: config } = require('./app.config');
     expect(config.icon).toBe('./assets/brand/justgo-app-icon.png');
