@@ -100,6 +100,11 @@ it. The app never unlinks, and turning off the on switch logs out
 that already has its own Auth user is refused with `identity_already_exists`,
 and the app keeps the current sign-in.
 
+Add no Auth hook or database trigger on the Auth schema that raises Postgres
+error `PT403`. Supabase Auth sends it to the callback as `access_denied` with no
+`error_code`, which the web callback in `managed-auth.ts` reads as the user
+cancelling the provider sheet, so a refusal there would look like a quiet cancel.
+
 This needs **Allow manual linking** (`GOTRUE_SECURITY_MANUAL_LINKING_ENABLED`) on
 under Authentication, Sign In / Providers, in the hosted project
 `gcjmvtsisivxxorstvkb`. The code changes no provider setting. Check the setting
