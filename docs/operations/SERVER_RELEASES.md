@@ -173,9 +173,12 @@ not hosted CPU, latency or account acceptance.
 `apps/api/scripts/load-test.ts` measures saving, history and purchase checks
 against loopback `justgo_test` with synthetic accounts. It refuses any other
 database, a non-`justgo_runtime` login, `NODE_ENV=production` and Vercel. The
-API runs in the script's process with the hosted rate limits, the fixture
-sign-in provider and the stub Apple store, so nothing leaves the machine. A
-forked driver then runs three phases:
+API runs in the script's process with the configured rate limits
+(`IDENTITY_RECOVERY_RATE_LIMIT`, `ACTIVITY_WRITE_RATE_LIMIT`,
+`ACCOUNT_EXPORT_RATE_LIMIT` and the fixed per-address lanes), which match
+hosted only when neither the local `.env` nor the hosted secrets change them.
+It uses the fixture sign-in provider and the stub Apple store, so nothing
+leaves the machine. A forked driver then runs three phases:
 
 1. **Sign-in burst.** Every user (at least `LOAD_BURST`) exchanges a provider
    session through `POST /v1/auth/session` at once.
