@@ -1835,7 +1835,12 @@ it.each([
     const restarted = ctx.create();
     await restarted.initialize();
     expect(restarted.currentSession()).toBeNull();
-    expect(restarted.getSnapshot()).toMatchObject({ account: null, message });
+    // #413: a failed restore is no cancel, so the callback must not treat it as one.
+    expect(restarted.getSnapshot()).toMatchObject({
+      account: null,
+      message,
+      switchCancelled: false,
+    });
     expect(ctx.saved()?.pendingSignIn).toMatchObject({
       switching: true,
       authenticated: false,

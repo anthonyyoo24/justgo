@@ -103,6 +103,8 @@ worktree)
       echo ".local is a folder here. Move anything you need out of it, remove it and rerun." >&2
       exit 1
     else
+      # A fresh machine has no main .local yet, and a link to nothing breaks db:local.
+      mkdir -p "$main/.local"
       ln -s "$main/.local" .local
     fi
     # Linked packages let Metro serve another checkout's transform. Removing a
@@ -111,8 +113,9 @@ worktree)
       if [ -L "$dir/node_modules" ]; then rm "$dir/node_modules"; fi
     done
     pnpm install --frozen-lockfile
-    # Starts the shared database and writes only missing apps/*/.env files.
-    pnpm run db:local
+    # Starts the shared database, marking it for bin/verify stop when it was
+    # stopped, and writes only missing apps/*/.env files.
+    database
     echo "Prepared. .local links to $main/.local. Run bin/verify doctor, then drive."
     ;;
   teardown)

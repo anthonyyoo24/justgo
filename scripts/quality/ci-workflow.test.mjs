@@ -16,7 +16,10 @@ const appJobs = ['unit', 'database', 'journeys', 'exports', 'native-icloud'];
 const producers = ['static', 'dependencies', ...appJobs];
 const workflowsUrl = new URL('../../.github/workflows/', import.meta.url);
 const actionsUrl = new URL('../../.github/actions/', import.meta.url);
-const actionEntries = readdirSync(actionsUrl);
+// Finder writes .DS_Store into folders it opens, and GitHub ignores dotfiles.
+const actionEntries = readdirSync(actionsUrl).filter(
+  (name) => !name.startsWith('.'),
+);
 const actionFolders = actionEntries.filter((name) =>
   existsSync(new URL(`${name}/action.yml`, actionsUrl)),
 );
