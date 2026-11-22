@@ -10,12 +10,21 @@ import {
 import { bearer } from '../http/bearer.js';
 import { parse } from '../http/parse.js';
 import { ApiError } from '../http/api-error.js';
-import type { IdentityService } from './service.js';
+import {
+  managedAuthAddressRateLimit,
+  type IdentityService,
+} from './service.js';
 const wire = ({ guest, ...session }: ManagedSessionResponse) =>
   managedSessionWireSchema.parse(guest ? { ...session, guest } : session);
 export function managedIdentityRoutes(app: ApiApp, identity: IdentityService) {
   const general = async (request: ApiContext, next: () => Promise<void>) => {
-    await identity.rateLimit(request.get('clientAddress'), 'managed-auth', 120);
+    // A loose backstop before Auth verification. Each verified request also
+    // counts against its Auth subject, so a shared address does not bind first.
+    await identity.rateLimit(
+      request.get('clientAddress'),
+      'managed-auth',
+      managedAuthAddressRateLimit,
+    );
     await next();
   };
   app.post('/session', general, parseRequestBody(), async (request) =>
@@ -31,9 +40,8 @@ export function managedIdentityRoutes(app: ApiApp, identity: IdentityService) {
   app.get('/session', general, async (request) => {
     if (!identity.managed) throw new ApiError('UNAVAILABLE', 503);
     return request.json(
-      await identity.managed.withSession(
-        bearer(request),
-        async (_tx, session) => wire(session),
+      await identity.managed.signedIn(bearer(request), async (_tx, session) =>
+        wire(session),
       ),
     );
   });

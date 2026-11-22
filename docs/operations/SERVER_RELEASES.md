@@ -175,7 +175,7 @@ against loopback `justgo_test` with synthetic accounts. It refuses any other
 database, a non-`justgo_runtime` login, `NODE_ENV=production` and Vercel. The
 API runs in the script's process with the configured rate limits
 (`IDENTITY_RECOVERY_RATE_LIMIT`, `ACTIVITY_WRITE_RATE_LIMIT`,
-`ACCOUNT_EXPORT_RATE_LIMIT` and the fixed per-address lanes), which match
+`ACCOUNT_EXPORT_RATE_LIMIT` and the fixed per-person and per-address lanes), which match
 hosted only when neither the local `.env` nor the hosted secrets change them.
 It uses the fixture sign-in provider and the stub Apple store, so nothing
 leaves the machine. A forked driver then runs three phases:
@@ -207,13 +207,14 @@ On the Mac mini (Apple M4, 10 cores) with Homebrew PostgreSQL 17, 30 seconds a
 run. All requests answered 200 unless the row says otherwise, and no run saw a
 lock wait.
 
-| Pool | Users            | Mixed req/s | Mixed p50 / p99 (ms) | Setup upload p50 (ms) | API CPU | Postgres CPU | Errors                                                               |
-| ---- | ---------------- | ----------- | -------------------- | --------------------- | ------- | ------------ | -------------------------------------------------------------------- |
-| 1    | 50               | 266         | 180 / 250            | 1,536                 | 83%     | 15%          | none                                                                 |
-| 5    | 50               | 331         | 146 / 220            | 754                   | 104%    | 23%          | none                                                                 |
-| 1    | 200              | 316         | 603 / 745            | 4,989                 | 81%     | 17%          | 235 of 1,495 setup uploads 503 after the 5-second pool wait          |
-| 5    | 200              | 336         | 568 / 728            | 3,074                 | 104%    | 23%          | none                                                                 |
-| 5    | 200, one address | 342         | 343 / 462            | 1,820                 | 104%    | 23%          | 80 of 200 sign-ins and every purchase check past the 60th answer 429 |
+| Pool | Users                               | Mixed req/s | Mixed p50 / p99 (ms) | Setup upload p50 (ms) | API CPU | Postgres CPU | Errors                                                               |
+| ---- | ----------------------------------- | ----------- | -------------------- | --------------------- | ------- | ------------ | -------------------------------------------------------------------- |
+| 1    | 50                                  | 266         | 180 / 250            | 1,536                 | 83%     | 15%          | none                                                                 |
+| 5    | 50                                  | 331         | 146 / 220            | 754                   | 104%    | 23%          | none                                                                 |
+| 1    | 200                                 | 316         | 603 / 745            | 4,989                 | 81%     | 17%          | 235 of 1,495 setup uploads 503 after the 5-second pool wait          |
+| 5    | 200                                 | 336         | 568 / 728            | 3,074                 | 104%    | 23%          | none                                                                 |
+| 5    | 200, one address                    | 342         | 343 / 462            | 1,820                 | 104%    | 23%          | 80 of 200 sign-ins and every purchase check past the 60th answer 429 |
+| 5    | 200, one address, per-person limits | 339         | 555 / 724            | 3,052                 | 104%    | 24%          | none                                                                 |
 
 Purchase checks ran about twice the other operations' latency, because each one
 writes the subscription and reads access back. The sign-in burst of 200 finished
@@ -229,22 +230,54 @@ What the numbers say:
   into one process at once pushed some waits past `connectionTimeoutMillis`
   (5 seconds), and those requests answered 503 `UNAVAILABLE`. Pool 5 served the
   same burst. A first sync after sign-in is that kind of burst.
-- **The per-address limits bind first behind a shared address.** One address
-  gets 120 sign-ins (`managed-auth`) and 60 purchase checks (`billing`) every 10
+- **The per-address limits bound first behind a shared address.** One address
+  got 120 sign-ins (`managed-auth`) and 60 purchase checks (`billing`) every 10
   minutes. Users past them got 429, and those without a saved purchase then got
   403 `ACCESS_REQUIRED` from the progress summary. Saves, history and access
   were not affected. The per-account limits (600 write batches and 3,000
   history pages every 10 minutes) were never reached.
+- **Per-person limits fixed it.** The last row reran the shared-address phase
+  after sign-in and purchase checks moved to per-person budgets (below). All 200
+  sign-ins and 413 purchase checks answered 200 from one address. Its latencies
+  match the 200-user run with separate addresses, because no request is a cheap
+  429 any more. A purchase check now takes two owner transactions, so its mixed
+  p50 rose to about 1.7 seconds behind a full pool queue.
 
-Proposals, none applied. Each needs Anthony's go, because the pool is a function
-secret and the limits trade abuse protection for shared-network headroom:
+Proposal, not applied. It needs Anthony's go, because the pool is a function
+secret:
 
 - Set the `DATABASE_POOL_MAX` function secret to 3 once a hosted run shows how
   many isolates serve the load. Isolates times pool must stay under the
   Supavisor client limit of the compute size. Leave the code default at 1.
-- Before outside testers, decide whether 120 sign-ins and 60 purchase checks an
-  address every 10 minutes are enough for venues and carrier NAT, or whether
-  those two lanes should key on the account after verification.
+
+### Sign-in and purchase-check limits
+
+Anthony approved per-person limits on 2026-11-22, so people behind one address,
+such as office Wi-Fi or carrier NAT, do not block each other. The constants are
+in `apps/api/src/identity/service.ts`, and every window is 10 minutes:
+
+| Lane                                               | Keyed by              | Limit | Counted                                                        |
+| -------------------------------------------------- | --------------------- | ----- | -------------------------------------------------------------- |
+| Sign-in (`/v1/auth/session` and `/v1/auth/logout`) | Client address        | 1,200 | Before Auth verification, so a flood of bad bearers is bounded |
+| Sign-in                                            | Verified Auth subject | 120   | After Auth verification, before the owner transaction          |
+| Purchase check (`POST /v1/billing/verifications`)  | Client address        | 1,200 | Before Auth verification                                       |
+| Purchase check                                     | Verified account      | 30    | After Auth verification, before Apple is asked                 |
+
+Neither per-person key comes from a request field: the Auth subject comes from
+Auth's answer, and the account from the owner mapping. Each per-person count
+commits in its own transaction before the work, so a request that later fails
+still counts, and no provider call runs inside it. A purchase check no longer
+reaches Apple without a valid bearer or past its account's limit.
+
+Why these numbers. One phone signs in a few times and checks its session on
+launch and foreground, so 120 an Auth subject (one every 5 seconds) is about 10
+times what one person needs, and 30 purchase checks an account is far beyond a
+purchase and a restore. The address backstops are 10 and 20 times the old
+limits. 1,200 every 10 minutes is 2 a second from one address, which serves the
+200-user shared-address run (200 sign-ins and 413 purchase checks) with room to
+spare, and still bounds the Auth calls a flood of invalid bearers can cause from
+one address. Supabase's own per-address limit on anonymous sign-ins stays in
+force. The legacy `identity` and `recovery` lanes keep their per-address limits.
 
 This is local evidence only. It leaves out the hosted Auth call each request
 makes, network time to the database, isolate scaling, the Superwall webhook and

@@ -139,7 +139,7 @@ describe('HTTP routing', () => {
     expect(rate).toHaveBeenCalledExactlyOnceWith(
       '127.0.0.1',
       'managed-auth',
-      120,
+      1200,
     );
   });
   it('managed mode refuses exactly legacy key, code, device and transfer administration and new bootstrap or transfer sessions', async () => {
