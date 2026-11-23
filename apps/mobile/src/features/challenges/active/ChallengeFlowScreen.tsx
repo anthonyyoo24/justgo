@@ -18,6 +18,7 @@ import { useDelayedBusy } from '../../../lib/useDelayedBusy';
 import { ActiveChallengeContent } from './ActiveChallengeContent';
 import { useChallengeActivity } from './ChallengeActivityProvider';
 import { SuccessView } from '../success/SuccessView';
+import { useSuccessContinue } from '../success/useSuccessContinue';
 
 /** Keep Active → Success in one native surface; only Continue changes routes. */
 export function ChallengeFlowScreen() {
@@ -46,6 +47,7 @@ export function ChallengeFlowScreen() {
     challenges.getSnapshot,
   );
   const router = useRouter();
+  const continueFromSuccess = useSuccessContinue();
   const focused = useIsFocused();
   const savingVisible = useDelayedBusy(state.saving && focused);
   useEffect(() => {
@@ -69,13 +71,9 @@ export function ChallengeFlowScreen() {
       >
         <SuccessView
           insets={insets}
+          playing={completed}
           onContinue={() => {
-            if (state.success) {
-              router.replace({
-                pathname: '/reflection',
-                params: { attemptId: state.success.id },
-              });
-            }
+            if (state.success) continueFromSuccess(state.success.id);
           }}
         />
       </View>

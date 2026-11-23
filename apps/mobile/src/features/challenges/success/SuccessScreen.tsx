@@ -8,6 +8,7 @@ import {
   useRuntime,
 } from '../../../app-support/providers/AppProvider';
 import { SuccessView } from './SuccessView';
+import { useSuccessContinue } from './useSuccessContinue';
 
 export function SuccessScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId?: string }>();
@@ -20,21 +21,13 @@ export function SuccessScreen() {
       : null);
   const repository = useJournal();
   const router = useRouter();
+  const continueFromSuccess = useSuccessContinue();
   const attempt =
     owner && attemptId && repository?.accountId === owner
       ? repository.getAttempt(attemptId)
       : undefined;
   if (attempt)
-    return (
-      <SuccessView
-        onContinue={() =>
-          router.replace({
-            pathname: '/reflection',
-            params: { attemptId: attempt.id },
-          })
-        }
-      />
-    );
+    return <SuccessView onContinue={() => continueFromSuccess(attempt.id)} />;
   return (
     <Screen title="Your completed challenge">
       <Text>Complete a challenge to see its result here.</Text>
