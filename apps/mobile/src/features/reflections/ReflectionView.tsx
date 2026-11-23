@@ -196,6 +196,7 @@ export function ReflectionView({
               textAlignVertical="top"
               placeholder="How did it go, and why do you feel this way?"
               placeholderTextColor={colors.fieldPlaceholder}
+              selectionColor={colors.sectionLabel}
               keyboardAppearance={keyboard}
               value={text}
               onChangeText={onTextChange}

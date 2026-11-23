@@ -25,11 +25,11 @@ function split(color: string): { rgb: string; alpha: number } {
     digits.length <= 4
       ? [...digits].map((digit) => digit + digit).join('')
       : digits;
-  const channels = full.match(/../g)!.map((pair) => parseInt(pair, 16));
-  return {
-    rgb: hex(channels.slice(0, 3)),
-    alpha: channels.length === 4 ? channels[3]! / 255 : 1,
-  };
+  const [red = 0, green = 0, blue = 0, alpha = 255] = Array.from(
+    { length: full.length / 2 },
+    (_, index) => parseInt(full.slice(index * 2, index * 2 + 2), 16),
+  );
+  return { rgb: hex([red, green, blue]), alpha: alpha / 255 };
 }
 
 /**

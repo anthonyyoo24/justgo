@@ -221,6 +221,10 @@ export type ThemeColors = {
   };
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
+  /** The dialog's message text, its Cancel outline and its lift. */
+  dialogMessage: string;
+  dialogBorder: string;
+  dialogShadow: string;
   scrim: string;
 };
 
@@ -417,8 +421,12 @@ const cream: ThemeColors = {
     todayGlow:
       '0 0 6px 1px rgba(233, 140, 106, 0.6), 0 0 18px 5px rgba(244, 164, 108, 0.38)',
   },
-  dialog: colors.white,
-  scrim: 'rgba(0, 0, 0, 0.4)',
+  // Board U1DC draws the same warm dialog card as U1D, on a navy-tinted scrim.
+  dialog: '#FFFCF8',
+  dialogMessage: '#4A5E72',
+  dialogBorder: '#D8C6B6',
+  dialogShadow: '0px 24px 60px rgba(2, 10, 18, 0.35)',
+  scrim: 'rgba(16, 44, 73, 0.42)',
 };
 
 // Navy comes from the navy boards (A5, AC1, R1, P1, D2, S1, U1, V1). Cards
@@ -585,6 +593,9 @@ const navy: ThemeColors = {
     todayGlow: '0 0 12px 1px rgba(252, 225, 203, 0.42)',
   },
   dialog: '#FFFCF8',
+  dialogMessage: '#4A5E72',
+  dialogBorder: '#D8C6B6',
+  dialogShadow: '0px 24px 60px rgba(2, 10, 18, 0.35)',
   scrim: 'rgba(2, 10, 18, 0.62)',
 };
 
