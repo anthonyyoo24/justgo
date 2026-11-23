@@ -329,6 +329,19 @@ issues, regressions and recoveries. Anthony confirmed receipt of the test email
 and of a controlled monitor failure and recovery. The monitor uses the plan's one
 included monitor.
 
+### Database pool and server-busy alert
+
+Since 2026-11-22 the `DATABASE_POOL_MAX` function secret is 3, as
+[Server releases](SERVER_RELEASES.md) records under its load test. Sentry issue
+alert [6390092](https://anthony-corp.sentry.io/monitors/alerts/6390092/),
+"JustGO API server busy (503) sustained (email)", watches `justgo-api` in every
+environment. It emails Anthony when one issue gets more than 10 events tagged
+`statusCode` 503 within 15 minutes, at most once an hour per issue. A single
+503 still opens an issue through the existing error alert. The API reports
+each 503 `UNAVAILABLE`, so the alert also fires when Auth or another
+dependency fails, not only when requests wait past the pool timeout. The
+issue's `sqlState` tag and events tell the causes apart.
+
 ### Supabase Pro upgrade triggers
 
 The database stays on Supabase Free. Ask Anthony to approve Pro (US$25 a month)
@@ -336,7 +349,8 @@ when any of these happens:
 
 - The database nears 400 MB of its 500 MB limit.
 - Monthly egress nears 5 GB.
-- A pause or capacity incident occurs.
+- A pause or capacity incident occurs, such as the server-busy alert firing
+  because requests wait for a database connection.
 - Revenue comfortably covers the cost.
 
 ## Remaining prerequisites
