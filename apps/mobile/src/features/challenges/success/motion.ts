@@ -167,3 +167,64 @@ export const starPath = `M${Array.from({ length: 10 }, (_, i) => {
   const angle = -Math.PI / 2 + (i * Math.PI) / 5;
   return `${(Math.cos(angle) * radius).toFixed(3)},${(Math.sin(angle) * radius).toFixed(3)}`;
 }).join('L')}Z`;
+
+/**
+ * The streak screen from the motion board: a flame grows with one overshoot
+ * and then sways, while the title and Continue rise in. Positions are in the
+ * same 390-point frame as Success.
+ */
+const outQuad = (p: number) => 1 - (1 - p) * (1 - p);
+const smooth = (p: number) => p * p * (3 - 2 * p);
+const flameStart = 0.2;
+const flameGrowth: readonly (readonly [
+  number,
+  number,
+  (p: number) => number,
+])[] = [
+  [300, 0.29, (p) => p],
+  [330, 0.36, (p) => p],
+  [600, 0.97, (p) => p],
+  [700, 1.11, outQuad],
+  [950, 1, smooth],
+];
+const keyed = (t: number) => {
+  let [t0, v0] = [0, flameStart];
+  if (t <= t0) return v0;
+  for (const [t1, v1, ease] of flameGrowth) {
+    if (t <= t1) return lerp(v0, v1, ease((t - t0) / (t1 - t0)));
+    [t0, v0] = [t1, v1];
+  }
+  return v0;
+};
+
+/** The board holds Continue until today's ring fills at 3.2 s; with no week row it follows the flame. */
+export const streakMotionEnd = 1400;
+
+export const streakTimeline = {
+  flameOpacity: track(0, 130, (t) => lerp(0.4, 1, segment(t, 0, 130))),
+  flameScale: track(0, 950, keyed),
+  title: track(150, 300, (t) => outCubic(segment(t, 150, 300))),
+  action: track(1100, 300, (t) => outCubic(segment(t, 1100, 300))),
+} as const;
+
+export const streakRise = { title: 12, action: 14 } as const;
+
+/** One idle sway of the settled flame, about its base. */
+export const flameSway = {
+  start: 950,
+  duration: 1300,
+  angle: 3,
+  stretch: 0.03,
+};
+
+/** The board's flame at rest, in a 132 by 150 box: a round bulb, a tall tongue and a light core. */
+export const flame = {
+  outer:
+    'M20,100 C18,80 24,62 30,48 C34,58 40,66 44,72 C44,50 58,26 74,6 C80,24 94,44 90,68 C96,62 100,58 104,54 C114,68 116,86 112,100 A46,46 0 0 1 20,100Z',
+  core: 'M66,84 C69,94 75,99 77,107 C79,103 82,100 85,98 C88,106 89,112 89,118 A23,23 0 0 1 43,118 C43,110 45,104 48,100 C51,103 53,106 55,108 C57,98 62,92 66,84Z',
+  viewBox: '0 0 132 150',
+  width: 108,
+  height: 123,
+  /** The flame box's top in the frame, below the status bar. */
+  top: 211,
+} as const;

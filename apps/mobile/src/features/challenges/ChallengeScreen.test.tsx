@@ -40,7 +40,10 @@ const mockNavigation = {
 let mockFocused = true;
 let mockAccount: { userId: string } | null = { userId: 'deck-owner' };
 let mockCollectionId: string | null = null;
-let mockRepository: { accountId: string } | null = null;
+let mockRepository: {
+  accountId: string;
+  store?: { getState: () => unknown };
+} | null = null;
 const mockMarkReady = jest.fn();
 let mockPreparation = { active: false, attempt: 0, markReady: mockMarkReady };
 const mockCard = { ...card, venue: 'cafe' as const };
@@ -599,6 +602,21 @@ it('exposes catalog recovery only when no active challenge exists', async () => 
 
 it('switches Active to Success in the same native route without a navigation transition', async () => {
   jest.replaceProperty(Platform, 'OS', 'ios');
+  // The finished attempt is the day's first completion, so Continue opens the streak.
+  mockRepository = {
+    accountId: 'deck-owner',
+    store: {
+      getState: () => ({
+        period: { today: finishedAttempt.activityDate },
+        journal: {
+          records: {
+            [finishedAttempt.id]: { attempt: finishedAttempt, rejected: null },
+          },
+        },
+        localEntries: {},
+      }),
+    },
+  };
   const screen = await render(<NativeFlow />);
   await prepareNativeAccept(screen);
   expect(mockRouter.push).toHaveBeenCalledWith('/challenge');
@@ -650,7 +668,7 @@ it('switches Active to Success in the same native route without a navigation tra
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   expect(mockRouter.replace).toHaveBeenCalledTimes(1);
   expect(mockRouter.replace).toHaveBeenCalledWith({
-    pathname: '/reflection',
+    pathname: '/streak',
     params: { attemptId: finishedAttempt.id },
   });
   mockFocused = true;

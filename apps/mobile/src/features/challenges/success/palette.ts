@@ -54,3 +54,16 @@ export const successArt: Record<Appearance, SuccessArt> = {
     ],
   },
 };
+
+/** The streak flame's gradient stops from the motion board, top to bottom, then its light core. */
+export type FlameArt = {
+  top: string;
+  mid: string;
+  bottom: string;
+  core: string;
+};
+
+export const flameArt: Record<Appearance, FlameArt> = {
+  light: { top: '#D9714F', mid: '#E98C6A', bottom: '#F2A882', core: '#FCE1CB' },
+  dark: { top: '#E98C6A', mid: '#F2A882', bottom: '#F5C7AE', core: '#FCE1CB' },
+};

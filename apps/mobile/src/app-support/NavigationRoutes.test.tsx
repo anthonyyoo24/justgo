@@ -87,6 +87,7 @@ const routes = {
   '(tabs)/progress': () => <Text>Progress ready</Text>,
   '(challenge)/challenge': () => <Text>Challenge ready</Text>,
   '(challenge)/success': () => <Text>Success ready</Text>,
+  '(challenge)/streak': () => <Text>Streak ready</Text>,
   '(challenge)/reflection': () => <Text>Reflection ready</Text>,
   'account/recover': () => <Text>Recover ready</Text>,
   'account/keys': () => <Text>Keys ready</Text>,
@@ -227,7 +228,7 @@ it.each([
   expect(navigation.getPathname()).toBe(initialUrl);
 });
 
-it.each(['/challenge', '/success', '/reflection'])(
+it.each(['/challenge', '/success', '/streak', '/reflection'])(
   'preserves the grouped public URL %s',
   async (initialUrl) => {
     const navigation = await renderRouter(routes, { initialUrl });
@@ -300,6 +301,7 @@ it.each([
   ['/', 'Home'],
   ['/challenge', 'Challenge'],
   ['/success', 'Success'],
+  ['/streak', 'Streak'],
   ['/reflection', 'Reflection'],
   ['/progress', 'Progress'],
 ] as const)(
