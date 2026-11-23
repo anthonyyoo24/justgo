@@ -8,6 +8,9 @@ import { ChallengeLayout } from '../challenges/ChallengeLayout';
 import { ReflectionView } from './ReflectionView';
 
 jest.mock('expo-router', () => ({ Link: () => null }));
+jest.mock('react-native-svg', () =>
+  jest.requireActual('../../../test-support/svg'),
+);
 
 const props = () => ({
   feeling: null,
@@ -58,8 +61,18 @@ it.each(['light', 'dark'] as const)(
     const chosen = screen.getByRole('radio', { name: 'A little bit better' });
     expect(screen.getAllByTestId('feeling-ring')).toHaveLength(1);
     expect(within(chosen).getByTestId('feeling-ring')).toHaveStyle({
-      borderColor: colors.primary,
       boxShadow: `0px 0px 18px 4px ${colors.selectionGlow}`,
+    });
+    const [ring] = within(chosen)
+      .getByTestId('feeling-ring')
+      .queryAll((node) => node.type === 'Circle', {
+        includeHiddenElements: true,
+      } as never);
+    // Board R1 and R3 ring the 52pt face 3pt out with a 2.5pt line.
+    expect(ring!.props).toMatchObject({
+      stroke: colors.primary,
+      strokeWidth: 2.5,
+      r: (52 + 2 * 5.5 - 2.5) / 2,
     });
     expect(within(chosen).getByText('A little bit better')).toHaveStyle({
       color: colors.choiceLabelSelected,
@@ -75,6 +88,28 @@ it.each(['light', 'dark'] as const)(
     }
   },
 );
+
+it('draws each face with board R1 eyes, mouth and stroke in a 36pt box on the 52pt disc', async () => {
+  const screen = await render(
+    inTheme('dark', <ReflectionView {...props()} feeling="a_lot_better" />),
+  );
+  for (const radio of screen.getAllByRole('radio')) {
+    const features = within(radio).getByTestId('feeling-features', {
+      includeHiddenElements: true,
+    });
+    expect(features.props.transform).toBe('translate(8 8) scale(1)');
+    const [left, right] = features.queryAll((node) => node.type === 'Circle', {
+      includeHiddenElements: true,
+    } as never);
+    expect(left!.props).toMatchObject({ cx: '12.6', cy: '15.1', r: '2' });
+    expect(right!.props).toMatchObject({ cx: '23.4', cy: '15.1', r: '2' });
+    const [mouth] = features.queryAll((node) => node.type === 'Path', {
+      includeHiddenElements: true,
+    } as never);
+    expect(mouth!.props.strokeWidth).toBe('2.2');
+    expect(mouth!.props.d).toMatch(/^M10\.8 [\d.]+ Q18 [\d.]+ 25\.2 [\d.]+$/);
+  }
+});
 
 it.each(['light', 'dark'] as const)(
   'draws the ground, writing box and button from the %s theme',

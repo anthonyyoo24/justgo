@@ -75,7 +75,7 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
         },
       ]}
     >
-      <FeelingFace feeling={feeling} size={22} selected={false} />
+      <FeelingFace feeling={feeling} size={22} faceSize={17} selected={false} />
       <Text style={[styles.chipText, { color: colors.text }]}>
         {feelingLabel(feeling)}
       </Text>

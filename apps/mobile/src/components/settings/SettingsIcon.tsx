@@ -113,6 +113,7 @@ export function SettingsIcon({
     return (
       <ProviderLogo
         provider={name}
+        appleColor={color}
         size={requestedSize ?? (name === 'apple' ? 21 : 18)}
       />
     );

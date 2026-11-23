@@ -678,6 +678,12 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
   const style = (node: { props: { style?: unknown } }) =>
     StyleSheet.flatten(node.props.style as never) ?? {};
   const [chip, emptyChip] = screen.getAllByTestId('entry-feeling');
+  // Board D2 fits the same face into a 17pt box on the 22pt chip disc.
+  expect(
+    within(chip!).getByTestId('feeling-features', {
+      includeHiddenElements: true,
+    }).props.transform,
+  ).toBe(`translate(2.5 2.5) scale(${17 / 36})`);
   expect(style(chip!)).toMatchObject({
     backgroundColor: 'rgba(249, 239, 232, 0.08)',
     borderColor: 'rgba(249, 239, 232, 0.14)',

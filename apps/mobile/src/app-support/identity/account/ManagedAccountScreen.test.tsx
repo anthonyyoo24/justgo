@@ -112,6 +112,13 @@ it('shows two branded login switches while signed out without a separate guest o
           .queryAll((node) => node.type === 'Svg')[0]!.props.viewBox,
     ),
   ).toEqual(['0 0 24 24', '0 0 48 48']);
+  // Boards U1 and U1C fill the Apple mark in ink on its peach chip; this row
+  // is a setting, not a Sign in with Apple button.
+  expect(
+    screen
+      .getByRole('switch', { name: 'Apple' })
+      .queryAll((node) => node.type === 'Path')[0]!.props.fill,
+  ).toBe('#102C49');
   for (const text of [
     'Signed in',
     'On this phone',

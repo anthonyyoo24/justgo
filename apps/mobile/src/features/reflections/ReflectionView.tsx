@@ -141,6 +141,7 @@ export function ReflectionView({
                       feeling={option.code}
                       selected={selected}
                       size={size}
+                      faceSize={36 * scale}
                     />
                   </View>
                   <Text

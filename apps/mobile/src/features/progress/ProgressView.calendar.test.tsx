@@ -1,5 +1,5 @@
 import { fireEvent, render, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 
 import type { ReactElement } from 'react';
 import { AppearanceContext } from '../../platform/appearance/appearance';
@@ -33,6 +33,21 @@ const inTheme = (appearance: Appearance, ui: ReactElement) => (
     {ui}
   </AppearanceContext.Provider>
 );
+
+const monthBoard = {
+  light: {
+    arrowFill: '#FFFCF8',
+    arrowBorder: '#E6D2C1',
+    weekday: '#6A7B8C',
+    idleDay: '#6A7B8C',
+  },
+  dark: {
+    arrowFill: 'transparent',
+    arrowBorder: 'rgba(249, 239, 232, 0.2)',
+    weekday: 'rgba(249, 239, 232, 0.5)',
+    idleDay: 'rgba(249, 239, 232, 0.55)',
+  },
+};
 
 describe.each(['light', 'dark'] as const)('in the %s theme', (appearance) => {
   const theme = themes[appearance].colors;
@@ -92,7 +107,9 @@ describe.each(['light', 'dark'] as const)('in the %s theme', (appearance) => {
     });
     expect(number('Friday, September 18, 2 reps')).toBe(theme.text);
     expect(day('Wednesday, September 2, 0 reps').borderWidth).toBeUndefined();
-    expect(number('Wednesday, September 2, 0 reps')).toBe(theme.mutedText);
+    expect(number('Wednesday, September 2, 0 reps')).toBe(
+      monthBoard[appearance].idleDay,
+    );
     expect(number('Monday, September 28, 0 reps')).toBe(theme.faintText);
     expect(day('Sunday, September 27, today, 0 reps')).toMatchObject({
       borderWidth: 3,
@@ -105,6 +122,33 @@ describe.each(['light', 'dark'] as const)('in the %s theme', (appearance) => {
         screen.getByTestId('rep-badge-2026-09-18').props.style,
       ),
     ).toMatchObject({ backgroundColor: theme.primary });
+  });
+
+  it('draws the month arrows, weekday letters and idle days as board P1 or P1C does', async () => {
+    const screen = await render(
+      inTheme(
+        appearance,
+        <ProgressView
+          month="2026-09"
+          data={month}
+          selectedDate={null}
+          {...callbacks()}
+        />,
+      ),
+    );
+    const board = monthBoard[appearance];
+    for (const name of ['Previous month', 'Next month']) {
+      const circle = screen
+        .getByRole('button', { name })
+        .queryAll((node) => node.type === 'View')[0]!;
+      expect(StyleSheet.flatten(circle.props.style)).toMatchObject({
+        width: 34,
+        borderWidth: 1.5,
+        borderColor: board.arrowBorder,
+        backgroundColor: board.arrowFill,
+      });
+    }
+    expect(screen.getByText('M')).toHaveStyle({ color: board.weekday });
   });
 
   it('shows the current streak large in the text color with its label in the progress streak color', async () => {
@@ -647,4 +691,12 @@ it('spaces the streak, stats, month, weekdays, grid and summary as board P1 does
   // November 2026 spans five weeks.
   expect(gridTop + 5 * cell.height + summary.marginTop).toBe(532);
   expect(badge).toMatchObject({ top: -4, right: -4 });
+
+  // Board P1 draws the two 34pt month circles 8pt apart.
+  const arrows = ['Previous month', 'Next month'].map((name) =>
+    StyleSheet.flatten(screen.getByRole('button', { name }).props.style),
+  );
+  const [previous, next] = arrows as [ViewStyle, ViewStyle];
+  const nextLeft = Number(next.marginLeft ?? 0);
+  expect(Number(previous.width) + nextLeft - 34).toBe(8);
 });

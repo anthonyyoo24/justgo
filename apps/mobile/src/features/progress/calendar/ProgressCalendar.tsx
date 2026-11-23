@@ -182,6 +182,7 @@ export function ProgressCalendar({
                 onPress={() => onMonth(1)}
                 styles={styles}
                 color={colors.text}
+                trailing
               />
             </View>
           </View>
@@ -458,19 +459,21 @@ function MonthButton({
   onPress,
   styles,
   color,
+  trailing = false,
 }: {
   label: string;
   path: string;
   onPress: () => void;
   styles: Styles;
   color: string;
+  trailing?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={styles.arrow}
+      style={[styles.arrow, trailing && styles.trailingArrow]}
     >
       <View style={styles.arrowCircle}>
         <Svg width={16} height={16} viewBox="0 0 24 24" aria-hidden>
@@ -646,13 +649,15 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // The 44pt targets overlap so the 34pt circles sit 8pt apart.
+    trailingArrow: { marginLeft: -2 },
     arrowCircle: {
       width: 34,
       height: 34,
       borderRadius: 17,
       borderWidth: 1.5,
-      borderColor: colors.panelBorder,
-      backgroundColor: colors.panel,
+      borderColor: colors.progress.monthButtonBorder,
+      backgroundColor: colors.progress.monthButton,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -660,7 +665,7 @@ const createStyles = (colors: ThemeColors) =>
     weekday: {
       width: '14.2857%',
       textAlign: 'center',
-      color: colors.mutedText,
+      color: colors.progress.weekday,
       fontFamily: fontFamilies.bold,
       fontSize: 11,
       letterSpacing: 0.6,
@@ -696,7 +701,7 @@ const createStyles = (colors: ThemeColors) =>
       boxShadow: colors.progress.todayGlow,
     },
     dayNumber: { fontFamily: fontFamilies.medium, fontSize: 14 },
-    idleNumber: { color: colors.mutedText },
+    idleNumber: { color: colors.progress.idleDay },
     futureNumber: { color: colors.faintText },
     activeNumber: { color: colors.text, fontFamily: fontFamilies.bold },
     badge: {

@@ -207,6 +207,10 @@ export type ThemeColors = {
     summaryShadow: string | null;
     legendRule: string;
     hint: string;
+    monthButton: string;
+    monthButtonBorder: string;
+    weekday: string;
+    idleDay: string;
     /** A closest-side radial from today's center out to its ring. */
     todayFill: readonly GradientStop[] | null;
     todayGlow: string;
@@ -395,6 +399,10 @@ const cream: ThemeColors = {
     summaryShadow: '0 10px 24px rgba(110, 70, 40, 0.08)',
     legendRule: 'rgba(16, 44, 73, 0.16)',
     hint: '#4A5E72',
+    monthButton: '#FFFCF8',
+    monthButtonBorder: '#E6D2C1',
+    weekday: '#6A7B8C',
+    idleDay: '#6A7B8C',
     todayFill: [
       { offset: 0, color: '#FFFCF8' },
       { offset: 0.6, color: '#FFF3E8' },
@@ -561,6 +569,10 @@ const navy: ThemeColors = {
     summaryShadow: null,
     legendRule: 'rgba(249, 239, 232, 0.18)',
     hint: 'rgba(249, 239, 232, 0.55)',
+    monthButton: 'transparent',
+    monthButtonBorder: 'rgba(249, 239, 232, 0.2)',
+    weekday: 'rgba(249, 239, 232, 0.5)',
+    idleDay: 'rgba(249, 239, 232, 0.55)',
     todayFill: null,
     todayGlow: '0 0 12px 1px rgba(252, 225, 203, 0.42)',
   },
