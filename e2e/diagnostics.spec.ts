@@ -21,7 +21,10 @@ async function openDiagnostics(page: Page, providerStatus = 200) {
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await continueFromTerms(page);
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   await openSettingsLink(page).click();
   await page
@@ -80,7 +83,10 @@ for (const providerStatus of [200, 503])
     await page.getByRole('button', { name: 'Try again', exact: true }).click();
     // Root recovery remounts the runtime and reopens the durable guest collection.
     await expect(
-      page.getByRole('button', { name: 'Accept challenge', exact: true }),
+      page.getByRole('button', {
+        name: "I'll do it, accept challenge",
+        exact: true,
+      }),
     ).toBeEnabled();
     expect(
       await page.evaluate(() => {

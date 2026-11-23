@@ -24,7 +24,10 @@ async function failEveryApiRequest(page: Page) {
 }
 async function expectHome(page: Page) {
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
   await expect(

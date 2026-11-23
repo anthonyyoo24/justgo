@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -13,6 +13,7 @@ import { challengeScale } from './challenge-design';
 /**
  * Lay out the challenge header and content with caller-controlled safe-area edges.
  * Pass an empty edge list when the parent already owns all inset padding.
+ * A `header` replaces the shared title row.
  */
 export function ChallengeLayout({
   title,
@@ -21,16 +22,18 @@ export function ChallengeLayout({
   safeAreaEdges,
   fillContent = false,
   showSettings = true,
+  header,
 }: PropsWithChildren<{
   title: string;
   insetTop?: boolean;
   safeAreaEdges?: readonly Edge[];
   fillContent?: boolean;
   showSettings?: boolean;
+  header?: ReactNode;
 }>) {
   const { width } = useWindowDimensions();
-  const scale = challengeScale(width);
   const { colors } = useTheme();
+  const scale = challengeScale(width);
   return (
     <SafeAreaView
       testID="challenge-screen-surface"
@@ -51,11 +54,13 @@ export function ChallengeLayout({
             { paddingHorizontal: 14 * scale },
           ]}
         >
-          <ScreenHeader
-            title={title}
-            scale={scale}
-            showSettings={showSettings}
-          />
+          {header ?? (
+            <ScreenHeader
+              title={title}
+              scale={scale}
+              showSettings={showSettings}
+            />
+          )}
           {children}
         </View>
       </ScrollView>
