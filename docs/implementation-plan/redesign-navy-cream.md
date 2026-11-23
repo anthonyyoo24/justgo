@@ -86,12 +86,21 @@ parallel, since each owns its own screen files. Step 10 lands last.
 
 Each screen step is driven with `verify-justgo` in both themes (web and the iOS
 Simulator), with a screenshot of each theme in the PR. Existing role and label
-queries keep passing, and reduced motion turns off the new animations. Until
-step 10 adds the Settings row, a drive picks a theme by writing the saved
-appearance key before launch.
+queries keep passing, and reduced motion turns off the new animations. Steps 1 to 9
+picked a theme by writing the saved appearance key before launch. From step 10
+a drive can pick it with the Light / Dark row in Settings.
 
 ## Status
 
-| Step | PR  | State   |
-| ---- | --- | ------- |
-| 1–10 | —   | Planned |
+| Step | PR   | State  |
+| ---- | ---- | ------ |
+| 1    | #618 | Merged |
+| 2    | #619 | Merged |
+| 3    | #623 | Open   |
+| 4    | #622 | Merged |
+| 5    | #620 | Merged |
+| 6    | #621 | Merged |
+| 7    | #625 | Merged |
+| 8    | #624 | Merged |
+| 9    | #626 | Open   |
+| 10   | #627 | Open   |

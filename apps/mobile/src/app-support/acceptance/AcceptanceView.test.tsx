@@ -2,6 +2,7 @@ import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { Dimensions, type PressableProps } from 'react-native';
 import type { ReactElement } from 'react';
 import type { LinkProps } from 'expo-router';
+import { themes } from '../../theme/palettes';
 import { AcceptanceView } from './AcceptanceView';
 
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
@@ -100,7 +101,9 @@ it('announces a red error without adding account controls', async () => {
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   await fireEvent.press(screen.getByRole('link', { name: 'Terms of Service' }));
-  expect(screen.getByRole('alert')).toHaveStyle({ color: '#8B1E32' });
+  expect(screen.getByRole('alert')).toHaveStyle({
+    color: themes.dark.colors.errorText,
+  });
   expect(screen.queryByRole('button', { name: 'Account options' })).toBeNull();
   expect(props.onContinue).toHaveBeenCalledTimes(1);
   expect(props.onOpenTerms).toHaveBeenCalledTimes(1);

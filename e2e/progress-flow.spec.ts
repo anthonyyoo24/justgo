@@ -55,6 +55,10 @@ async function expectRowAtViewportBottom(page: Page, number: number) {
 test('Progress matches Challenge and keeps its smaller absolute close icon from lowering the date on narrow screens', async ({
   page,
 }) => {
+  // Pin the cream theme so the two screens compare in one saved appearance.
+  await page.addInitScript(() =>
+    localStorage.setItem('justgo:appearance:v1', 'light'),
+  );
   const current = await account(page);
   await expect(page.getByTestId('challenge-screen-surface')).toHaveCSS(
     'background-color',

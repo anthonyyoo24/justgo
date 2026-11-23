@@ -3,6 +3,7 @@ import { ProviderLogo } from '../auth/ProviderLogo';
 import { useTheme } from '../../platform/appearance/appearance';
 
 export type SettingsIconName =
+  | 'appearance'
   | 'back'
   | 'chevron'
   | 'haptics'
@@ -44,6 +45,7 @@ export function SettingsIcon({
   if (name === 'apple' || name === 'google')
     return <ProviderLogo provider={name} />;
   const paths: Record<Exclude<SettingsIconName, 'apple' | 'google'>, string> = {
+    appearance: 'M12 3.5A8.5 8.5 0 0 1 12 20.5Z',
     back: 'M15 5L8 12L15 19',
     chevron: 'M9 7L14 12L9 17',
     haptics:
@@ -86,6 +88,16 @@ export function SettingsIcon({
           fill="none"
         />
       )}
+      {name === 'appearance' && (
+        <Circle
+          cx={12}
+          cy={12}
+          r={8.5}
+          stroke={color}
+          strokeWidth={1.4}
+          fill="none"
+        />
+      )}
       {name === 'account' && (
         <Circle
           cx={12}
@@ -122,7 +134,7 @@ export function SettingsIcon({
       )}
       <Path
         d={paths[name]}
-        fill="none"
+        fill={name === 'appearance' ? color : 'none'}
         stroke={color}
         strokeWidth={1.4}
         strokeLinecap="round"

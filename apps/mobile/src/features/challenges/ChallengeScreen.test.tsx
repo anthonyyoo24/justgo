@@ -2,7 +2,7 @@ import { createContext } from 'react';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { colors } from '../../theme/tokens';
+import { themes } from '../../theme/palettes';
 import type { ChallengeSnapshot } from './controller';
 import { attempt, card, today } from '../../../test-support/journal';
 import { ChallengeScreen } from './ChallengeScreen';
@@ -463,7 +463,7 @@ it('keeps navigation mounted behind an opaque full-screen active view and refuse
   expect(activeSurface.props.accessibilityViewIsModal).toBe(true);
   expect(StyleSheet.flatten(activeSurface.props.style)).toMatchObject({
     flex: 1,
-    backgroundColor: colors.cream,
+    backgroundColor: themes.dark.colors.background,
     paddingTop: insets.top,
     paddingBottom: insets.bottom,
     paddingLeft: insets.left,

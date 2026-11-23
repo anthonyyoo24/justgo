@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { useIdentity, useRuntime } from '../../providers/AppProvider';
 import { ScaledText as Text } from '../../../components/typography/ScaledText';
 import { SettingsPage } from '../../../components/settings/SettingsPage';
-import { colors, spacing, typography } from '../../../theme/tokens';
+import { useTheme } from '../../../platform/appearance/appearance';
+import { spacing, typography } from '../../../theme/tokens';
 import { useAcceptanceLinks } from '../../acceptance/useAcceptanceLinks';
 import { ProviderButtons } from '../auth/ProviderButtons';
 import { useProviderSignIn } from './useProviderSignIn';
@@ -19,6 +20,9 @@ export function ProviderSignInScreen() {
   const returnToData = params.returnTo === 'data';
   const switchProvider = params.switchProvider === '1';
   const links = useAcceptanceLinks();
+  const { colors } = useTheme();
+  const ground = { color: colors.text };
+  const errorColor = { color: colors.errorText };
   const provider =
     params.provider === 'apple' || params.provider === 'google'
       ? params.provider
@@ -41,14 +45,14 @@ export function ProviderSignInScreen() {
       backHref={state.needsWelcome ? '/welcome' : '/recovery'}
     >
       <View style={styles.content}>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text accessibilityRole="header" style={[styles.title, ground]}>
           Keep your data with your account
         </Text>
-        <Text style={styles.body}>
+        <Text style={[styles.body, ground]}>
           Signing in saves your challenge history, feelings and reflections to
           JustGO’s cloud service so they can sync across your signed-in devices.
         </Text>
-        <Text style={styles.body}>
+        <Text style={[styles.body, ground]}>
           Your saved entries on this phone will be included. You’ll keep the
           same journal when you sign in or log out.
         </Text>
@@ -62,12 +66,12 @@ export function ProviderSignInScreen() {
           }}
         />
         {!!(signIn.error || links.linkError) && (
-          <Text accessibilityRole="alert" style={styles.error}>
+          <Text accessibilityRole="alert" style={[styles.error, errorColor]}>
             {links.linkError || signIn.error}
           </Text>
         )}
         {__DEV__ && !!signIn.error && !!signIn.reference && (
-          <Text selectable style={styles.error}>
+          <Text selectable style={[styles.error, errorColor]}>
             {signIn.reference}
           </Text>
         )}
@@ -75,14 +79,14 @@ export function ProviderSignInScreen() {
           <Text
             accessibilityRole="link"
             onPress={links.onOpenTerms}
-            style={styles.link}
+            style={[styles.link, ground]}
           >
             Terms of Service
           </Text>
           <Text
             accessibilityRole="link"
             onPress={links.onOpenPrivacy}
-            style={styles.link}
+            style={[styles.link, ground]}
           >
             Privacy Policy
           </Text>
@@ -93,13 +97,12 @@ export function ProviderSignInScreen() {
 }
 const styles = StyleSheet.create({
   content: { padding: spacing.xl, gap: spacing.xl },
-  title: { ...typography.heading, color: colors.ink },
-  body: { ...typography.body, color: colors.ink },
+  title: typography.heading,
+  body: typography.body,
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   link: {
     ...typography.caption,
-    color: colors.ink,
     textDecorationLine: 'underline',
   },
-  error: { ...typography.caption, color: '#8B1E32' },
+  error: typography.caption,
 });

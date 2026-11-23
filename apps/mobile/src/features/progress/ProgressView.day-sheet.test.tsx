@@ -323,7 +323,9 @@ it('clears the backdrop immediately when the sheet close button is pressed', asy
   const backdrop = screen.getByTestId('day-sheet-backdrop', {
     includeHiddenElements: true,
   });
-  expect(backdrop).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.4)' });
+  expect(backdrop).toHaveStyle({
+    backgroundColor: themes.dark.colors.scrim,
+  });
 
   await fireEvent.press(screen.getByTestId('day-sheet-close'));
   expect(backdrop).toHaveStyle({ backgroundColor: 'transparent' });
@@ -347,7 +349,7 @@ it('clears the backdrop immediately when the sheet close button is pressed', asy
   );
   expect(
     screen.getByTestId('day-sheet-backdrop', { includeHiddenElements: true }),
-  ).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.4)' });
+  ).toHaveStyle({ backgroundColor: themes.dark.colors.scrim });
 });
 
 it('keeps a past active day ringed while its details sheet is open', async () => {
@@ -372,13 +374,13 @@ it('keeps a past active day ringed while its details sheet is open', async () =>
   const today = screen.getByLabelText('Sunday, September 27, today, 1 rep', {
     includeHiddenElements: true,
   });
-  const cream = themes.light.colors;
+  const navy = themes.dark.colors;
   expect(pastDay).toHaveStyle({
-    backgroundColor: cream.chip,
-    borderColor: cream.ring,
+    backgroundColor: navy.chip,
+    borderColor: navy.ring,
   });
   expect(screen.getByText('18', { includeHiddenElements: true })).toHaveStyle({
-    color: cream.text,
+    color: navy.text,
   });
-  expect(today).toHaveStyle({ borderColor: cream.primary });
+  expect(today).toHaveStyle({ borderColor: navy.primary });
 });

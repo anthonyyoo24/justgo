@@ -1,4 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { Dimensions } from 'react-native';
 import { ConfirmationModal } from './ConfirmationModal';
 import { colors } from '../../theme/tokens';
@@ -33,8 +34,26 @@ beforeEach(() => {
 afterEach(
   async () => await act(() => Dimensions.set({ window: originalWindow })),
 );
+// Navy is the default; these cases pin the cream colors, and the last pins navy.
+function InCream({ children }: { children: ReactNode }) {
+  return (
+    <AppearanceContext.Provider
+      value={{
+        ...themes.light,
+        loading: false,
+        saving: false,
+        error: null,
+        setAppearance: async () => {},
+      }}
+    >
+      {children}
+    </AppearanceContext.Provider>
+  );
+}
 it('retains modal isolation, device safe areas and accessible destructive actions', async () => {
-  const screen = await render(<ConfirmationModal {...props} />);
+  const screen = await render(<ConfirmationModal {...props} />, {
+    wrapper: InCream,
+  });
   expect(useModalIsolation).toHaveBeenCalledWith(
     expect.objectContaining({ current: expect.anything() }),
   );
@@ -99,6 +118,7 @@ it('stacks the actions at larger font sizes and guards native dismissal while bu
 it('uses the normal action color for logout, including its loading indicator', async () => {
   const screen = await render(
     <ConfirmationModal {...props} destructive={false} confirmLabel="Log out" />,
+    { wrapper: InCream },
   );
   expect(screen.getByRole('button', { name: 'Log out' })).toHaveStyle({
     backgroundColor: colors.ink,

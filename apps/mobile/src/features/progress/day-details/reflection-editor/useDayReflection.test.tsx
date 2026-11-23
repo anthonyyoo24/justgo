@@ -16,6 +16,7 @@ import {
   attempt,
   deferred,
 } from '../../../../../test-support/journal';
+import { themes } from '../../../../theme/palettes';
 import { useDayReflection } from './useDayReflection';
 import { DayReflectionEditor } from './DayReflectionEditor';
 import { ReflectionController } from '../../../reflections/controller';
@@ -118,7 +119,9 @@ it.each(['android', 'web'] as const)(
         'Edit reflection. Your day reflection',
       );
       expect(input.props.placeholder).toBe('What stood out to you?');
-      expect(input.props.placeholderTextColor).toBe('#6B809B');
+      expect(input.props.placeholderTextColor).toBe(
+        themes.dark.colors.mutedText,
+      );
       expect(
         screen.queryByText('What stood out to you?', {
           includeHiddenElements: true,
