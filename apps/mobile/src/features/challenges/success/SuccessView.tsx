@@ -17,6 +17,7 @@ import Svg, {
   RadialGradient,
   Stop,
 } from 'react-native-svg';
+import { Ground } from '../../../components/Ground';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { MotionContext } from '../../../platform/motion/motion';
 import { fontFamilies, layout, radii } from '../../../theme/tokens';
@@ -36,7 +37,7 @@ import {
   type Track,
 } from './motion';
 import { successArt, type SuccessArt } from './palette';
-import { along, degrees, Ground, sampled, useNativeDriver } from './scene';
+import { along, degrees, sampled, useNativeDriver } from './scene';
 import { stopPaint } from '../../../theme/stop-paint';
 
 /**
@@ -118,11 +119,7 @@ export function SuccessView({
         ? { edges: ['top', 'bottom', 'left', 'right'] as const }
         : {})}
     >
-      <Ground
-        id="success-ground"
-        gradient={colors.backgroundGradient}
-        glow={colors.backgroundGlow}
-      />
+      <Ground />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View
           testID="success-content"

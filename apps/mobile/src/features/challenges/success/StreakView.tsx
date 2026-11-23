@@ -17,6 +17,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
+import { Ground } from '../../../components/Ground';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { MotionContext } from '../../../platform/motion/motion';
 import { fontFamilies, layout } from '../../../theme/tokens';
@@ -38,7 +39,6 @@ import {
 import { flameArt, type FlameArt } from './palette';
 import {
   along,
-  Ground,
   useFrameClock,
   useNativeDriver,
   useSvgId,
@@ -70,7 +70,6 @@ export function StreakView({
   onContinue: () => void;
 }) {
   const { colors } = useTheme();
-  const groundId = useSvgId('streak-ground');
   // Fixtures and tests outside the motion provider stay still.
   const reduceMotion = useContext(MotionContext)?.reduceMotion ?? true;
   const { width, fontScale } = useWindowDimensions();
@@ -115,11 +114,7 @@ export function StreakView({
       style={[styles.safe, { backgroundColor: colors.background }]}
       edges={['top', 'bottom', 'left', 'right']}
     >
-      <Ground
-        id={groundId}
-        gradient={colors.backgroundGradient}
-        glow={colors.backgroundGlow}
-      />
+      <Ground />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View
           testID="streak-content"

@@ -1,14 +1,6 @@
 import { useEffect, useId, useState } from 'react';
-import { Animated, Platform, StyleSheet } from 'react-native';
-import Svg, {
-  Defs,
-  LinearGradient,
-  RadialGradient,
-  Rect,
-  Stop,
-} from 'react-native-svg';
+import { Animated, Platform } from 'react-native';
 import type { Track } from './motion';
-import { stopPaint } from '../../../theme/stop-paint';
 
 /** Shared by the Success and streak scenes. */
 export const useNativeDriver = Platform.OS !== 'web';
@@ -75,37 +67,3 @@ export const degrees = (value: Animated.AnimatedInterpolation<number>) =>
     outputRange: ['-360deg', '360deg'],
   });
 
-/** The theme's background gradient and its soft glow at the top. */
-export function Ground({
-  id,
-  gradient,
-  glow,
-}: {
-  id: string;
-  gradient: readonly [string, string, string];
-  glow: string;
-}) {
-  return (
-    <Svg
-      style={StyleSheet.absoluteFill}
-      width="100%"
-      height="100%"
-      aria-hidden
-      pointerEvents="none"
-    >
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" {...stopPaint(gradient[0])} />
-          <Stop offset="0.5" {...stopPaint(gradient[1])} />
-          <Stop offset="1" {...stopPaint(gradient[2])} />
-        </LinearGradient>
-        <RadialGradient id={`${id}-glow`} cx="50%" cy="-8%" rx="120%" ry="55%">
-          <Stop offset="0" {...stopPaint(glow)} />
-          <Stop offset="1" {...stopPaint(glow, 0)} />
-        </RadialGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      <Rect width="100%" height="100%" fill={`url(#${id}-glow)`} />
-    </Svg>
-  );
-}
