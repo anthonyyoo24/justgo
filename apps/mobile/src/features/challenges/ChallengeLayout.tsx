@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { colors } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
 import { challengeScale } from './challenge-design';
 
 /**
@@ -30,10 +30,11 @@ export function ChallengeLayout({
 }>) {
   const { width } = useWindowDimensions();
   const scale = challengeScale(width);
+  const { colors } = useTheme();
   return (
     <SafeAreaView
       testID="challenge-screen-surface"
-      style={styles.safe}
+      style={[styles.safe, { backgroundColor: colors.background }]}
       edges={
         safeAreaEdges ??
         (insetTop ? ['top', 'left', 'right'] : ['left', 'right'])
@@ -62,7 +63,7 @@ export function ChallengeLayout({
   );
 }
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
+  safe: { flex: 1 },
   scroll: { flexGrow: 1, alignItems: 'center' },
   content: {
     width: '100%',
