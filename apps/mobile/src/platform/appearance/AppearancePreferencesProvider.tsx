@@ -7,7 +7,11 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { themes, type Appearance } from '../../theme/palettes';
+import {
+  defaultAppearance,
+  themes,
+  type Appearance,
+} from '../../theme/palettes';
 import { AppearanceContext, appearancePreferenceKey } from './appearance';
 
 export { appearancePreferenceKey } from './appearance';
@@ -24,7 +28,7 @@ export function AppearancePreferencesProvider({
 }: PropsWithChildren<{ storage?: AppearanceStorage }>) {
   // The adapter is fixed for this provider's lifetime, like its installation.
   const [adapter] = useState(() => storage);
-  const [appearance, setChoice] = useState<Appearance>('light');
+  const [appearance, setChoice] = useState<Appearance>(defaultAppearance);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +44,10 @@ export function AppearancePreferencesProvider({
     void adapter
       .getItem(appearancePreferenceKey)
       .then((value) => {
-        if (current()) setChoice(value === 'dark' ? 'dark' : 'light');
+        if (current())
+          setChoice(
+            value === 'light' || value === 'dark' ? value : defaultAppearance,
+          );
       })
       .catch(() => {
         if (current())

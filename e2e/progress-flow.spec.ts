@@ -58,14 +58,14 @@ test('Progress matches Challenge and keeps its smaller absolute close icon from 
   const current = await account(page);
   await expect(page.getByTestId('challenge-screen-surface')).toHaveCSS(
     'background-color',
-    'rgb(249, 239, 232)',
+    'rgb(20, 47, 70)',
   );
   await seed(page, current, 1);
   await page.reload();
   await progress(page, 1);
   await expect(page.getByTestId('progress-screen')).toHaveCSS(
     'background-color',
-    'rgb(249, 239, 232)',
+    'rgb(20, 47, 70)',
   );
 
   for (const width of [390, 320]) {

@@ -2,6 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Animated, Dimensions, StyleSheet } from 'react-native';
 import { ICloudSyncSheet } from './ICloudSyncSheet';
 import { useModalIsolation } from '../../../platform/modals/useModalIsolation';
+import { themes } from '../../../theme/palettes';
 import { fontFamilies, typography } from '../../../theme/tokens';
 import { iCloudSyncMessages } from './icloud-messages';
 
@@ -174,7 +175,7 @@ it('dims the full screen immediately while only the panel slides, once per prese
       right: 0,
       bottom: 0,
       left: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+      backgroundColor: themes.dark.colors.scrim,
     });
     expect(StyleSheet.flatten(backdrop.props.style).transform).toBeUndefined();
     expect(
@@ -207,7 +208,7 @@ it('dims the full screen immediately while only the panel slides, once per prese
     expect(backdrop).toHaveStyle({
       top: 0,
       bottom: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+      backgroundColor: themes.dark.colors.scrim,
     });
     await screen.unmount();
   } finally {

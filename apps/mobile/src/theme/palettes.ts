@@ -2,6 +2,9 @@ import { colors } from './tokens';
 
 export type Appearance = 'light' | 'dark';
 
+/** A phone with no saved choice, or an unreadable one, shows navy. */
+export const defaultAppearance: Appearance = 'dark';
+
 /**
  * Colors by role, so a screen never names a palette value. "Ground" is the
  * screen background and the text drawn on it. "Card" is a raised surface and
@@ -63,6 +66,8 @@ export type ThemeColors = {
   /** The glow around a chosen choice, such as the reflection face ring. */
   selectionGlow: string;
 
+  /** A bottom sheet over the scrim, such as iCloud Sync. Its text is `text`. */
+  sheet: string;
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
   scrim: string;
@@ -126,6 +131,7 @@ const cream: ThemeColors = {
   fieldBorder: '#E6D2C1',
   selectionGlow: 'transparent',
 
+  sheet: colors.peach,
   dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
 };
@@ -178,6 +184,7 @@ const navy: ThemeColors = {
   fieldBorder: 'rgba(249, 239, 232, 0.16)',
   selectionGlow: 'rgba(252, 225, 203, 0.35)',
 
+  sheet: '#1A3B5B',
   dialog: '#FFFCF8',
   scrim: 'rgba(2, 10, 18, 0.62)',
 };

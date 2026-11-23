@@ -17,8 +17,8 @@ import { ProviderLogo } from '../../../components/auth/ProviderLogo';
 import { ScaledText as Text } from '../../../components/typography/ScaledText';
 import { useModalIsolation } from '../../../platform/modals/useModalIsolation';
 import { useSheetMotion } from '../../../platform/modals/useSheetMotion';
+import { useTheme } from '../../../platform/appearance/appearance';
 import {
-  colors,
   fontFamilies,
   layout,
   radii,
@@ -46,6 +46,7 @@ export function ICloudSyncSheet(props: Props) {
     close: animateClose,
     backdropVisible,
   } = useSheetMotion(true, props.onClose, props.reduceMotion);
+  const { colors } = useTheme();
   const close = () => {
     if (!props.busy) animateClose();
   };
@@ -69,7 +70,11 @@ export function ICloudSyncSheet(props: Props) {
           importantForAccessibility="no-hide-descendants"
           disabled={props.busy}
           onPress={close}
-          style={[styles.backdrop, !backdropVisible && styles.backdropHidden]}
+          style={[
+            styles.backdrop,
+            { backgroundColor: colors.scrim },
+            !backdropVisible && styles.backdropHidden,
+          ]}
         />
         <SheetContent
           {...props}
@@ -104,6 +109,8 @@ function SheetContent({
 }) {
   const surface = useRef<ViewInstance>(null);
   const { fontScale } = useWindowDimensions();
+  const { colors } = useTheme();
+  const ground = { color: colors.text };
   useModalIsolation(surface);
   return (
     <Animated.View
@@ -120,6 +127,7 @@ function SheetContent({
       style={[
         styles.sheet,
         {
+          backgroundColor: colors.sheet,
           height: Math.max(560, height * 0.75),
           transform: [{ translateY: offset }],
         },
@@ -130,10 +138,10 @@ function SheetContent({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text accessibilityRole="header" style={[styles.title, ground]}>
           iCloud Sync
         </Text>
-        <Text style={styles.body}>
+        <Text style={[styles.body, ground]}>
           Your Apple ID will be used to securely save your challenge history,
           feelings and reflections in iCloud.
         </Text>
@@ -158,7 +166,7 @@ function SheetContent({
             <Text
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
-              style={styles.error}
+              style={[styles.error, { color: colors.errorText }]}
             >
               {error}
             </Text>
@@ -177,23 +185,26 @@ function SheetContent({
           onPress={onStart}
           style={({ pressed }) => [
             styles.start,
+            { backgroundColor: colors.primary },
             busy && styles.startBusy,
             pressed && styles.pressed,
           ]}
         >
           {busy ? (
             <ActivityIndicator
-              color={colors.cream}
+              color={colors.onPrimary}
               accessible
               accessibilityRole="progressbar"
               accessibilityLabel="Starting iCloud sync"
             />
           ) : (
             <>
-              <Text style={styles.startLabel}>{actionLabel}</Text>
+              <Text style={[styles.startLabel, { color: colors.onPrimary }]}>
+                {actionLabel}
+              </Text>
               <ProviderLogo
                 provider="apple"
-                appleColor={colors.cream}
+                appleColor={colors.onPrimary}
                 size={20 * fontScale}
               />
             </>
@@ -211,7 +222,7 @@ function SheetContent({
         <Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden>
           <Path
             d="M4 4l16 16M20 4L4 20"
-            stroke={colors.ink}
+            stroke={colors.text}
             strokeWidth={1.8}
             strokeLinecap="round"
           />
@@ -229,14 +240,12 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
   },
   backdropHidden: { backgroundColor: 'transparent' },
   sheet: {
     width: '100%',
     maxWidth: layout.maxContentWidth,
     maxHeight: '100%',
-    backgroundColor: colors.peach,
     borderTopLeftRadius: radii.card,
     borderTopRightRadius: radii.card,
     overflow: 'hidden',
@@ -253,13 +262,11 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.display,
     fontWeight: '700',
     letterSpacing: -0.5,
-    color: colors.ink,
   },
   body: {
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     lineHeight: 20,
-    color: colors.ink,
   },
   artwork: { flexShrink: 0 },
   messageSpace: { flexShrink: 0 },
@@ -269,7 +276,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.xl,
     borderRadius: radii.pill,
-    backgroundColor: colors.ink,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -278,7 +284,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.semibold,
     fontSize: 14,
     lineHeight: 20,
-    color: colors.cream,
     flexShrink: 1,
   },
   startBusy: { justifyContent: 'center' },
@@ -296,6 +301,5 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     lineHeight: 20,
-    color: '#8B1E32',
   },
 });

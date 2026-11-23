@@ -5,7 +5,8 @@ import { ExternalLinkButton } from '../../components/ExternalLinkButton';
 import { ScaledText as Text } from '../../components/typography/ScaledText';
 import { contactFailureMessage, supportContact } from '../contact';
 import { useActivityState } from '../providers/AppProvider';
-import { colors, radii, spacing, typography } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
+import { radii, spacing, typography } from '../../theme/tokens';
 import {
   actionableOperations,
   operationProblem,
@@ -23,20 +24,23 @@ export function SavingDetails({
 } = {}) {
   const { repository, state } = useActivityState();
   const router = useRouter();
+  const { colors } = useTheme();
   if (!state || !repository) return null;
+  // Both owners draw these details on a card.
+  const ink = { color: colors.cardText };
   return (
     <View style={styles.details}>
       {state.warning && (
-        <Text accessibilityRole="alert" style={styles.copy}>
+        <Text accessibilityRole="alert" style={[styles.copy, ink]}>
           {savingRiskCopy(state.warning)}
         </Text>
       )}
       {state.hydrationError === 'unreadable' && (
         <>
-          <Text accessibilityRole="alert" style={styles.copy}>
+          <Text accessibilityRole="alert" style={[styles.copy, ink]}>
             Your saved entries couldn’t load. Your existing data has been kept.
           </Text>
-          <Text style={styles.copy}>
+          <Text style={[styles.copy, ink]}>
             Close and reopen JustGO, then try again. If this keeps happening,
             get help before making changes to your saved data.
           </Text>
@@ -44,7 +48,7 @@ export function SavingDetails({
             process.env.EXPO_PUBLIC_JUSTGO_DEV_DIAGNOSTICS === '1' && (
               <Text
                 selectable
-                style={styles.copy}
+                style={[styles.copy, ink]}
                 testID="saving-storage-diagnostic"
               >
                 Storage check: {state.hydrationDiagnostic ?? 'UNKNOWN'} ·
@@ -60,17 +64,19 @@ export function SavingDetails({
           repository.getAttempt(operation.attemptId) ?? record.attempt;
         return (
           <View key={operation.id} style={styles.entry}>
-            <Text style={styles.copy}>
+            <Text style={[styles.copy, ink]}>
               {attempt.instruction} · {attempt.activityDate}
             </Text>
-            <Text accessibilityRole="alert" style={styles.copy}>
+            <Text accessibilityRole="alert" style={[styles.copy, ink]}>
               {operationProblem(operation)}
             </Text>
             {!!attempt.reflection?.text && (
-              <Text style={styles.copy}>{attempt.reflection.text}</Text>
+              <Text style={[styles.copy, ink]}>{attempt.reflection.text}</Text>
             )}
             {!!operation.requestId && (
-              <Text style={styles.copy}>Reference: {operation.requestId}</Text>
+              <Text style={[styles.copy, ink]}>
+                Reference: {operation.requestId}
+              </Text>
             )}
             {navigationEnabled && !!attempt.reflection && (
               <Pressable
@@ -89,7 +95,7 @@ export function SavingDetails({
                   else proceed();
                 }}
               >
-                <Text style={styles.link}>Review reflection</Text>
+                <Text style={[styles.link, ink]}>Review reflection</Text>
               </Pressable>
             )}
             {navigationEnabled && operation.state === 'auth' && (
@@ -102,7 +108,7 @@ export function SavingDetails({
                   else proceed();
                 }}
               >
-                <Text style={styles.link}>Recover account</Text>
+                <Text style={[styles.link, ink]}>Recover account</Text>
               </Pressable>
             )}
           </View>
@@ -113,6 +119,7 @@ export function SavingDetails({
         url={supportContact}
         failureMessage={contactFailureMessage}
         channel={toastChannel}
+        surface="card"
       />
     </View>
   );
@@ -121,6 +128,7 @@ export function SavingDetails({
 /** Recovery stays discoverable in Data after the floating notice is dismissed. */
 export function SavingRecoveryPanel() {
   const { state } = useActivityState();
+  const { colors } = useTheme();
   if (
     !state ||
     (!state.warning &&
@@ -129,8 +137,14 @@ export function SavingRecoveryPanel() {
   )
     return null;
   return (
-    <View style={styles.card} testID="saving-recovery-panel">
-      <Text accessibilityRole="header" style={styles.heading}>
+    <View
+      style={[styles.card, { backgroundColor: colors.card }]}
+      testID="saving-recovery-panel"
+    >
+      <Text
+        accessibilityRole="header"
+        style={[styles.heading, { color: colors.cardText }]}
+      >
         Saving needs attention
       </Text>
       <SavingDetails />
@@ -140,18 +154,16 @@ export function SavingRecoveryPanel() {
 const styles = StyleSheet.create({
   details: { gap: spacing.md },
   card: {
-    backgroundColor: colors.white,
     borderRadius: radii.card,
     padding: spacing.lg,
     gap: spacing.md,
   },
-  heading: { ...typography.heading, color: colors.ink },
-  copy: { ...typography.body, color: colors.ink },
+  heading: typography.heading,
+  copy: typography.body,
   entry: { gap: spacing.sm },
   action: { minHeight: 44, justifyContent: 'center' },
   link: {
     ...typography.body,
-    color: colors.ink,
     textDecorationLine: 'underline',
   },
 });

@@ -1,5 +1,6 @@
 import { SettingsInformationGroups } from './information/SettingsInformationGroups';
 import { SettingsPage } from '../../components/settings/SettingsPage';
+import { SettingsAppearanceRow } from './SettingsAppearanceRow';
 import { SettingsMotionRow } from './SettingsMotionRow';
 import { SettingsHapticsRow } from './SettingsHapticsRow';
 import {
@@ -11,6 +12,7 @@ export function SettingsScreen() {
   return (
     <SettingsPage title="Settings">
       <SettingsGroup title="Preferences">
+        <SettingsAppearanceRow />
         <SettingsHapticsRow />
         <SettingsMotionRow />
         {__DEV__ && (

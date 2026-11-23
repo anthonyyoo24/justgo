@@ -1,11 +1,16 @@
 import { createContext, useContext } from 'react';
-import { themes, type Appearance, type Theme } from '../../theme/palettes';
+import {
+  defaultAppearance,
+  themes,
+  type Appearance,
+  type Theme,
+} from '../../theme/palettes';
 
 /**
- * The saved theme for this phone: `light` (cream) or `dark` (navy). A missing
- * or unknown value means `light`. Until Settings has a theme row, a web drive
- * picks navy by setting `localStorage['justgo:appearance:v1'] = 'dark'` on the
- * app origin before the app loads.
+ * The saved theme for this phone: `light` (cream) or `dark` (navy), chosen in
+ * Settings. A missing or unknown value means navy. A web drive can pick a theme
+ * before the app loads by setting `localStorage['justgo:appearance:v1']` on
+ * the app origin.
  */
 export const appearancePreferenceKey = 'justgo:appearance:v1';
 
@@ -16,15 +21,16 @@ export type AppearancePreferences = Theme & {
   setAppearance: (appearance: Appearance) => Promise<void>;
 };
 
-// Guarded presentation fixtures and tests can render outside the root
-// provider. They get the cream theme and never persist a choice.
-const cream: AppearancePreferences = {
-  ...themes.light,
+// Guarded presentation fixtures, tests and the root error boundary render
+// outside the root provider. They get the default theme and never persist a
+// choice.
+const unsaved: AppearancePreferences = {
+  ...themes[defaultAppearance],
   loading: false,
   saving: false,
   error: null,
   setAppearance: async () => {},
 };
-export const AppearanceContext = createContext<AppearancePreferences>(cream);
+export const AppearanceContext = createContext<AppearancePreferences>(unsaved);
 export const useAppearancePreferences = () => useContext(AppearanceContext);
 export const useTheme = (): Theme => useAppearancePreferences();

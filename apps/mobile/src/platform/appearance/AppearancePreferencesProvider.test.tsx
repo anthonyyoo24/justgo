@@ -50,18 +50,18 @@ it('keeps the key that drives write before launch', () => {
   expect(appearancePreferenceKey).toBe('justgo:appearance:v1');
 });
 
-it('gives cream outside the provider so fixtures still render', async () => {
+it('gives navy outside the provider so fixtures still render', async () => {
   const { result } = await renderHook(() => useAppearancePreferences());
   expect(result.current).toMatchObject({
-    appearance: 'light',
-    colors: themes.light.colors,
-    statusBar: 'dark',
-    keyboard: 'light',
+    appearance: 'dark',
+    colors: themes.dark.colors,
+    statusBar: 'light',
+    keyboard: 'dark',
     loading: false,
   });
 });
 
-it('starts in cream with nothing saved and loads until storage answers', async () => {
+it('starts in navy with nothing saved and loads until storage answers', async () => {
   const read = deferred<string | null>();
   const storage = { getItem: jest.fn(() => read.promise), setItem: jest.fn() };
   const { result } = await renderHook(() => useAppearancePreferences(), {
@@ -72,34 +72,34 @@ it('starts in cream with nothing saved and loads until storage answers', async (
     ),
   });
   expect(result.current.loading).toBe(true);
-  expect(result.current.appearance).toBe('light');
+  expect(result.current.appearance).toBe('dark');
   await act(async () => read.resolve(null));
   expect(result.current.loading).toBe(false);
-  expect(result.current.appearance).toBe('light');
+  expect(result.current.appearance).toBe('dark');
   expect(storage.getItem).toHaveBeenCalledWith(appearancePreferenceKey);
 });
 
-it('applies a saved navy choice with light status bar and dark keyboard', async () => {
-  const { result } = await setup(memory('dark'));
+it('applies a saved cream choice with dark status bar and light keyboard', async () => {
+  const { result } = await setup(memory('light'));
   expect(result.current).toMatchObject({
-    appearance: 'dark',
-    colors: themes.dark.colors,
-    statusBar: 'light',
-    keyboard: 'dark',
+    appearance: 'light',
+    colors: themes.light.colors,
+    statusBar: 'dark',
+    keyboard: 'light',
     error: null,
   });
 });
 
-it.each(['true', 'Dark', 'navy', ''])(
-  'falls back to cream for the unknown saved value %p',
+it.each(['true', 'Light', 'cream', ''])(
+  'falls back to navy for the unknown saved value %p',
   async (value) => {
     const { result } = await setup(memory(value));
-    expect(result.current.appearance).toBe('light');
+    expect(result.current.appearance).toBe('dark');
     expect(result.current.error).toBeNull();
   },
 );
 
-it('keeps cream and reports a load failure', async () => {
+it('keeps navy and reports a load failure', async () => {
   const storage = {
     getItem: jest.fn(async () => {
       throw new Error('unreadable');
@@ -107,7 +107,7 @@ it('keeps cream and reports a load failure', async () => {
     setItem: jest.fn(),
   };
   const { result } = await setup(storage);
-  expect(result.current.appearance).toBe('light');
+  expect(result.current.appearance).toBe('dark');
   expect(result.current.error).toBe(
     'Your theme couldn’t load. Try saving it again.',
   );
@@ -120,29 +120,32 @@ it('saves a choice and applies it only after the write succeeds', async () => {
   storage.setItem.mockImplementationOnce(() => write.promise);
   let saving!: Promise<void>;
   await act(async () => {
-    saving = result.current.setAppearance('dark');
+    saving = result.current.setAppearance('light');
   });
   expect(result.current.saving).toBe(true);
-  expect(result.current.appearance).toBe('light');
+  expect(result.current.appearance).toBe('dark');
   await act(async () => {
     write.resolve();
     await saving;
   });
-  expect(storage.setItem).toHaveBeenCalledWith(appearancePreferenceKey, 'dark');
+  expect(storage.setItem).toHaveBeenCalledWith(
+    appearancePreferenceKey,
+    'light',
+  );
   expect(result.current).toMatchObject({
-    appearance: 'dark',
+    appearance: 'light',
     saving: false,
     error: null,
   });
 });
 
 it('keeps the old theme and reports a save failure', async () => {
-  const storage = memory('dark');
+  const storage = memory('light');
   const { result } = await setup(storage);
   storage.setItem.mockRejectedValueOnce(new Error('full'));
-  await act(() => result.current.setAppearance('light'));
+  await act(() => result.current.setAppearance('dark'));
   expect(result.current).toMatchObject({
-    appearance: 'dark',
+    appearance: 'light',
     saving: false,
     error: 'Your theme couldn’t save. Please try again.',
   });
@@ -158,14 +161,14 @@ it('ignores a choice made before the saved theme loads', async () => {
       </AppearancePreferencesProvider>
     ),
   });
-  await act(() => result.current.setAppearance('dark'));
+  await act(() => result.current.setAppearance('light'));
   expect(storage.setItem).not.toHaveBeenCalled();
   await act(async () => read.resolve(null));
-  expect(result.current.appearance).toBe('light');
+  expect(result.current.appearance).toBe('dark');
 });
 
 it('exposes the theme alone through useTheme', async () => {
-  const storage = memory('dark');
+  const storage = memory('light');
   const { result } = await renderHook(() => useTheme(), {
     wrapper: ({ children }: PropsWithChildren) => (
       <AppearancePreferencesProvider storage={storage}>
@@ -173,6 +176,6 @@ it('exposes the theme alone through useTheme', async () => {
       </AppearancePreferencesProvider>
     ),
   });
-  await waitFor(() => expect(result.current.appearance).toBe('dark'));
-  expect(result.current.colors.background).toBe(themes.dark.colors.background);
+  await waitFor(() => expect(result.current.appearance).toBe('light'));
+  expect(result.current.colors.background).toBe(themes.light.colors.background);
 });
