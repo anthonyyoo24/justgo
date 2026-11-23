@@ -1,6 +1,9 @@
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../../test-support/svg'),
 );
+jest.mock('expo-router', () => ({
+  Link: ({ children }: { children: unknown }) => children,
+}));
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Animated, StyleSheet } from 'react-native';
@@ -12,6 +15,7 @@ import {
 import { themes, type Appearance } from '../../../theme/palettes';
 import { flameSway, streakMotionEnd } from './motion';
 import { flameArt } from './palette';
+import { DeckHeader } from '../deck/DeckHeader';
 import { StreakView } from './StreakView';
 
 const hidden = { includeHiddenElements: true };
@@ -169,3 +173,30 @@ it.each<Appearance>(['light', 'dark'])(
     );
   },
 );
+
+it('gives every gradient its own id beside the deck header and a second streak', async () => {
+  // Web keeps the deck in the DOM under the streak screen, so a shared id
+  // would paint the flame with the deck chip's gradient.
+  const screen = await render(
+    <>
+      <DeckHeader title="Gym" streak={1} scale={1} />
+      <StreakView days={1} onContinue={() => {}} />
+      <StreakView days={2} onContinue={() => {}} />
+    </>,
+  );
+  const ids = screen.container
+    .queryAll(
+      (node) =>
+        node.type === 'LinearGradient' || node.type === 'RadialGradient',
+    )
+    .map((node) => node.props.id as string);
+  expect(ids.length).toBeGreaterThan(6);
+  expect(new Set(ids).size).toBe(ids.length);
+  const fills = screen.container
+    .queryAll((node) => node.type === 'Path' || node.type === 'Rect')
+    .map((node) => node.props.fill as unknown)
+    .filter((fill): fill is string => typeof fill === 'string')
+    .flatMap((fill) => /^url\(#(.+)\)$/.exec(fill)?.slice(1) ?? []);
+  expect(fills.length).toBeGreaterThan(0);
+  for (const id of fills) expect(ids).toContain(id);
+});

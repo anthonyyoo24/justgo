@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Animated, Platform, StyleSheet } from 'react-native';
 import Svg, {
   Defs,
@@ -10,6 +11,15 @@ import type { Track } from './motion';
 
 /** Shared by the Success and streak scenes. */
 export const useNativeDriver = Platform.OS !== 'web';
+
+/**
+ * A gradient id unique to this mounted instance. Web keeps earlier screens in
+ * the DOM, so a fixed id such as the deck chip's `streak-flame` would make
+ * `url(#…)` resolve to another screen's gradient.
+ */
+export function useSvgId(prefix: string) {
+  return `${prefix}-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
+}
 
 /** Samples `at` across `[from, to]` so `Animated` can replay it on the native thread. */
 export function sampled(

@@ -24,7 +24,14 @@ import {
   type Track,
 } from './motion';
 import { flameArt } from './palette';
-import { along, degrees, Ground, sampled, useNativeDriver } from './scene';
+import {
+  along,
+  degrees,
+  Ground,
+  sampled,
+  useNativeDriver,
+  useSvgId,
+} from './scene';
 
 /** The flame grows and sways about the middle of its base. */
 const flameOrigin = '50% 96%';
@@ -47,6 +54,9 @@ export function StreakView({
 }) {
   const { appearance, colors } = useTheme();
   const art = flameArt[appearance];
+  const groundId = useSvgId('streak-ground');
+  const flameId = useSvgId('streak-screen-flame');
+  const coreId = useSvgId('streak-screen-flame-core');
   // Fixtures and tests outside the motion provider stay still.
   const reduceMotion = useContext(MotionContext)?.reduceMotion ?? true;
   const { width, fontScale } = useWindowDimensions();
@@ -109,7 +119,7 @@ export function StreakView({
       edges={['top', 'bottom', 'left', 'right']}
     >
       <Ground
-        id="streak-ground"
+        id={groundId}
         gradient={colors.backgroundGradient}
         glow={colors.backgroundGlow}
       />
@@ -155,30 +165,18 @@ export function StreakView({
                   viewBox={flame.viewBox}
                 >
                   <Defs>
-                    <LinearGradient
-                      id="streak-flame"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
+                    <LinearGradient id={flameId} x1="0" y1="0" x2="0" y2="1">
                       <Stop offset="0" stopColor={art.top} />
                       <Stop offset="0.5" stopColor={art.mid} />
                       <Stop offset="1" stopColor={art.bottom} />
                     </LinearGradient>
-                    <LinearGradient
-                      id="streak-flame-core"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
+                    <LinearGradient id={coreId} x1="0" y1="0" x2="0" y2="1">
                       <Stop offset="0" stopColor={art.bottom} />
                       <Stop offset="1" stopColor={art.core} />
                     </LinearGradient>
                   </Defs>
-                  <Path d={flame.outer} fill="url(#streak-flame)" />
-                  <Path d={flame.core} fill="url(#streak-flame-core)" />
+                  <Path d={flame.outer} fill={`url(#${flameId})`} />
+                  <Path d={flame.core} fill={`url(#${coreId})`} />
                 </Svg>
               </Animated.View>
             </Animated.View>
