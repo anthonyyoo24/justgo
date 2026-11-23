@@ -100,6 +100,9 @@ test('agreement is the newest owner PASS and its time', () => {
     ]),
     undefined,
   );
+  const shown = verdictComment('PASS+NOTES', 'def5678', '2026-11-08T01:00:00Z');
+  shown.body += '\nFailure shown: `jest` on the head shows a crash';
+  assert.equal(agreementOf([shown]), undefined);
   assert.equal(agreementOf(undefined), undefined);
 });
 

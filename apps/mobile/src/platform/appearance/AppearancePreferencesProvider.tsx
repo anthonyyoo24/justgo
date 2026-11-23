@@ -12,13 +12,22 @@ import {
   themes,
   type Appearance,
 } from '../../theme/palettes';
-import { AppearanceContext, appearancePreferenceKey } from './appearance';
+import {
+  AppearanceContext,
+  appearancePreferenceKey,
+  type AppearancePreferences,
+} from './appearance';
 
 export { appearancePreferenceKey } from './appearance';
 export type AppearanceStorage = Pick<
   typeof AsyncStorage,
   'getItem' | 'setItem'
 >;
+
+async function readAppearance(storage: AppearanceStorage) {
+  const value = await storage.getItem(appearancePreferenceKey);
+  return value === 'light' || value === 'dark' ? value : defaultAppearance;
+}
 
 // The theme belongs to the installation, like Motion and Haptics, not to an
 // account. Only `light` or `dark` is persisted.
@@ -41,13 +50,9 @@ export function AppearancePreferencesProvider({
     const generation = ++state.generation;
     const current = () => state.alive && generation === state.generation;
     // Input waits for hydration, so a late read cannot replace a newer choice.
-    void adapter
-      .getItem(appearancePreferenceKey)
+    void readAppearance(adapter)
       .then((value) => {
-        if (current())
-          setChoice(
-            value === 'light' || value === 'dark' ? value : defaultAppearance,
-          );
+        if (current()) setChoice(value);
       })
       .catch(() => {
         if (current())
@@ -96,6 +101,41 @@ export function AppearancePreferencesProvider({
     }),
     [appearance, loading, saving, error, setAppearance],
   );
+  return (
+    <AppearanceContext.Provider value={value}>
+      {children}
+    </AppearanceContext.Provider>
+  );
+}
+
+/**
+ * The saved theme, read-only, for the root error boundary. The boundary
+ * replaces the root layout and its provider, so it reads the choice again and
+ * shows nothing until it has it.
+ */
+export function SavedAppearance({
+  children,
+  storage = AsyncStorage,
+}: PropsWithChildren<{ storage?: AppearanceStorage }>) {
+  const [value, setValue] = useState<AppearancePreferences | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const show = (appearance: Appearance) => {
+      if (alive)
+        setValue({
+          ...themes[appearance],
+          loading: false,
+          saving: false,
+          error: null,
+          setAppearance: async () => {},
+        });
+    };
+    readAppearance(storage).then(show, () => show(defaultAppearance));
+    return () => {
+      alive = false;
+    };
+  }, [storage]);
+  if (!value) return null;
   return (
     <AppearanceContext.Provider value={value}>
       {children}
