@@ -120,10 +120,11 @@ it('uses the normal action color for logout, including its loading indicator', a
     <ConfirmationModal {...props} destructive={false} confirmLabel="Log out" />,
     { wrapper: InCream },
   );
+  const cream = themes.light.colors;
   expect(screen.getByRole('button', { name: 'Log out' })).toHaveStyle({
-    backgroundColor: colors.ink,
+    backgroundColor: cream.primary,
   });
-  expect(screen.getByText('Log out')).toHaveStyle({ color: colors.white });
+  expect(screen.getByText('Log out')).toHaveStyle({ color: cream.onPrimary });
   await screen.rerender(
     <ConfirmationModal
       {...props}
@@ -135,7 +136,7 @@ it('uses the normal action color for logout, including its loading indicator', a
   );
   expect(screen.getByRole('progressbar', { name: 'Logging out' })).toHaveProp(
     'color',
-    colors.white,
+    cream.onPrimary,
   );
 });
 

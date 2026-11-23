@@ -2,6 +2,7 @@ import { render } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 import { ChallengeLayout } from './ChallengeLayout';
 import { themes } from '../../theme/palettes';
+import { AppearanceContext } from '../../platform/appearance/appearance';
 
 jest.mock('expo-router', () => ({ Link: () => null }));
 
@@ -16,3 +17,43 @@ it('uses the theme background (navy by default) as the challenge screen surface'
   ).backgroundColor;
   expect(surface).toBe(themes.dark.colors.background);
 });
+
+jest.mock('react-native-svg', () =>
+  jest.requireActual('../../../test-support/svg'),
+);
+
+it.each(['light', 'dark'] as const)(
+  'draws the %s board ground behind every challenge screen',
+  async (appearance) => {
+    const theme = themes[appearance].colors;
+    const screen = await render(
+      <AppearanceContext.Provider
+        value={{
+          ...themes[appearance],
+          loading: false,
+          saving: false,
+          error: null,
+          setAppearance: async () => {},
+        }}
+      >
+        <ChallengeLayout title="Active challenge">
+          <Text>Card area</Text>
+        </ChallengeLayout>
+      </AppearanceContext.Provider>,
+    );
+    const stops = (type: string) =>
+      screen.container
+        .queryAll((node) => node.type === type)
+        .flatMap((gradient) =>
+          gradient.children.map((stop) =>
+            typeof stop === 'string' ? stop : stop.props.stopColor,
+          ),
+        );
+    // Boards A5, A6, AC1, R1 and R3 share this gradient and its top glow.
+    expect(stops('LinearGradient')).toEqual([...theme.backgroundGradient]);
+    expect(stops('RadialGradient')).toEqual([
+      theme.backgroundGlow,
+      theme.backgroundGlow,
+    ]);
+  },
+);

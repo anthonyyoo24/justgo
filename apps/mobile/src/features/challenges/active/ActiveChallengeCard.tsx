@@ -26,8 +26,9 @@ export function ActiveChallengeCard({
       style={[
         styles.card,
         {
-          // The layout pads 14pt per side; the boards inset the card 24.
-          marginHorizontal: 7.2 * board,
+          // The boards inset the card 4px inside the outcome buttons, which
+          // fill the layout's width.
+          marginHorizontal: 4 * board,
           minHeight: 214 * board,
           borderRadius: 26 * board,
           paddingTop: 22 * board,
@@ -35,7 +36,7 @@ export function ActiveChallengeCard({
           paddingBottom: 20 * board,
           backgroundColor: colors.card,
           borderColor: colors.cardBorder,
-          boxShadow: `0px ${18 * board}px ${40 * board}px ${colors.cardShadow}`,
+          boxShadow: colors.activeCardShadow,
         },
       ]}
     >

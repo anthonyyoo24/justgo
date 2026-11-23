@@ -70,6 +70,7 @@ export function ActiveChallenge({
   const board = scale / 1.2;
   return (
     <View style={styles.active}>
+      <Gap name="ring" min={0} max={17 * board} />
       <TimerRing
         size={Math.min(
           Math.min(width, 384) - 28 * scale,
@@ -98,6 +99,7 @@ export function ActiveChallenge({
           {seconds ? 'Time remaining' : "Time's up. Give it a go."}
         </Text>
       </TimerRing>
+      <Gap name="card" min={20} max={42 * board} />
       <ActiveChallengeCard
         card={attempt.card}
         venue={attempt.card.venue}
@@ -105,17 +107,18 @@ export function ActiveChallenge({
         board={board}
       />
       {streak && (
-        <Text style={[styles.streak, { color: colors.supportingText }]}>
-          {streakLine(streak)}
-        </Text>
+        <>
+          <Gap name="streak" min={20} max={26 * board} />
+          <Text style={[styles.streak, { color: colors.supportingText }]}>
+            {streakLine(streak)}
+          </Text>
+        </>
       )}
+      <Gap name="outcomes" min={34} max={71 * board} />
       <View
         style={[
           styles.outcomes,
-          {
-            flexWrap: fontScale > 1.4 ? 'wrap' : 'nowrap',
-            marginTop: 12 * scale,
-          },
+          { flexWrap: fontScale > 1.4 ? 'wrap' : 'nowrap' },
         ]}
         testID="active-outcomes"
       >
@@ -128,7 +131,8 @@ export function ActiveChallenge({
           style={[
             styles.outcomeTarget,
             {
-              flex: fontScale > 1.4 ? undefined : 100,
+              // Board AC1 splits the row 142 : 196.
+              flex: fontScale > 1.4 ? undefined : 142,
               width: fontScale > 1.4 ? '100%' : undefined,
             },
           ]}
@@ -168,7 +172,7 @@ export function ActiveChallenge({
           style={[
             styles.outcomeTarget,
             {
-              flex: fontScale > 1.4 ? undefined : 140,
+              flex: fontScale > 1.4 ? undefined : 196,
               width: fontScale > 1.4 ? '100%' : undefined,
             },
           ]}
@@ -214,8 +218,21 @@ export function ActiveChallenge({
     </View>
   );
 }
+/**
+ * Board AC1's space between two parts of the screen. A tall screen opens each
+ * gap to the board's size, and a short one closes it to `min` so the outcome
+ * buttons stay in view.
+ */
+function Gap({ name, min, max }: { name: string; min: number; max: number }) {
+  return (
+    <View
+      testID={`active-gap-${name}`}
+      style={{ flexGrow: max - min, minHeight: min, maxHeight: max }}
+    />
+  );
+}
 const styles = StyleSheet.create({
-  active: { gap: 20, alignItems: 'stretch', paddingVertical: 0 },
+  active: { flexGrow: 1, alignItems: 'stretch' },
   timerText: {
     fontFamily: fontFamilies.display,
     fontWeight: '700',

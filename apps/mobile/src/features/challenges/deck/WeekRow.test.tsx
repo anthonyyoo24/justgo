@@ -64,3 +64,13 @@ it.each(['light', 'dark'] as const)(
     expect(ring('2026-11-22').boxShadow).toBeUndefined();
   },
 );
+
+it('sets the row 54px below the header and 35px above the tabs, as boards A5 and A6 do', async () => {
+  const screen = await render(<WeekRow days={days} scale={1.2} />);
+  // The header row's own gap of 12 brings the row to the board's 54px.
+  const row = StyleSheet.flatten(
+    screen.getByLabelText('This week').props.style,
+  );
+  expect(row.marginTop).toBeCloseTo(3);
+  expect(row.marginBottom).toBeCloseTo(10.8);
+});

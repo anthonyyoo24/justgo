@@ -151,18 +151,57 @@ it('replaces completion contents with a spinner only when delayed feedback is vi
   expect(screen.getByText('Completed')).toBeTruthy();
   expect(screen.queryByTestId('completion-submit-spinner')).toBeNull();
 });
-it('leaves extra space between the active card and outcome buttons', async () => {
+it('opens the gaps to board AC1 on a tall screen and keeps the old minimums', async () => {
   const screen = await render(
     <ActiveChallenge
       attempt={attempt}
+      streak={{ days: 2, grows: true }}
       disabled={false}
       finish={async () => {}}
     />,
   );
+  // The test window is wider than 384, so board sizes apply unscaled.
+  const gap = (name: string) =>
+    StyleSheet.flatten(screen.getByTestId(`active-gap-${name}`).props.style);
+  expect(gap('ring')).toMatchObject({ minHeight: 0, maxHeight: 17 });
+  expect(gap('card')).toMatchObject({ minHeight: 20, maxHeight: 42 });
+  expect(gap('streak')).toMatchObject({ minHeight: 20, maxHeight: 26 });
+  expect(gap('outcomes')).toMatchObject({ minHeight: 34, maxHeight: 71 });
+  // The card sits 4px inside the outcome buttons on each side.
   expect(
-    StyleSheet.flatten(screen.getByTestId('active-outcomes').props.style)
-      ?.marginTop,
-  ).toBeGreaterThanOrEqual(12);
+    StyleSheet.flatten(screen.getByTestId('active-challenge-card').props.style)
+      .marginHorizontal,
+  ).toBe(4);
+  // Growth in proportion to each gap's range opens them all together.
+  for (const name of ['ring', 'card', 'streak', 'outcomes'])
+    expect(gap(name).flexGrow).toBe(gap(name).maxHeight - gap(name).minHeight);
+});
+it('splits the outcome row 142 : 196 at the default text size, as board AC1 does', async () => {
+  const dimensions = jest
+    .spyOn(
+      require('react-native') as typeof import('react-native'),
+      'useWindowDimensions',
+    )
+    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  try {
+    const screen = await render(
+      <ActiveChallenge
+        attempt={attempt}
+        streak={null}
+        disabled={false}
+        finish={async () => {}}
+      />,
+    );
+    expect(
+      ['Give up', 'Completed'].map(
+        (name) =>
+          StyleSheet.flatten(screen.getByRole('button', { name }).props.style)
+            .flex,
+      ),
+    ).toEqual([142, 196]);
+  } finally {
+    dimensions.mockRestore();
+  }
 });
 it('prints the time as minutes and two-digit seconds, as board AC1 does', async () => {
   jest.setSystemTime(new Date('2026-09-24T20:00:28Z'));
@@ -299,6 +338,11 @@ it.each([
     ).toMatchObject({
       backgroundColor: colors.card,
       borderColor: colors.cardBorder,
+      // Boards AC1 (navy) and AC1C (cream) give the active card its shadow.
+      boxShadow:
+        appearance === 'dark'
+          ? '0px 18px 40px rgba(5, 18, 30, 0.35)'
+          : '0px 14px 30px rgba(110, 70, 40, 0.12)',
     });
     expect(
       StyleSheet.flatten(

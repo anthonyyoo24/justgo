@@ -27,7 +27,10 @@ export type ThemeColors = {
 
   card: string;
   cardBorder: string;
+  /** Box shadows for the front deck card, the cards behind it and the active card. */
   cardShadow: string;
+  cardBackShadow: string;
+  activeCardShadow: string;
   cardText: string;
   cardMutedText: string;
   /** The venue name on a deck card. */
@@ -63,6 +66,8 @@ export type ThemeColors = {
   emptyRing: string;
   /** The glow around today in the deck's week row. */
   todayGlow: string;
+  /** The soft light behind the deck's cards, drawn only in navy (board A5). */
+  deckGlow: string;
 
   /** The active challenge's countdown ring: arc, track, glow and caption. */
   timerRing: string;
@@ -118,7 +123,9 @@ const cream: ThemeColors = {
 
   card: '#FFFCF8',
   cardBorder: '#E6D2C1',
-  cardShadow: 'rgba(110, 70, 40, 0.12)',
+  cardShadow: '0px 16px 34px rgba(110, 70, 40, 0.16)',
+  cardBackShadow: '-3px 5px 12px rgba(110, 70, 40, 0.12)',
+  activeCardShadow: '0px 14px 30px rgba(110, 70, 40, 0.12)',
   cardText: colors.ink,
   cardMutedText: '#6B809B',
   cardLabel: '#6A7B8C',
@@ -128,9 +135,10 @@ const cream: ThemeColors = {
   danger: '#B3261E',
   dangerSoft: '#F6DAD3',
 
-  primary: colors.ink,
+  // Every cream board fills its primary pill navy with cream text.
+  primary: colors.navy,
   primaryLip: colors.navyBorder,
-  onPrimary: colors.white,
+  onPrimary: colors.cream,
   outline: colors.border,
   toggleOn: colors.ink,
   toggleOff: colors.border,
@@ -148,6 +156,7 @@ const cream: ThemeColors = {
   secondaryBorder: '#E0D2C5',
   emptyRing: '#E0D2C5',
   todayGlow: 'rgba(233, 140, 106, 0.45)',
+  deckGlow: 'rgba(252, 225, 203, 0)',
 
   timerRing: colors.navy,
   timerRingTrack: '#EAD9C9',
@@ -184,7 +193,9 @@ const navy: ThemeColors = {
 
   card: colors.cream,
   cardBorder: '#DDBFA6',
-  cardShadow: 'rgba(2, 10, 18, 0.28)',
+  cardShadow: '0px 18px 40px rgba(5, 18, 30, 0.35)',
+  cardBackShadow: '-4px 6px 14px rgba(5, 18, 30, 0.28)',
+  activeCardShadow: '0px 18px 40px rgba(5, 18, 30, 0.35)',
   cardText: colors.ink,
   cardMutedText: '#4A5E72',
   cardLabel: '#40546A',
@@ -214,6 +225,7 @@ const navy: ThemeColors = {
   secondaryBorder: 'rgba(249, 239, 232, 0.24)',
   emptyRing: 'rgba(249, 239, 232, 0.18)',
   todayGlow: 'rgba(252, 225, 203, 0.42)',
+  deckGlow: 'rgba(252, 225, 203, 0.16)',
 
   timerRing: colors.peach,
   timerRingTrack: 'rgba(249, 239, 232, 0.12)',

@@ -48,7 +48,13 @@ export function DeckHeader({
           accessibilityLabel={`Current streak, ${streak} ${streak === 1 ? 'day' : 'days'}`}
           style={[styles.chip, { backgroundColor: colors.chip }]}
         >
-          <Svg width={18} height={18} viewBox="0 0 24 24" aria-hidden>
+          <Svg
+            testID="streak-flame"
+            width={22}
+            height={22}
+            viewBox="0 0 24 24"
+            aria-hidden
+          >
             <Defs>
               <LinearGradient id={flameId} x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor={top} />
@@ -84,7 +90,13 @@ export function DeckHeader({
             accessibilityRole="link"
             accessibilityLabel="Open Settings"
           >
-            <Svg width={24} height={24} viewBox="0 0 24 24" aria-hidden>
+            <Svg
+              testID="settings-gear"
+              width={24}
+              height={24}
+              viewBox="0 0 24 24"
+              aria-hidden
+            >
               <Path
                 d={gear}
                 fill="none"
@@ -130,10 +142,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.15,
   },
+  // Boards A5 and A6 set the gear flush with the right margin; the 44px
+  // target reaches in toward the title.
   gear: {
     width: 44,
     height: 44,
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
 });

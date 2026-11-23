@@ -341,6 +341,21 @@ it.each(['light', 'dark'] as const)(
         backgroundColor: theme.card,
         borderColor: theme.cardBorder,
       });
+    // Boards A6 (cream) and A5 (navy) give the front card and the cards
+    // behind it their own shadows.
+    const shadows = {
+      light: [
+        '0px 16px 34px rgba(110, 70, 40, 0.16)',
+        '-3px 5px 12px rgba(110, 70, 40, 0.12)',
+      ],
+      dark: [
+        '0px 18px 40px rgba(5, 18, 30, 0.35)',
+        '-4px 6px 14px rgba(5, 18, 30, 0.28)',
+      ],
+    }[appearance];
+    expect(
+      layers.map((layer) => StyleSheet.flatten(layer.props.style).boxShadow),
+    ).toEqual([shadows[0], shadows[1], shadows[1], shadows[1]]);
     expect(
       StyleSheet.flatten(screen.getByText(cards[0]!.text).props.style).color,
     ).toBe(theme.cardText);
@@ -351,6 +366,10 @@ it.each(['light', 'dark'] as const)(
         ).props.style,
       ).backgroundColor,
     ).toBe(theme.iconChip);
+    // Board A6 fills the accept pill navy with cream text; A5 inverts it.
+    expect([theme.primary, theme.onPrimary]).toEqual(
+      appearance === 'light' ? ['#142F46', '#F9EFE8'] : ['#FCE1CB', '#102C49'],
+    );
     expect(screen.getByText("I'll do it")).toHaveStyle({
       color: theme.onPrimary,
     });
@@ -369,6 +388,27 @@ it.each(['light', 'dark'] as const)(
           .style,
       ).color,
     ).toBe(theme.cardLabel);
+    // Board A5 lights the navy deck from behind; A6 draws no light.
+    const glow = screen.getByTestId('challenge-deck-glow', {
+      includeHiddenElements: true,
+    });
+    const gradient = screen.container.queryAll(
+      (node) => node.type === 'RadialGradient',
+    );
+    expect(gradient).toHaveLength(1);
+    expect(
+      screen.container
+        .queryAll((node) => node.type === 'Stop')
+        .map((stop) => stop.props.stopColor),
+    ).toEqual([theme.deckGlow, theme.deckGlow]);
+    expect(
+      screen.container.queryAll(
+        (node) =>
+          node.type === 'Rect' &&
+          node.props.fill === `url(#${gradient[0]!.props.id})`,
+      ),
+    ).toHaveLength(1);
+    expect(glow.props.pointerEvents).toBe('none');
   },
 );
 
@@ -523,11 +563,27 @@ it('keeps the frame and action area stable when short and long challenges advanc
   const stage = StyleSheet.flatten(
     screen.getByTestId('challenge-stage').props.style,
   );
-  const scale = frame.width / 220;
-  expect(frame.height).toBe(273 * scale);
+  const scale = frame.width / (268 / 1.2);
+  // Boards A5 and A6 draw a 268 x 324 card 16px inside a 356px stage and
+  // set the buttons 70px below it, at the 1.2 scale of a 390px screen.
+  expect(scale).toBe(1.2);
+  expect(frame.width).toBeCloseTo(268);
+  expect(frame.height).toBeCloseTo(324);
+  expect(stage.height).toBeCloseTo(356);
   expect((stage.height - frame.height) / 2 + stage.marginBottom).toBeCloseTo(
-    32 * scale + 8,
+    70,
   );
+  // Padding on a button would count toward its flex basis and push the row
+  // off the boards' 142 : 196 split, so the labels carry the inset.
+  const button = (name: string) =>
+    StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
+  expect(button('Skip challenge')).toMatchObject({ flex: 1 });
+  expect(button("I'll do it, accept challenge")).toMatchObject({ flex: 1.4 });
+  for (const name of ['Skip challenge', "I'll do it, accept challenge"])
+    expect(button(name).paddingHorizontal).toBeUndefined();
+  expect(
+    StyleSheet.flatten(screen.getByText('Skip').props.style).paddingHorizontal,
+  ).toBe(12);
   expect(
     StyleSheet.flatten(screen.getByTestId('challenge-action-space').props.style)
       .justifyContent,
@@ -582,7 +638,7 @@ it('leaves room for five lines of the longest catalog prompt', async () => {
   const panel = flat('challenge-copy-panel');
   const label = StyleSheet.flatten(screen.getByText('BARS').props.style);
   const copy = StyleSheet.flatten(screen.getByText(card.text).props.style);
-  const scale = frame.width / 220;
+  const scale = frame.width / (268 / 1.2);
   const available =
     frame.height -
     2 * Number(frame.borderWidth) -

@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { DeckHeader } from './DeckHeader';
 
 jest.mock('expo-router', () => ({
@@ -28,4 +29,25 @@ it('gives each mounted header its own flame gradient id', async () => {
     )
     .map((node) => node.props.fill as string);
   expect(fills).toEqual(ids.map((id) => `url(#${id})`));
+});
+
+it('draws the 22px flame and sets the gear flush right, as boards A5 and A6 do', async () => {
+  const screen = await render(
+    <DeckHeader title="Find a challenge" streak={5} scale={1.2} />,
+  );
+  const hidden = { includeHiddenElements: true };
+  expect(screen.getByTestId('streak-flame', hidden).props).toMatchObject({
+    width: 22,
+    height: 22,
+  });
+  const link = screen.getByRole('link', { name: 'Open Settings' });
+  expect(StyleSheet.flatten(link.props.style)).toMatchObject({
+    width: 44,
+    height: 44,
+    alignItems: 'flex-end',
+  });
+  expect(screen.getByTestId('settings-gear', hidden).props).toMatchObject({
+    width: 24,
+    height: 24,
+  });
 });

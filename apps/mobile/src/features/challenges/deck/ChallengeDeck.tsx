@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -34,13 +35,18 @@ import {
   type DeckMotion,
 } from './deck-model';
 import { DeckCardFace } from './DeckCardFace';
-import { challengeScale, challengeDeckStage } from '../challenge-design';
+import {
+  challengeDeckCard,
+  challengeDeckStage,
+  challengeScale,
+} from '../challenge-design';
+import { useSvgId } from '../success/scene';
 
 export type DeckCard = { id: string; text: string };
 // A queue advances within one frame; only the copy panel changes with its text.
 const cardFrame = (scale: number) => ({
-  width: 220 * scale,
-  height: 273 * scale,
+  width: challengeDeckCard.width * scale,
+  height: challengeDeckCard.height * scale,
 });
 /**
  * Coordinate gesture/button actions with one authoritative queue settlement.
@@ -230,10 +236,12 @@ export function ChallengeDeck({
             {
               height: challengeDeckStage.height * scale,
               width: 292 * scale,
-              marginBottom: 17 * scale + 8,
+              // The boards set the buttons 70px below the card.
+              marginBottom: (46 / 1.2) * scale + 8,
             },
           ]}
         >
+          <DeckGlow scale={scale} />
           {cards.slice(0, 4).map((card, index) => (
             <DeckLayer
               key={card.id}
@@ -294,6 +302,38 @@ export function ChallengeDeck({
         </View>
       </View>
     </View>
+  );
+}
+// Board A5 lights the deck from a little below the card's middle.
+function DeckGlow({ scale }: { scale: number }) {
+  const { colors } = useTheme();
+  const id = useSvgId('deck-glow');
+  const size = 392 * scale;
+  return (
+    <Svg
+      testID="challenge-deck-glow"
+      aria-hidden
+      pointerEvents="none"
+      width={size}
+      height={size}
+      style={[
+        styles.glow,
+        {
+          top: '50%',
+          left: '50%',
+          marginTop: -size / 2 + 11 * scale,
+          marginLeft: -size / 2,
+        },
+      ]}
+    >
+      <Defs>
+        <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={colors.deckGlow} />
+          <Stop offset="1" stopColor={colors.deckGlow} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
   );
 }
 function DeckLayer({
@@ -367,9 +407,7 @@ function DeckLayer({
           borderColor: theme.cardBorder,
           borderWidth: 1.5,
           borderRadius: 22 * scale,
-          boxShadow: isFront
-            ? `0px 18px 40px ${theme.cardShadow}`
-            : `-4px 6px 14px ${theme.cardShadow}`,
+          boxShadow: isFront ? theme.cardShadow : theme.cardBackShadow,
           zIndex: 4 - index,
           pointerEvents: isFront ? 'auto' : 'none',
         },
@@ -397,6 +435,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  glow: { position: 'absolute' },
   card: {
     position: 'absolute',
     borderRadius: 20,
@@ -410,14 +449,16 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   actions: { flexDirection: 'row', gap: 12, maxWidth: '100%' },
+  // The label carries the inset so the buttons split the row 1 : 1.4 by
+  // flex alone, 142 and 196 wide on boards A5 and A6.
   button: {
     minHeight: 52,
     borderRadius: 999,
-    paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonLabel: {
+    paddingHorizontal: 12,
     fontFamily: fontFamilies.semibold,
     fontSize: 16,
     lineHeight: 20,

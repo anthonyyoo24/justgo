@@ -86,6 +86,7 @@ export function ActiveChallengeContent({
       <ChallengeLayout
         title="Active challenge"
         showSettings={false}
+        fillContent
         {...(!android ? { safeAreaEdges: [] } : {})}
       >
         {!!error && (
