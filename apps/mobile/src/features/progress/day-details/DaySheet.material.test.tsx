@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { AppearanceContext } from '../../../platform/appearance/appearance';
 import { themes, type Appearance } from '../../../theme/palettes';
 import { DaySheet } from './DaySheet';
+import { stopPaint } from '../../../theme/stop-paint';
 
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../../test-support/svg'),
@@ -95,8 +96,13 @@ it.each([
     });
     const stops = material
       .queryAll((node) => node.type === 'Stop')
-      .map((node) => node.props.stopColor as string);
-    expect(stops).toEqual([...expected.fill, ...expected.glow]);
+      .map((node) => ({
+        stopColor: node.props.stopColor,
+        stopOpacity: node.props.stopOpacity,
+      }));
+    expect(stops).toEqual(
+      [...expected.fill, ...expected.glow].map((color) => stopPaint(color)),
+    );
     expect(
       StyleSheet.flatten(
         screen.getByTestId('day-sheet-edge', { includeHiddenElements: true })

@@ -87,7 +87,10 @@ function ConfirmationContent({
       onAccessibilityEscape={() => {
         if (!busy) onCancel();
       }}
-      style={[styles.dialog, { backgroundColor: colors.dialog }]}
+      style={[
+        styles.dialog,
+        { backgroundColor: colors.dialog, boxShadow: colors.dialogShadow },
+      ]}
     >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.copy}>
         <Text
@@ -96,7 +99,7 @@ function ConfirmationContent({
         >
           {title}
         </Text>
-        <Text style={[styles.message, { color: colors.cardMutedText }]}>
+        <Text style={[styles.message, { color: colors.dialogMessage }]}>
           {message}
         </Text>
         {error && (
@@ -118,7 +121,7 @@ function ConfirmationContent({
           onPress={onCancel}
           style={({ pressed }) => [
             styles.action,
-            { borderColor: colors.cardBorder },
+            { borderColor: colors.dialogBorder },
             stacked && styles.stackedAction,
             pressed && styles.pressed,
           ]}
@@ -170,7 +173,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 22,
   },
   dialog: {
     width: '100%',
@@ -178,13 +181,14 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     borderRadius: 26,
     overflow: 'hidden',
-    paddingBottom: spacing.xl,
+    paddingBottom: 20,
   },
   scroll: { flexShrink: 1 },
+  // Boards U1D and U1DC pad the card 24, 22 and 20 and space it by 10.
   copy: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 22,
     paddingTop: spacing.xl,
-    gap: spacing.md,
+    gap: 10,
   },
   title: {
     fontFamily: fontFamilies.display,
@@ -200,9 +204,9 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     flexShrink: 0,
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
+    gap: 10,
+    paddingHorizontal: 22,
+    paddingTop: 20,
   },
   stackedActions: { flexDirection: 'column' },
   action: {

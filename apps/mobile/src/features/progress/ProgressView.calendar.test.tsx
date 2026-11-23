@@ -19,6 +19,7 @@ jest.mock('./day-details/entries/useEntryMotion', () =>
 );
 
 import { month, callbacks } from '../../../test-support/progress/view';
+import { stopPaint } from '../../theme/stop-paint';
 
 const inTheme = (appearance: Appearance, ui: ReactElement) => (
   <AppearanceContext.Provider
@@ -273,8 +274,11 @@ it.each([
     expect(
       fill!
         .queryAll((node) => node.type === 'Stop')
-        .map((stop) => stop.props.stopColor),
-    ).toEqual(board.todayFill);
+        .map((stop) => ({
+          stopColor: stop.props.stopColor,
+          stopOpacity: stop.props.stopOpacity,
+        })),
+    ).toEqual(board.todayFill.map((color) => stopPaint(color)));
   },
 );
 

@@ -162,3 +162,19 @@ it('shows no stat cards, leaving the streak to the streak screen (#634)', async 
   expect(screen.queryByText('STREAK', hidden)).toBeNull();
   expect(screen.queryByText('THIS WEEK', hidden)).toBeNull();
 });
+
+it.each<Appearance>(['light', 'dark'])(
+  'draws the shared %s screen ground, so it fills the padded surface on iOS',
+  async (appearance) => {
+    const screen = await render(
+      inTheme(appearance, <SuccessView onContinue={() => {}} />),
+    );
+    // A percentage-sized Svg resolves against the surface's padded inner box
+    // on iOS and stopped short of the bottom edge, leaving a band of the flat
+    // background behind Continue. The shared ground sizes an absolute layer.
+    const ground = screen.getByTestId('screen-ground', hidden);
+    expect(StyleSheet.flatten(ground.props.style)).toEqual(
+      StyleSheet.flatten(StyleSheet.absoluteFill),
+    );
+  },
+);

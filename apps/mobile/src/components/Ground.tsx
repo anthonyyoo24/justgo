@@ -9,6 +9,7 @@ import Svg, {
 } from 'react-native-svg';
 import { useTheme } from '../platform/appearance/appearance';
 import type { ThemeColors } from '../theme/palettes';
+import { stopPaint } from '../theme/stop-paint';
 
 // Every board paints its ground as
 // `radial-gradient(120% 55% at 50% -8%, glow 0%, transparent <reach>)` over a
@@ -49,9 +50,9 @@ export function Ground({ bloom }: { bloom?: GroundBloomName }) {
       >
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={gradient[0]} />
-            <Stop offset={middleStop} stopColor={gradient[1]} />
-            <Stop offset="1" stopColor={gradient[2]} />
+            <Stop offset="0" {...stopPaint(gradient[0])} />
+            <Stop offset={middleStop} {...stopPaint(gradient[1])} />
+            <Stop offset="1" {...stopPaint(gradient[2])} />
           </LinearGradient>
           <RadialGradient
             id={`${id}-glow`}
@@ -60,12 +61,8 @@ export function Ground({ bloom }: { bloom?: GroundBloomName }) {
             cy={glowCenterY}
             r={glowRadius}
           >
-            <Stop offset="0" stopColor={glow} stopOpacity={1} />
-            <Stop
-              offset={colors.backgroundGlowReach}
-              stopColor={glow}
-              stopOpacity={0}
-            />
+            <Stop offset="0" {...stopPaint(glow)} />
+            <Stop offset={colors.backgroundGlowReach} {...stopPaint(glow, 0)} />
           </RadialGradient>
         </Defs>
         <Rect
@@ -102,7 +99,7 @@ export function Ground({ bloom }: { bloom?: GroundBloomName }) {
                 <Stop
                   key={stop.offset}
                   offset={stop.offset}
-                  stopColor={stop.color}
+                  {...stopPaint(stop.color)}
                 />
               ))}
             </RadialGradient>

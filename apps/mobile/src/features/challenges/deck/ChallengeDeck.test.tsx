@@ -10,6 +10,7 @@ import { cancelAnimation, withTiming } from 'react-native-reanimated';
 import { ChallengeDeck } from './ChallengeDeck';
 import { themes } from '../../../theme/palettes';
 import { AppearanceContext } from '../../../platform/appearance/appearance';
+import { stopPaint } from '../../../theme/stop-paint';
 type PanEvent = {
   translationX: number;
   translationY: number;
@@ -399,8 +400,11 @@ it.each(['light', 'dark'] as const)(
     expect(
       screen.container
         .queryAll((node) => node.type === 'Stop')
-        .map((stop) => stop.props.stopColor),
-    ).toEqual([theme.deckGlow, theme.deckGlow]);
+        .map((stop) => ({
+          stopColor: stop.props.stopColor,
+          stopOpacity: stop.props.stopOpacity,
+        })),
+    ).toEqual([stopPaint(theme.deckGlow), stopPaint(theme.deckGlow, 0)]);
     expect(
       screen.container.queryAll(
         (node) =>

@@ -3,6 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import { ChallengeLayout } from './ChallengeLayout';
 import { themes } from '../../theme/palettes';
 import { AppearanceContext } from '../../platform/appearance/appearance';
+import { stopPaint } from '../../theme/stop-paint';
 
 jest.mock('expo-router', () => ({ Link: () => null }));
 
@@ -46,14 +47,21 @@ it.each(['light', 'dark'] as const)(
         .queryAll((node) => node.type === type)
         .flatMap((gradient) =>
           gradient.children.map((stop) =>
-            typeof stop === 'string' ? stop : stop.props.stopColor,
+            typeof stop === 'string'
+              ? stop
+              : {
+                  stopColor: stop.props.stopColor,
+                  stopOpacity: stop.props.stopOpacity,
+                },
           ),
         );
     // Boards A5, A6, AC1, R1 and R3 share this gradient and its top glow.
-    expect(stops('LinearGradient')).toEqual([...theme.backgroundGradient]);
+    expect(stops('LinearGradient')).toEqual(
+      theme.backgroundGradient.map((color) => stopPaint(color)),
+    );
     expect(stops('RadialGradient')).toEqual([
-      theme.backgroundGlow,
-      theme.backgroundGlow,
+      stopPaint(theme.backgroundGlow),
+      stopPaint(theme.backgroundGlow, 0),
     ]);
   },
 );

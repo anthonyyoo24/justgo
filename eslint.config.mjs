@@ -123,6 +123,11 @@ const mobileSyntaxBans = [
     message:
       'Load modules with a static import or a literal require(). In development, import() fetches a separate split bundle, so opening saved data can fail on that request.',
   },
+  {
+    selector: 'JSXAttribute[name.name=/^stop(Color|Opacity)$/]',
+    message:
+      'Spread stopPaint(color, opacity) from theme/stop-paint onto a gradient <Stop>. react-native-svg on iOS drops the alpha of an rgba() or 8-digit stopColor and draws the stop opaque unless the alpha is in stopOpacity.',
+  },
   ...installationProviderBans,
 ];
 const coordinatedDataOperations =

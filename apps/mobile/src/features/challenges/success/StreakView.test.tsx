@@ -265,3 +265,22 @@ it('gives every gradient its own id beside the deck header and a second streak',
   expect(fills.length).toBeGreaterThan(0);
   for (const id of fills) expect(ids).toContain(id);
 });
+
+it.each<Appearance>(['light', 'dark'])(
+  'draws the shared %s screen ground, so it fills the padded surface on iOS',
+  async (appearance) => {
+    const screen = await render(
+      inTheme(
+        appearance,
+        <StreakView days={1} week={week} onContinue={() => {}} />,
+      ),
+    );
+    // A percentage-sized Svg resolves against the surface's padded inner box
+    // on iOS and stopped short of the bottom edge, leaving a band of the flat
+    // background behind Continue. The shared ground sizes an absolute layer.
+    const ground = screen.getByTestId('screen-ground', hidden);
+    expect(StyleSheet.flatten(ground.props.style)).toEqual(
+      StyleSheet.flatten(StyleSheet.absoluteFill),
+    );
+  },
+);

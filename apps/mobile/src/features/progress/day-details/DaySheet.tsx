@@ -50,6 +50,7 @@ import {
 } from './useDayReflectionKeyboard';
 import { useDaySheetDrag } from './sheet-motion/useDaySheetDrag';
 import { DaySheetHandle } from './sheet-motion/DaySheetHandle';
+import { stopPaint } from '../../../theme/stop-paint';
 export type ProgressDay = {
   date: string;
   totalReps: number | null;
@@ -103,8 +104,8 @@ function SheetMaterial() {
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={`fill-${id}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={fill[0]} />
-            <Stop offset="1" stopColor={fill[1]} />
+            <Stop offset="0" {...stopPaint(fill[0])} />
+            <Stop offset="1" {...stopPaint(fill[1])} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#fill-${id})`} />
@@ -119,7 +120,7 @@ function SheetMaterial() {
                 <Stop
                   key={stop.offset}
                   offset={stop.offset}
-                  stopColor={stop.color}
+                  {...stopPaint(stop.color)}
                 />
               ))}
             </RadialGradient>

@@ -252,8 +252,17 @@ const cases = [
       "import type { QueryClient } from '@tanstack/react-query'; export const seed = (queries: QueryClient) => queries.setQueryData(['progress'], 1);",
       "export const open = () => import('./native-store');",
       "import type { QueryClient } from '@tanstack/react-query'; export const read = (queries: QueryClient) => queries.getQueryData.call(queries, ['progress']);",
+      'import { Stop } from \'react-native-svg\'; export const Glow = () => <Stop offset="0" stopColor="rgba(252, 225, 203, 0.3)" />;',
+      'import { Stop } from \'react-native-svg\'; export const Fade = () => <Stop offset="1" stopOpacity={0} />;',
     ].map((source) => ['no-restricted-syntax', source, filePath]),
   ),
+  ...[
+    'import { Stop } from \'react-native-svg\'; export const Glow = () => <Stop offset="0" stopColor="#FCE1CB" />;',
+  ].map((source) => [
+    'no-restricted-syntax',
+    source,
+    'apps/mobile/src/features/progress/day-details/DaySheet.tsx',
+  ]),
   ...[
     'clearData',
     'erase',
@@ -571,6 +580,8 @@ test('Mobile syntax bans accept scoped query keys, type-only imports and coordin
     import { accountKey } from '../../lib/network/account-client';
     import type { ActivityRuntime } from '../../app-support/providers/activity-runtime';
     import type { AccountRepository } from '../../data/activity/repository';
+    import { Stop } from 'react-native-svg';
+    import { stopPaint } from '../../theme/stop-paint';
     export type Native = typeof import('react-native');
     export type Clear = Pick<AccountRepository, 'clearData'>;
     export const useRead = (owner: string, queries: QueryClient) => {
@@ -583,6 +594,7 @@ test('Mobile syntax bans accept scoped query keys, type-only imports and coordin
       queries['setQueryDefaults'](accountKey(owner, 'access'), {});
       return useQuery({ queryKey: accountKey(owner, 'access'), queryFn: () => queries.getQueryData(queryKey) });
     };
+    export const Glow = ({ color }: { color: string }) => <Stop offset="0" {...stopPaint(color, 0.5)} />;
     export type ReadKey = QueryClient['getQueryData'];
     export const wipe = (activity: ActivityRuntime) => activity.deleteAllData();
   `,

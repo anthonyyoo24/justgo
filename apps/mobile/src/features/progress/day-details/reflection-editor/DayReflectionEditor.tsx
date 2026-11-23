@@ -16,6 +16,7 @@ import {
   type TextInputInstance,
   View,
 } from 'react-native';
+import { caretStyle } from '../../../../platform/caret/caret';
 import { useReduceMotion } from '../../../../platform/motion/motion';
 import type {
   ReflectionController,
@@ -198,6 +199,7 @@ export function DayReflectionEditor({
               minHeight: Math.min(inputMinHeight, maxInputHeight),
               maxHeight: maxInputHeight,
             },
+            caretStyle(colors.sectionLabel),
           ]}
         />
         {Platform.OS === 'ios' && !state.text && (

@@ -41,6 +41,7 @@ import {
   challengeScale,
 } from '../challenge-design';
 import { useSvgId } from '../success/scene';
+import { stopPaint } from '../../../theme/stop-paint';
 
 export type DeckCard = { id: string; text: string };
 // A queue advances within one frame; only the copy panel changes with its text.
@@ -328,8 +329,8 @@ function DeckGlow({ scale }: { scale: number }) {
     >
       <Defs>
         <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={colors.deckGlow} />
-          <Stop offset="1" stopColor={colors.deckGlow} stopOpacity="0" />
+          <Stop offset="0" {...stopPaint(colors.deckGlow)} />
+          <Stop offset="1" {...stopPaint(colors.deckGlow, 0)} />
         </RadialGradient>
       </Defs>
       <Rect width="100%" height="100%" fill={`url(#${id})`} />

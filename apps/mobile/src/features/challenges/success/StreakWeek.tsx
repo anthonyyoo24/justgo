@@ -6,6 +6,7 @@ import { weekDayLabel, type WeekDay } from '../deck/week';
 import { flame, flameIcon, streakTimeline } from './motion';
 import { flameArt, weekArt } from './palette';
 import { along, useSvgId } from './scene';
+import { stopPaint } from '../../../theme/stop-paint';
 
 /**
  * The streak screen's week from the motion board: a small flame in the ring
@@ -110,13 +111,13 @@ function FlameIcon({ scale }: { scale: number }) {
     >
       <Defs>
         <LinearGradient id={outerId} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={art.top} />
-          <Stop offset="0.5" stopColor={art.mid} />
-          <Stop offset="1" stopColor={art.bottom} />
+          <Stop offset="0" {...stopPaint(art.top)} />
+          <Stop offset="0.5" {...stopPaint(art.mid)} />
+          <Stop offset="1" {...stopPaint(art.bottom)} />
         </LinearGradient>
         <LinearGradient id={coreId} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={art.bottom} />
-          <Stop offset="1" stopColor={art.core} />
+          <Stop offset="0" {...stopPaint(art.bottom)} />
+          <Stop offset="1" {...stopPaint(art.core)} />
         </LinearGradient>
       </Defs>
       <Path d={flameIcon.outer} fill={`url(#${outerId})`} />

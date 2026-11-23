@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ground } from '../../components/Ground';
 import { screenTitleType } from '../../components/ScreenHeader';
 import { useTheme } from '../../platform/appearance/appearance';
+import { caretStyle } from '../../platform/caret/caret';
 import { fontFamilies } from '../../theme/tokens';
 import { challengeScale } from '../challenges/challenge-design';
 import { FeelingFace } from './FeelingFace';
@@ -196,6 +197,7 @@ export function ReflectionView({
               textAlignVertical="top"
               placeholder="How did it go, and why do you feel this way?"
               placeholderTextColor={colors.fieldPlaceholder}
+              selectionColor={colors.sectionLabel}
               keyboardAppearance={keyboard}
               value={text}
               onChangeText={onTextChange}
@@ -214,6 +216,7 @@ export function ReflectionView({
                   height: inputHeight,
                   minHeight: inputHeight,
                 },
+                caretStyle(colors.sectionLabel),
               ]}
             />
           </View>
