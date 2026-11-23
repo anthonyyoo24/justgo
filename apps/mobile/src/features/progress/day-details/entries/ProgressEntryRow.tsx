@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     paddingLeft: 12,
   },
   entryTitle: {
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     color: colors.ink,
     fontSize: 18,
     fontWeight: '700',

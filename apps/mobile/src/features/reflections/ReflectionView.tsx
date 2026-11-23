@@ -13,10 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, fontFamilies } from '../../theme/tokens';
-import {
-  challengeDisplayFont,
-  challengeScale,
-} from '../challenges/challenge-design';
+import { challengeScale } from '../challenges/challenge-design';
 import { FeelingFace } from './FeelingFace';
 import { useReflectionKeyboard } from './useReflectionKeyboard';
 
@@ -233,14 +230,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    fontFamily: challengeDisplayFont,
+    fontFamily: fontFamilies.display,
     fontWeight: '700',
     color: colors.ink,
     letterSpacing: -0.15,
   },
   title: {
     marginTop: 18,
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 30,
     lineHeight: 35,
@@ -291,7 +288,7 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   reflectionHeading: {
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 25,
     lineHeight: 30,

@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   group: { gap: spacing.sm },
   heading: {
     ...typography.heading,
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontSize: 23,
     lineHeight: 28,
     fontWeight: '700',

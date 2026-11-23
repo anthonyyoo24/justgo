@@ -3,6 +3,8 @@ import type { ComponentProps } from 'react';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -14,6 +16,8 @@ import { AppLoadingScreen } from '../app-support/loading/AppLoadingScreen';
 import { ChallengeActivityProvider } from '../features/challenges/active/ChallengeActivityProvider';
 import { MotionPreferencesProvider } from '../platform/motion/MotionPreferencesProvider';
 import { HapticsPreferencesProvider } from '../platform/haptics/HapticsPreferencesProvider';
+import { AppearancePreferencesProvider } from '../platform/appearance/AppearancePreferencesProvider';
+import { useTheme } from '../platform/appearance/appearance';
 import { welcomeBackgroundColor } from '../app-support/identity/welcome/welcome-artwork';
 import {
   WelcomeTransition,
@@ -43,6 +47,8 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
   });
   if (error)
     return (
@@ -64,27 +70,33 @@ export default function RootLayout() {
   if (!loaded) return <AppLoadingScreen />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <StatusBar style="dark" />
       <MotionPreferencesProvider>
         <HapticsPreferencesProvider>
-          <AppProvider>
-            <AppStartup>
-              <SavingFeedbackShell>
-                <WelcomeTransition>
-                  <ChallengeActivityProvider>
-                    <Navigation />
-                  </ChallengeActivityProvider>
-                </WelcomeTransition>
-              </SavingFeedbackShell>
-            </AppStartup>
-          </AppProvider>
+          <AppearancePreferencesProvider>
+            <ThemedStatusBar />
+            <AppProvider>
+              <AppStartup>
+                <SavingFeedbackShell>
+                  <WelcomeTransition>
+                    <ChallengeActivityProvider>
+                      <Navigation />
+                    </ChallengeActivityProvider>
+                  </WelcomeTransition>
+                </SavingFeedbackShell>
+              </AppStartup>
+            </AppProvider>
+          </AppearancePreferencesProvider>
         </HapticsPreferencesProvider>
       </MotionPreferencesProvider>
     </GestureHandlerRootView>
   );
 }
+function ThemedStatusBar() {
+  return <StatusBar style={useTheme().statusBar} />;
+}
 function Navigation() {
   const identity = useIdentity();
+  const theme = useTheme();
   const deleted = identity.deletionStatus === 'deleted';
   const awaitingAccess = useWelcomeTransition();
   const welcome = deleted || identity.needsWelcome;
@@ -98,7 +110,9 @@ function Navigation() {
         headerShown: false,
         animation: 'none',
         contentStyle: {
-          backgroundColor: welcome ? welcomeBackgroundColor : colors.cream,
+          backgroundColor: welcome
+            ? welcomeBackgroundColor
+            : theme.colors.background,
         },
       }}
     >

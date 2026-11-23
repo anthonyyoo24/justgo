@@ -78,6 +78,7 @@ const installationProviders = [
   'AppProvider',
   'MotionPreferencesProvider',
   'HapticsPreferencesProvider',
+  'AppearancePreferencesProvider',
 ];
 const providerNames = `/^(${installationProviders.join('|')})$/`;
 // scripts/quality/routes.test.mjs finds these providers by their literal JSX tag.
@@ -94,7 +95,7 @@ const installationProviderBans = [
 ].map((selector) => ({
   selector,
   message:
-    'Import AppProvider, MotionPreferencesProvider and HapticsPreferencesProvider by their own names and render each as a plain JSX tag. scripts/quality/routes.test.mjs finds them by that literal tag to keep both preference providers once in the root layout, above AppProvider, so an alias, a namespace, a renamed or default re-export or a variable hides them.',
+    'Import AppProvider, MotionPreferencesProvider, HapticsPreferencesProvider and AppearancePreferencesProvider by their own names and render each as a plain JSX tag. scripts/quality/routes.test.mjs finds them by that literal tag to keep each preference provider once in the root layout, above AppProvider, so an alias, a namespace, a renamed or default re-export or a variable hides them.',
 }));
 const mobileSyntaxBans = [
   {

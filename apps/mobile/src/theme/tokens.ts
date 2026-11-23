@@ -15,7 +15,7 @@ export const colors = {
   feelingMuchLess: '#C794A7',
   feelingLess: '#F5C7AE',
   feelingMore: '#BBE1D1',
-  feelingMuchMore: '#92CDAF',
+  feelingMuchMore: '#5DBB89',
 } as const;
 
 export const fontFamilies = {
@@ -24,15 +24,11 @@ export const fontFamilies = {
     web: 'Baskerville, Georgia, serif',
     default: 'serif',
   }),
-  // Narrow serif used for the Paper-inspired editorial headings and journal rows.
-  editorial: Platform.select({
-    ios: 'Bodoni 72',
-    web: "'Bodoni 72', Didot, 'Times New Roman', serif",
-    default: 'serif',
-  }),
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+  extrabold: 'Inter_800ExtraBold',
 } as const;
 
 // Body/button sizes enlarged from the 320px reference for readable native controls.

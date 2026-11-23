@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   dialogTitle: {
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 22,
     color: colors.ink,

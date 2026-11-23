@@ -57,7 +57,7 @@ it('presents the native, isolated sheet with live text and a restrained branded 
   ).toBeTruthy();
   expect(screen.getByText('Start Syncing')).toHaveStyle({ fontSize: 14 });
   expect(screen.getByRole('header', { name: 'iCloud Sync' })).toHaveStyle({
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontSize: typography.heading.fontSize,
     letterSpacing: -0.5,
   });

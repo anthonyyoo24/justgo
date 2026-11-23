@@ -1,12 +1,3 @@
-import { Platform } from 'react-native';
-import { fontFamilies } from '../../theme/tokens';
-// Raster lettering has no editable face metadata. Use the high-contrast serif
-// available in the Paper file; the editable timer keeps its verified Baskerville.
-export const challengeDisplayFont = Platform.select({
-  ios: 'Bodoni 72',
-  web: "'Bodoni 72', Didot, 'Times New Roman', serif",
-  default: fontFamilies.display,
-});
 export const challengeScale = (width: number) => Math.min(width / 320, 1.2);
 export const challengeDeckStage = { height: 303, paddingTop: 18 } as const;
 export const timerOutline =

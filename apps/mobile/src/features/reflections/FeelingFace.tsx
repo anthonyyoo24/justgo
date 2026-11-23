@@ -34,7 +34,7 @@ const faces: Record<
     mouth: 'M17.671 36.319 C24.863 42.632 35.137 42.696 42.329 36.596',
   },
   a_lot_better: {
-    center: '#A2D7BE',
+    center: '#7ACB9F',
     edge: colors.feelingMuchMore,
     mouth: 'M17.323 34.712 C24.718 47.2 35.282 47.05 42.677 34.844',
   },

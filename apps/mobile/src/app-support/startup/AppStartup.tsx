@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { useActivityState, useIdentity } from '../providers/AppProvider';
 import { useMotionPreferences } from '../../platform/motion/motion';
 import { useHapticPreferences } from '../../platform/haptics/haptics';
+import { useAppearancePreferences } from '../../platform/appearance/appearance';
 import { colors } from '../../theme/tokens';
 import { hideNativeSplash } from './native-splash';
 
@@ -37,6 +38,7 @@ export function AppStartup({ children }: PropsWithChildren) {
   const { repository, state } = useActivityState();
   const motion = useMotionPreferences();
   const haptics = useHapticPreferences();
+  const appearance = useAppearancePreferences();
   const collection =
     identity.needsWelcome || identity.deletionStatus
       ? null
@@ -50,7 +52,11 @@ export function AppStartup({ children }: PropsWithChildren) {
     (repository?.accountId === collection &&
       (!!state?.ready || !!state?.hydrationError));
   const ready =
-    identity.initialized && journalReady && !motion.loading && !haptics.loading;
+    identity.initialized &&
+    journalReady &&
+    !motion.loading &&
+    !haptics.loading &&
+    !appearance.loading;
   return <StartupSurface ready={ready}>{children}</StartupSurface>;
 }
 

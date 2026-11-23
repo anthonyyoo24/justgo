@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   dayHeading: { paddingRight: 20, paddingBottom: 14 },
   dayTitleLayer: { zIndex: 1 },
   dayTitle: {
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     color: colors.ink,
     fontSize: 36,
     lineHeight: 40,
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
   },
   initialErrorIllustration: { width: 250, height: 110 },
   initialErrorTitle: {
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontSize: 28,
     lineHeight: 32,
     fontWeight: '700',
