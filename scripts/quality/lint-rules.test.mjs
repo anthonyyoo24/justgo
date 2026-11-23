@@ -283,6 +283,8 @@ const cases = [
     "import * as Motion from '../platform/motion/MotionPreferencesProvider'; export const Layout = () => <Motion.MotionPreferencesProvider />;",
     "export { HapticsPreferencesProvider as Haptics } from '../platform/haptics/HapticsPreferencesProvider';",
     "import { HapticsPreferencesProvider } from '../platform/haptics/HapticsPreferencesProvider'; export default HapticsPreferencesProvider;",
+    "import * as Appearance from '../platform/appearance/AppearancePreferencesProvider'; export const Layout = () => <Appearance.AppearancePreferencesProvider />;",
+    "import { AppearancePreferencesProvider as Theme } from '../platform/appearance/AppearancePreferencesProvider'; export const Layout = () => <Theme />;",
     "import { AppProvider } from '../app-support/providers/AppProvider'; const Root = AppProvider; export const Layout = () => <Root />;",
     "import * as Providers from '../app-support/providers/AppProvider'; const { AppProvider: Root } = Providers; export const Layout = () => <Root />;",
     "import * as Providers from '../app-support/providers/AppProvider'; export const Root = Providers.AppProvider;",
@@ -629,14 +631,17 @@ test('Mobile syntax bans accept installation providers imported and rendered by 
     import { AppProvider, useIdentity } from '../app-support/providers/AppProvider';
     import { MotionPreferencesProvider } from '../platform/motion/MotionPreferencesProvider';
     import { HapticsPreferencesProvider } from '../platform/haptics/HapticsPreferencesProvider';
+    import { AppearancePreferencesProvider } from '../platform/appearance/AppearancePreferencesProvider';
     export { AppProvider };
     const Shell = () => { useIdentity(); return null; };
     export const Layout = () => (
       <MotionPreferencesProvider>
         <HapticsPreferencesProvider>
-          <AppProvider>
-            <Shell />
-          </AppProvider>
+          <AppearancePreferencesProvider>
+            <AppProvider>
+              <Shell />
+            </AppProvider>
+          </AppearancePreferencesProvider>
         </HapticsPreferencesProvider>
       </MotionPreferencesProvider>
     );

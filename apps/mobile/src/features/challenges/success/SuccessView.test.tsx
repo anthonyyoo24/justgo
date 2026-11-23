@@ -47,7 +47,7 @@ it('matches the Paper success layout and type scale', async () => {
   });
   expect(copy).toMatchObject({ marginTop: 16 * scale, gap: 14 * scale });
   expect(heading).toMatchObject({
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 29 * scale,
     letterSpacing: -0.725 * scale,

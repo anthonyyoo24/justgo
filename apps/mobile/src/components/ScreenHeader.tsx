@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     textAlign: 'center',
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontWeight: '700',
     color: colors.ink,
     letterSpacing: -0.15,

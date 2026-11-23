@@ -20,6 +20,9 @@ let mockJournalReady = true;
 let mockJournalError: string | null = null;
 let mockMotionLoading = false;
 let mockHapticsLoading = false;
+let mockAppearance: 'light' | 'dark' = 'light';
+let mockAppearanceLoading = false;
+const mockStatusBar = jest.fn();
 const mockFontMap = jest.fn();
 jest.mock('expo-font', () => ({
   useFonts: (fonts: unknown) => {
@@ -40,7 +43,23 @@ jest.mock('../platform/motion/motion', () => ({
 jest.mock('../platform/haptics/haptics', () => ({
   useHapticPreferences: () => ({ loading: mockHapticsLoading }),
 }));
-jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+jest.mock('../platform/appearance/appearance', () => {
+  const { themes } =
+    jest.requireActual<typeof import('../theme/palettes')>('../theme/palettes');
+  return {
+    useTheme: () => themes[mockAppearance],
+    useAppearancePreferences: () => ({
+      ...themes[mockAppearance],
+      loading: mockAppearanceLoading,
+    }),
+  };
+});
+jest.mock('expo-status-bar', () => ({
+  StatusBar: ({ style }: { style: string }) => {
+    mockStatusBar(style);
+    return null;
+  },
+}));
 jest.mock('react-native-gesture-handler', () => ({
   GestureHandlerRootView: ({ children }: { children: ReactNode }) => children,
 }));
@@ -75,6 +94,10 @@ jest.mock('../platform/motion/MotionPreferencesProvider', () => ({
 }));
 jest.mock('../platform/haptics/HapticsPreferencesProvider', () => ({
   HapticsPreferencesProvider: ({ children }: { children: ReactNode }) =>
+    children,
+}));
+jest.mock('../platform/appearance/AppearancePreferencesProvider', () => ({
+  AppearancePreferencesProvider: ({ children }: { children: ReactNode }) =>
     children,
 }));
 jest.mock('expo-router', () => {
@@ -128,6 +151,8 @@ beforeEach(() => {
   mockJournalError = null;
   mockMotionLoading = false;
   mockHapticsLoading = false;
+  mockAppearance = 'light';
+  mockAppearanceLoading = false;
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -150,6 +175,8 @@ it('keeps the branded loading screen until fonts are ready', async () => {
     Inter_400Regular: expect.anything(),
     Inter_500Medium: expect.anything(),
     Inter_600SemiBold: expect.anything(),
+    Inter_700Bold: expect.anything(),
+    Inter_800ExtraBold: expect.anything(),
   });
 });
 
@@ -185,12 +212,13 @@ it('holds native splash at module load and exposes the retryable root error boun
   expect(retry).toHaveBeenCalledTimes(1);
 });
 
-it('keeps native launch covered until identity, its own journal and both preference providers settle', async () => {
+it('keeps native launch covered until identity, its own journal and every preference provider settles', async () => {
   mockInitialized = false;
   mockJournalOwner = 'previous-account';
   mockJournalReady = false;
   mockMotionLoading = true;
   mockHapticsLoading = true;
+  mockAppearanceLoading = true;
   const screen = await render(<RootLayout />);
   await fireEvent(screen.getByTestId('native-startup-surface'), 'layout');
   expect(
@@ -211,11 +239,29 @@ it('keeps native launch covered until identity, its own journal and both prefere
   expect(hideAsync).not.toHaveBeenCalled();
   mockHapticsLoading = false;
   await screen.rerender(<RootLayout />);
+  expect(hideAsync).not.toHaveBeenCalled();
+  mockAppearanceLoading = false;
+  await screen.rerender(<RootLayout />);
   expect(hideAsync).toHaveBeenCalledTimes(1);
   await fireEvent(screen.getByTestId('native-startup-surface'), 'layout');
   await screen.rerender(<RootLayout />);
   expect(hideAsync).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ['light', 'dark', '#F9EFE8'],
+  ['dark', 'light', '#142F46'],
+] as const)(
+  'draws the %s theme with a %s status bar and its background',
+  async (appearance, statusBar, background) => {
+    mockAppearance = appearance;
+    const screen = await render(<RootLayout />);
+    expect(mockStatusBar).toHaveBeenLastCalledWith(statusBar);
+    expect(screen.getByTestId('navigation')).toHaveStyle({
+      backgroundColor: background,
+    });
+  },
+);
 
 it('releases to recovery after a local hydration error and does not add a native surface on web', async () => {
   mockJournalReady = false;

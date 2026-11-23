@@ -559,7 +559,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   metricValue: {
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontSize: 28,
     color: colors.ink,
     fontWeight: '700',
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   metricSuffix: {
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontSize: 28,
     letterSpacing: -0.15,
   },
@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   monthTitle: {
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontSize: 23,
     fontWeight: '700',
     letterSpacing: -0.25,
@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
   summaryCopy: { flex: 1 },
   summaryHeading: {
     color: colors.ink,
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 16,
     letterSpacing: -0.15,

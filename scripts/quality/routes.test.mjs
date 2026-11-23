@@ -100,6 +100,7 @@ test('the installation preference providers wrap the account and access provider
   const preferences = [
     'MotionPreferencesProvider',
     'HapticsPreferencesProvider',
+    'AppearancePreferencesProvider',
   ];
   const providers = ['AppProvider', ...preferences];
   const renders = [];

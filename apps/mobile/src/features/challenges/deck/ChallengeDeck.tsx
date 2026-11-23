@@ -44,7 +44,6 @@ import {
   challengeScale,
   challengeDeckStage,
   panelOutline,
-  challengeDisplayFont,
 } from '../challenge-design';
 
 export type DeckCard = { id: string; text: string };
@@ -591,7 +590,7 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   challenge: {
-    fontFamily: challengeDisplayFont,
+    fontFamily: fontFamilies.display,
     fontWeight: '400',
     letterSpacing: -0.3,
     textAlign: 'center',

@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   copy: { width: '100%', alignItems: 'center' },
   heading: {
     width: '100%',
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontWeight: '700',
     textAlign: 'center',
     color: colors.ink,

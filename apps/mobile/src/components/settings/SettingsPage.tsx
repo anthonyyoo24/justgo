@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.heading,
-    fontFamily: fontFamilies.editorial,
+    fontFamily: fontFamilies.display,
     fontWeight: '700',
     letterSpacing: -0.5,
     color: colors.ink,

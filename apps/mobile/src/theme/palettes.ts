@@ -1,0 +1,153 @@
+import { colors } from './tokens';
+
+export type Appearance = 'light' | 'dark';
+
+/**
+ * Colors by role, so a screen never names a palette value. "Ground" is the
+ * screen background and the text drawn on it. "Card" is a raised surface and
+ * its text. In navy the cards stay cream, so card text differs from ground text.
+ */
+export type ThemeColors = {
+  background: string;
+  /** Top, middle and bottom stops of the screen background. */
+  backgroundGradient: readonly [string, string, string];
+  /** The soft radial glow at the top of the screen. */
+  backgroundGlow: string;
+  text: string;
+  mutedText: string;
+  sectionLabel: string;
+  errorText: string;
+
+  card: string;
+  cardBorder: string;
+  cardShadow: string;
+  cardText: string;
+  cardMutedText: string;
+  divider: string;
+  iconChip: string;
+  danger: string;
+  dangerSoft: string;
+
+  primary: string;
+  primaryLip: string;
+  onPrimary: string;
+  outline: string;
+  toggleOn: string;
+  toggleOff: string;
+  toggleKnob: string;
+  segmentTrack: string;
+  segmentInactive: string;
+
+  tabBar: string;
+  tabBarBorder: string;
+  tabActive: string;
+  tabInactive: string;
+  chip: string;
+
+  scrim: string;
+};
+
+export type Theme = {
+  appearance: Appearance;
+  colors: ThemeColors;
+  /** `expo-status-bar` style: dark glyphs on cream, light glyphs on navy. */
+  statusBar: 'dark' | 'light';
+  /** `TextInput` `keyboardAppearance` that matches the ground. */
+  keyboard: 'light' | 'dark';
+};
+
+// Cream keeps today's values wherever the app already draws that role, so
+// nothing changes on screen. The cream boards (A6, S1C) fill the roles the
+// app does not draw yet.
+const cream: ThemeColors = {
+  background: colors.cream,
+  backgroundGradient: [colors.cream, colors.cream, colors.successCanvas],
+  backgroundGlow: colors.peach,
+  text: colors.ink,
+  mutedText: '#6B809B',
+  sectionLabel: '#C8603F',
+  errorText: '#8B1E32',
+
+  card: colors.white,
+  cardBorder: colors.border,
+  cardShadow: 'rgba(110, 70, 40, 0.12)',
+  cardText: colors.ink,
+  cardMutedText: '#6B809B',
+  divider: '#EADCCF',
+  iconChip: colors.peach,
+  danger: '#B3261E',
+  dangerSoft: '#F6DAD3',
+
+  primary: colors.ink,
+  primaryLip: colors.navyBorder,
+  onPrimary: colors.white,
+  outline: colors.border,
+  toggleOn: colors.navy,
+  toggleOff: '#E0D2C5',
+  toggleKnob: '#FFFCF8',
+  segmentTrack: '#F1E2D6',
+  segmentInactive: '#5A6B7C',
+
+  tabBar: colors.navy,
+  tabBarBorder: colors.navyBorder,
+  tabActive: colors.white,
+  tabInactive: colors.border,
+  chip: colors.peach,
+
+  scrim: 'rgba(0, 0, 0, 0.4)',
+};
+
+// Navy comes from the navy boards (A5, AC1, R1, P1, D2, S1, U1, V1). Cards
+// stay cream on the navy ground.
+const navy: ThemeColors = {
+  background: colors.navy,
+  backgroundGradient: ['#1A3B5B', colors.navy, '#0B2133'],
+  backgroundGlow: 'rgba(252, 225, 203, 0.30)',
+  text: colors.cream,
+  mutedText: 'rgba(249, 239, 232, 0.58)',
+  sectionLabel: colors.peach,
+  errorText: '#F59A8A',
+
+  card: colors.cream,
+  cardBorder: '#DDBFA6',
+  cardShadow: 'rgba(2, 10, 18, 0.28)',
+  cardText: colors.ink,
+  cardMutedText: '#4A5E72',
+  divider: '#E0D2C5',
+  iconChip: colors.peach,
+  danger: '#B3261E',
+  dangerSoft: '#F6DAD3',
+
+  primary: colors.peach,
+  primaryLip: '#DDAF8A',
+  onPrimary: colors.ink,
+  outline: 'rgba(249, 239, 232, 0.24)',
+  toggleOn: colors.navy,
+  toggleOff: '#E0D2C5',
+  toggleKnob: '#FFFCF8',
+  segmentTrack: '#F1E2D6',
+  segmentInactive: '#5A6B7C',
+
+  tabBar: '#0B2133',
+  tabBarBorder: '#0B2133',
+  tabActive: colors.cream,
+  tabInactive: 'rgba(249, 239, 232, 0.5)',
+  chip: 'rgba(252, 225, 203, 0.14)',
+
+  scrim: 'rgba(2, 10, 18, 0.62)',
+};
+
+export const themes: Record<Appearance, Theme> = {
+  light: {
+    appearance: 'light',
+    colors: cream,
+    statusBar: 'dark',
+    keyboard: 'light',
+  },
+  dark: {
+    appearance: 'dark',
+    colors: navy,
+    statusBar: 'light',
+    keyboard: 'dark',
+  },
+};
