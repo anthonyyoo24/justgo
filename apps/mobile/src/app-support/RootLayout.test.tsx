@@ -99,6 +99,7 @@ jest.mock('../platform/haptics/HapticsPreferencesProvider', () => ({
 jest.mock('../platform/appearance/AppearancePreferencesProvider', () => ({
   AppearancePreferencesProvider: ({ children }: { children: ReactNode }) =>
     children,
+  SavedAppearance: ({ children }: { children: ReactNode }) => children,
 }));
 jest.mock('expo-router', () => {
   const { Text, View } =
