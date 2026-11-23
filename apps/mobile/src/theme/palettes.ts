@@ -94,6 +94,27 @@ export type ThemeColors = {
 
   /** A bottom sheet over the scrim, such as iCloud Sync. Its text is `text`. */
   sheet: string;
+  /**
+   * The Day sheet that rises from the Progress ground: the scrim behind it, its
+   * top and bottom fill, top edge, lift shadow, top glow, grabber, the
+   * outline and fill of its round controls (Close, Cancel), the fill of its
+   * feeling chips and edit box, the Edit pill outline, and the ink of an empty
+   * feeling chip's text and dashed circle.
+   */
+  groundSheet: {
+    scrim: string;
+    fill: readonly [string, string];
+    edge: string;
+    shadow: string;
+    glow: string;
+    grabber: string;
+    controlBorder: string;
+    controlFill: string;
+    raisedFill: string;
+    pillBorder: string;
+    emptyText: string;
+    emptyMark: string;
+  };
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
   scrim: string;
@@ -174,6 +195,21 @@ const cream: ThemeColors = {
   selectionGlow: 'transparent',
 
   sheet: colors.peach,
+  // No cream Day sheet board exists, so cream keeps the sheet it had.
+  groundSheet: {
+    scrim: 'rgba(0, 0, 0, 0.4)',
+    fill: [colors.cream, colors.cream],
+    edge: '#E6D2C1',
+    shadow: 'transparent',
+    glow: 'transparent',
+    grabber: colors.border,
+    controlBorder: '#E6D2C1',
+    controlFill: '#FFFCF8',
+    raisedFill: '#FFFCF8',
+    pillBorder: colors.border,
+    emptyText: '#6B809B',
+    emptyMark: colors.border,
+  },
   dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
 };
@@ -243,6 +279,20 @@ const navy: ThemeColors = {
   selectionGlow: 'rgba(252, 225, 203, 0.35)',
 
   sheet: '#1A3B5B',
+  groundSheet: {
+    scrim: 'rgba(4, 14, 24, 0.58)',
+    fill: ['#183856', '#11293F'],
+    edge: 'rgba(249, 239, 232, 0.14)',
+    shadow: 'rgba(2, 10, 18, 0.45)',
+    glow: 'rgba(252, 225, 203, 0.2)',
+    grabber: 'rgba(249, 239, 232, 0.28)',
+    controlBorder: 'rgba(249, 239, 232, 0.2)',
+    controlFill: 'transparent',
+    raisedFill: 'rgba(249, 239, 232, 0.08)',
+    pillBorder: 'rgba(249, 239, 232, 0.2)',
+    emptyText: 'rgba(249, 239, 232, 0.64)',
+    emptyMark: 'rgba(249, 239, 232, 0.64)',
+  },
   dialog: '#FFFCF8',
   scrim: 'rgba(2, 10, 18, 0.62)',
 };

@@ -21,9 +21,8 @@ export type AppearancePreferences = Theme & {
   setAppearance: (appearance: Appearance) => Promise<void>;
 };
 
-// Guarded presentation fixtures, tests and the root error boundary render
-// outside the root provider. They get the default theme and never persist a
-// choice.
+// Guarded presentation fixtures and tests render outside the root provider.
+// They get the default theme and never persist a choice.
 const unsaved: AppearancePreferences = {
   ...themes[defaultAppearance],
   loading: false,

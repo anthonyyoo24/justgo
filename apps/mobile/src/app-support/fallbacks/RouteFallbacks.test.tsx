@@ -4,9 +4,12 @@ import {
   screen,
   waitFor,
 } from 'expo-router/testing-library';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack } from 'expo-router';
 import { Text } from 'react-native';
 import NotFoundRoute from '../../app/+not-found';
+import { appearancePreferenceKey } from '../../platform/appearance/appearance';
+import { themes } from '../../theme/palettes';
 import { errorReporter } from '../diagnostics/start';
 import { RouteErrorScreen } from './RouteErrorScreen';
 
@@ -15,7 +18,10 @@ const StackLayout = () => (
   <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
 );
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await AsyncStorage.clear();
+});
 
 it('replaces a crashed route with a retryable screen that hides the error text', async () => {
   // React reports every caught render error; assert it is the expected one.
@@ -85,6 +91,34 @@ it('keeps showing the error screen when a retry fails again', async () => {
     report.mock.calls.every((call) => String(call[1]).includes(privateText)),
   ).toBe(true);
 });
+
+// The boundary replaces the root layout and its appearance provider, so it
+// reads the saved theme itself.
+it.each(['light', 'dark'] as const)(
+  'draws the route error screen in the saved %s theme',
+  async (appearance) => {
+    await AsyncStorage.setItem(appearancePreferenceKey, appearance);
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    function Home(): never {
+      throw new Error(privateText);
+    }
+    await renderRouter(
+      {
+        _layout: { default: StackLayout, ErrorBoundary: RouteErrorScreen },
+        index: Home,
+      },
+      { initialUrl: '/' },
+    );
+    const { colors } = themes[appearance];
+    expect(
+      await screen.findByRole('header', { name: 'Something went wrong' }),
+    ).toHaveStyle({ color: colors.text });
+    expect(screen.getByRole('alert')).toHaveStyle({ color: colors.text });
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveStyle({
+      backgroundColor: colors.primary,
+    });
+  },
+);
 
 // Go home enters the unprotected gate, because replacing the URL with the
 // protected `/` can do nothing while access is unavailable.

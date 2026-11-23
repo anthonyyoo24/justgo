@@ -1,8 +1,16 @@
-import { act, renderHook, waitFor } from '@testing-library/react-native';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import { type PropsWithChildren } from 'react';
+import { Text } from 'react-native';
 import { themes } from '../../theme/palettes';
 import {
   AppearancePreferencesProvider,
+  SavedAppearance,
   appearancePreferenceKey,
   type AppearanceStorage,
 } from './AppearancePreferencesProvider';
@@ -178,4 +186,35 @@ it('exposes the theme alone through useTheme', async () => {
   });
   await waitFor(() => expect(result.current.appearance).toBe('light'));
   expect(result.current.colors.background).toBe(themes.light.colors.background);
+});
+
+function ThemeName() {
+  return <Text>{useTheme().appearance}</Text>;
+}
+
+it('shows nothing outside the provider until the saved theme is read', async () => {
+  const read = deferred<string | null>();
+  const storage = memory();
+  storage.getItem.mockReturnValueOnce(read.promise);
+  await render(
+    <SavedAppearance storage={storage}>
+      <ThemeName />
+    </SavedAppearance>,
+  );
+  expect(screen.queryByText('light')).toBeNull();
+  await act(async () => read.resolve('light'));
+  expect(screen.getByText('light')).toBeTruthy();
+  expect(storage.getItem).toHaveBeenCalledWith(appearancePreferenceKey);
+  expect(storage.setItem).not.toHaveBeenCalled();
+});
+
+it('shows navy outside the provider when the saved theme cannot be read', async () => {
+  const storage = memory();
+  storage.getItem.mockRejectedValueOnce(new Error('Synthetic read failure'));
+  await render(
+    <SavedAppearance storage={storage}>
+      <ThemeName />
+    </SavedAppearance>,
+  );
+  expect(await screen.findByText('dark')).toBeTruthy();
 });
