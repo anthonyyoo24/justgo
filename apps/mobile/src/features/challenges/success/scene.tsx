@@ -66,4 +66,3 @@ export const degrees = (value: Animated.AnimatedInterpolation<number>) =>
     inputRange: [-360, 360],
     outputRange: ['-360deg', '360deg'],
   });
-

@@ -37,12 +37,7 @@ import {
   type Track,
 } from './motion';
 import { flameArt, type FlameArt } from './palette';
-import {
-  along,
-  useFrameClock,
-  useNativeDriver,
-  useSvgId,
-} from './scene';
+import { along, useFrameClock, useNativeDriver, useSvgId } from './scene';
 import { StreakWeek } from './StreakWeek';
 import { stopPaint } from '../../../theme/stop-paint';
 
