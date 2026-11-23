@@ -44,6 +44,12 @@ export type ThemeColors = {
   tabInactive: string;
   chip: string;
 
+  /** A text box drawn on the ground, such as the reflection writing box. */
+  field: string;
+  fieldBorder: string;
+  /** The glow around a chosen choice, such as the reflection face ring. */
+  selectionGlow: string;
+
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
   scrim: string;
@@ -96,6 +102,10 @@ const cream: ThemeColors = {
   tabInactive: colors.border,
   chip: colors.peach,
 
+  field: '#FFFCF8',
+  fieldBorder: '#E6D2C1',
+  selectionGlow: 'transparent',
+
   dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
 };
@@ -136,6 +146,10 @@ const navy: ThemeColors = {
   tabActive: colors.cream,
   tabInactive: 'rgba(249, 239, 232, 0.5)',
   chip: 'rgba(252, 225, 203, 0.14)',
+
+  field: 'rgba(249, 239, 232, 0.06)',
+  fieldBorder: 'rgba(249, 239, 232, 0.16)',
+  selectionGlow: 'rgba(252, 225, 203, 0.35)',
 
   dialog: '#FFFCF8',
   scrim: 'rgba(2, 10, 18, 0.62)',
