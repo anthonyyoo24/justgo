@@ -548,20 +548,20 @@ Each live lane runs at the PR head in its own worktree. Lanes run one at a time 
 - [ ] Lane 1. Regression lane against trunk. Trunk has no staging deploy lane after P15-5, so record that and run the head lane as a dry run. Save `dry-run.txt`. Pass when every step prints and nothing contacts Supabase.
 - [ ] Lane 2. Run the dry run from a dirty worktree. Save `dirty.txt`. Pass when the lane refuses before it builds.
 - [ ] Lane 3. Run the dry run on an untagged commit. Save `untagged.txt`. Pass when the lane refuses.
-- [ ] Lane 4. Deploy a tagged `main` to `api-candidate`. Save `candidate.json`. Pass when the candidate probe passes and `api` is untouched.
-- [ ] Lane 5. Let the lane deploy the same bundle to `api`. Save `serving.json`. Pass when `/health` names the tagged SHA and the function version matches the receipt.
-- [ ] Lane 6. Probe `/health` every second during lane 5. Save `swap-probe.json`. Pass when no probe fails.
-- [ ] Lane 7. Run the lane with a wrong expected source SHA. Save `wrong-sha.json`. Pass when the lane stops before the serving deploy.
-- [ ] Lane 8. Roll back with the lane on the previous tag. Save `rollback.json`. Pass when `/health` names the previous SHA.
-- [ ] Lane 9. Stop the CLI after the upload, then rerun the lane. Save `lost-response.json`. Pass when the rerun reads back the serving state before it deploys again.
-- [ ] Lane 10. Read the release receipts from lanes 4 to 9. Save `receipts.json`. Pass when no receipt holds a secret value or a connection string.
+- [x] Lane 4. Deploy a tagged `main` to `api-candidate`. Save `candidate.json`. Pass when the candidate probe passes and `api` is untouched. Passed on 2026-11-23, [#444](https://github.com/anthonyyoo24/justgo/issues/444#issuecomment-7091887842).
+- [x] Lane 5. Let the lane deploy the same bundle to `api`. Save `serving.json`. Pass when `/health` names the tagged SHA and the function version matches the receipt. Passed, [#444](https://github.com/anthonyyoo24/justgo/issues/444#issuecomment-7091887842).
+- [x] Lane 6. Probe `/health` every second during lane 5. Save `swap-probe.json`. Pass when no probe fails. 0 of 117 failed, [#444](https://github.com/anthonyyoo24/justgo/issues/444#issuecomment-7091887842).
+- [ ] Lane 7. Run the lane with a wrong expected source SHA. Save `wrong-sha.json`. Pass when the lane stops before the serving deploy. Hosted Inconclusive: a wrong SHA needs a code change to inject. The unit cases pass, and a code-only deploy with pending SQL stopped before any deploy, [#444](https://github.com/anthonyyoo24/justgo/issues/444#issuecomment-7091887842).
+- [x] Lane 8. Roll back with the lane on the previous tag. Save `rollback.json`. Pass when `/health` names the previous SHA. Passed, [#444](https://github.com/anthonyyoo24/justgo/issues/444#issuecomment-7091887842).
+- [x] Lane 9. Stop the CLI after the upload, then rerun the lane. Save `lost-response.json`. Pass when the rerun reads back the serving state before it deploys again. Passed. The cancel landed just after the serving deploy, and the rerun returned `unchanged`, [#444](https://github.com/anthonyyoo24/justgo/issues/444#issuecomment-7091887842).
+- [x] Lane 10. Read the release receipts from lanes 4 to 9. Save `receipts.json`. Pass when no receipt holds a secret value or a connection string. Passed, [#444](https://github.com/anthonyyoo24/justgo/issues/444#issuecomment-7091887842).
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. Lane time from start to serving readback, and the count of failed probes during the swap.
-- [ ] Probe. Run the lane on two consecutive tags after Anthony's go.
-- [ ] Baseline. Trunk has no lane. Record that.
-- [ ] Rule. Head fails if a run takes more than 15 minutes or any swap probe fails.
+- [x] Metric. Lane time from start to serving readback, and the count of failed probes during the swap.
+- [x] Probe. Run the lane on two consecutive tags after Anthony's go. Tags `staging-supabase-2026-11-22-1` and `-2`.
+- [x] Baseline. Trunk has no lane. Record that.
+- [x] Rule. Head fails if a run takes more than 15 minutes or any swap probe fails. Passed: 1m41s each, 0 failed probes, [#444](https://github.com/anthonyyoo24/justgo/issues/444#issuecomment-7091887842).
 
 **Review gate.** None. P15-8 is not review-gated.
 
