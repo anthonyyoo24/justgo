@@ -289,7 +289,19 @@ it('centers the date heading in a wrapping title above the entry list', async ()
   ).toBeNull();
   expect(screen.getByText('2 reps')).toBeTruthy();
   const entryList = screen.getByTestId('day-sheet-entry-list');
-  expect(entryList).toHaveStyle({ marginTop: 20 });
+  // The divider's bottom margin is inside the measured header, so the sheet
+  // geometry still fits the content while the first entry sits 20 below it.
+  expect(screen.getByTestId('day-sheet-divider')).toHaveStyle({
+    marginBottom: 8,
+  });
+  expect(entryList).toHaveStyle({ marginTop: 12 });
+  // The top edge is drawn over the panel, so it adds no height to the sheet.
+  expect(
+    StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style),
+  ).not.toHaveProperty('borderTopWidth');
+  expect(
+    screen.getByTestId('day-sheet-edge', { includeHiddenElements: true }),
+  ).toHaveStyle({ position: 'absolute', borderTopWidth: 1 });
   expect(
     StyleSheet.flatten(entryList.props.contentContainerStyle),
   ).toMatchObject({

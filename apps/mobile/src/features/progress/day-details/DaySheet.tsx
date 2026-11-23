@@ -294,11 +294,16 @@ export function DaySheet({
                 styles.sheet,
                 {
                   backgroundColor: colors.background,
-                  borderColor: colors.groundBorder,
                   transform: [{ translateY: sheetOffset }],
                 },
               ]}
             >
+              {/* The edge draws over the panel so it adds no layout height. */}
+              <View
+                testID="day-sheet-edge"
+                pointerEvents="none"
+                style={[styles.edge, { borderColor: colors.groundBorder }]}
+              />
               <Pressable
                 testID="day-sheet-close"
                 accessibilityRole="button"
@@ -528,7 +533,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 7,
   },
-  divider: { height: 1, marginTop: 18 },
+  // With the list's top margin, the divider sits 20 above the first entry.
+  divider: { height: 1, marginTop: 18, marginBottom: 8 },
   stateText: { ...typography.body, textAlign: 'center' },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   sheetSpace: { flex: 1, justifyContent: 'flex-end' },
@@ -542,10 +548,19 @@ const styles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
-    borderTopWidth: 1,
     paddingHorizontal: 22,
     maxHeight: '100%',
     minHeight: 0,
+  },
+  edge: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 32,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    borderTopWidth: 1,
   },
   close: {
     position: 'absolute',
