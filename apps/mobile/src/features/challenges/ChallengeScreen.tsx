@@ -20,11 +20,6 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { typography } from '../../theme/tokens';
 import { useTheme } from '../../platform/appearance/appearance';
 import {
-  progressCalendar,
-  progressMetrics,
-} from '../../data/activity/progress/progress';
-import {
-  useActivityState,
   useIdentity,
   useJournal,
   useRuntime,
@@ -35,7 +30,7 @@ import { VenueTabs } from './deck/VenueTabs';
 import { ChallengeDeck } from './deck/ChallengeDeck';
 import { DeckHeader } from './deck/DeckHeader';
 import { WeekRow } from './deck/WeekRow';
-import { challengeWeek, weekDates } from './deck/week';
+import { useDeckProgress } from './deck/useDeckProgress';
 import { ActiveChallengeModal } from './active/ActiveChallengeModal';
 import { useChallengeActivity } from './active/ChallengeActivityProvider';
 import { NativeChallengeHandoff } from './active/NativeChallengeHandoff';
@@ -61,23 +56,7 @@ export function ChallengeScreen() {
 function ChallengeFlow() {
   const { width } = useWindowDimensions();
   const scale = challengeScale(width);
-  const { colors } = useTheme();
   const { challenges } = useRuntime();
-  const { state: activity } = useActivityState();
-  const progress = useMemo(() => {
-    if (!activity) return { streak: 0, week: null };
-    const today = activity.period.today;
-    const months = new Set(weekDates(today).map((date) => date.slice(0, 7)));
-    const active = new Set(
-      [...months].flatMap((month) =>
-        progressCalendar(activity, month).days.map((day) => day.date),
-      ),
-    );
-    return {
-      streak: progressMetrics(activity).currentStreak,
-      week: challengeWeek(today, active),
-    };
-  }, [activity]);
   const identity = useIdentity();
   const owner =
     identity.account?.userId ??
@@ -134,6 +113,16 @@ function ChallengeFlow() {
   // iOS keeps the departed card while its native active route opens. Changing
   // the key on focus loss remounts a resting deck and flashes that card again.
   const deckIdentity = `${owner}:${venue.id}`;
+  const progress = useDeckProgress();
+  const { colors } = useTheme();
+  const styles = useMemo(
+    () => ({
+      ...baseStyles,
+      body: { ...baseStyles.body, color: colors.cardText },
+      notice: { ...baseStyles.notice, backgroundColor: colors.card },
+    }),
+    [colors],
+  );
   return (
     <>
       <ChallengeLayout
@@ -154,11 +143,8 @@ function ChallengeFlow() {
           onSelect={(v) => void challenges.select(v)}
         />
         {!active && !!state.error && (
-          <View style={[styles.notice, { backgroundColor: colors.card }]}>
-            <Text
-              accessibilityRole="alert"
-              style={[styles.body, { color: colors.cardText }]}
-            >
+          <View style={styles.notice}>
+            <Text accessibilityRole="alert" style={styles.body}>
               {state.error}
             </Text>
             <PrimaryButton
@@ -223,7 +209,7 @@ function ChallengeFlow() {
     </>
   );
 }
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   loading: {
     alignItems: 'center',
     justifyContent: 'center',

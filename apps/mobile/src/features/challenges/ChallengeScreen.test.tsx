@@ -157,7 +157,7 @@ jest.mock('./deck/ChallengeDeck', () => ({
       <View testID="mock-deck" onLayout={onVisualReady}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Accept challenge"
+          accessibilityLabel="I'll do it, accept challenge"
           disabled={disabled}
           onPress={() => void onAction(1)}
         >
@@ -270,7 +270,7 @@ it.each(['ios', 'web'] as const)(
     const screen = await render(<Flow />);
     const deck = screen.getByTestId('mock-deck');
     expect(
-      screen.getByRole('button', { name: 'Accept challenge' }),
+      screen.getByRole('button', { name: "I'll do it, accept challenge" }),
     ).toBeDisabled();
     expect(mockVenueTabs).toHaveBeenLastCalledWith(
       expect.objectContaining({ disabled: true }),
@@ -283,7 +283,7 @@ it.each(['ios', 'web'] as const)(
     expect(screen.getByTestId('mock-deck')).toBe(deck);
     expect(mockMounted).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByRole('button', { name: 'Accept challenge' }),
+      screen.getByRole('button', { name: "I'll do it, accept challenge" }),
     ).toBeEnabled();
     expect(mockVenueTabs).toHaveBeenLastCalledWith(
       expect.objectContaining({ disabled: false }),
@@ -375,7 +375,7 @@ async function enterNativeRoute(screen: Awaited<ReturnType<typeof render>>) {
 }
 async function accept(screen: Awaited<ReturnType<typeof render>>) {
   await fireEvent.press(
-    screen.getByRole('button', { name: 'Accept challenge' }),
+    screen.getByRole('button', { name: "I'll do it, accept challenge" }),
   );
   await armOutcomes();
 }

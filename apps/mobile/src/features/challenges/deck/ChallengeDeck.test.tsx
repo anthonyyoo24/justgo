@@ -216,7 +216,7 @@ it('finishes acceptance when a reduced-motion change cancels its in-flight exit'
   };
   const screen = await render(<ChallengeDeck {...props} />);
   await fireEvent.press(
-    screen.getByRole('button', { name: 'Accept challenge' }),
+    screen.getByRole('button', { name: "I'll do it, accept challenge" }),
   );
   expect(onAction).not.toHaveBeenCalled();
   mockReduceMotion = true;
@@ -225,7 +225,7 @@ it('finishes acceptance when a reduced-motion change cancels its in-flight exit'
   expect(onAction).toHaveBeenCalledTimes(1);
   expect(onAction).toHaveBeenCalledWith(1);
   expect(
-    screen.getByRole('button', { name: 'Accept challenge' }),
+    screen.getByRole('button', { name: "I'll do it, accept challenge" }),
   ).toBeEnabled();
   await screen.unmount();
   jest.mocked(cancelAnimation).mockReset();
@@ -253,7 +253,7 @@ it.each([false, true])(
     const screen = await render(<ChallengeDeck {...props} turn={0} />);
     await act(async () => {});
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Accept challenge' }),
+      screen.getByRole('button', { name: "I'll do it, accept challenge" }),
     );
     // The parent opens the modal without advancing the browsing queue.
     await screen.rerender(
@@ -264,7 +264,7 @@ it.each([false, true])(
     expect(withTiming).toHaveBeenCalledTimes(reduced ? 0 : 1);
     expect(onBusyChange.mock.calls).toEqual([[true]]);
     expect(
-      screen.getByRole('button', { name: 'Accept challenge' }),
+      screen.getByRole('button', { name: "I'll do it, accept challenge" }),
     ).toBeDisabled();
     // Give up advances the queue and uncovers the existing deck; input works
     // again without a return animation of the accepted card.
@@ -272,7 +272,7 @@ it.each([false, true])(
       <ChallengeDeck {...props} cards={cards.slice(1)} turn={1} />,
     );
     expect(
-      screen.getByRole('button', { name: 'Accept challenge' }),
+      screen.getByRole('button', { name: "I'll do it, accept challenge" }),
     ).toBeEnabled();
     expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
     expect(withTiming).toHaveBeenCalledTimes(reduced ? 0 : 1);
@@ -301,7 +301,7 @@ it('restores an unconfirmed action so the same card can be tried again', async (
     progress: 0,
   });
   expect(
-    screen.getByRole('button', { name: 'Accept challenge' }),
+    screen.getByRole('button', { name: "I'll do it, accept challenge" }),
   ).toBeEnabled();
   await screen.unmount();
 });
@@ -356,7 +356,7 @@ it.each(['light', 'dark'] as const)(
       color: theme.onPrimary,
     });
     expect(
-      screen.getByRole('button', { name: 'Accept challenge' }),
+      screen.getByRole('button', { name: "I'll do it, accept challenge" }),
     ).toHaveStyle({ backgroundColor: theme.primary });
     expect(screen.getByText('Skip')).toHaveStyle({ color: theme.text });
     expect(screen.getByRole('button', { name: 'Skip challenge' })).toHaveStyle({
@@ -395,12 +395,12 @@ it('keeps button input exclusive while the same confirmed action is pending', as
   await act(async () => {});
   await fireEvent.press(screen.getByRole('button', { name: 'Skip challenge' }));
   await fireEvent.press(
-    screen.getByRole('button', { name: 'Accept challenge' }),
+    screen.getByRole('button', { name: "I'll do it, accept challenge" }),
   );
   await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
   expect(action).toHaveBeenCalledWith(-1);
   expect(
-    screen.getByRole('button', { name: 'Accept challenge' }).props
+    screen.getByRole('button', { name: "I'll do it, accept challenge" }).props
       .accessibilityState.disabled,
   ).toBe(true);
   // Saving still blocks duplicate input, but does not flash both controls pale.
@@ -414,7 +414,7 @@ it('keeps button input exclusive while the same confirmed action is pending', as
       onAction={action}
     />,
   );
-  for (const name of ['Skip challenge', 'Accept challenge']) {
+  for (const name of ['Skip challenge', "I'll do it, accept challenge"]) {
     expect(
       StyleSheet.flatten(screen.getByRole('button', { name }).props.style)
         .opacity ?? 1,
@@ -431,7 +431,7 @@ it('keeps button input exclusive while the same confirmed action is pending', as
   );
   await act(async () => finish());
   expect(
-    screen.getByRole('button', { name: 'Accept challenge' }).props
+    screen.getByRole('button', { name: "I'll do it, accept challenge" }).props
       .accessibilityState.disabled,
   ).toBe(false);
   expect(screen.getByLabelText('Cafe. Say hello.. Five minutes.')).toBeTruthy();
@@ -448,7 +448,7 @@ it('keeps action buttons fully opaque during a background refresh', async () => 
     />,
   );
   await act(async () => {});
-  for (const name of ['Skip challenge', 'Accept challenge']) {
+  for (const name of ['Skip challenge', "I'll do it, accept challenge"]) {
     const button = screen.getByRole('button', { name });
     expect(button.props.accessibilityState.disabled).toBe(true);
     expect(StyleSheet.flatten(button.props.style).opacity ?? 1).toBe(1);
@@ -496,7 +496,7 @@ it('does not send an acceptance when navigation interrupts before the animation 
   );
   await act(async () => {});
   await fireEvent.press(
-    screen.getByRole('button', { name: 'Accept challenge' }),
+    screen.getByRole('button', { name: "I'll do it, accept challenge" }),
   );
   expect(action).not.toHaveBeenCalled();
   expect(finishExit).toEqual(expect.any(Function));

@@ -119,7 +119,10 @@ for (const provider of ['apple', 'google'] as const) {
       await expectBusy();
       prepare();
       await expect(
-        page.getByRole('button', { name: 'Accept challenge', exact: true }),
+        page.getByRole('button', {
+          name: "I'll do it, accept challenge",
+          exact: true,
+        }),
       ).toBeVisible();
       expect(accessRequests).toEqual([]);
       await expect(
@@ -166,7 +169,10 @@ test('Welcome retains provider failure and retries directly without a second sig
   await page.unroute(`${journeyApiUrl}/__fixtures/provider-sessions`);
   await google.click();
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
@@ -227,7 +233,10 @@ test('Welcome retries failed challenge preparation without repeating provider au
   await page.unroute(`${journeyApiUrl}/v1/challenges`);
   await retry.click();
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   expect(authorizations).toBe(1);
 });

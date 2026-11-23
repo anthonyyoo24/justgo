@@ -273,7 +273,7 @@ export function ChallengeDeck({
                 key={direction}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  accept ? 'Accept challenge' : 'Skip challenge'
+                  accept ? "I'll do it, accept challenge" : 'Skip challenge'
                 }
                 accessibilityState={{ disabled: disabled || working }}
                 disabled={disabled || working || !cards.length}

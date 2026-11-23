@@ -203,7 +203,10 @@ test('provider login, logout and a different account’s login keep one phone jo
     .toBe(1);
   await page.reload();
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   const oldEntries = await localJournalEntries(page, first.userId);
   expect(oldEntries).toHaveLength(1);
@@ -401,7 +404,10 @@ test('login switches show one active provider, link the other through sign-in to
   expect(linked.userId).toBe(account.userId);
   expect(linked.sessionId).not.toBe(account.sessionId);
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   await page.goto('/recovery');
   await expect(google).toBeChecked();

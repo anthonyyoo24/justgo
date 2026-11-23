@@ -47,7 +47,10 @@ test('welcome-guest: Welcome and Terms lead a guest to the deck without creating
 
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   await capture(page, 'welcome', '03-deck');
 

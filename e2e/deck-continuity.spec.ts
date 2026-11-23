@@ -108,7 +108,7 @@ test('saved venue decks resume their rotated front cards after reload and stay o
   await page.getByRole('tab', { name: 'Gym', exact: true }).click();
   const initialGym = await frontCard(page);
   await page
-    .getByRole('button', { name: 'Accept challenge', exact: true })
+    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
     .click();
   await page.getByRole('button', { name: 'Give up', exact: true }).click();
   await expect(page.getByTestId('challenge-card')).toBeVisible();
@@ -118,7 +118,7 @@ test('saved venue decks resume their rotated front cards after reload and stay o
   );
   const afterGiveUp = await frontCard(page);
   await page
-    .getByRole('button', { name: 'Accept challenge', exact: true })
+    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
