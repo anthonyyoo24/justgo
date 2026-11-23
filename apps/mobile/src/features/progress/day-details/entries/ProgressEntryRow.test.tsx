@@ -627,9 +627,16 @@ it('draws the navy rep ring, edit box and Cancel pill with board D2 and D2E colo
     backgroundColor: 'rgba(249, 239, 232, 0.08)',
     paddingTop: 11,
   });
+  // Board D2E leaves 36 under the edited rep, outside the revealed editor.
   expect(
     style(screen.getByTestId('reflection-editor-measurement')).paddingBottom,
-  ).toBe(16);
+  ).toBeUndefined();
+  expect(
+    style(
+      screen.getByTestId('entry-timeline', { includeHiddenElements: true })
+        .parent!,
+    ).paddingBottom,
+  ).toBe(36);
   const cancel = screen.getByText('Cancel').parent!;
   expect(style(cancel)).toMatchObject({
     borderColor: 'rgba(249, 239, 232, 0.24)',

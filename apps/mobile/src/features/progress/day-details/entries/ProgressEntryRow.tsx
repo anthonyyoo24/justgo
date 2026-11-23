@@ -10,6 +10,10 @@ import { activityTime } from '../../calendar-dates';
 import { SlidingEntryDetails } from './SlidingEntryDetails';
 import { DayReflectionPlaceholder } from '../reflection-editor/DayReflectionEditor';
 const entryBottomPadding = 20;
+// Board D2E leaves 36 under the actions of the rep being edited. The extra 16
+// sits on the row, outside the editor, so revealing the editor ends at its
+// actions.
+const editingBottomPadding = entryBottomPadding + 16;
 const ringSize = 36;
 const ringGap = 14;
 const noFeeling = 'No feeling yet';
@@ -183,7 +187,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
   const time = activityTime(entry.startedAt, entry.timeZone);
 
   return (
-    <View style={styles.entry}>
+    <View style={[styles.entry, editing && styles.editingEntry]}>
       {!last && (
         <View
           testID="entry-timeline"
@@ -334,6 +338,7 @@ const styles = StyleSheet.create({
     minHeight: ringSize + entryBottomPadding,
     paddingBottom: entryBottomPadding,
   },
+  editingEntry: { paddingBottom: editingBottomPadding },
   timeline: {
     position: 'absolute',
     left: ringSize / 2 - 1,

@@ -390,20 +390,14 @@ it('bounds long writing to leave room for measured actions and errors as the vie
     minHeight: 84,
     maxHeight: 160,
   });
-  expect(
-    StyleSheet.flatten(
-      screen.getByTestId('day-reflection-actions').parent!.props.style,
-    ),
-  ).toMatchObject({ paddingBottom: 16 });
-  // The edit box's border, padding and label take 45 points, and the space
-  // board D2E leaves under the actions takes 16 more.
-  await screen.rerender(renderEditor(300));
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(147);
+  // The edit box's border, padding and label take 45 points of chrome.
+  await screen.rerender(renderEditor(290));
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(153);
   await fireEvent(screen.getByTestId('day-reflection-actions'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 86 } },
   });
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(117);
-  expect(117 + 86 + 45 + 16 + 36).toBe(300);
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(123);
+  expect(123 + 86 + 45 + 36).toBe(290);
   await screen.rerender(renderEditor(180));
   expect(StyleSheet.flatten(input().props.style)).toMatchObject({
     minHeight: 49,

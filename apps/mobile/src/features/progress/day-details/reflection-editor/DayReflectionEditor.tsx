@@ -35,9 +35,6 @@ const inputMinHeight = 84;
 // The border, padding and label around the writing field. The focus ring
 // draws outside the box and takes no space.
 const boxChrome = 1.5 * 2 + 11 + 12 + 12 + 7;
-// Board D2E leaves 36 under the actions of the rep being edited, 16 more
-// than the 20 under every other rep.
-const editorBottom = 16;
 
 type ThemeColors = AppearancePreferences['colors'];
 
@@ -101,7 +98,7 @@ export function ConnectedDayReflectionEditor({
 export function DayReflectionPlaceholder({ text = '' }: { text?: string }) {
   const { colors } = useTheme();
   return (
-    <View testID="reflection-editor-measurement" style={styles.editor}>
+    <View testID="reflection-editor-measurement">
       <EditBox colors={colors}>
         <View style={styles.input}>
           <Text
@@ -159,10 +156,7 @@ export function DayReflectionEditor({
     viewportHeight > 0
       ? Math.max(
           49,
-          Math.min(
-            160,
-            viewportHeight - actionsHeight - boxChrome - editorBottom - 36,
-          ),
+          Math.min(160, viewportHeight - actionsHeight - boxChrome - 36),
         )
       : 160;
   const hasChanges = controller.hasChanges();
@@ -180,7 +174,7 @@ export function DayReflectionEditor({
   // An empty native editor mounts only after that reveal has finished.
   if (!showInput) return <DayReflectionPlaceholder text={state.text} />;
   return (
-    <View style={styles.editor}>
+    <View>
       <EditBox colors={colors}>
         <TextInput
           ref={inputRef}
@@ -367,7 +361,6 @@ export function DayReflectionEditor({
   );
 }
 const styles = StyleSheet.create({
-  editor: { paddingBottom: editorBottom },
   // Board D2E draws the ring as a 4 spread shadow, so it sits outside the box
   // and the box lines up with the saved reflection.
   ring: { borderWidth: 4, borderRadius: 20, margin: -4 },
