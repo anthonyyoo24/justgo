@@ -1,6 +1,8 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { colors } from '../../../theme/tokens';
+import { themes } from '../../../theme/palettes';
+import { AppearanceContext } from '../../../platform/appearance/appearance';
 import { selectedPillOffset, VenueTabs } from './VenueTabs';
 
 jest.mock('react-native-svg', () =>
@@ -29,22 +31,22 @@ it('leaves clearance above and below the pill border inside the scroll viewport'
   );
 });
 
-it('renders a road with a dashed center line for Streets in the pill color', async () => {
+it('draws the footprints for Streets in the pill color', async () => {
   const screen = await render(
     <VenueTabs selected="streets" onSelect={() => {}} />,
   );
-  const road = () =>
+  const footprints = () =>
     screen
       .getByRole('tab', { name: 'Streets' })
       .queryAll((node) => node.type === 'Path')[0]!.props;
-  expect(road()).toMatchObject({
-    d: 'M8 3 3.5 21M16 3l4.5 18M12 4v3m0 3v3m0 3v4',
+  expect(footprints()).toMatchObject({
+    d: 'M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0ZM20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0ZM16 17h4M4 13h4',
     stroke: colors.white,
-    strokeWidth: 1.4,
+    strokeWidth: 1.7,
     fill: 'none',
   });
   await screen.rerender(<VenueTabs selected="park" onSelect={() => {}} />);
-  expect(road().stroke).toBe(colors.ink);
+  expect(footprints().stroke).toBe(colors.ink);
   expect(
     screen
       .getByRole('tab', { name: 'Park' })
@@ -83,3 +85,38 @@ it('prevents switching venues during an in-flight challenge action', async () =>
   }
   expect(select).not.toHaveBeenCalled();
 });
+
+it.each(['light', 'dark'] as const)(
+  'fills only the selected %s pill with the primary role',
+  async (appearance) => {
+    const theme = themes[appearance].colors;
+    const screen = await render(
+      <AppearanceContext.Provider
+        value={{
+          ...themes[appearance],
+          loading: false,
+          saving: false,
+          error: null,
+          setAppearance: async () => {},
+        }}
+      >
+        <VenueTabs selected="park" onSelect={() => {}} />
+      </AppearanceContext.Provider>,
+    );
+    const pill = (name: string) => {
+      const node = screen.getByRole('tab', { name }).children[0];
+      if (!node || typeof node === 'string') throw new Error('No pill');
+      return StyleSheet.flatten(node.props.style);
+    };
+    expect(pill('Park')).toMatchObject({
+      backgroundColor: theme.primary,
+      borderColor: theme.primary,
+    });
+    expect(pill('Cafe')).toMatchObject({
+      backgroundColor: appearance === 'light' ? theme.card : 'transparent',
+      borderColor: theme.outline,
+    });
+    expect(screen.getByText('Park')).toHaveStyle({ color: theme.onPrimary });
+    expect(screen.getByText('Cafe')).toHaveStyle({ color: theme.text });
+  },
+);

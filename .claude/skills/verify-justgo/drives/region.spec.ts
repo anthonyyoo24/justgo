@@ -40,7 +40,7 @@ test('region-pin: every API request from sign-in to a saved reflection carries x
   const account = await signInFixture(page);
   await capture(page, 'region', '01-deck');
   await page
-    .getByRole('button', { name: 'Accept challenge', exact: true })
+    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
   await expect(page.getByText('That’s a win!', { exact: true })).toBeVisible();
@@ -52,7 +52,10 @@ test('region-pin: every API request from sign-in to a saved reflection carries x
     .getByRole('button', { name: 'Save Reflection', exact: true })
     .click();
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   const count = async (table: string) =>
     (

@@ -260,11 +260,11 @@ it('sets the drag floor from the complete first summary row and its padding', as
   });
   await t.beginDrag(2000);
   await t.releaseDrag(2000);
-  expect(t.panelHeight()).toBe(140 + 12 + 13 + 64 + 12);
+  expect(t.panelHeight()).toBe(140 + 12 + 13 + 64 + 20);
   await fireEvent(first, 'layout', {
     nativeEvent: { layout: { x: 0, y: 13, width: 250, height: 108 } },
   });
-  expect(t.panelHeight()).toBe(140 + 12 + 13 + 108 + 12);
+  expect(t.panelHeight()).toBe(140 + 12 + 13 + 108 + 20);
   expect(t.onClose).not.toHaveBeenCalled();
   await t.cleanup();
 });

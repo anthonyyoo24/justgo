@@ -60,7 +60,10 @@ export async function signInFixture(
   if (!token) throw new Error('Fixture sign-in did not use a provider session');
   if (options.catalogReady !== false)
     await expect(
-      page.getByRole('button', { name: 'Accept challenge', exact: true }),
+      page.getByRole('button', {
+        name: "I'll do it, accept challenge",
+        exact: true,
+      }),
     ).toBeVisible();
   return { ...account, token, subjectHandle };
 }
@@ -69,7 +72,10 @@ export async function continueAsGuest(page: Page) {
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await continueFromTerms(page);
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   return page.evaluate(() => {
     const state = JSON.parse(
@@ -101,7 +107,7 @@ export async function continueToReflection(page: Page) {
 }
 export async function completeChallenge(page: Page, text?: string) {
   await page
-    .getByRole('button', { name: 'Accept challenge', exact: true })
+    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
   await continueToReflection(page);
@@ -112,6 +118,9 @@ export async function completeChallenge(page: Page, text?: string) {
       .click();
   } else await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
 }

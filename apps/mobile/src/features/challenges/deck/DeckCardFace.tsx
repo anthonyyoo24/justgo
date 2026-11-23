@@ -1,0 +1,117 @@
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { Venue } from '@justgo/contracts';
+import { useTheme } from '../../../platform/appearance/appearance';
+import { fontFamilies } from '../../../theme/tokens';
+import { VenueIcon } from './VenueIcon';
+
+/** The one-color deck card face from boards A5 and A6. */
+export function DeckCardFace({
+  card,
+  venue,
+  label,
+  scale,
+}: {
+  card: { id: string; text: string };
+  venue: Venue;
+  label: string;
+  scale: number;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      testID={`challenge-face-${card.id}`}
+      style={[
+        styles.face,
+        {
+          paddingHorizontal: 20 * scale,
+          paddingTop: 25 * scale,
+          paddingBottom: 16 * scale,
+          gap: 16 * scale,
+        },
+      ]}
+    >
+      <Text
+        style={[
+          styles.venue,
+          {
+            color: colors.cardMutedText,
+            fontSize: 9 * scale,
+            lineHeight: 12 * scale,
+            letterSpacing: 1.8 * scale,
+          },
+        ]}
+      >
+        {label.toUpperCase()}
+      </Text>
+      <View
+        testID={`challenge-icon-${card.id}`}
+        aria-hidden
+        style={[
+          styles.icon,
+          {
+            width: 48 * scale,
+            height: 48 * scale,
+            backgroundColor: colors.iconChip,
+          },
+        ]}
+      >
+        <VenueIcon
+          venue={venue}
+          size={23 * scale}
+          color={colors.cardText}
+          strokeWidth={1.7}
+        />
+      </View>
+      <ScrollView
+        testID={`challenge-copy-scroll-${card.id}`}
+        style={[styles.copyScroll, { marginHorizontal: -6.5 * scale }]}
+        bounces={false}
+        nestedScrollEnabled
+      >
+        <View
+          testID="challenge-copy-panel"
+          style={[
+            styles.panel,
+            {
+              backgroundColor: colors.iconChip,
+              borderRadius: 15 * scale,
+              paddingVertical: 11.5 * scale,
+              paddingHorizontal: 10 * scale,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.challenge,
+              {
+                color: colors.cardText,
+                fontSize: 17.5 * scale,
+                lineHeight: 24 * scale,
+              },
+            ]}
+          >
+            {card.text}
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+const styles = StyleSheet.create({
+  // Front and queued faces share full-frame coordinates, so promotion never shifts them.
+  face: { ...StyleSheet.absoluteFill, alignItems: 'center' },
+  venue: { fontFamily: fontFamilies.bold, textAlign: 'center' },
+  icon: {
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  copyScroll: { flexGrow: 0, flexShrink: 1, alignSelf: 'stretch' },
+  panel: { justifyContent: 'center' },
+  challenge: {
+    fontFamily: fontFamilies.display,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    textAlign: 'center',
+  },
+});

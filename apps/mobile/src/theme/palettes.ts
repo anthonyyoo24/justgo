@@ -17,6 +17,10 @@ export type ThemeColors = {
   mutedText: string;
   sectionLabel: string;
   errorText: string;
+  /** A hairline drawn straight on the ground, such as a divider or timeline. */
+  groundBorder: string;
+  /** A box raised slightly off the ground without becoming a card. */
+  groundRaised: string;
 
   card: string;
   cardBorder: string;
@@ -43,6 +47,14 @@ export type ThemeColors = {
   tabActive: string;
   tabInactive: string;
   chip: string;
+  /** Quieter text on the ground that still reads at body size. */
+  supportingText: string;
+
+  /** The active challenge's countdown ring: arc, track, glow and caption. */
+  timerRing: string;
+  timerRingTrack: string;
+  timerRingGlow: string;
+  timerRingLabel: string;
 
   /** A see-through surface on the ground, such as the Progress month summary. */
   panel: string;
@@ -84,6 +96,8 @@ const cream: ThemeColors = {
   mutedText: '#6B809B',
   sectionLabel: '#C8603F',
   errorText: '#8B1E32',
+  groundBorder: '#E6D2C1',
+  groundRaised: '#FFFCF8',
 
   card: colors.white,
   cardBorder: colors.border,
@@ -110,6 +124,12 @@ const cream: ThemeColors = {
   tabActive: colors.white,
   tabInactive: colors.border,
   chip: colors.peach,
+  supportingText: '#4A5E72',
+
+  timerRing: colors.navy,
+  timerRingTrack: '#EAD9C9',
+  timerRingGlow: 'rgba(241, 164, 113, 0.5)',
+  timerRingLabel: '#4A5E72',
 
   panel: '#FFFCF8',
   panelBorder: '#E6D2C1',
@@ -134,6 +154,8 @@ const navy: ThemeColors = {
   mutedText: 'rgba(249, 239, 232, 0.58)',
   sectionLabel: colors.peach,
   errorText: '#F59A8A',
+  groundBorder: 'rgba(249, 239, 232, 0.12)',
+  groundRaised: 'rgba(249, 239, 232, 0.07)',
 
   card: colors.cream,
   cardBorder: '#DDBFA6',
@@ -160,6 +182,12 @@ const navy: ThemeColors = {
   tabActive: colors.cream,
   tabInactive: 'rgba(249, 239, 232, 0.5)',
   chip: 'rgba(252, 225, 203, 0.14)',
+  supportingText: 'rgba(249, 239, 232, 0.72)',
+
+  timerRing: colors.peach,
+  timerRingTrack: 'rgba(249, 239, 232, 0.12)',
+  timerRingGlow: 'rgba(252, 225, 203, 0.45)',
+  timerRingLabel: colors.peach,
 
   panel: 'rgba(249, 239, 232, 0.06)',
   panelBorder: 'rgba(249, 239, 232, 0.14)',

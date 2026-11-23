@@ -1,3 +1,6 @@
+/** Gap between the measured day header and the entry list. */
+export const entryListTopMargin = 12;
+
 export type SheetHeights = {
   minimum: number;
   compact: number;
@@ -35,13 +38,15 @@ export function daySheetHeights({
   // An incomplete batch retains space for the remaining rows to fill ahead.
   const natural = Math.max(
     1,
-    measured ? headerHeight + 12 + contentHeight : fallbackHeight - bottomInset,
+    measured
+      ? headerHeight + entryListTopMargin + contentHeight
+      : fallbackHeight - bottomInset,
   );
   const expanded = Math.min(maximum, complete ? natural : maximum);
   const minimum = Math.min(
     expanded,
     firstRowHeight > 0
-      ? headerHeight + 12 + firstRowHeight
+      ? headerHeight + entryListTopMargin + firstRowHeight
       : Math.max(headerHeight + 100, windowHeight * 0.4 - bottomInset),
   );
   const compact = Math.max(

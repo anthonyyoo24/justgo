@@ -8,10 +8,13 @@ import {
 } from 'react-native';
 import { SafeAreaView, type EdgeInsets } from 'react-native-safe-area-context';
 import { useModalIsolation } from '../../../platform/modals/useModalIsolation';
+import { useActivityState } from '../../../app-support/providers/AppProvider';
 import { SavingSheetSurface } from '../../../app-support/saving/SavingFeedback';
-import { colors, typography } from '../../../theme/tokens';
+import { useTheme } from '../../../platform/appearance/appearance';
+import { typography } from '../../../theme/tokens';
 import { ChallengeLayout } from '../ChallengeLayout';
 import { ActiveChallenge } from './ActiveChallenge';
+import { streakForecast } from './streak';
 import type { ChallengeStart } from '../controller';
 
 export type ActiveChallengeProps = {
@@ -52,6 +55,8 @@ export function ActiveChallengeContent({
     if (laidOut && artworkSettled && textureSettled) onVisualReady?.();
   }, [laidOut, artworkSettled, textureSettled, onVisualReady]);
   const surface = useRef<ViewInstance>(null);
+  const { colors } = useTheme();
+  const streak = streakForecast(useActivityState().state);
   // Android's default dialog can exclude system bars, unlike its root window.
   // Preserve its modal-owned inset measurement rather than padding twice.
   const android = Platform.OS === 'android';
@@ -64,6 +69,7 @@ export function ActiveChallengeContent({
       onLayout={onVisualReady ? () => setLaidOut(true) : undefined}
       style={[
         styles.surface,
+        { backgroundColor: colors.background },
         !android && {
           paddingTop: insets.top,
           paddingBottom: insets.bottom,
@@ -84,13 +90,17 @@ export function ActiveChallengeContent({
         {...(!android ? { safeAreaEdges: [] } : {})}
       >
         {!!error && (
-          <Text accessibilityRole="alert" style={styles.error}>
+          <Text
+            accessibilityRole="alert"
+            style={[styles.error, { color: colors.text }]}
+          >
             {error}
           </Text>
         )}
         <ActiveChallenge
           attempt={start}
           turn={start.turn}
+          streak={streak}
           disabled={saving || completed}
           giveUpDisabled={saving || completionStarted || completed}
           savingVisible={savingVisible}
@@ -107,6 +117,6 @@ export function ActiveChallengeContent({
   );
 }
 const styles = StyleSheet.create({
-  surface: { flex: 1, backgroundColor: colors.cream },
-  error: { ...typography.body, color: colors.ink },
+  surface: { flex: 1 },
+  error: typography.body,
 });

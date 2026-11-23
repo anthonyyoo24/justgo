@@ -24,7 +24,7 @@ test('challenge-complete: a signed-in fixture completes a card, saves a reflecti
   await capture(page, 'challenge', '01-deck');
 
   await page
-    .getByRole('button', { name: 'Accept challenge', exact: true })
+    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
     .click();
   await expect(
     page.getByRole('button', { name: 'Completed', exact: true }),
@@ -46,7 +46,10 @@ test('challenge-complete: a signed-in fixture completes a card, saves a reflecti
     .getByRole('button', { name: 'Save Reflection', exact: true })
     .click();
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect.poll(async () => (await attempts()).length).toBe(1);
   await expect

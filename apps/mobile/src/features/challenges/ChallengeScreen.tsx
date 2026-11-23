@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useIsFocused, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
@@ -11,7 +17,8 @@ import {
 import { useDelayedBusy } from '../../lib/useDelayedBusy';
 import { venues } from '@justgo/contracts';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { colors, typography } from '../../theme/tokens';
+import { typography } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
 import {
   useIdentity,
   useJournal,
@@ -21,6 +28,9 @@ import { useWelcomePreparation } from '../../app-support/identity/welcome/welcom
 import { ChallengeLayout } from './ChallengeLayout';
 import { VenueTabs } from './deck/VenueTabs';
 import { ChallengeDeck } from './deck/ChallengeDeck';
+import { DeckHeader } from './deck/DeckHeader';
+import { WeekRow } from './deck/WeekRow';
+import { useDeckProgress } from './deck/useDeckProgress';
 import { ActiveChallengeModal } from './active/ActiveChallengeModal';
 import { useChallengeActivity } from './active/ChallengeActivityProvider';
 import { NativeChallengeHandoff } from './active/NativeChallengeHandoff';
@@ -103,9 +113,30 @@ function ChallengeFlow() {
   // iOS keeps the departed card while its native active route opens. Changing
   // the key on focus loss remounts a resting deck and flashes that card again.
   const deckIdentity = `${owner}:${venue.id}`;
+  const progress = useDeckProgress();
+  const { colors } = useTheme();
+  const styles = useMemo(
+    () => ({
+      ...baseStyles,
+      body: { ...baseStyles.body, color: colors.cardText },
+      notice: { ...baseStyles.notice, backgroundColor: colors.card },
+    }),
+    [colors],
+  );
   return (
     <>
-      <ChallengeLayout title="Find a challenge" fillContent>
+      <ChallengeLayout
+        title="Find a challenge"
+        fillContent
+        header={
+          <DeckHeader
+            title="Find a challenge"
+            streak={progress.streak}
+            scale={scale}
+          />
+        }
+      >
+        {progress.week && <WeekRow days={progress.week} scale={scale} />}
         <VenueTabs
           selected={state.selected}
           disabled={preparation.active || !!active || moving || state.saving}
@@ -134,7 +165,7 @@ function ChallengeFlow() {
               <ActivityIndicator
                 accessibilityLabel="Loading challenges"
                 size="large"
-                color={colors.ink}
+                color={colors.text}
               />
             </View>
           ) : null
@@ -178,17 +209,12 @@ function ChallengeFlow() {
     </>
   );
 }
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   loading: {
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: challengeDeckStage.paddingTop,
   },
-  body: { ...typography.body, color: colors.ink },
-  notice: {
-    gap: 16,
-    padding: 16,
-    borderRadius: 20,
-    backgroundColor: colors.peach,
-  },
+  body: typography.body,
+  notice: { gap: 16, padding: 16, borderRadius: 20 },
 });
