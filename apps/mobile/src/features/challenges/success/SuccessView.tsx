@@ -20,7 +20,6 @@ import Svg, {
 import { useTheme } from '../../../platform/appearance/appearance';
 import { MotionContext } from '../../../platform/motion/motion';
 import { fontFamilies, layout, radii } from '../../../theme/tokens';
-import type { WeekDay } from '../deck/week';
 import { CelebrationButton } from './CelebrationButton';
 import {
   badge,
@@ -38,23 +37,19 @@ import {
 } from './motion';
 import { successArt, type SuccessArt } from './palette';
 import { along, degrees, Ground, sampled, useNativeDriver } from './scene';
-import { StatCards } from './StatCards';
 
 /**
  * The Success celebration: rays open behind a hexagon badge, the check draws,
- * confetti bursts from the badge, the copy rises, the streak and this week's
- * cards pop in and count up, and Continue rises into place. It plays once
- * when `playing` turns on, and the rays hold their pose when it ends. With
- * reduced motion it shows the final frame, with no confetti. `progress` is
- * the deck's streak and week, which the screen reads from saved activity.
+ * confetti bursts from the badge, the copy rises, and Continue rises into
+ * place. It plays once when `playing` turns on, and the rays hold their pose
+ * when it ends. With reduced motion it shows the final frame, with no
+ * confetti. The badge and its copy sit centered in the space above Continue.
  */
 export function SuccessView({
-  progress,
   onContinue,
   insets,
   playing = true,
 }: {
-  progress: { streak: number; week: WeekDay[] | null };
   onContinue: () => void;
   insets?: EdgeInsets;
   playing?: boolean;
@@ -72,8 +67,6 @@ export function SuccessView({
   );
   const [finished, setFinished] = useState(false);
   const burst = playing && !reduceMotion && !finished;
-  const { streak, week } = progress;
-  const thisWeek = week ? week.filter((day) => day.done).length : null;
 
   useEffect(() => {
     if (reduceMotion) {
@@ -129,15 +122,16 @@ export function SuccessView({
         gradient={colors.backgroundGradient}
         glow={colors.backgroundGlow}
       />
-      <View style={styles.frame}>
-        <Anchor scale={scale}>
-          <Rays art={art} clock={clock} scale={scale} />
-        </Anchor>
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View
-            testID="success-content"
-            style={[styles.content, { paddingHorizontal: 20 * scale }]}
-          >
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View
+          testID="success-content"
+          style={[styles.content, { paddingHorizontal: 20 * scale }]}
+        >
+          <View style={styles.spacer} />
+          <View testID="success-hero" style={styles.hero}>
+            <Anchor scale={scale}>
+              <Rays art={art} clock={clock} scale={scale} />
+            </Anchor>
             <View
               style={[styles.art, { height: frame.artHeight * scale }]}
               accessibilityElementsHidden
@@ -191,40 +185,30 @@ export function SuccessView({
                 }
               </Text>
             </Animated.View>
-            <View style={[styles.stats, { marginTop: 28 * scale }]}>
-              <StatCards
-                streak={streak}
-                thisWeek={thisWeek}
-                clock={clock}
-                running={playing && !reduceMotion}
-                scale={scale}
-                textScale={textScale}
-              />
-            </View>
-            <View style={styles.spacer} />
-            <Animated.View
-              testID="success-action"
-              style={[
-                styles.action,
-                { paddingBottom: 6 * scale },
-                rise(timeline.action, riseDistance.action),
-              ]}
-            >
-              <CelebrationButton label="Continue" onPress={onContinue} />
-            </Animated.View>
+            {burst ? (
+              <Anchor scale={scale}>
+                <ConfettiBurst art={art} clock={clock} scale={scale} />
+              </Anchor>
+            ) : null}
           </View>
-        </ScrollView>
-        {burst ? (
-          <Anchor scale={scale}>
-            <ConfettiBurst art={art} clock={clock} scale={scale} />
-          </Anchor>
-        ) : null}
-      </View>
+          <View style={[styles.spacer, styles.lowerSpacer]} />
+          <Animated.View
+            testID="success-action"
+            style={[
+              styles.action,
+              { paddingBottom: 6 * scale },
+              rise(timeline.action, riseDistance.action),
+            ]}
+          >
+            <CelebrationButton label="Continue" onPress={onContinue} />
+          </Animated.View>
+        </View>
+      </ScrollView>
     </Surface>
   );
 }
 
-/** A zero-size layer at the badge center, above or below the scrolling copy. */
+/** A zero-size layer at the badge center, behind or above the copy. */
 function Anchor({ scale, children }: { scale: number; children: ReactNode }) {
   return (
     <View
@@ -474,10 +458,13 @@ function Piece({
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  frame: { flex: 1, overflow: 'hidden' },
   anchor: { position: 'absolute', left: '50%', width: 0, height: 0 },
-  scroll: { flexGrow: 1, alignItems: 'center' },
+  // The rays and confetti reach past the copy. Clipping them here keeps them
+  // from widening or lengthening what scrolls.
+  scroll: { flexGrow: 1, alignItems: 'center', overflow: 'hidden' },
   content: { flexGrow: 1, width: '100%', maxWidth: 420, alignItems: 'center' },
+  // Above Continue, so confetti falls in front of it as on the board.
+  hero: { width: '100%', alignItems: 'center', zIndex: 1 },
   art: { width: '100%' },
   copy: { width: '100%', alignItems: 'center' },
   heading: {
@@ -492,7 +479,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     textAlign: 'center',
   },
-  stats: { width: '100%' },
-  spacer: { flexGrow: 1, minHeight: 24 },
+  spacer: { flexGrow: 1 },
+  lowerSpacer: { minHeight: 24 },
   action: { width: '100%' },
 });

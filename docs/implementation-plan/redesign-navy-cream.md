@@ -50,6 +50,11 @@ to cream. This phase ships before [Phase 16 billing](phase-16-billing.md).
   Success → Continue → streak screen (first completion of the day only) →
   Continue → Reflection. Later completions that day go Success → Reflection.
 - Swiping on the deck stays, beside the new Skip and I'll do it buttons.
+- Success drops the board's three stat cards (#634, Anthony 2026-11-23). The
+  badge and its copy move down into the freed space, and the streak screen
+  still shows the streak.
+- Welcome stays navy in both themes for now, to be redesigned later (#632,
+  Anthony 2026-11-23).
 
 ## Steps
 
