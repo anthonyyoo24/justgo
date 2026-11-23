@@ -9,6 +9,7 @@ import Svg, {
 } from 'react-native-svg';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
+import { useSvgId } from '../success/scene';
 
 const gear =
   'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z';
@@ -36,6 +37,8 @@ export function DeckHeader({
 }) {
   const { appearance, colors } = useTheme();
   const [top, bottom] = flameStops[appearance];
+  // Expo web keeps other screens mounted, so a fixed id would paint their flame.
+  const flameId = useSvgId('streak-flame');
   return (
     <View style={styles.header}>
       <View style={styles.side}>
@@ -45,14 +48,20 @@ export function DeckHeader({
           accessibilityLabel={`Current streak, ${streak} ${streak === 1 ? 'day' : 'days'}`}
           style={[styles.chip, { backgroundColor: colors.chip }]}
         >
-          <Svg width={18} height={18} viewBox="0 0 24 24" aria-hidden>
+          <Svg
+            testID="streak-flame"
+            width={22}
+            height={22}
+            viewBox="0 0 24 24"
+            aria-hidden
+          >
             <Defs>
-              <LinearGradient id="streak-flame" x1="0" y1="0" x2="0" y2="1">
+              <LinearGradient id={flameId} x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor={top} />
                 <Stop offset="1" stopColor={bottom} />
               </LinearGradient>
             </Defs>
-            <Path d={flame} fill="url(#streak-flame)" />
+            <Path d={flame} fill={`url(#${flameId})`} />
             <Path d={flameCore} fill={colors.iconChip} />
           </Svg>
           <Text style={[styles.count, { color: colors.primary }]}>
@@ -81,7 +90,13 @@ export function DeckHeader({
             accessibilityRole="link"
             accessibilityLabel="Open Settings"
           >
-            <Svg width={24} height={24} viewBox="0 0 24 24" aria-hidden>
+            <Svg
+              testID="settings-gear"
+              width={24}
+              height={24}
+              viewBox="0 0 24 24"
+              aria-hidden
+            >
               <Path
                 d={gear}
                 fill="none"
@@ -127,10 +142,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.15,
   },
+  // Boards A5 and A6 set the gear flush with the right margin; the 44px
+  // target reaches in toward the title.
   gear: {
     width: 44,
     height: 44,
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
 });

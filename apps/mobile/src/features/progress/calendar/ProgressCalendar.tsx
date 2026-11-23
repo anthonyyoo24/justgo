@@ -38,7 +38,7 @@ export type ProgressCalendarProps = {
   onOpenDay: (date: string) => void;
   onRetryMonth?: (() => void) | undefined;
 };
-const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const days = (count: number) => (count === 1 ? 'day' : 'days');
 /**
  * Render independently available summary values and month activity counts.

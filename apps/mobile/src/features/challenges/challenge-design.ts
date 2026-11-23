@@ -1,5 +1,10 @@
 export const challengeScale = (width: number) => Math.min(width / 320, 1.2);
-export const challengeDeckStage = { height: 303, paddingTop: 18 } as const;
+// Boards A5 and A6 draw at a 1.2 scale: a 356px stage around a 268 x 324 card.
+export const challengeDeckStage = { height: 356 / 1.2, paddingTop: 0 } as const;
+export const challengeDeckCard = {
+  width: 268 / 1.2,
+  height: 324 / 1.2,
+} as const;
 // The source peach panel is raster artwork. Preserve its gently uneven silhouette
 // with one stable contour, rather than a rounded rectangle or randomized corners.
 export const panelOutline =

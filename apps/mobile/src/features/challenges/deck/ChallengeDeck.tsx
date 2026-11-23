@@ -7,13 +7,13 @@ import {
 } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -26,35 +26,27 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { Venue } from '@justgo/contracts';
 import { useReduceMotion } from '../../../platform/motion/motion';
 import { useTheme } from '../../../platform/appearance/appearance';
-import Svg, { Path } from 'react-native-svg';
+import { fontFamilies, challengeStyle } from '../../../theme/tokens';
 import {
-  colors,
-  fontFamilies,
-  challengeStyle,
-  type ChallengeCardTheme,
-} from '../../../theme/tokens';
-import {
-  cardColor,
   cardVisual,
   deckMotion,
   restingMotion,
   swipeDirection,
   type DeckMotion,
 } from './deck-model';
-import { VenueArt, PaperTexture, LowerFlourish } from './VenueArt';
 import { DeckCardFace } from './DeckCardFace';
 import {
-  challengeScale,
+  challengeDeckCard,
   challengeDeckStage,
-  panelOutline,
+  challengeScale,
 } from '../challenge-design';
+import { useSvgId } from '../success/scene';
 
 export type DeckCard = { id: string; text: string };
-const cardThemes = challengeStyle.cards;
 // A queue advances within one frame; only the copy panel changes with its text.
 const cardFrame = (scale: number) => ({
-  width: 220 * scale,
-  height: 273 * scale,
+  width: challengeDeckCard.width * scale,
+  height: challengeDeckCard.height * scale,
 });
 /**
  * Coordinate gesture/button actions with one authoritative queue settlement.
@@ -244,10 +236,12 @@ export function ChallengeDeck({
             {
               height: challengeDeckStage.height * scale,
               width: 292 * scale,
-              marginBottom: 17 * scale + 8,
+              // The boards set the buttons 70px below the card.
+              marginBottom: (46 / 1.2) * scale + 8,
             },
           ]}
         >
+          <DeckGlow scale={scale} />
           {cards.slice(0, 4).map((card, index) => (
             <DeckLayer
               key={card.id}
@@ -289,7 +283,8 @@ export function ChallengeDeck({
                     : {
                         flex: 1,
                         borderWidth: 1.5,
-                        borderColor: theme.outline,
+                        backgroundColor: theme.secondary,
+                        borderColor: theme.secondaryBorder,
                       },
                 ]}
               >
@@ -307,6 +302,38 @@ export function ChallengeDeck({
         </View>
       </View>
     </View>
+  );
+}
+// Board A5 lights the deck from a little below the card's middle.
+function DeckGlow({ scale }: { scale: number }) {
+  const { colors } = useTheme();
+  const id = useSvgId('deck-glow');
+  const size = 392 * scale;
+  return (
+    <Svg
+      testID="challenge-deck-glow"
+      aria-hidden
+      pointerEvents="none"
+      width={size}
+      height={size}
+      style={[
+        styles.glow,
+        {
+          top: '50%',
+          left: '50%',
+          marginTop: -size / 2 + 11 * scale,
+          marginLeft: -size / 2,
+        },
+      ]}
+    >
+      <Defs>
+        <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={colors.deckGlow} />
+          <Stop offset="1" stopColor={colors.deckGlow} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
   );
 }
 function DeckLayer({
@@ -380,9 +407,7 @@ function DeckLayer({
           borderColor: theme.cardBorder,
           borderWidth: 1.5,
           borderRadius: 22 * scale,
-          boxShadow: isFront
-            ? `0px 18px 40px ${theme.cardShadow}`
-            : `-4px 6px 14px ${theme.cardShadow}`,
+          boxShadow: isFront ? theme.cardShadow : theme.cardBackShadow,
           zIndex: 4 - index,
           pointerEvents: isFront ? 'auto' : 'none',
         },
@@ -398,152 +423,6 @@ function DeckLayer({
     </Animated.View>
   );
 }
-function CardContent({
-  card,
-  venue,
-  label,
-  scale,
-  theme,
-  onArtworkSettled,
-}: {
-  card: DeckCard;
-  venue: string;
-  label: string;
-  scale: number;
-  theme: ChallengeCardTheme;
-  onArtworkSettled?: (() => void) | undefined;
-}) {
-  return (
-    <View
-      testID={`challenge-face-${card.id}`}
-      style={[
-        styles.face,
-        {
-          paddingHorizontal: 16 * scale,
-          paddingTop: 23 * scale,
-          paddingBottom: 13 * scale,
-          gap: 5 * scale,
-        },
-      ]}
-    >
-      <Svg
-        testID={`challenge-flourish-${card.id}`}
-        aria-hidden
-        style={{ position: 'absolute', right: 14 * scale, top: 14 * scale }}
-        width={34 * scale}
-        height={24 * scale}
-        viewBox="0 0 34 24"
-      >
-        <Path
-          d="M2 21C6 13 17 15 23 8C29 0 17 -3 17 6C17 14 26 19 33 14"
-          fill="none"
-          stroke={colors.ink}
-          strokeWidth={1.05}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
-      <Text
-        style={[styles.venue, { fontSize: 10 * scale, lineHeight: 14 * scale }]}
-      >
-        {label.toUpperCase()}
-      </Text>
-      <VenueArt
-        venue={venue}
-        scale={scale}
-        background={theme.artwork}
-        onSettled={onArtworkSettled}
-      />
-      <View style={styles.copyRegion}>
-        <ScrollView
-          testID={`challenge-copy-scroll-${card.id}`}
-          style={styles.copyScroll}
-          contentContainerStyle={styles.copyContent}
-          bounces={false}
-          nestedScrollEnabled
-        >
-          <View testID="challenge-copy-panel" style={styles.textPanel}>
-            {/* A Yoga-sized viewport keeps percentage SVG dimensions tied to
-                this intrinsic panel on iOS as well as web. */}
-            <View
-              aria-hidden
-              style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
-            >
-              <Svg
-                width="100%"
-                height="100%"
-                viewBox="0 0 188 106"
-                preserveAspectRatio="none"
-              >
-                <Path
-                  testID={`challenge-panel-fill-${card.id}`}
-                  d={panelOutline}
-                  fill={theme.accent}
-                />
-              </Svg>
-            </View>
-            <Text
-              style={[
-                styles.challenge,
-                {
-                  fontSize: 20 * scale,
-                  lineHeight: 23 * scale,
-                  padding: 10 * scale,
-                },
-              ]}
-            >
-              {card.text}
-            </Text>
-          </View>
-        </ScrollView>
-      </View>
-      <LowerFlourish scale={scale} />
-    </View>
-  );
-}
-export function ChallengeCard({
-  card,
-  venue,
-  label,
-  turn = 0,
-  onArtworkSettled,
-  onTextureSettled,
-}: {
-  card: DeckCard;
-  venue: string;
-  label: string;
-  turn?: number;
-  onArtworkSettled?: (() => void) | undefined;
-  onTextureSettled?: (() => void) | undefined;
-}) {
-  const { width } = useWindowDimensions();
-  const scale = challengeScale(width);
-  const theme = cardThemes[cardColor(turn, 0)]!;
-  return (
-    <View
-      testID="challenge-card"
-      style={[
-        styles.card,
-        cardFrame(scale),
-        {
-          position: 'relative',
-          alignSelf: 'center',
-          backgroundColor: theme.surface,
-        },
-      ]}
-    >
-      <PaperTexture onSettled={onTextureSettled} />
-      <CardContent
-        card={card}
-        venue={venue}
-        label={label}
-        scale={scale}
-        theme={theme}
-        onArtworkSettled={onArtworkSettled}
-      />
-    </View>
-  );
-}
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
@@ -556,6 +435,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  glow: { position: 'absolute' },
   card: {
     position: 'absolute',
     borderRadius: 20,
@@ -564,46 +444,21 @@ const styles = StyleSheet.create({
     borderColor: challengeStyle.border,
     boxShadow: challengeStyle.shadow,
   },
-  // Front, queued and active cards all use the same full-frame coordinates.
-  face: { ...StyleSheet.absoluteFill, alignItems: 'center' },
-  copyRegion: {
-    flex: 1,
-    minHeight: 0,
-    width: '100%',
-    justifyContent: 'center',
-  },
-  copyScroll: { flexGrow: 0, maxHeight: '100%', width: '100%' },
-  copyContent: { alignItems: 'center' },
-  venue: {
-    fontFamily: fontFamilies.medium,
-    letterSpacing: 1.6,
-    color: colors.ink,
-    textAlign: 'center',
-  },
-  textPanel: {
-    justifyContent: 'center',
-    maxWidth: '100%',
-  },
-  challenge: {
-    fontFamily: fontFamilies.display,
-    fontWeight: '400',
-    letterSpacing: -0.3,
-    textAlign: 'center',
-    color: colors.ink,
-  },
   actionSpace: {
     flexGrow: 1,
     justifyContent: 'flex-start',
   },
   actions: { flexDirection: 'row', gap: 12, maxWidth: '100%' },
+  // The label carries the inset so the buttons split the row 1 : 1.4 by
+  // flex alone, 142 and 196 wide on boards A5 and A6.
   button: {
     minHeight: 52,
     borderRadius: 999,
-    paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonLabel: {
+    paddingHorizontal: 12,
     fontFamily: fontFamilies.semibold,
     fontSize: 16,
     lineHeight: 20,

@@ -59,7 +59,13 @@ export function DaySheetHandle({ controls }: { controls: Controls }) {
         focusable={controls.canExpand}
         style={styles.touchArea}
       >
-        <View style={[styles.grabber, { backgroundColor: colors.outline }]} />
+        <View
+          testID="day-sheet-grabber"
+          style={[
+            styles.grabber,
+            { backgroundColor: colors.groundSheet.grabber },
+          ]}
+        />
       </View>
     </View>
   );
@@ -70,7 +76,8 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingTop: 10,
+    // Board D2 sets the grabber 10 below the sheet's 1 top edge.
+    paddingTop: 11,
   },
   grabber: {
     width: 40,

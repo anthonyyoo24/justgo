@@ -40,7 +40,7 @@ export function VenueTabs({
   const scroll = useRef<ScrollViewInstance>(null);
   const { width, fontScale } = useWindowDimensions();
   const scale = challengeScale(width);
-  const { appearance, colors } = useTheme();
+  const { colors } = useTheme();
   const verticalInset = 4 * scale;
   const pillPositions = useRef<
     Partial<Record<Venue, { x: number; width: number }>>
@@ -115,13 +115,8 @@ export function VenueTabs({
                   minHeight: Math.max(34, 28 * scale * fontScale),
                   gap: 5 * scale,
                   paddingHorizontal: 13 * scale,
-                  // Cream draws unselected pills as white cards; navy leaves them open.
-                  backgroundColor: active
-                    ? colors.primary
-                    : appearance === 'light'
-                      ? colors.card
-                      : 'transparent',
-                  borderColor: active ? colors.primary : colors.outline,
+                  backgroundColor: active ? colors.primary : colors.secondary,
+                  borderColor: active ? colors.primary : colors.secondaryBorder,
                 },
               ]}
             >

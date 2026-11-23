@@ -25,7 +25,10 @@ export function DeckCardFace({
         {
           paddingHorizontal: 20 * scale,
           paddingTop: 25 * scale,
-          paddingBottom: 16 * scale,
+          // Boards A5 and A6 let the panel run to the card's foot. The longest
+          // catalog prompts wrap to five lines and need all but this inset;
+          // larger system text still scrolls.
+          paddingBottom: 6 * scale,
           gap: 16 * scale,
         },
       ]}
@@ -34,7 +37,7 @@ export function DeckCardFace({
         style={[
           styles.venue,
           {
-            color: colors.cardMutedText,
+            color: colors.cardLabel,
             fontSize: 9 * scale,
             lineHeight: 12 * scale,
             letterSpacing: 1.8 * scale,

@@ -3,11 +3,14 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { MotionContext } from '../../../platform/motion/motion';
 import { useTheme } from '../../../platform/appearance/appearance';
+import { useSvgId } from '../success/scene';
 
 // Board AC1 draws a 236pt ring of radius 113 with a 10pt stroke.
 const box = 236;
 const radius = 113;
 const stroke = 10;
+// The cream board fills the ring with a 216pt light disc that fades out.
+const discRadius = 108;
 const circumference = 2 * Math.PI * radius;
 // The glow spills past the ring by this share of its size on each side.
 const spill = 0.22;
@@ -24,6 +27,8 @@ export function TimerRing({
   children,
 }: PropsWithChildren<{ size: number; progress: number }>) {
   const { colors } = useTheme();
+  const glowId = useSvgId('active-ring-glow');
+  const discId = useSvgId('active-ring-disc');
   const reduceMotion = useContext(MotionContext)?.reduceMotion ?? true;
   const [breath] = useState(() => new Animated.Value(1));
   useEffect(() => {
@@ -73,7 +78,7 @@ export function TimerRing({
           viewBox={`${-box * spill} ${-box * spill} ${glowBox} ${glowBox}`}
         >
           <Defs>
-            <RadialGradient id="active-ring-glow" cx="50%" cy="50%" r="50%">
+            <RadialGradient id={glowId} cx="50%" cy="50%" r="50%">
               <Stop
                 offset="0.55"
                 stopColor={colors.timerRingGlow}
@@ -95,7 +100,7 @@ export function TimerRing({
             cx={box / 2}
             cy={box / 2}
             r={glowBox / 2}
-            fill="url(#active-ring-glow)"
+            fill={`url(#${glowId})`}
           />
           {arc > 0 && (
             <Circle
@@ -120,6 +125,24 @@ export function TimerRing({
         height="100%"
         viewBox={`0 0 ${box} ${box}`}
       >
+        <Defs>
+          <RadialGradient id={discId} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={colors.timerRingDisc} />
+            <Stop
+              offset="0.6"
+              stopColor={colors.timerRingDisc}
+              stopOpacity={0.58}
+            />
+            <Stop offset="1" stopColor={colors.timerRingDisc} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle
+          testID="active-timer-disc"
+          cx={box / 2}
+          cy={box / 2}
+          r={discRadius}
+          fill={`url(#${discId})`}
+        />
         <Circle
           testID="active-timer-track"
           cx={box / 2}

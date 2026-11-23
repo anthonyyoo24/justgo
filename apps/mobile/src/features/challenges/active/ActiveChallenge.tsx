@@ -13,43 +13,34 @@ import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
 import { challengeScale } from '../challenge-design';
-import { ChallengeCard } from '../deck/ChallengeDeck';
 import type { ChallengeStart } from '../controller';
 import { remainingSeconds } from './countdown';
 import { streakLine, type StreakForecast } from './streak';
 import { TimerRing } from './TimerRing';
+import { ActiveChallengeCard } from './ActiveChallengeCard';
 // Longer than a typical double-tap interval. With reduced motion the active
 // view appears at once, so without it the second tap of a double tap on
 // Accept challenge lands on Completed (#562).
 export const outcomeArmDelayMs = 500;
 export function ActiveChallenge({
   attempt,
-  turn = 0,
   streak = null,
   savingVisible = false,
   disabled,
   giveUpDisabled = disabled,
   finish,
-  onArtworkSettled,
-  onTextureSettled,
 }: {
   attempt: Pick<ChallengeStart, 'card' | 'startedAt'>;
-  turn?: number;
   /** What finishing does to the streak, or null while history loads. */
   streak?: StreakForecast | null;
   savingVisible?: boolean;
   giveUpDisabled?: boolean;
   disabled: boolean;
   finish: (outcome: 'completed' | 'given_up') => Promise<void>;
-  onArtworkSettled?: (() => void) | undefined;
-  onTextureSettled?: (() => void) | undefined;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const { colors } = useTheme();
   const scale = challengeScale(width);
-  // The next queue arrives before the success route opens. Keep this card's
-  // original color instead of briefly applying the next queue's turn.
-  const [cardTurn] = useState(turn);
   const [now, setNow] = useState(Date.now);
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -73,11 +64,13 @@ export function ActiveChallenge({
     now,
     attempt.card.durationSeconds,
   );
-  const timer = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  // Board AC1 prints minutes without a leading zero, as in 4:32.
+  const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   // Board AC1 is drawn at the 1.2 scale cap, so its sizes divide by it.
   const board = scale / 1.2;
   return (
     <View style={styles.active}>
+      <Gap name="ring" min={0} max={17 * board} />
       <TimerRing
         size={Math.min(
           Math.min(width, 384) - 28 * scale,
@@ -106,26 +99,26 @@ export function ActiveChallenge({
           {seconds ? 'Time remaining' : "Time's up. Give it a go."}
         </Text>
       </TimerRing>
-      <ChallengeCard
+      <Gap name="card" min={20} max={42 * board} />
+      <ActiveChallengeCard
         card={attempt.card}
-        turn={cardTurn}
-        onArtworkSettled={onArtworkSettled}
-        onTextureSettled={onTextureSettled}
         venue={attempt.card.venue}
         label={venues.find((v) => v.id === attempt.card.venue)!.label}
+        board={board}
       />
       {streak && (
-        <Text style={[styles.streak, { color: colors.supportingText }]}>
-          {streakLine(streak)}
-        </Text>
+        <>
+          <Gap name="streak" min={20} max={26 * board} />
+          <Text style={[styles.streak, { color: colors.supportingText }]}>
+            {streakLine(streak)}
+          </Text>
+        </>
       )}
+      <Gap name="outcomes" min={34} max={71 * board} />
       <View
         style={[
           styles.outcomes,
-          {
-            flexWrap: fontScale > 1.4 ? 'wrap' : 'nowrap',
-            marginTop: 12 * scale,
-          },
+          { flexWrap: fontScale > 1.4 ? 'wrap' : 'nowrap' },
         ]}
         testID="active-outcomes"
       >
@@ -138,14 +131,21 @@ export function ActiveChallenge({
           style={[
             styles.outcomeTarget,
             {
-              flex: fontScale > 1.4 ? undefined : 100,
+              // Board AC1 splits the row 142 : 196.
+              flex: fontScale > 1.4 ? undefined : 142,
               width: fontScale > 1.4 ? '100%' : undefined,
             },
           ]}
         >
           <View
             testID="active-give-up-face"
-            style={[styles.outcome, { borderColor: colors.outline }]}
+            style={[
+              styles.outcome,
+              {
+                backgroundColor: colors.secondary,
+                borderColor: colors.secondaryBorder,
+              },
+            ]}
           >
             <Svg width={14} height={14} viewBox="0 0 14 14" aria-hidden>
               <Path
@@ -172,7 +172,7 @@ export function ActiveChallenge({
           style={[
             styles.outcomeTarget,
             {
-              flex: fontScale > 1.4 ? undefined : 140,
+              flex: fontScale > 1.4 ? undefined : 196,
               width: fontScale > 1.4 ? '100%' : undefined,
             },
           ]}
@@ -218,8 +218,21 @@ export function ActiveChallenge({
     </View>
   );
 }
+/**
+ * Board AC1's space between two parts of the screen. A tall screen opens each
+ * gap to the board's size, and a short one closes it to `min` so the outcome
+ * buttons stay in view.
+ */
+function Gap({ name, min, max }: { name: string; min: number; max: number }) {
+  return (
+    <View
+      testID={`active-gap-${name}`}
+      style={{ flexGrow: max - min, minHeight: min, maxHeight: max }}
+    />
+  );
+}
 const styles = StyleSheet.create({
-  active: { gap: 20, alignItems: 'stretch', paddingVertical: 0 },
+  active: { flexGrow: 1, alignItems: 'stretch' },
   timerText: {
     fontFamily: fontFamilies.display,
     fontWeight: '700',

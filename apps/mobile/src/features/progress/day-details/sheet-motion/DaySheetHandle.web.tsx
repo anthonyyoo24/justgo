@@ -75,7 +75,7 @@ export function DaySheetHandle({ controls }: { controls: Controls }) {
     >
       <span
         aria-hidden
-        style={{ ...grabber, backgroundColor: colors.outline }}
+        style={{ ...grabber, backgroundColor: colors.groundSheet.grabber }}
       />
     </button>
   );
@@ -90,7 +90,8 @@ const touchArea: CSSProperties = {
   width: '100%',
   height: 44,
   flexShrink: 0,
-  padding: '10px 0 0',
+  // Board D2 sets the grabber 10 below the sheet's 1 top edge.
+  padding: '11px 0 0',
   margin: 0,
   border: 0,
   background: 'transparent',

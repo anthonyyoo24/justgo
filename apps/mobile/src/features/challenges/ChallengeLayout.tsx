@@ -9,6 +9,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { useTheme } from '../../platform/appearance/appearance';
 import { challengeScale } from './challenge-design';
+import { Ground, useSvgId } from './success/scene';
 
 /**
  * Lay out the challenge header and content with caller-controlled safe-area edges.
@@ -34,6 +35,7 @@ export function ChallengeLayout({
   const { width } = useWindowDimensions();
   const { colors } = useTheme();
   const scale = challengeScale(width);
+  const groundId = useSvgId('challenge-ground');
   return (
     <SafeAreaView
       testID="challenge-screen-surface"
@@ -43,6 +45,11 @@ export function ChallengeLayout({
         (insetTop ? ['top', 'left', 'right'] : ['left', 'right'])
       }
     >
+      <Ground
+        id={groundId}
+        gradient={colors.backgroundGradient}
+        glow={colors.backgroundGlow}
+      />
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
