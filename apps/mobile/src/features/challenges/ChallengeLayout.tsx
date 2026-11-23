@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -7,12 +7,13 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { colors } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
 import { challengeScale } from './challenge-design';
 
 /**
  * Lay out the challenge header and content with caller-controlled safe-area edges.
  * Pass an empty edge list when the parent already owns all inset padding.
+ * A `header` replaces the shared title row.
  */
 export function ChallengeLayout({
   title,
@@ -21,19 +22,22 @@ export function ChallengeLayout({
   safeAreaEdges,
   fillContent = false,
   showSettings = true,
+  header,
 }: PropsWithChildren<{
   title: string;
   insetTop?: boolean;
   safeAreaEdges?: readonly Edge[];
   fillContent?: boolean;
   showSettings?: boolean;
+  header?: ReactNode;
 }>) {
   const { width } = useWindowDimensions();
+  const { colors } = useTheme();
   const scale = challengeScale(width);
   return (
     <SafeAreaView
       testID="challenge-screen-surface"
-      style={styles.safe}
+      style={[styles.safe, { backgroundColor: colors.background }]}
       edges={
         safeAreaEdges ??
         (insetTop ? ['top', 'left', 'right'] : ['left', 'right'])
@@ -50,11 +54,13 @@ export function ChallengeLayout({
             { paddingHorizontal: 14 * scale },
           ]}
         >
-          <ScreenHeader
-            title={title}
-            scale={scale}
-            showSettings={showSettings}
-          />
+          {header ?? (
+            <ScreenHeader
+              title={title}
+              scale={scale}
+              showSettings={showSettings}
+            />
+          )}
           {children}
         </View>
       </ScrollView>
@@ -62,7 +68,7 @@ export function ChallengeLayout({
   );
 }
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
+  safe: { flex: 1 },
   scroll: { flexGrow: 1, alignItems: 'center' },
   content: {
     width: '100%',

@@ -23,7 +23,9 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import type { Venue } from '@justgo/contracts';
 import { useReduceMotion } from '../../../platform/motion/motion';
+import { useTheme } from '../../../platform/appearance/appearance';
 import Svg, { Path } from 'react-native-svg';
 import {
   colors,
@@ -40,6 +42,7 @@ import {
   type DeckMotion,
 } from './deck-model';
 import { VenueArt, PaperTexture, LowerFlourish } from './VenueArt';
+import { DeckCardFace } from './DeckCardFace';
 import {
   challengeScale,
   challengeDeckStage,
@@ -70,7 +73,7 @@ export function ChallengeDeck({
   onVisualReady,
 }: {
   cards: readonly DeckCard[];
-  venue: string;
+  venue: Venue;
   label: string;
   turn: number;
   disabled?: boolean;
@@ -82,6 +85,7 @@ export function ChallengeDeck({
 }) {
   const { width } = useWindowDimensions();
   const scale = challengeScale(width);
+  const { colors: theme } = useTheme();
   const motion = useSharedValue(restingMotion(turn));
   const locked = useSharedValue(false);
   const busy = useRef(false),
@@ -250,7 +254,6 @@ export function ChallengeDeck({
               index={index}
               turn={turn}
               motion={motion}
-              theme={cardThemes[cardColor(turn, index)]!}
               reduced={reduced}
               card={card}
               venue={venue}
@@ -262,43 +265,45 @@ export function ChallengeDeck({
         </View>
       </GestureDetector>
       <View testID="challenge-action-space" style={styles.actionSpace}>
-        <View style={styles.actions}>
-          {([-1, 1] as const).map((direction) => (
-            <View key={direction} style={styles.action}>
+        <View style={[styles.actions, { width: 292 * scale }]}>
+          {([-1, 1] as const).map((direction) => {
+            const accept = direction === 1;
+            return (
               <Pressable
+                key={direction}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  direction === -1 ? 'Skip challenge' : 'Accept challenge'
+                  accept ? 'Accept challenge' : 'Skip challenge'
                 }
                 accessibilityState={{ disabled: disabled || working }}
                 disabled={disabled || working || !cards.length}
                 onPress={() => void commit(direction)}
-                style={styles.button}
+                style={[
+                  styles.button,
+                  accept
+                    ? {
+                        flex: 1.4,
+                        backgroundColor: theme.primary,
+                        boxShadow: `0px 4px 0px ${theme.primaryLip}`,
+                      }
+                    : {
+                        flex: 1,
+                        borderWidth: 1.5,
+                        borderColor: theme.outline,
+                      },
+                ]}
               >
-                <Svg
-                  width={direction === -1 ? 22 : 24}
-                  height={direction === -1 ? 22 : 24}
-                  viewBox="0 0 24 24"
-                  aria-hidden
+                <Text
+                  style={[
+                    styles.buttonLabel,
+                    { color: accept ? theme.onPrimary : theme.text },
+                  ]}
                 >
-                  <Path
-                    d={
-                      direction === -1
-                        ? 'M5.7 5.7L18.3 18.3M18.3 5.7L5.7 18.3'
-                        : 'M12.1 21C10.7 19.5 4.5 15 3.1 11.1C1.7 7.4 3.2 3.6 6.5 3.4C9.1 3.2 10.7 4.8 12 6.8C13.4 4.5 15.2 3.1 17.8 3.5C21 4 22.1 7 21 10.2C19.8 13.5 16.3 17 12.1 21Z'
-                    }
-                    fill="none"
-                    stroke={colors.white}
-                    strokeWidth={direction === -1 ? 1.45 : 1.25}
-                    strokeLinecap="round"
-                  />
-                </Svg>
+                  {accept ? "I'll do it" : 'Skip'}
+                </Text>
               </Pressable>
-              <Text style={styles.caption}>
-                {direction === -1 ? 'Swipe left' : 'Swipe right'}
-              </Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </View>
     </View>
@@ -308,7 +313,6 @@ function DeckLayer({
   index,
   turn,
   motion,
-  theme,
   reduced,
   card,
   venue,
@@ -319,21 +323,18 @@ function DeckLayer({
   index: number;
   turn: number;
   motion: SharedValue<DeckMotion>;
-  theme: ChallengeCardTheme;
   reduced: boolean;
   card: DeckCard;
-  venue: string;
+  venue: Venue;
   label: string;
   scale: number;
   onVisualReady?: (() => void) | undefined;
 }) {
+  const { colors: theme } = useTheme();
   const [laidOut, setLaidOut] = useState(false);
-  const [artworkSettled, setArtworkSettled] = useState(false);
-  const [textureSettled, setTextureSettled] = useState(false);
   useEffect(() => {
-    if (index === 0 && laidOut && artworkSettled && textureSettled)
-      onVisualReady?.();
-  }, [index, laidOut, artworkSettled, textureSettled, onVisualReady]);
+    if (index === 0 && laidOut) onVisualReady?.();
+  }, [index, laidOut, onVisualReady]);
   const slot = turn + index;
   const style = useAnimatedStyle(() => {
     const visual = cardVisual(
@@ -375,30 +376,24 @@ function DeckLayer({
         styles.card,
         cardFrame(scale),
         {
-          backgroundColor: theme.surface,
+          backgroundColor: theme.card,
+          borderColor: theme.cardBorder,
+          borderWidth: 1.5,
+          borderRadius: 22 * scale,
+          boxShadow: isFront
+            ? `0px 18px 40px ${theme.cardShadow}`
+            : `-4px 6px 14px ${theme.cardShadow}`,
           zIndex: 4 - index,
           pointerEvents: isFront ? 'auto' : 'none',
         },
         style,
       ]}
     >
-      <PaperTexture
-        onSettled={onVisualReady ? () => setTextureSettled(true) : undefined}
-      />
       <Animated.View
         testID={`challenge-reveal-${card.id}`}
         style={[StyleSheet.absoluteFill, contentStyle]}
       >
-        <CardContent
-          card={card}
-          venue={venue}
-          label={label}
-          scale={scale}
-          theme={theme}
-          onArtworkSettled={
-            onVisualReady ? () => setArtworkSettled(true) : undefined
-          }
-        />
+        <DeckCardFace card={card} venue={venue} label={label} scale={scale} />
       </Animated.View>
     </Animated.View>
   );
@@ -600,20 +595,18 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'flex-start',
   },
-  actions: { flexDirection: 'row', gap: 20 },
-  action: { alignItems: 'center', gap: 4 },
+  actions: { flexDirection: 'row', gap: 12, maxWidth: '100%' },
   button: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.navy,
+    minHeight: 52,
+    borderRadius: 999,
+    paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  caption: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 9.5,
-    lineHeight: 12,
-    color: colors.ink,
+  buttonLabel: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 16,
+    lineHeight: 20,
+    textAlign: 'center',
   },
 });

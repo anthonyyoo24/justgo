@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useIsFocused, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
@@ -11,8 +17,14 @@ import {
 import { useDelayedBusy } from '../../lib/useDelayedBusy';
 import { venues } from '@justgo/contracts';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { colors, typography } from '../../theme/tokens';
+import { typography } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
 import {
+  progressCalendar,
+  progressMetrics,
+} from '../../data/activity/progress/progress';
+import {
+  useActivityState,
   useIdentity,
   useJournal,
   useRuntime,
@@ -21,6 +33,9 @@ import { useWelcomePreparation } from '../../app-support/identity/welcome/welcom
 import { ChallengeLayout } from './ChallengeLayout';
 import { VenueTabs } from './deck/VenueTabs';
 import { ChallengeDeck } from './deck/ChallengeDeck';
+import { DeckHeader } from './deck/DeckHeader';
+import { WeekRow } from './deck/WeekRow';
+import { challengeWeek, weekDates } from './deck/week';
 import { ActiveChallengeModal } from './active/ActiveChallengeModal';
 import { useChallengeActivity } from './active/ChallengeActivityProvider';
 import { NativeChallengeHandoff } from './active/NativeChallengeHandoff';
@@ -46,7 +61,23 @@ export function ChallengeScreen() {
 function ChallengeFlow() {
   const { width } = useWindowDimensions();
   const scale = challengeScale(width);
+  const { colors } = useTheme();
   const { challenges } = useRuntime();
+  const { state: activity } = useActivityState();
+  const progress = useMemo(() => {
+    if (!activity) return { streak: 0, week: null };
+    const today = activity.period.today;
+    const months = new Set(weekDates(today).map((date) => date.slice(0, 7)));
+    const active = new Set(
+      [...months].flatMap((month) =>
+        progressCalendar(activity, month).days.map((day) => day.date),
+      ),
+    );
+    return {
+      streak: progressMetrics(activity).currentStreak,
+      week: challengeWeek(today, active),
+    };
+  }, [activity]);
   const identity = useIdentity();
   const owner =
     identity.account?.userId ??
@@ -105,15 +136,29 @@ function ChallengeFlow() {
   const deckIdentity = `${owner}:${venue.id}`;
   return (
     <>
-      <ChallengeLayout title="Find a challenge" fillContent>
+      <ChallengeLayout
+        title="Find a challenge"
+        fillContent
+        header={
+          <DeckHeader
+            title="Find a challenge"
+            streak={progress.streak}
+            scale={scale}
+          />
+        }
+      >
+        {progress.week && <WeekRow days={progress.week} scale={scale} />}
         <VenueTabs
           selected={state.selected}
           disabled={preparation.active || !!active || moving || state.saving}
           onSelect={(v) => void challenges.select(v)}
         />
         {!active && !!state.error && (
-          <View style={styles.notice}>
-            <Text accessibilityRole="alert" style={styles.body}>
+          <View style={[styles.notice, { backgroundColor: colors.card }]}>
+            <Text
+              accessibilityRole="alert"
+              style={[styles.body, { color: colors.cardText }]}
+            >
               {state.error}
             </Text>
             <PrimaryButton
@@ -134,7 +179,7 @@ function ChallengeFlow() {
               <ActivityIndicator
                 accessibilityLabel="Loading challenges"
                 size="large"
-                color={colors.ink}
+                color={colors.text}
               />
             </View>
           ) : null
@@ -184,11 +229,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: challengeDeckStage.paddingTop,
   },
-  body: { ...typography.body, color: colors.ink },
-  notice: {
-    gap: 16,
-    padding: 16,
-    borderRadius: 20,
-    backgroundColor: colors.peach,
-  },
+  body: typography.body,
+  notice: { gap: 16, padding: 16, borderRadius: 20 },
 });

@@ -8,34 +8,9 @@ import {
 import { StyleSheet } from 'react-native';
 import { cancelAnimation, withTiming } from 'react-native-reanimated';
 import { ChallengeCard, ChallengeDeck } from './ChallengeDeck';
-import { panelOutline } from '../challenge-design';
 import { colors } from '../../../theme/tokens';
-const artworkSources = {
-  streets: {
-    peach: require('../../../../assets/challenges/streets.png'),
-    cream: require('../../../../assets/challenges/streets-cream.png'),
-  },
-  park: {
-    peach: require('../../../../assets/challenges/park.png'),
-    cream: require('../../../../assets/challenges/park-cream.png'),
-  },
-  gym: {
-    peach: require('../../../../assets/challenges/gym.png'),
-    cream: require('../../../../assets/challenges/gym-cream.png'),
-  },
-  cafe: {
-    peach: require('../../../../assets/challenges/cafe.png'),
-    cream: require('../../../../assets/challenges/cafe-cream.png'),
-  },
-  bookstore: {
-    peach: require('../../../../assets/challenges/bookstore.png'),
-    cream: require('../../../../assets/challenges/bookstore-cream.png'),
-  },
-  bars: {
-    peach: require('../../../../assets/challenges/bars.png'),
-    cream: require('../../../../assets/challenges/bars-cream.png'),
-  },
-} as const;
+import { themes } from '../../../theme/palettes';
+import { AppearanceContext } from '../../../platform/appearance/appearance';
 type PanEvent = {
   translationX: number;
   translationY: number;
@@ -119,67 +94,44 @@ const cards = [
   { id: '4', text: 'Ask for a recommendation.' },
 ];
 
-it.each(['layout', 'illustration', 'texture'] as const)(
-  'waits for the front card’s %s before reporting visual readiness',
-  async (last) => {
-    const ready = jest.fn();
-    const screen = await render(
-      <ChallengeDeck
-        cards={cards}
-        venue="cafe"
-        label="Cafe"
-        turn={0}
-        onAction={async () => {}}
-        onVisualReady={ready}
-      />,
-    );
-    const front = screen.getByTestId('challenge-card');
-    const settle = {
-      layout: async () =>
-        await fireEvent(front, 'layout', {
-          nativeEvent: { layout: { x: 0, y: 0, width: 220, height: 273 } },
-        }),
-      illustration: async () =>
-        await fireEvent(
-          within(front).getByTestId('challenge-illustration', {
-            includeHiddenElements: true,
-          }),
-          'load',
-        ),
-      texture: async () =>
-        await fireEvent(
-          within(front).getByTestId('challenge-paper-texture', {
-            includeHiddenElements: true,
-          }),
-          'load',
-        ),
-    };
-    for (const [name, finish] of Object.entries(settle))
-      if (name !== last) await finish();
-    expect(ready).not.toHaveBeenCalled();
-    await settle[last]();
-    expect(ready).toHaveBeenCalledTimes(1);
-    for (const finish of Object.values(settle)) await finish();
-    expect(ready).toHaveBeenCalledTimes(1);
-    await screen.rerender(
-      <ChallengeDeck
-        cards={cards.slice(1)}
-        venue="cafe"
-        label="Cafe"
-        turn={1}
-        onAction={async () => {}}
-        onVisualReady={ready}
-      />,
-    );
-    expect(ready).toHaveBeenCalledTimes(1);
-  },
-);
+it('waits for the front card’s layout before reporting visual readiness', async () => {
+  const ready = jest.fn();
+  const screen = await render(
+    <ChallengeDeck
+      cards={cards}
+      venue="cafe"
+      label="Cafe"
+      turn={0}
+      onAction={async () => {}}
+      onVisualReady={ready}
+    />,
+  );
+  expect(ready).not.toHaveBeenCalled();
+  const layout = async () =>
+    await fireEvent(screen.getByTestId('challenge-card'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 220, height: 273 } },
+    });
+  await layout();
+  expect(ready).toHaveBeenCalledTimes(1);
+  await layout();
+  await screen.rerender(
+    <ChallengeDeck
+      cards={cards.slice(1)}
+      venue="cafe"
+      label="Cafe"
+      turn={1}
+      onAction={async () => {}}
+      onVisualReady={ready}
+    />,
+  );
+  expect(ready).toHaveBeenCalledTimes(1);
+});
 
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../../test-support/svg'),
 );
 
-it('ignores queued-card readiness and settles failed decorative assets after a nonempty front layout', async () => {
+it('ignores queued-card layout and reports readiness after a nonempty front layout', async () => {
   const ready = jest.fn();
   const screen = await render(
     <ChallengeDeck
@@ -198,21 +150,12 @@ it('ignores queued-card readiness and settles failed decorative assets after a n
     await fireEvent(node, 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width, height: 273 } },
     });
-  const settleAssets = async (node: ReturnType<typeof screen.getByTestId>) => {
-    for (const id of ['challenge-illustration', 'challenge-paper-texture'])
-      await fireEvent(
-        within(node).getByTestId(id, { includeHiddenElements: true }),
-        'error',
-      );
-  };
-  const queued = screen.getByTestId('challenge-back-2', {
-    includeHiddenElements: true,
-  });
-  await layout(queued, 220);
-  await settleAssets(queued);
+  await layout(
+    screen.getByTestId('challenge-back-2', { includeHiddenElements: true }),
+    220,
+  );
   expect(ready).not.toHaveBeenCalled();
   const front = screen.getByTestId('challenge-card');
-  await settleAssets(front);
   await layout(front, 0);
   expect(ready).not.toHaveBeenCalled();
   await layout(front, 220);
@@ -225,7 +168,7 @@ it.each([false, true])(
     mockReduceMotion = reduced;
     jest.mocked(withTiming).mockClear();
     const onAction = jest.fn(async () => 1);
-    const props = { venue: 'cafe', label: 'Cafe', onAction };
+    const props = { venue: 'cafe' as const, label: 'Cafe', onAction };
     const screen = await render(
       <ChallengeDeck {...props} cards={cards} turn={0} />,
     );
@@ -264,7 +207,13 @@ it('finishes acceptance when a reduced-motion change cancels its in-flight exit'
   });
   jest.mocked(cancelAnimation).mockImplementation(() => finish(false));
   const onAction = jest.fn(async () => 0);
-  const props = { cards, venue: 'cafe', label: 'Cafe', turn: 0, onAction };
+  const props = {
+    cards,
+    venue: 'cafe' as const,
+    label: 'Cafe',
+    turn: 0,
+    onAction,
+  };
   const screen = await render(<ChallengeDeck {...props} />);
   await fireEvent.press(
     screen.getByRole('button', { name: 'Accept challenge' }),
@@ -296,7 +245,7 @@ it.each([false, true])(
     );
     const props = {
       cards,
-      venue: 'cafe',
+      venue: 'cafe' as const,
       label: 'Cafe',
       onBusyChange,
       onAction,
@@ -356,45 +305,66 @@ it('restores an unconfirmed action so the same card can be tried again', async (
   ).toBeEnabled();
   await screen.unmount();
 });
-it.each([0, 1, 2, 5])(
-  'preserves the full deck theme on acceptance at turn %s',
-  async (turn) => {
-    const props = { venue: 'cafe', label: 'Cafe', turn };
-    const deck = await render(
-      <ChallengeDeck {...props} cards={cards} onAction={async () => {}} />,
+it.each(['light', 'dark'] as const)(
+  'draws every %s deck layer in the one card color',
+  async (appearance) => {
+    const theme = themes[appearance].colors;
+    const screen = await render(
+      <AppearanceContext.Provider
+        value={{
+          ...themes[appearance],
+          loading: false,
+          saving: false,
+          error: null,
+          setAppearance: async () => {},
+        }}
+      >
+        <ChallengeDeck
+          cards={cards}
+          venue="cafe"
+          label="Cafe"
+          turn={0}
+          onAction={async () => {}}
+        />
+      </AppearanceContext.Provider>,
     );
     await act(async () => {});
-    const surface = StyleSheet.flatten(
-      deck.getByTestId('challenge-card').props.style,
-    ).backgroundColor;
-    const accent = deck
-      .getByTestId('challenge-face-1')
-      .queryAll((node) => node.type === 'Path')
-      .find((path) => path.props.d === panelOutline)!.props.fill;
-    const artwork = within(deck.getByTestId('challenge-face-1')).getByTestId(
-      'challenge-illustration',
-      { includeHiddenElements: true },
-    ).props.source;
-    await deck.unmount();
-    const activeCard = await render(
-      <ChallengeCard {...props} card={cards[0]!} />,
-    );
+    const layers = [
+      screen.getByTestId('challenge-card'),
+      ...['2', '3', '4'].map((id) =>
+        screen.getByTestId(`challenge-back-${id}`, {
+          includeHiddenElements: true,
+        }),
+      ),
+    ];
+    for (const layer of layers)
+      expect(StyleSheet.flatten(layer.props.style)).toMatchObject({
+        backgroundColor: theme.card,
+        borderColor: theme.cardBorder,
+      });
     expect(
-      StyleSheet.flatten(activeCard.getByTestId('challenge-card').props.style)
-        .backgroundColor,
-    ).toBe(surface);
+      StyleSheet.flatten(screen.getByText(cards[0]!.text).props.style).color,
+    ).toBe(theme.cardText);
     expect(
-      activeCard.container
-        .queryAll((node) => node.type === 'Path')
-        .find((path) => path.props.d === panelOutline)!.props.fill,
-    ).toBe(accent);
+      StyleSheet.flatten(
+        within(screen.getByTestId('challenge-face-1')).getByTestId(
+          'challenge-copy-panel',
+        ).props.style,
+      ).backgroundColor,
+    ).toBe(theme.iconChip);
+    expect(screen.getByText("I'll do it")).toHaveStyle({
+      color: theme.onPrimary,
+    });
     expect(
-      activeCard.getByTestId('challenge-illustration', {
-        includeHiddenElements: true,
-      }).props.source,
-    ).toBe(artwork);
+      screen.getByRole('button', { name: 'Accept challenge' }),
+    ).toHaveStyle({ backgroundColor: theme.primary });
+    expect(screen.getByText('Skip')).toHaveStyle({ color: theme.text });
+    expect(screen.getByRole('button', { name: 'Skip challenge' })).toHaveStyle({
+      borderColor: theme.outline,
+    });
   },
 );
+
 it('uses the same cream surface for the light card as the challenge page', async () => {
   const screen = await render(
     <ChallengeCard card={cards[0]!} venue="cafe" label="Cafe" />,
@@ -540,7 +510,11 @@ it('keeps the frame and action area stable when short and long challenges advanc
     id: 'long',
     text: 'Ask someone nearby for a recommendation for a place they enjoy visiting in the neighborhood.',
   };
-  const props = { venue: 'cafe', label: 'Cafe', onAction: async () => {} };
+  const props = {
+    venue: 'cafe' as const,
+    label: 'Cafe',
+    onAction: async () => {},
+  };
   const screen = await render(
     <ChallengeDeck {...props} cards={[cards[0]!, long]} turn={0} />,
   );
@@ -562,7 +536,7 @@ it('keeps the frame and action area stable when short and long challenges advanc
   ).toBe('flex-start');
   expect(
     StyleSheet.flatten(screen.getByText(cards[0]!.text).props.style).fontSize,
-  ).toBe(20 * scale);
+  ).toBe(17.5 * scale);
   await screen.rerender(
     <ChallengeDeck {...props} cards={[long, cards[0]!]} turn={1} />,
   );
@@ -579,7 +553,7 @@ it('keeps the frame and action area stable when short and long challenges advanc
   expect(screen.getByText(long.text).props.numberOfLines).toBeUndefined();
   expect(
     StyleSheet.flatten(screen.getByText(long.text).props.style).fontSize,
-  ).toBe(20 * scale);
+  ).toBe(17.5 * scale);
   expect(screen.getByTestId('challenge-copy-scroll-long')).toBeTruthy();
   // Accepting the same challenge preserves the frame too.
   await screen.unmount();
@@ -673,8 +647,12 @@ it.each([
   },
 );
 
-it('preserves the flourish coordinate system when a queued card becomes the front card', async () => {
-  const props = { venue: 'cafe', label: 'Cafe', onAction: async () => {} };
+it('keeps the face coordinate system when a queued card becomes the front card', async () => {
+  const props = {
+    venue: 'cafe' as const,
+    label: 'Cafe',
+    onAction: async () => {},
+  };
   const screen = await render(
     <ChallengeDeck {...props} cards={cards} turn={0} />,
   );
@@ -683,10 +661,6 @@ it('preserves the flourish coordinate system when a queued card becomes the fron
     includeHiddenElements: true,
   });
   const queuedFace = StyleSheet.flatten(queued.props.style);
-  const queuedFlourish = screen.getByTestId('challenge-flourish-2', {
-    includeHiddenElements: true,
-  });
-  const corner = StyleSheet.flatten(queuedFlourish.props.style);
   const back = StyleSheet.flatten(
     screen.getByTestId('challenge-back-2', { includeHiddenElements: true })
       .props.style,
@@ -706,18 +680,11 @@ it('preserves the flourish coordinate system when a queued card becomes the fron
   await screen.rerender(
     <ChallengeDeck {...props} cards={cards.slice(1)} turn={1} />,
   );
-  // Keep the native face and its image instances mounted through promotion.
+  // Keep the native face mounted through promotion.
   expect(screen.getByTestId('challenge-face-2')).toBe(queued);
   expect(
     StyleSheet.flatten(screen.getByTestId('challenge-face-2').props.style),
   ).toEqual(queuedFace);
-  expect(
-    StyleSheet.flatten(
-      screen.getByTestId('challenge-flourish-2', {
-        includeHiddenElements: true,
-      }).props.style,
-    ),
-  ).toEqual(corner);
   expect(
     StyleSheet.flatten(screen.getByTestId('challenge-card').props.style),
   ).toMatchObject({ width: back.width, height: back.height });
@@ -726,7 +693,7 @@ it('preserves the flourish coordinate system when a queued card becomes the fron
 it('holds the promoted stack and locks input until the acknowledged queue is rendered', async () => {
   mockReduceMotion = true;
   const action = jest.fn(async () => 1);
-  const props = { venue: 'cafe', label: 'Cafe', onAction: action };
+  const props = { venue: 'cafe' as const, label: 'Cafe', onAction: action };
   const screen = await render(
     <ChallengeDeck {...props} cards={cards} turn={0} />,
   );
@@ -771,50 +738,31 @@ it('restores the original card when a save does not advance the queue', async ()
 });
 
 it.each(['streets', 'park', 'gym', 'cafe', 'bookstore', 'bars'] as const)(
-  'uses cream accents on both darker %s cards and preserves them during promotion',
+  'keeps the %s card color and venue icon through promotion',
   async (venue) => {
     const props = { venue, label: venue, onAction: async () => {} };
     const screen = await render(
       <ChallengeDeck {...props} cards={cards} turn={0} />,
     );
     await act(async () => {});
-    function accents(id: string) {
-      const face = screen.getByTestId(`challenge-face-${id}`, {
-        includeHiddenElements: true,
-      });
-      return {
-        panel: face
-          .queryAll((node) => node.type === 'Path')
-          .find((path) => path.props.d === panelOutline)!.props.fill,
-        artwork: within(face).getByTestId('challenge-illustration', {
-          includeHiddenElements: true,
-        }).props.source,
-      };
-    }
-    expect(accents('1')).toEqual({
-      panel: '#FBE3CC',
-      artwork: artworkSources[venue].peach,
-    });
-    for (const [index, surface] of [
-      [1, '#F9E3D0'],
-      [2, '#FCD9B9'],
-      [3, colors.cream],
-    ] as const) {
+    const icon = (id: string) =>
+      screen
+        .getByTestId(`challenge-icon-${id}`, { includeHiddenElements: true })
+        .queryAll((node) => node.type === 'Path')
+        .map((path) => path.props.d as string);
+    const drawn = icon('1');
+    expect(drawn).toHaveLength(1);
+    for (const index of [1, 2, 3]) {
       const id = cards[index]!.id;
-      const queued = accents(id);
-      expect(queued).toEqual(
-        index === 3
-          ? { panel: '#FBE3CC', artwork: artworkSources[venue].peach }
-          : { panel: '#F8EFE7', artwork: artworkSources[venue].cream },
-      );
+      expect(icon(id)).toEqual(drawn);
       await screen.rerender(
         <ChallengeDeck {...props} cards={cards.slice(index)} turn={index} />,
       );
-      expect(accents(id)).toEqual(queued);
+      expect(icon(id)).toEqual(drawn);
       expect(
         StyleSheet.flatten(screen.getByTestId('challenge-card').props.style)
           .backgroundColor,
-      ).toBe(surface);
+      ).toBe(themes.light.colors.card);
     }
   },
 );

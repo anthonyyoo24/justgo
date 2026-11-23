@@ -4,7 +4,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { colors } from '../../theme/tokens';
 import type { ChallengeSnapshot } from './controller';
-import { attempt, card } from '../../../test-support/journal';
+import { attempt, card, today } from '../../../test-support/journal';
 import { ChallengeScreen } from './ChallengeScreen';
 import {
   ChallengeActivityProvider,
@@ -41,6 +41,7 @@ let mockFocused = true;
 let mockAccount: { userId: string } | null = { userId: 'deck-owner' };
 let mockCollectionId: string | null = null;
 let mockRepository: { accountId: string } | null = null;
+let mockActivityState: unknown = null;
 const mockMarkReady = jest.fn();
 let mockPreparation = { active: false, attempt: 0, markReady: mockMarkReady };
 const mockCard = { ...card, venue: 'cafe' as const };
@@ -87,6 +88,7 @@ jest.mock('../../app-support/providers/AppProvider', () => ({
     collectionId: mockCollectionId,
   }),
   useJournal: () => mockRepository,
+  useActivityState: () => ({ repository: null, state: mockActivityState }),
 }));
 jest.mock('../../app-support/identity/welcome/welcome-preparation', () => ({
   useWelcomePreparation: () => mockPreparation,
@@ -166,6 +168,7 @@ jest.mock('./deck/ChallengeDeck', () => ({
   },
 }));
 beforeEach(() => {
+  mockActivityState = null;
   jest.clearAllMocks();
   mockTransitions.clear();
   jest.replaceProperty(Platform, 'OS', 'web');
@@ -382,6 +385,45 @@ async function armOutcomes() {
     () => new Promise<void>((done) => setTimeout(done, outcomeArmDelayMs)),
   );
 }
+
+it('shows the current streak and this week from local activity', async () => {
+  const went = (n: number, activityDate: string) => ({
+    attempt: { ...attempt(n), activityDate },
+  });
+  mockActivityState = {
+    period: { today },
+    journal: {
+      records: {
+        a: went(1, '2026-10-04'),
+        b: went(2, today),
+        c: { ...went(3, '2026-10-03'), rejected: true },
+      },
+    },
+  };
+  const screen = await render(<Flow />);
+  expect(screen.getByLabelText('Current streak, 2 days')).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Find a challenge' })).toBeTruthy();
+  const week = screen.getByLabelText('This week');
+  expect(
+    within(week)
+      .getAllByRole('listitem')
+      .map((day) => day.props.accessibilityLabel as string),
+  ).toEqual([
+    'SUN 4, went out',
+    'MON 5, today, went out',
+    'TUE 6',
+    'WED 7',
+    'THU 8',
+    'FRI 9',
+    'SAT 10',
+  ]);
+});
+
+it('leaves out the week row until local activity is readable', async () => {
+  const screen = await render(<Flow />);
+  expect(screen.getByLabelText('Current streak, 0 days')).toBeTruthy();
+  expect(screen.queryByLabelText('This week')).toBeNull();
+});
 
 it('keeps the deck mounted through queue updates, with Settings available while browsing', async () => {
   const screen = await render(<Flow />);
