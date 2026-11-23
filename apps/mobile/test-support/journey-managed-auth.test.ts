@@ -581,3 +581,98 @@ it('fences a provider response body that finishes after disposal before storing 
   await expect(signing).rejects.toMatchObject({ code: 'CANCELLED' });
   expect(base.storage.values.size).toBe(0);
 });
+function location(href = `${origin}/account/sign-in`) {
+  const page = {
+    href,
+    assigned: [] as string[],
+  };
+  return {
+    page,
+    location: {
+      href: () => page.href,
+      assign: (url: string) => {
+        page.assigned.push(url);
+        page.href = url;
+      },
+      replace: (path: string) => {
+        page.href = new URL(path, page.href).href;
+      },
+    },
+  };
+}
+
+it.each(['signIn', 'linkIdentity'] as const)(
+  'leaves once for the callback on %s and keeps the earlier session when it reads a cancel',
+  async (method) => {
+    const base = options();
+    const remote = provider();
+    const { page, location: place } = location();
+    const first = createJourneyManagedAuth({
+      ...base,
+      fetcher: remote.fetcher,
+      location: place,
+    });
+    const source = await first.auth.signIn('apple');
+    first.control.redirectNextSignIn(
+      'error=access_denied&error_description=The+user+denied',
+    );
+    await expect(first.auth[method]('google')).resolves.toBe('redirecting');
+    expect(page.assigned).toEqual([
+      `${origin}/auth/callback?error=access_denied&error_description=The+user+denied`,
+    ]);
+    expect(remote.fetcher).toHaveBeenCalledTimes(1);
+    first.auth.dispose();
+    const returning = createJourneyManagedAuth({
+      ...base,
+      fetcher: remote.fetcher,
+      location: place,
+    });
+    await expect(returning.auth.initialize()).resolves.toEqual(source);
+    expect(page.href).toBe(`${origin}/auth/callback`);
+    // The redirect is one-time, so the next sign-in reaches the provider again.
+    await expect(returning.auth.signIn('google')).resolves.toMatchObject({
+      linkedProviders: ['apple', 'google'],
+    });
+    expect(remote.fetcher).toHaveBeenCalledTimes(2);
+    returning.auth.dispose();
+  },
+);
+
+it.each([
+  'error=access_denied&error_code=signup_disabled',
+  'error=server_error',
+  'code=abc',
+])('fails startup on a callback that is not a cancel (%s)', async (query) => {
+  const { page, location: place } = location(
+    `${origin}/auth/callback?${query}`,
+  );
+  const fixture = createJourneyManagedAuth({
+    ...options(),
+    fetcher: provider().fetcher,
+    location: place,
+  });
+  await expect(fixture.auth.initialize()).rejects.toThrow('AUTH');
+  expect(page.href).toBe(`${origin}/auth/callback`);
+  fixture.auth.dispose();
+});
+
+it('refuses a redirect with other callback fields or with no page location', () => {
+  const { location: place } = location();
+  const located = createJourneyManagedAuth({
+    ...options(),
+    fetcher: provider().fetcher,
+    location: place,
+  });
+  expect(() => located.control.redirectNextSignIn('code=abc')).toThrow(
+    'CONFIGURATION',
+  );
+  const bare = createJourneyManagedAuth({
+    ...options(),
+    fetcher: provider().fetcher,
+  });
+  expect(() => bare.control.redirectNextSignIn('error=access_denied')).toThrow(
+    'CONFIGURATION',
+  );
+  located.auth.dispose();
+  bare.auth.dispose();
+});
