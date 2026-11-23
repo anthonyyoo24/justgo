@@ -1,8 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Dimensions } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { ConfirmationModal } from './ConfirmationModal';
-import { colors } from '../../theme/tokens';
 import { themes } from '../../theme/palettes';
 import { AppearanceContext } from '../../platform/appearance/appearance';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
@@ -78,7 +77,7 @@ it('retains modal isolation, device safe areas and accessible destructive action
     backgroundColor: '#B3261E',
   });
   expect(screen.getByText(props.confirmLabel)).toHaveStyle({
-    color: colors.white,
+    color: '#FFFCF8',
   });
   await fireEvent.press(
     screen.getByRole('button', { name: props.confirmLabel }),
@@ -139,6 +138,61 @@ it('uses the normal action color for logout, including its loading indicator', a
     cream.onPrimary,
   );
 });
+
+it.each([
+  ['dark', 'rgba(2, 10, 18, 0.62)'],
+  ['light', 'rgba(16, 44, 73, 0.42)'],
+] as const)(
+  'draws the %s delete dialog as boards U1D and U1DC do',
+  async (appearance, scrim) => {
+    const theme = themes[appearance];
+    const screen = await render(
+      <AppearanceContext.Provider
+        value={{
+          ...theme,
+          loading: false,
+          saving: false,
+          error: null,
+          setAppearance: async () => {},
+        }}
+      >
+        <ConfirmationModal {...props} />
+      </AppearanceContext.Provider>,
+    );
+    const dialog = screen.getByLabelText(props.title);
+    // Both boards draw the same warm card on a scrim tinted by the theme.
+    expect(dialog).toHaveStyle({
+      backgroundColor: '#FFFCF8',
+      boxShadow: '0px 24px 60px rgba(2, 10, 18, 0.35)',
+    });
+    expect(dialog.parent!.props.style).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ backgroundColor: scrim }),
+      ]),
+    );
+    expect(screen.getByText(props.title)).toHaveStyle({ color: '#102C49' });
+    expect(screen.getByText(props.message)).toHaveStyle({ color: '#4A5E72' });
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveStyle({
+      borderColor: '#D8C6B6',
+    });
+    expect(
+      screen.getByRole('button', { name: props.confirmLabel }),
+    ).toHaveStyle({ backgroundColor: '#B3261E' });
+    expect(screen.getByText(props.confirmLabel)).toHaveStyle({
+      color: '#FFFCF8',
+    });
+    // The card pads 24, 22 and 20 and spaces its parts by 10, actions 20 below.
+    expect(dialog).toHaveStyle({ paddingBottom: 20 });
+    expect(
+      StyleSheet.flatten(
+        screen.getByRole('button', { name: 'Cancel' }).parent!.props.style,
+      ),
+    ).toMatchObject({ gap: 10, paddingTop: 20, paddingHorizontal: 22 });
+    expect(
+      StyleSheet.flatten(dialog.parent!.props.style).paddingHorizontal,
+    ).toBe(22);
+  },
+);
 
 it('draws a white card with Cancel before a red Delete, left-aligned, in navy', async () => {
   const navy = themes.dark.colors;

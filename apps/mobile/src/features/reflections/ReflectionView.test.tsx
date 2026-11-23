@@ -127,6 +127,9 @@ it.each(['light', 'dark'] as const)(
     expect(input.props.placeholderTextColor).toBe(
       theme.colors.fieldPlaceholder,
     );
+    // The caret and selection take the theme accent, as in the Day sheet
+    // editor, not the iOS system blue.
+    expect(input.props.selectionColor).toBe(theme.colors.sectionLabel);
     // Board R3 lifts the cream box on a soft shadow; R1 draws navy flat.
     expect(StyleSheet.flatten(input.props.style).boxShadow).toBe(
       theme.colors.fieldShadow ?? undefined,
