@@ -1,6 +1,9 @@
 import { fireEvent, render, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { Dimensions, StyleSheet } from 'react-native';
+import type { ReactElement } from 'react';
+import { AppearanceContext } from '../../platform/appearance/appearance';
+import { themes, type Appearance } from '../../theme/palettes';
 import { ChallengeLayout } from '../challenges/ChallengeLayout';
 import { ReflectionView } from './ReflectionView';
 
@@ -15,6 +18,89 @@ const props = () => ({
 });
 
 afterEach(() => jest.restoreAllMocks());
+
+const inTheme = (appearance: Appearance, view: ReactElement) => (
+  <AppearanceContext.Provider
+    value={{
+      ...themes[appearance],
+      loading: false,
+      saving: false,
+      error: null,
+      setAppearance: async () => {},
+    }}
+  >
+    {view}
+  </AppearanceContext.Provider>
+);
+
+it.each(['light', 'dark'] as const)(
+  'rings only the chosen face in the %s accent and fades the others',
+  async (appearance) => {
+    const { colors } = themes[appearance];
+    const base = props();
+    const screen = await render(
+      inTheme(appearance, <ReflectionView {...base} />),
+    );
+    expect(screen.queryByTestId('feeling-ring')).toBeNull();
+    for (const radio of screen.getAllByRole('radio')) {
+      expect(
+        StyleSheet.flatten(
+          within(radio).getByTestId(/^feeling-face-/).props.style,
+        )?.opacity ?? 1,
+      ).toBe(1);
+    }
+    await screen.rerender(
+      inTheme(
+        appearance,
+        <ReflectionView {...base} feeling="a_little_better" />,
+      ),
+    );
+    const chosen = screen.getByRole('radio', { name: 'A little bit better' });
+    expect(screen.getAllByTestId('feeling-ring')).toHaveLength(1);
+    expect(within(chosen).getByTestId('feeling-ring')).toHaveStyle({
+      borderColor: colors.primary,
+      boxShadow: `0px 0px 18px 4px ${colors.selectionGlow}`,
+    });
+    expect(within(chosen).getByText('A little bit better')).toHaveStyle({
+      color: colors.primary,
+    });
+    for (const radio of screen.getAllByRole('radio')) {
+      const face = within(radio).getByTestId(/^feeling-face-/);
+      expect(StyleSheet.flatten(face.props.style)?.opacity ?? 1).toBe(
+        radio === chosen ? 1 : 0.55,
+      );
+    }
+  },
+);
+
+it.each(['light', 'dark'] as const)(
+  'draws the ground, writing box and button from the %s theme',
+  async (appearance) => {
+    const theme = themes[appearance];
+    const screen = await render(
+      inTheme(appearance, <ReflectionView {...props()} text="A small win" />),
+    );
+    const input = screen.getByLabelText('Your reflection');
+    expect(input).toHaveStyle({
+      backgroundColor: theme.colors.field,
+      borderColor: theme.colors.fieldBorder,
+      color: theme.colors.text,
+    });
+    expect(input.props.placeholderTextColor).toBe(theme.colors.mutedText);
+    expect(input.props.keyboardAppearance).toBe(theme.keyboard);
+    expect(screen.getByText('How do you feel?')).toHaveStyle({
+      color: theme.colors.text,
+    });
+    expect(screen.getByRole('button', { name: 'Save Reflection' })).toHaveStyle(
+      {
+        backgroundColor: theme.colors.primary,
+      },
+    );
+    expect(screen.getByText('Save Reflection')).toHaveStyle({
+      color: theme.colors.onPrimary,
+    });
+  },
+);
 
 it('starts unselected and offers Skip until a feeling or written text is present', async () => {
   const base = props();
