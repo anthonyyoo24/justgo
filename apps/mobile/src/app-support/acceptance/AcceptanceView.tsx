@@ -192,7 +192,8 @@ function LegalLink({
       accessibilityRole="link"
       accessibilityLabel={label}
       onPress={externalUrl ? undefined : onOpen}
-      style={[styles.linkLabel, { color: colors.text }]}
+      // Link's asChild Slot refuses a style array on web, so pass one object.
+      style={{ ...styles.linkLabel, color: colors.text }}
     >
       {label}
       {punctuation}
