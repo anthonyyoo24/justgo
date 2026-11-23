@@ -51,3 +51,29 @@ it('draws the 22px flame and sets the gear flush right, as boards A5 and A6 do',
     height: 24,
   });
 });
+it("keeps the streak chip 62pt wide and the title at the boards' tracking", async () => {
+  const screen = await render(
+    <DeckHeader title="Find a challenge" streak={1} scale={1.2} />,
+  );
+  // A5 and A6 draw a 62pt chip even for a one-digit streak, and a 21pt title
+  // tracked -0.3pt.
+  expect(
+    StyleSheet.flatten(screen.getByTestId('streak-chip').props.style),
+  ).toMatchObject({ minWidth: 62 });
+  const title = StyleSheet.flatten(
+    screen.getByRole('header', { name: 'Find a challenge' }).props.style,
+  );
+  expect(title.fontSize).toBeCloseTo(21);
+  expect(title.letterSpacing).toBeCloseTo(-0.3);
+});
+
+it('lifts the header row so the chip centers 25 down, as boards A5 and A6 do', async () => {
+  const screen = await render(
+    <DeckHeader title="Find a challenge" streak={5} scale={1.2} />,
+  );
+  expect(screen.getByTestId('streak-chip').parent!.parent).toHaveStyle({
+    minHeight: 44,
+    marginTop: -1,
+    marginBottom: 1,
+  });
+});

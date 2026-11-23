@@ -154,6 +154,13 @@ it.each(['apple', 'google'] as const)(
     expect(
       screen.queryByText(`You’re signed in with ${otherLabel}.`),
     ).toBeNull();
+    // Board U1: the other method offers sign-in and a note says how to log out.
+    expect(screen.getByText(`Sign in with ${otherLabel}.`)).toBeTruthy();
+    expect(
+      screen.getByText(
+        `Turn off ${label} to log out on this phone. Your saved data stays here.`,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
     await fireEvent.press(screen.getByRole('switch', { name: otherLabel }));
     expect(mockRouter.push).toHaveBeenCalledWith({

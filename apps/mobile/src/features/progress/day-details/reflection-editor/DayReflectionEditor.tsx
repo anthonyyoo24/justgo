@@ -27,7 +27,6 @@ import {
   useTheme,
   type AppearancePreferences,
 } from '../../../../platform/appearance/appearance';
-import { tint } from '../tint';
 import { DayReflectionViewport } from '../useDayReflectionKeyboard';
 
 const reflectionHint = 'What stood out to you?';
@@ -54,13 +53,13 @@ function EditBox({
   return (
     <View
       testID="day-reflection-box"
-      style={[styles.ring, { borderColor: tint(colors.sectionLabel, 0.1) }]}
+      style={[styles.ring, { borderColor: colors.groundSheet.editRing }]}
     >
       <View
         style={[
           styles.box,
           {
-            borderColor: tint(colors.sectionLabel, 0.7),
+            borderColor: colors.groundSheet.editBorder,
             backgroundColor: colors.groundSheet.raisedFill,
           },
         ]}
@@ -128,7 +127,7 @@ export function DayReflectionPlaceholder({ text = '' }: { text?: string }) {
 }
 
 const cancelColors = (colors: ThemeColors) => ({
-  borderColor: colors.outline,
+  borderColor: colors.groundSheet.cancelBorder,
   backgroundColor: colors.groundSheet.controlFill,
 });
 

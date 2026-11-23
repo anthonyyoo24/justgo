@@ -127,6 +127,29 @@ it.each([
   },
 );
 
+// Boards D2 and D2C center a 470 x 260 glow on the sheet, 40 past each side
+// and 90 above the edge. The Svg fills that box instead of sizing itself to
+// the sheet, which on the web drew it 390 wide and 40 left of center.
+it.each(['dark', 'light'] as const)(
+  'centers the %s Day sheet glow on the sheet',
+  async (appearance) => {
+    const screen = await render(inTheme(appearance, sheet));
+    const glow = screen.getByTestId('day-sheet-glow', {
+      includeHiddenElements: true,
+    });
+    expect(StyleSheet.flatten(glow.props.style)).toEqual({
+      position: 'absolute',
+      top: -90,
+      left: -40,
+      right: -40,
+      height: 260,
+    });
+    const svg = glow.queryAll((node) => node.type === 'Svg')[0]!;
+    expect(svg.props).toMatchObject({ width: '100%', height: '100%' });
+    expect(svg.props.style).toBeUndefined();
+  },
+);
+
 // Board D2's header: the title 22 below the grabber, the rep count 7 below
 // the title, the divider 18 below the count and 20 from each sheet side, and a
 // 16 close icon with a 2.3 stroke on a 24 grid.

@@ -60,7 +60,15 @@ export function FeelingFace({
   const gradient = `feeling-${feeling}`;
   const theme = useTheme().colors;
   return (
-    <View style={{ width: size, height: size }}>
+    <View
+      testID="feeling-disc"
+      style={[
+        { width: size, height: size, borderRadius: size / 2 },
+        // Board R3 lifts each unchosen cream face; the chosen one wears its ring.
+        !selected &&
+          theme.feelingShadow !== null && { boxShadow: theme.feelingShadow },
+      ]}
+    >
       {selected && (
         <View
           testID="feeling-ring"

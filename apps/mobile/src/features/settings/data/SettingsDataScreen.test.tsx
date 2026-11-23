@@ -86,6 +86,9 @@ jest.mock('../../../platform/backup/backup-file', () => ({
 jest.mock('./import-preferences', () => ({
   applyImportedPreferences: jest.fn(),
 }));
+jest.mock('react-native-svg', () =>
+  jest.requireActual('../../../../test-support/svg'),
+);
 jest.mock('./SettingsICloudRow', () => ({
   SettingsICloudRow: () => {
     const { Text } = require('react-native') as typeof import('react-native');
@@ -161,6 +164,18 @@ it('shows only the requested data controls without extra journal sections', asyn
   expect(screen.getByText('Delete all my data')).toHaveStyle({
     color: '#B3261E',
   });
+  // Board V1 groups the controls under Your data and keeps delete apart.
+  expect(screen.getByRole('header', { name: 'Your data' })).toBeTruthy();
+  expect(screen.getAllByTestId('settings-group-card')).toHaveLength(2);
+  // Import and delete carry the board's chevron; export is mocked here. V1
+  // draws the Your data chevrons cooler than the warm Settings ones.
+  const chevrons = screen.container.queryAll(
+    (node) => node.type === 'Path' && node.props.d === 'M9 5l7 7-7 7',
+  );
+  expect(chevrons.map((node) => node.props.stroke)).toEqual([
+    '#9AA7B4',
+    '#C98A80',
+  ]);
   for (const label of [
     'Back up journal',
     'Restore journal',

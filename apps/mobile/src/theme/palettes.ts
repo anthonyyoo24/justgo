@@ -79,6 +79,10 @@ export type ThemeColors = {
   /** The check cut out of the active Challenges tab icon. */
   tabCutout: string;
   chip: string;
+  /** Text on a `chip` pill, such as Reflection's Optional tag. */
+  chipText: string;
+  /** The lift under an unchosen feeling face; null where the board draws none. */
+  feelingShadow: string | null;
   /** Quieter text on the ground that still reads at body size. */
   supportingText: string;
   /** A quiet pill beside the primary one, such as Skip, Give up or an unselected tab. */
@@ -120,6 +124,13 @@ export type ThemeColors = {
   /** A text box drawn on the ground, such as the reflection writing box. */
   field: string;
   fieldBorder: string;
+  /** The field's drop shadow, or `null` where its board draws none. */
+  fieldShadow: string | null;
+  /** Placeholder text inside a field. */
+  fieldPlaceholder: string;
+  /** The label under a choice, such as a reflection feeling, and the chosen one. */
+  choiceLabel: string;
+  choiceLabelSelected: string;
   /** The glow around a chosen choice, such as the reflection face ring. */
   selectionGlow: string;
 
@@ -149,6 +160,56 @@ export type ThemeColors = {
     emptyBorder: string;
     emptyText: string;
     emptyMark: string;
+    /** The focused reflection box's border and its 4pt outer ring (D2E, D2EC). */
+    editBorder: string;
+    editRing: string;
+    /** The reflection editor's Cancel pill border. */
+    cancelBorder: string;
+  };
+  /**
+   * Settings, Account and Data (boards S1, U1, V1): the group label, the card
+   * with its border, shadow and row divider, the chip behind each row icon and
+   * the delete chip, row label and subtitle, the trailing chevron and the
+   * delete one, the note under a group, and the switch knob's shadow.
+   */
+  settings: {
+    sectionLabel: string;
+    card: string;
+    cardBorder: string;
+    cardShadow: string;
+    divider: string;
+    chip: string;
+    dangerChip: string;
+    label: string;
+    subtitle: string;
+    chevron: string;
+    /** The cooler chevron board V1 draws on the Data rows. */
+    dataChevron: string;
+    dangerChevron: string;
+    footnote: string;
+    /** The ring around a small round control in a row, such as a social link. */
+    controlBorder: string;
+    knobShadow: string;
+  };
+  /**
+   * Progress (boards P1, P1C): the "Current streak" label, the Best streak and
+   * Total reps labels and the rule between them, the month card's number,
+   * supporting text, border and shadow, the legend's rule, the hint under the
+   * card, and today's fill and glow. A null fill keeps `chip`.
+   */
+  progress: {
+    streakLabel: string;
+    metricLabel: string;
+    divider: string;
+    summaryNumber: string;
+    summaryText: string;
+    summaryBorder: string;
+    summaryShadow: string | null;
+    legendRule: string;
+    hint: string;
+    /** A closest-side radial from today's center out to its ring. */
+    todayFill: readonly GradientStop[] | null;
+    todayGlow: string;
   };
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
@@ -243,6 +304,8 @@ const cream: ThemeColors = {
   tabInactive: 'rgba(249, 239, 232, 0.5)',
   tabCutout: colors.navy,
   chip: colors.peach,
+  chipText: colors.ink,
+  feelingShadow: '0px 2px 6px rgba(110, 70, 40, 0.1)',
   supportingText: '#4A5E72',
   secondary: '#FFFCF8',
   secondaryBorder: '#E0D2C5',
@@ -272,6 +335,11 @@ const cream: ThemeColors = {
   faintText: '#98A3AE',
   field: '#FFFCF8',
   fieldBorder: '#E6D2C1',
+  // Board R3.
+  fieldShadow: '0 10px 24px rgba(110, 70, 40, 0.10)',
+  fieldPlaceholder: '#6A7B8C',
+  choiceLabel: '#4A5E72',
+  choiceLabelSelected: colors.ink,
   selectionGlow: 'transparent',
 
   sheet: colors.peach,
@@ -296,6 +364,44 @@ const cream: ThemeColors = {
     emptyBorder: '#E6D2C1',
     emptyText: '#4A5E72',
     emptyMark: '#4A5E72',
+    editBorder: '#C8603F',
+    editRing: 'rgba(200, 96, 63, 0.12)',
+    cancelBorder: '#E6D2C1',
+  },
+  settings: {
+    sectionLabel: '#C8603F',
+    card: '#FFFCF8',
+    cardBorder: '#E6D2C1',
+    cardShadow: '0 8px 20px rgba(110, 70, 40, 0.08)',
+    divider: '#EADCCF',
+    chip: '#FCE1CB',
+    dangerChip: '#F6DAD3',
+    label: colors.ink,
+    subtitle: '#4A5E72',
+    chevron: '#9A8676',
+    dataChevron: '#9AA7B4',
+    dangerChevron: '#C98A80',
+    footnote: '#4A5E72',
+    controlBorder: '#E0D2C5',
+    knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
+  },
+  progress: {
+    streakLabel: colors.ink,
+    metricLabel: '#4A5E72',
+    divider: '#E0D2C5',
+    summaryNumber: colors.ink,
+    summaryText: '#4A5E72',
+    summaryBorder: '#E6D2C1',
+    summaryShadow: '0 10px 24px rgba(110, 70, 40, 0.08)',
+    legendRule: 'rgba(16, 44, 73, 0.16)',
+    hint: '#4A5E72',
+    todayFill: [
+      { offset: 0, color: '#FFFCF8' },
+      { offset: 0.6, color: '#FFF3E8' },
+      { offset: 1, color: colors.peach },
+    ],
+    todayGlow:
+      '0 0 6px 1px rgba(233, 140, 106, 0.6), 0 0 18px 5px rgba(244, 164, 108, 0.38)',
   },
   dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
@@ -374,6 +480,8 @@ const navy: ThemeColors = {
   tabInactive: 'rgba(249, 239, 232, 0.5)',
   tabCutout: '#0B2133',
   chip: 'rgba(252, 225, 203, 0.14)',
+  chipText: colors.peach,
+  feelingShadow: null,
   supportingText: 'rgba(249, 239, 232, 0.72)',
   secondary: 'transparent',
   secondaryBorder: 'rgba(249, 239, 232, 0.24)',
@@ -395,6 +503,11 @@ const navy: ThemeColors = {
   faintText: 'rgba(249, 239, 232, 0.26)',
   field: 'rgba(249, 239, 232, 0.06)',
   fieldBorder: 'rgba(249, 239, 232, 0.16)',
+  // Board R1.
+  fieldShadow: null,
+  fieldPlaceholder: '#8FA3B6',
+  choiceLabel: 'rgba(249, 239, 232, 0.66)',
+  choiceLabelSelected: colors.peach,
   selectionGlow: 'rgba(252, 225, 203, 0.35)',
 
   sheet: '#1A3B5B',
@@ -417,6 +530,39 @@ const navy: ThemeColors = {
     emptyBorder: 'rgba(249, 239, 232, 0.24)',
     emptyText: 'rgba(249, 239, 232, 0.64)',
     emptyMark: 'rgba(249, 239, 232, 0.64)',
+    editBorder: 'rgba(252, 225, 203, 0.7)',
+    editRing: 'rgba(252, 225, 203, 0.1)',
+    cancelBorder: 'rgba(249, 239, 232, 0.24)',
+  },
+  settings: {
+    sectionLabel: colors.peach,
+    card: colors.cream,
+    cardBorder: '#DDBFA6',
+    cardShadow: '0 14px 30px rgba(2, 10, 18, 0.28)',
+    divider: '#E0D2C5',
+    chip: colors.peach,
+    dangerChip: '#F6DAD3',
+    label: colors.ink,
+    subtitle: '#4A5E72',
+    chevron: '#9A8676',
+    dataChevron: '#9AA7B4',
+    dangerChevron: '#C98A80',
+    footnote: 'rgba(249, 239, 232, 0.66)',
+    controlBorder: '#E0D2C5',
+    knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
+  },
+  progress: {
+    streakLabel: colors.peach,
+    metricLabel: 'rgba(249, 239, 232, 0.6)',
+    divider: 'rgba(249, 239, 232, 0.16)',
+    summaryNumber: colors.peach,
+    summaryText: 'rgba(249, 239, 232, 0.62)',
+    summaryBorder: 'rgba(249, 239, 232, 0.12)',
+    summaryShadow: null,
+    legendRule: 'rgba(249, 239, 232, 0.18)',
+    hint: 'rgba(249, 239, 232, 0.55)',
+    todayFill: null,
+    todayGlow: '0 0 12px 1px rgba(252, 225, 203, 0.42)',
   },
   dialog: '#FFFCF8',
   scrim: 'rgba(2, 10, 18, 0.62)',

@@ -15,6 +15,9 @@ import {
 } from '../../app-support/contact';
 import { showMessageToast } from '../../platform/toast/Toast';
 
+jest.mock('react-native-svg', () =>
+  jest.requireActual('../../../test-support/svg'),
+);
 jest.mock('../../app-support/providers/AppProvider', () => ({
   useIdentity: () => ({ account: null }),
   useJournal: () => null,
@@ -143,6 +146,44 @@ it('renders the actual route with scoped groups, honest pending controls and no 
     /Recover the same JustGO account before restoring/,
   ])
     expect(screen.queryByText(description)).toBeNull();
+});
+
+it('draws the rows board S1 draws: subtitles, a Follow JustGO row of three round links and arrows on outside links', async () => {
+  configureCommunityLinks();
+  const screen = await render(<SettingsScreen />);
+  expect(
+    screen.getByText('Touch feedback for challenges and feeling selections.'),
+  ).toBeTruthy();
+  expect(screen.getByText('Reduce animated movement in JustGO.')).toBeTruthy();
+  const follow = screen.getByText('Follow JustGO').parent!.parent!;
+  expect(
+    within(follow)
+      .getAllByRole('button')
+      .map((button) => button.props.accessibilityLabel),
+  ).toEqual(['Instagram', 'TikTok', 'Twitter / X']);
+  for (const label of ['Instagram', 'TikTok', 'Twitter / X'])
+    expect(screen.getByRole('button', { name: label })).toHaveStyle({
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+    });
+  const arrowIn = (label: string) =>
+    screen
+      .getByRole('button', { name: label })
+      .queryAll(
+        (node) =>
+          node.type === 'Path' && node.props.d === 'M8 16L16.5 7.5M9.5 7.5h7v7',
+      ).length;
+  // Outside links with a destination end in the board's arrow.
+  for (const label of [
+    'Get help',
+    'Suggest a feature',
+    'Rate on the App Store',
+  ])
+    expect(arrowIn(label)).toBe(1);
+  expect(
+    screen.container.queryAll((node) => node.type === 'Ellipse'),
+  ).toHaveLength(1);
 });
 
 it('groups journal actions with the account data controls', async () => {

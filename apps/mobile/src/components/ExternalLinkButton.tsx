@@ -19,6 +19,7 @@ export function ExternalLinkButton({
   channel,
   style,
   surface = 'ground',
+  hitSlop,
   children,
 }: {
   label: string;
@@ -28,6 +29,8 @@ export function ExternalLinkButton({
   style?: StyleProp<ViewStyle>;
   /** What the label sits on: the screen background or a card. */
   surface?: 'ground' | 'card';
+  /** Extra touch area around a control drawn smaller than 44pt. */
+  hitSlop?: number;
   children?: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -60,6 +63,7 @@ export function ExternalLinkButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled: !url || busy, busy }}
       disabled={!url || busy}
+      hitSlop={hitSlop}
       onPress={() => {
         // open owns link failures and restores the control for another attempt.
         void open();

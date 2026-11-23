@@ -70,7 +70,7 @@ export function ActiveChallenge({
   const board = scale / 1.2;
   return (
     <View style={styles.active}>
-      <Gap name="ring" min={0} max={17 * board} />
+      <Gap name="ring" min={0} max={12 * board} />
       <TimerRing
         size={Math.min(
           Math.min(width, 384) - 28 * scale,

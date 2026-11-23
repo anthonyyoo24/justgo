@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ground } from '../../components/Ground';
+import { screenTitleType } from '../../components/ScreenHeader';
 import { useTheme } from '../../platform/appearance/appearance';
 import { fontFamilies } from '../../theme/tokens';
 import { challengeScale } from '../challenges/challenge-design';
@@ -61,7 +62,7 @@ export function ReflectionView({
     onSectionLayout,
     onInputLayout,
     onContentSizeChange,
-  } = useReflectionKeyboard(228 * scale);
+  } = useReflectionKeyboard(170 * scale);
   return (
     <SafeAreaView
       style={[styles.flex, { backgroundColor: colors.background }]}
@@ -81,7 +82,7 @@ export function ReflectionView({
           contentContainerStyle={[
             styles.scroll,
             {
-              paddingHorizontal: 20 * scale,
+              paddingHorizontal: 24 * scale,
               paddingBottom,
             },
           ]}
@@ -89,14 +90,7 @@ export function ReflectionView({
         >
           <View style={styles.header}>
             <Text
-              style={[
-                styles.headerTitle,
-                {
-                  color: colors.text,
-                  fontSize: 17 * headerScale,
-                  lineHeight: 22 * headerScale,
-                },
-              ]}
+              style={[screenTitleType(headerScale), { color: colors.text }]}
             >
               Reflection
             </Text>
@@ -107,13 +101,17 @@ export function ReflectionView({
           >
             How do you feel?
           </Text>
-          <Text style={[styles.qualifier, { color: colors.mutedText }]}>
+          <Text style={[styles.qualifier, { color: colors.supportingText }]}>
             Compared to before the challenge.
           </Text>
-          <Text style={[styles.choose, { color: colors.mutedText }]}>
+          <Text style={[styles.choose, { color: colors.supportingText }]}>
             Choose one.
           </Text>
-          <View style={styles.feelings} accessibilityRole="radiogroup">
+          <View
+            style={[styles.feelings, { marginHorizontal: -10 * scale }]}
+            accessibilityRole="radiogroup"
+            testID="feeling-choices"
+          >
             {feelingOptions.map((option) => {
               const selected = feeling === option.code;
               const faded = feeling !== null && !selected;
@@ -132,7 +130,7 @@ export function ReflectionView({
                   aria-checked={selected}
                   disabled={inactive || editing}
                   onPress={() => onFeelingChange(selected ? null : option.code)}
-                  style={styles.feelingChoice}
+                  style={[styles.feelingChoice, { width: 64 * scale }]}
                   testID={`feeling-${option.code}`}
                 >
                   <View
@@ -148,14 +146,14 @@ export function ReflectionView({
                   <Text
                     style={[
                       styles.feelingLabel,
-                      { color: colors.mutedText },
+                      { color: colors.choiceLabel },
                       selected && [
                         styles.selectedLabel,
-                        { color: colors.primary },
+                        { color: colors.choiceLabelSelected },
                       ],
                       {
                         fontSize:
-                          Math.max(10, 11 * scale) * Math.max(1, fontScale),
+                          Math.max(10, 10.5 * scale) * Math.max(1, fontScale),
                       },
                     ]}
                   >
@@ -168,7 +166,7 @@ export function ReflectionView({
           <View
             testID="reflection-section"
             onLayout={onSectionLayout}
-            style={[styles.reflectionSection, { marginTop: 38 * scale }]}
+            style={[styles.reflectionSection, { marginTop: 48 * scale }]}
           >
             <View style={styles.reflectionHeadingRow}>
               <Text
@@ -180,13 +178,13 @@ export function ReflectionView({
               <Text
                 style={[
                   styles.optional,
-                  { backgroundColor: colors.chip, color: colors.primary },
+                  { backgroundColor: colors.chip, color: colors.chipText },
                 ]}
               >
                 Optional
               </Text>
             </View>
-            <Text style={[styles.prompt, { color: colors.mutedText }]}>
+            <Text style={[styles.prompt, { color: colors.supportingText }]}>
               What went well? What was hard? What would you try next time?
             </Text>
             <TextInput
@@ -196,7 +194,7 @@ export function ReflectionView({
               scrollEnabled
               textAlignVertical="top"
               placeholder="How did it go, and why do you feel this way?"
-              placeholderTextColor={colors.mutedText}
+              placeholderTextColor={colors.fieldPlaceholder}
               keyboardAppearance={keyboard}
               value={text}
               onChangeText={onTextChange}
@@ -210,6 +208,7 @@ export function ReflectionView({
                 {
                   backgroundColor: colors.field,
                   borderColor: colors.fieldBorder,
+                  ...(colors.fieldShadow && { boxShadow: colors.fieldShadow }),
                   color: colors.text,
                   height: inputHeight,
                   minHeight: inputHeight,
@@ -226,7 +225,7 @@ export function ReflectionView({
             </Text>
           )}
         </ScrollView>
-        <View style={[styles.footer, { paddingHorizontal: 20 * scale }]}>
+        <View style={[styles.footer, { paddingHorizontal: 24 * scale }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
@@ -270,19 +269,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   viewport: { flex: 1, minHeight: 0 },
   scroll: { flexGrow: 1, width: '100%', maxWidth: 420, alignSelf: 'center' },
+  // Boards R1 and R3 center the title 19.5 below the status bar, and the
+  // question's top sits 74 below it.
   header: {
-    minHeight: 44,
+    minHeight: 39,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: {
-    fontFamily: fontFamilies.display,
-    fontWeight: '700',
-    letterSpacing: -0.15,
-  },
   title: {
-    marginTop: 18,
+    marginTop: 35,
     fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 30,
@@ -305,13 +301,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   feelings: {
-    marginTop: 28,
+    marginTop: 41,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 3,
   },
   feelingChoice: {
-    flex: 1,
     minWidth: 0,
     minHeight: 92,
     alignItems: 'center',
@@ -320,7 +314,7 @@ const styles = StyleSheet.create({
   faded: { opacity: 0.55 },
   feelingLabel: {
     fontFamily: fontFamilies.medium,
-    lineHeight: 14,
+    lineHeight: 13,
     textAlign: 'center',
   },
   selectedLabel: { fontFamily: fontFamilies.bold },
@@ -343,7 +337,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     fontFamily: fontFamilies.bold,
     fontSize: 10,
-    lineHeight: 12,
+    lineHeight: 10,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -374,7 +368,7 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     alignSelf: 'center',
     paddingTop: 10,
-    paddingBottom: 12,
+    paddingBottom: 20,
   },
   primaryButton: {
     minHeight: 54,

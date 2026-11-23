@@ -109,20 +109,24 @@ function SheetMaterial() {
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#fill-${id})`} />
       </Svg>
-      <Svg style={styles.glow} width="100%" height="100%">
-        <Defs>
-          <RadialGradient id={`glow-${id}`} cx="50%" cy="50%" r="50%">
-            {glow.map((stop) => (
-              <Stop
-                key={stop.offset}
-                offset={stop.offset}
-                stopColor={stop.color}
-              />
-            ))}
-          </RadialGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#glow-${id})`} />
-      </Svg>
+      {/* The box carries the board's offsets, so the glow centers on the
+          sheet. A sized Svg would keep the sheet's width and sit 40 left. */}
+      <View testID="day-sheet-glow" style={styles.glow}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <RadialGradient id={`glow-${id}`} cx="50%" cy="50%" r="50%">
+              {glow.map((stop) => (
+                <Stop
+                  key={stop.offset}
+                  offset={stop.offset}
+                  stopColor={stop.color}
+                />
+              ))}
+            </RadialGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#glow-${id})`} />
+        </Svg>
+      </View>
     </View>
   );
 }

@@ -44,6 +44,11 @@ it('cycles an entire venue queue without duplicating small stacks', () => {
   expect(cardColor(0, 3)).toBe(cardColor(0, 0));
   expect(cardColor(1, 0)).toBe(cardColor(0, 1));
 });
+it('rests the back cards where boards A5 and A6 draw them', () => {
+  expect(cardPose(0, 0)).toEqual({ x: 0, y: 0, angle: 0 });
+  expect(cardPose(1, 0)).toEqual({ x: 7, y: 5, angle: 3.5 });
+  expect(cardPose(2, 0)).toEqual({ x: 14, y: 10, angle: 7 });
+});
 it('straightens the middle and overlaps the incoming rear reveal', () => {
   expect(cardPose(1, 1)).toEqual({ x: 0, y: 0, angle: 0 });
   expect(cardPose(2, 1)).toEqual(cardPose(1, 0));

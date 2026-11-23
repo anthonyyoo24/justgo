@@ -106,7 +106,8 @@ it('moves availability beneath the label and gives enlarged titles the full widt
   expect(screen.getByText('Coming soon').props.style.maxWidth).toBeUndefined();
   expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
   await changeScale(1);
-  expect(screen.getByRole('header').props.style.fontSize).toBe(29);
+  // Board S1 sets the settings title at 21pt.
+  expect(screen.getByRole('header').props.style.fontSize).toBe(21);
   expect(screen.getByText('Coming soon').props.style.maxWidth).toBe(76);
 });
 

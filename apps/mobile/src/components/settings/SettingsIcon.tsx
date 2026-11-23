@@ -1,4 +1,4 @@
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { ProviderLogo } from '../auth/ProviderLogo';
 import { useTheme } from '../../platform/appearance/appearance';
 
@@ -6,9 +6,12 @@ export type SettingsIconName =
   | 'appearance'
   | 'back'
   | 'chevron'
+  | 'external'
   | 'haptics'
   | 'motion'
   | 'account'
+  | 'data'
+  | 'follow'
   | 'subscription'
   | 'export'
   | 'import'
@@ -31,115 +34,136 @@ export type SettingsIconName =
   | 'transfer'
   | 'devices';
 
-// Native outline icons reconstructed for the raster F1 reference's visual style.
-// They are decorative; each row supplies its own accessible name.
+type Drawn = Exclude<SettingsIconName, 'apple' | 'google'>;
+
+// The outline paths the Settings, Account and Data boards (S1, U1, V1) draw on
+// a 24pt grid. Icons are decorative; each row supplies its own accessible name.
+const paths: Record<Drawn, readonly string[]> = {
+  appearance: [],
+  back: ['M15 5l-7 7 7 7'],
+  chevron: ['M9 5l7 7-7 7'],
+  external: ['M8 16L16.5 7.5M9.5 7.5h7v7'],
+  haptics: ['M4.5 9v6M19.5 9v6M2 10.5v3M22 10.5v3'],
+  motion: ['M3 12c2.5-5 5.5-5 8 0s5.5 5 8 0'],
+  account: ['M4.5 20c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8'],
+  data: [
+    'M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8',
+  ],
+  follow: ['M3 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5', 'M19 7v6M16 10h6'],
+  subscription: ['M3 9H21M14 15H18'],
+  export: [
+    'M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V14',
+  ],
+  import: [
+    'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 14v4.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V14',
+  ],
+  icloud: [
+    'M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5Z',
+  ],
+  logout: ['M10 4H4V20H10M9 12H21M16 7L21 12L16 17'],
+  delete: ['M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5'],
+  analytics: ['M4 20V13M12 20V8M20 20V3'],
+  sensitive: [
+    'M12 3L20 7V12C20 17 16 20 12 22C8 20 4 17 4 12V7L12 3ZM8 12L11 15L16 9',
+  ],
+  help: ['M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7', 'M12 17h.01'],
+  idea: [
+    'M9 18h6M10 21h4',
+    'M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z',
+  ],
+  rate: [
+    'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z',
+  ],
+  instagram: ['M16.6 7.4h.01'],
+  tiktok: ['M14 3.5v11a3.6 3.6 0 1 1-3.6-3.6', 'M14 3.5c.4 2.6 2.4 4.4 5 4.6'],
+  twitter: ['M5 4.5h3.6L19 19.5h-3.6Z', 'M18.5 4.5l-5.6 6.3M11 13.3l-5.6 6.2'],
+  privacy: [
+    'M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6Z',
+    'M9 12l2 2 4-4',
+  ],
+  terms: ['M6.5 3h8l4 4v14h-12Z', 'M14.5 3v4h4M9.5 12h5M9.5 15.5h5'],
+  key: [
+    'M14 10L21 3M18 6L21 9M16 8L19 11M15 15A6 6 0 1 1 3 15A6 6 0 1 1 15 15Z',
+  ],
+  transfer: ['M3 7H20M16 3L20 7L16 11M21 17H4M8 13L4 17L8 21'],
+  devices: ['M7 3H17V21H7ZM11 18H13'],
+};
+
+// The size and stroke each board draws: 18pt row icons inside their chip, a
+// 24pt back arrow and 16pt trailing marks.
+const drawn: Partial<Record<Drawn, { size: number; strokeWidth: number }>> = {
+  back: { size: 24, strokeWidth: 2.1 },
+  chevron: { size: 16, strokeWidth: 2.2 },
+  external: { size: 16, strokeWidth: 2.1 },
+};
+
 export function SettingsIcon({
   name,
   color: requested,
+  size: requestedSize,
 }: {
   name: SettingsIconName;
   color?: string;
+  size?: number;
 }) {
-  const fallback = useTheme().colors.cardText;
+  const fallback = useTheme().colors.settings.label;
   const color = requested ?? fallback;
+  // The boards draw the Apple mark 18 x 21 and the Google mark 15 x 15.
   if (name === 'apple' || name === 'google')
-    return <ProviderLogo provider={name} />;
-  const paths: Record<Exclude<SettingsIconName, 'apple' | 'google'>, string> = {
-    appearance: 'M12 3.5A8.5 8.5 0 0 1 12 20.5Z',
-    back: 'M15 5L8 12L15 19',
-    chevron: 'M9 7L14 12L9 17',
-    haptics:
-      'M4 5L2 7L4 9L2 12L4 15L2 17L4 19M20 5L22 7L20 9L22 12L20 15L22 17L20 19M10 18H14',
-    motion: 'M7 12H17',
-    account: 'M4 21V19C4 15 20 15 20 19V21',
-    subscription: 'M3 9H21M14 15H18',
-    export: 'M12 16V3M6 9L12 3L18 9M4 21H20',
-    import: 'M12 3V16M6 10L12 16L18 10M4 21H20',
-    icloud:
-      'M21 7A9 9 0 0 0 4 7L3 10M1 7L3 10L6 8M8 21H18A4 4 0 0 0 18 13A5 5 0 0 0 8 14A3.5 3.5 0 0 0 8 21Z',
-    logout: 'M10 4H4V20H10M9 12H21M16 7L21 12L16 17',
-    delete: 'M3 6H21M8 6V3H16V6M6 6L7 21H17L18 6M10 10V17M14 10V17',
-    analytics: 'M4 20V13M12 20V8M20 20V3',
-    sensitive:
-      'M12 3L20 7V12C20 17 16 20 12 22C8 20 4 17 4 12V7L12 3ZM8 12L11 15L16 9',
-    help: 'M9 9C9 5 16 5 16 9C16 12 12 11 12 15M12 18V18.1',
-    idea: 'M9 18H15M10 21H14M8 15C3 10 6 3 12 3C18 3 21 10 16 15L15 18H9L8 15Z',
-    rate: 'M12 3L14.8 8.7L21 9.6L16.5 14L17.6 20.2L12 17.3L6.4 20.2L7.5 14L3 9.6L9.2 8.7Z',
-    instagram:
-      'M8 3H16A5 5 0 0 1 21 8V16A5 5 0 0 1 16 21H8A5 5 0 0 1 3 16V8A5 5 0 0 1 8 3ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12ZM17 7H17.1',
-    tiktok: 'M14 3V16A5 5 0 1 1 10 11M14 3C15 7 18 8 21 8',
-    twitter: 'M5 4H9L19 20H15ZM19 4L5 20',
-    privacy:
-      'M12 3L20 7V12C20 17 16 20 12 22C8 20 4 17 4 12V7L12 3ZM12 10V14M12 17V17.1',
-    terms: 'M8 7H16M8 11H16M8 15H13',
-    key: 'M14 10L21 3M18 6L21 9M16 8L19 11M15 15A6 6 0 1 1 3 15A6 6 0 1 1 15 15Z',
-    transfer: 'M3 7H20M16 3L20 7L16 11M21 17H4M8 13L4 17L8 21',
-    devices: 'M7 3H17V21H7ZM11 18H13',
-  };
+    return (
+      <ProviderLogo
+        provider={name}
+        size={requestedSize ?? (name === 'apple' ? 21 : 18)}
+      />
+    );
+  const { size, strokeWidth } = drawn[name] ?? { size: 18, strokeWidth: 1.8 };
+  const stroke = {
+    stroke: color,
+    strokeWidth,
+    fill: 'none',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+  } as const;
   return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" aria-hidden>
-      {(name === 'motion' || name === 'help') && (
-        <Circle
-          cx={12}
-          cy={12}
-          r={9}
-          stroke={color}
-          strokeWidth={1.4}
-          fill="none"
-        />
+    <Svg
+      width={requestedSize ?? size}
+      height={requestedSize ?? size}
+      viewBox="0 0 24 24"
+      aria-hidden
+    >
+      {(name === 'appearance' || name === 'help') && (
+        <Circle cx={12} cy={12} r={8.5} {...stroke} />
       )}
       {name === 'appearance' && (
-        <Circle
-          cx={12}
-          cy={12}
-          r={8.5}
-          stroke={color}
-          strokeWidth={1.4}
-          fill="none"
+        <Path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" {...stroke} fill={color} />
+      )}
+      {name === 'haptics' && (
+        <Rect x={8} y={3.5} width={8} height={17} rx={2} {...stroke} />
+      )}
+      {name === 'motion' && (
+        <Path
+          d="M3 17c2.5-3 5.5-3 8 0M3 7c2.5-3 5.5-3 8 0"
+          {...stroke}
+          opacity={0.5}
         />
       )}
-      {name === 'account' && (
-        <Circle
-          cx={12}
-          cy={7}
-          r={4}
-          stroke={color}
-          strokeWidth={1.4}
-          fill="none"
-        />
+      {name === 'account' && <Circle cx={12} cy={8.5} r={3.8} {...stroke} />}
+      {name === 'follow' && <Circle cx={10} cy={8.5} r={3.6} {...stroke} />}
+      {name === 'data' && (
+        <Ellipse cx={12} cy={6} rx={7.5} ry={2.8} {...stroke} />
+      )}
+      {name === 'instagram' && (
+        <>
+          <Rect x={4} y={4} width={16} height={16} rx={5} {...stroke} />
+          <Circle cx={12} cy={12} r={3.6} {...stroke} />
+        </>
       )}
       {name === 'subscription' && (
-        <Rect
-          x={3}
-          y={4}
-          width={18}
-          height={16}
-          rx={2}
-          stroke={color}
-          strokeWidth={1.4}
-          fill="none"
-        />
+        <Rect x={3} y={4} width={18} height={16} rx={2} {...stroke} />
       )}
-      {(name === 'haptics' || name === 'terms') && (
-        <Rect
-          x={name === 'haptics' ? 7 : 5}
-          y={3}
-          width={name === 'haptics' ? 10 : 14}
-          height={18}
-          rx={2}
-          stroke={color}
-          strokeWidth={1.4}
-          fill="none"
-        />
-      )}
-      <Path
-        d={paths[name]}
-        fill={name === 'appearance' ? color : 'none'}
-        stroke={color}
-        strokeWidth={1.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {paths[name].map((d) => (
+        <Path key={d} d={d} {...stroke} />
+      ))}
     </Svg>
   );
 }

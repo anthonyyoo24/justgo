@@ -62,7 +62,10 @@ it.each(['light', 'dark'] as const)(
       boxShadow: `0px 0px 18px 4px ${colors.selectionGlow}`,
     });
     expect(within(chosen).getByText('A little bit better')).toHaveStyle({
-      color: colors.primary,
+      color: colors.choiceLabelSelected,
+    });
+    expect(screen.getByText('A lot better')).toHaveStyle({
+      color: colors.choiceLabel,
     });
     for (const radio of screen.getAllByRole('radio')) {
       const face = within(radio).getByTestId(/^feeling-face-/);
@@ -86,7 +89,21 @@ it.each(['light', 'dark'] as const)(
       borderColor: theme.colors.fieldBorder,
       color: theme.colors.text,
     });
-    expect(input.props.placeholderTextColor).toBe(theme.colors.mutedText);
+    expect(input.props.placeholderTextColor).toBe(
+      theme.colors.fieldPlaceholder,
+    );
+    // Board R3 lifts the cream box on a soft shadow; R1 draws navy flat.
+    expect(StyleSheet.flatten(input.props.style).boxShadow).toBe(
+      theme.colors.fieldShadow ?? undefined,
+    );
+    for (const supporting of [
+      'Compared to before the challenge.',
+      'Choose one.',
+      'What went well? What was hard? What would you try next time?',
+    ])
+      expect(screen.getByText(supporting)).toHaveStyle({
+        color: theme.colors.supportingText,
+      });
     expect(input.props.keyboardAppearance).toBe(theme.keyboard);
     expect(screen.getByText('How do you feel?')).toHaveStyle({
       color: theme.colors.text,
@@ -142,7 +159,7 @@ it('has native multiline entry and only the bottom exit, including with unsaved 
   expect(input.props.multiline).toBe(true);
   const { width } = Dimensions.get('window');
   expect(StyleSheet.flatten(input.props.style).minHeight).toBe(
-    (228 * Math.min(width, 390)) / 390,
+    (170 * Math.min(width, 390)) / 390,
   );
   await fireEvent.changeText(input, 'I tried even though I was nervous.');
   expect(base.onTextChange).toHaveBeenCalledWith(
@@ -183,9 +200,9 @@ it.each([1, 2])(
     await measure(
       screen.getByTestId('reflection-section'),
       350,
-      inputTop + 228,
+      inputTop + 170,
     );
-    await measure(input, inputTop, 228);
+    await measure(input, inputTop, 170);
     await fireEvent(input, 'focus');
     await measure(viewport, 0, 260);
     expect(StyleSheet.flatten(input.props.style).height).toBe(
@@ -268,3 +285,67 @@ it('preserves feeling while editing and keeps validation inline', async () => {
   ).toBe(true);
   expect(screen.getByText('Check this field')).toBeTruthy();
 });
+
+it('spaces the screen as boards R1 and R3 do at 390pt', async () => {
+  // The test window is wider than 390pt, so the board sizes apply unscaled.
+  const { width, fontScale } = Dimensions.get('window');
+  expect(width).toBeGreaterThanOrEqual(390);
+  const screen = await render(<ReflectionView {...props()} />);
+  // The 39 title row centers the title 19.5 down, as the boards' 23pt row
+  // 8 below the status bar does, and the question starts 74 down.
+  expect(screen.getByText('Reflection').parent).toHaveStyle({ minHeight: 39 });
+  expect(screen.getByText('How do you feel?')).toHaveStyle({ marginTop: 35 });
+  expect(screen.getByTestId('feeling-choices')).toHaveStyle({
+    marginTop: 41,
+    marginHorizontal: -10,
+  });
+  for (const radio of screen.getAllByRole('radio'))
+    expect(radio).toHaveStyle({ width: 64 });
+  expect(screen.getByText('A lot worse')).toHaveStyle({
+    fontSize: 10.5 * Math.max(1, fontScale),
+  });
+  expect(screen.getByTestId('reflection-section')).toHaveStyle({
+    marginTop: 48,
+  });
+  expect(
+    screen.getByTestId('reflection-scroll').props.contentContainerStyle,
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ paddingHorizontal: 24 }),
+    ]),
+  );
+  expect(
+    StyleSheet.flatten(screen.getByLabelText('Your reflection').props.style)
+      .height,
+  ).toBe(170);
+});
+
+it.each([
+  ['light', '#FCE1CB', '#102C49', '0px 2px 6px rgba(110, 70, 40, 0.1)'],
+  ['dark', 'rgba(252, 225, 203, 0.14)', '#FCE1CB', undefined],
+] as const)(
+  'draws the %s Optional tag and face lift the way boards R3 and R1 do',
+  async (appearance, chip, chipText, lift) => {
+    const screen = await render(
+      inTheme(
+        appearance,
+        <ReflectionView {...props()} feeling="a_little_better" />,
+      ),
+    );
+    // A 10pt line with 5pt padding makes the boards' 20pt tag.
+    expect(screen.getByText('Optional')).toHaveStyle({
+      backgroundColor: chip,
+      color: chipText,
+      lineHeight: 10,
+      paddingVertical: 5,
+    });
+    for (const radio of screen.getAllByRole('radio')) {
+      const chosen = radio.props.accessibilityState?.checked === true;
+      expect(
+        StyleSheet.flatten(
+          within(radio).getByTestId('feeling-disc').props.style,
+        ).boxShadow,
+      ).toBe(chosen ? undefined : lift);
+    }
+  },
+);

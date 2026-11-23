@@ -410,6 +410,11 @@ function DeckLayer({
           boxShadow: isFront ? theme.cardShadow : theme.cardBackShadow,
           zIndex: 4 - index,
           pointerEvents: isFront ? 'auto' : 'none',
+          // Back cards fan from their bottom center, as the boards draw them.
+          // The front card keeps a centered pivot for its swipe tilt, and a
+          // card is promoted only once it rests upright, so the switch never
+          // moves it.
+          transformOrigin: isFront ? 'center' : 'center bottom',
         },
         style,
       ]}

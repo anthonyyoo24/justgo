@@ -163,7 +163,9 @@ it('opens the gaps to board AC1 on a tall screen and keeps the old minimums', as
   // The test window is wider than 384, so board sizes apply unscaled.
   const gap = (name: string) =>
     StyleSheet.flatten(screen.getByTestId(`active-gap-${name}`).props.style);
-  expect(gap('ring')).toMatchObject({ minHeight: 0, maxHeight: 17 });
+  // Board AC1 draws the ring 30 below the 34pt header row, 12 below the
+  // content's top edge.
+  expect(gap('ring')).toMatchObject({ minHeight: 0, maxHeight: 12 });
   expect(gap('card')).toMatchObject({ minHeight: 20, maxHeight: 42 });
   expect(gap('streak')).toMatchObject({ minHeight: 20, maxHeight: 26 });
   expect(gap('outcomes')).toMatchObject({ minHeight: 34, maxHeight: 71 });

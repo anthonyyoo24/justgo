@@ -107,7 +107,7 @@ describe.each(['light', 'dark'] as const)('in the %s theme', (appearance) => {
     ).toMatchObject({ backgroundColor: theme.primary });
   });
 
-  it('shows the current streak large in the text color with its label in the primary color', async () => {
+  it('shows the current streak large in the text color with its label in the progress streak color', async () => {
     const screen = await render(
       inTheme(
         appearance,
@@ -123,18 +123,116 @@ describe.each(['light', 'dark'] as const)('in the %s theme', (appearance) => {
     expect(streak).toHaveTextContent('8');
     expect(streak).toHaveStyle({ color: theme.text, fontSize: 58 });
     expect(screen.getByText('Current streak')).toHaveStyle({
-      color: theme.primary,
+      color: theme.progress.streakLabel,
       textTransform: 'uppercase',
     });
     expect(screen.getByText('Best streak')).toHaveStyle({
-      color: theme.mutedText,
+      color: theme.progress.metricLabel,
     });
     expect(screen.getByTestId('progress-month-summary')).toHaveStyle({
       backgroundColor: theme.panel,
-      borderColor: theme.panelBorder,
+      borderColor: theme.progress.summaryBorder,
     });
   });
 });
+
+it.each([
+  [
+    'light',
+    {
+      streakLabel: '#102C49',
+      metricLabel: '#4A5E72',
+      divider: '#E0D2C5',
+      summaryNumber: '#102C49',
+      summaryText: '#4A5E72',
+      summaryBorder: '#E6D2C1',
+      summaryShadow: '0 10px 24px rgba(110, 70, 40, 0.08)',
+      legendRule: 'rgba(16, 44, 73, 0.16)',
+      hint: '#4A5E72',
+      todayGlow:
+        '0 0 6px 1px rgba(233, 140, 106, 0.6), 0 0 18px 5px rgba(244, 164, 108, 0.38)',
+      todayFill: ['#FFFCF8', '#FFF3E8', '#FCE1CB'],
+    },
+  ],
+  [
+    'dark',
+    {
+      streakLabel: '#FCE1CB',
+      metricLabel: 'rgba(249, 239, 232, 0.6)',
+      divider: 'rgba(249, 239, 232, 0.16)',
+      summaryNumber: '#FCE1CB',
+      summaryText: 'rgba(249, 239, 232, 0.62)',
+      summaryBorder: 'rgba(249, 239, 232, 0.12)',
+      summaryShadow: undefined,
+      legendRule: 'rgba(249, 239, 232, 0.18)',
+      hint: 'rgba(249, 239, 232, 0.55)',
+      todayGlow: '0 0 12px 1px rgba(252, 225, 203, 0.42)',
+      todayFill: null,
+    },
+  ],
+] as const)(
+  'paints the %s Progress card, month summary and today the way boards P1C and P1 do',
+  async (appearance, board) => {
+    const screen = await render(
+      inTheme(
+        appearance,
+        <ProgressView
+          month="2026-09"
+          data={{ ...month, currentStreak: 3 }}
+          selectedDate={null}
+          {...callbacks()}
+        />,
+      ),
+    );
+    const style = (node: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
+    expect(screen.getByText('Current streak')).toHaveStyle({
+      color: board.streakLabel,
+    });
+    expect(screen.getByText('Best streak')).toHaveStyle({
+      color: board.metricLabel,
+    });
+    expect(screen.getByText('Total reps')).toHaveStyle({
+      color: board.metricLabel,
+    });
+    const stats = screen.getByTestId('progress-stats');
+    const divider = stats.queryAll(
+      (node) => style(node).width === 1 && style(node).height === 34,
+    )[0]!;
+    expect(style(divider).backgroundColor).toBe(board.divider);
+    const summary = screen.getByTestId('progress-month-summary');
+    expect(style(summary)).toMatchObject({ borderColor: board.summaryBorder });
+    expect(style(summary).boxShadow).toBe(board.summaryShadow);
+    expect(within(summary).getByText(String(month.monthlyReps))).toHaveStyle({
+      color: board.summaryNumber,
+    });
+    expect(within(summary).getByText(/active day/)).toHaveStyle({
+      color: board.summaryText,
+    });
+    expect(within(summary).getByText(/Small numbers/)).toHaveStyle({
+      color: board.summaryText,
+    });
+    const legend = within(summary).getByText('#').parent!.parent!;
+    expect(style(legend).borderLeftColor).toBe(board.legendRule);
+    expect(screen.getByText(/Tap an active day/)).toHaveStyle({
+      color: board.hint,
+    });
+    const today = screen.getByLabelText('Sunday, September 27, today, 0 reps');
+    expect(style(today).boxShadow).toBe(board.todayGlow);
+    const fill = screen.queryByTestId('calendar-today-fill', {
+      includeHiddenElements: true,
+    });
+    if (board.todayFill === null) {
+      expect(fill).toBeNull();
+      return;
+    }
+    expect(
+      fill!
+        .queryAll((node) => node.type === 'Stop')
+        .map((stop) => stop.props.stopColor),
+    ).toEqual(board.todayFill);
+  },
+);
 
 it.each([0, 1, 2])(
   'uses singular and plural Progress copy for %s',
@@ -492,4 +590,61 @@ it('explains an empty month when the account has earlier activity', async () => 
   expect(
     within(screen.getByTestId('progress-month-summary')).getByText('0'),
   ).toBeTruthy();
+});
+
+it('spaces the streak, stats, month, weekdays, grid and summary as board P1 does', async () => {
+  const screen = await render(
+    <ProgressView
+      month="2026-11"
+      data={{
+        ...month,
+        month: '2026-11',
+        days: [{ date: '2026-11-02', reps: 1 }],
+      }}
+      selectedDate={null}
+      {...callbacks()}
+    />,
+  );
+  const style = (testID: string) =>
+    StyleSheet.flatten(screen.getByTestId(testID).props.style);
+  const textStyle = (text: string) =>
+    StyleSheet.flatten(screen.getByText(text).props.style);
+  const streak = style('progress-streak');
+  const value = style('progress-value-streak');
+  const label = textStyle('Current streak');
+  const stats = style('progress-stats');
+  const metricValue = style('progress-value-best');
+  const metricLabel = textStyle('Best streak');
+  const metric = style('progress-metric-best');
+  const header = style('progress-month-header');
+  const weekdays = style('progress-weekdays');
+  const weekday = textStyle('M');
+  const grid = style('progress-calendar-grid');
+  const cell = style('calendar-cell-2026-11-02');
+  const circle = StyleSheet.flatten(
+    screen.getByRole('button', { name: /^Monday, November 2/ }).props.style,
+  );
+  const summary = style('progress-month-summary');
+  const badge = style('rep-badge-2026-11-02');
+
+  // Board P1 positions, measured from the bottom of the 48pt header row
+  // (board y minus the 50pt status bar minus 48).
+  const streakTop = streak.marginTop;
+  expect(streakTop + value.lineHeight / 2).toBe(35);
+  const labelTop = streakTop + value.lineHeight + label.marginTop;
+  expect(labelTop).toBe(72);
+  const statsTop = labelTop + label.lineHeight + stats.marginTop;
+  expect(statsTop + metricValue.lineHeight / 2).toBe(125);
+  expect(statsTop + metricValue.lineHeight + metric.gap).toBe(142);
+  const statsHeight =
+    metricValue.lineHeight + metric.gap + metricLabel.lineHeight;
+  const headerTop = statsTop + statsHeight + header.marginTop;
+  expect(headerTop + header.minHeight / 2).toBe(207);
+  const weekdaysTop = headerTop + header.minHeight + weekdays.marginTop;
+  expect(weekdaysTop + weekday.lineHeight / 2).toBe(247.5);
+  const gridTop = weekdaysTop + weekday.lineHeight + grid.marginTop;
+  expect(gridTop + (cell.height - circle.height) / 2).toBe(266);
+  // November 2026 spans five weeks.
+  expect(gridTop + 5 * cell.height + summary.marginTop).toBe(532);
+  expect(badge).toMatchObject({ top: -4, right: -4 });
 });
