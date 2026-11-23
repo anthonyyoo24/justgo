@@ -6,7 +6,14 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import type { FeelingCode } from '@justgo/contracts';
+import { StyleSheet, View } from 'react-native';
+import { useTheme } from '../../platform/appearance/appearance';
 import { colors } from '../../theme/tokens';
+
+// The ring sits outside the face, a 3pt gap then a 2.5pt line, so choosing a
+// face never moves the row.
+const ringGap = 3;
+const ringWidth = 2.5;
 
 const faces: Record<
   FeelingCode,
@@ -51,44 +58,52 @@ export function FeelingFace({
 }) {
   const face = faces[feeling];
   const gradient = `feeling-${feeling}`;
+  const theme = useTheme().colors;
   return (
-    <Svg width={size} height={size} viewBox="0 0 60 60" aria-hidden>
-      <Defs>
-        <RadialGradient id={gradient} cx="50%" cy="40%" rx="60%" ry="60%">
-          <Stop offset="0" stopColor={face.center} />
-          <Stop offset="1" stopColor={face.edge} />
-        </RadialGradient>
-      </Defs>
-      <Circle
-        cx="30"
-        cy="30"
-        r={selected ? 28 : 29.5}
-        fill={`url(#${gradient})`}
-        stroke={selected ? colors.feelingInk : 'none'}
-        strokeWidth={selected ? 1.6 : 0}
-      />
-      <Circle cx="21" cy="23.5" r="2.5" fill={colors.feelingInk} />
-      <Circle cx="39" cy="23.5" r="2.5" fill={colors.feelingInk} />
-      <Path
-        d={face.mouth}
-        fill="none"
-        stroke={colors.feelingInk}
-        strokeWidth="1.9"
-        strokeLinecap="round"
-      />
+    <View style={{ width: size, height: size }}>
       {selected && (
-        <>
-          <Circle cx="51" cy="9" r="9" fill={colors.feelingInk} />
-          <Path
-            d="M47 9.2 L50 12 L55 6.5"
-            fill="none"
-            stroke={colors.white}
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
+        <View
+          testID="feeling-ring"
+          pointerEvents="none"
+          style={[
+            styles.ring,
+            {
+              borderColor: theme.primary,
+              boxShadow: `0px 0px 18px 4px ${theme.selectionGlow}`,
+            },
+          ]}
+        />
       )}
-    </Svg>
+      <Svg width={size} height={size} viewBox="0 0 60 60" aria-hidden>
+        <Defs>
+          <RadialGradient id={gradient} cx="50%" cy="40%" rx="60%" ry="60%">
+            <Stop offset="0" stopColor={face.center} />
+            <Stop offset="1" stopColor={face.edge} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx="30" cy="30" r="29.5" fill={`url(#${gradient})`} />
+        <Circle cx="21" cy="23.5" r="2.5" fill={colors.feelingInk} />
+        <Circle cx="39" cy="23.5" r="2.5" fill={colors.feelingInk} />
+        <Path
+          d={face.mouth}
+          fill="none"
+          stroke={colors.feelingInk}
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+      </Svg>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  ring: {
+    position: 'absolute',
+    top: -(ringGap + ringWidth),
+    left: -(ringGap + ringWidth),
+    right: -(ringGap + ringWidth),
+    bottom: -(ringGap + ringWidth),
+    borderRadius: 999,
+    borderWidth: ringWidth,
+  },
+});
