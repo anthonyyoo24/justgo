@@ -1,0 +1,75 @@
+import { Animated, Platform, StyleSheet } from 'react-native';
+import Svg, {
+  Defs,
+  LinearGradient,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
+import type { Track } from './motion';
+
+/** Shared by the Success and streak scenes. */
+export const useNativeDriver = Platform.OS !== 'web';
+
+/** Samples `at` across `[from, to]` so `Animated` can replay it on the native thread. */
+export function sampled(
+  value: Animated.Value,
+  at: (t: number) => number,
+  from: number,
+  to: number,
+  steps = 16,
+) {
+  const inputRange = Array.from(
+    { length: steps + 1 },
+    (_, i) => from + ((to - from) * i) / steps,
+  );
+  return value.interpolate({
+    inputRange: [from - 1, ...inputRange, to + 1],
+    outputRange: [at(from - 1), ...inputRange.map(at), at(to + 1)],
+    extrapolate: 'clamp',
+  });
+}
+
+export const along = (clock: Animated.Value, track: Track) =>
+  sampled(clock, track.at, track.start, track.start + track.duration);
+
+export const degrees = (value: Animated.AnimatedInterpolation<number>) =>
+  value.interpolate({
+    inputRange: [-360, 360],
+    outputRange: ['-360deg', '360deg'],
+  });
+
+/** The theme's background gradient and its soft glow at the top. */
+export function Ground({
+  id,
+  gradient,
+  glow,
+}: {
+  id: string;
+  gradient: readonly [string, string, string];
+  glow: string;
+}) {
+  return (
+    <Svg
+      style={StyleSheet.absoluteFill}
+      width="100%"
+      height="100%"
+      aria-hidden
+      pointerEvents="none"
+    >
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={gradient[0]} />
+          <Stop offset="0.5" stopColor={gradient[1]} />
+          <Stop offset="1" stopColor={gradient[2]} />
+        </LinearGradient>
+        <RadialGradient id={`${id}-glow`} cx="50%" cy="-8%" rx="120%" ry="55%">
+          <Stop offset="0" stopColor={glow} stopOpacity="1" />
+          <Stop offset="1" stopColor={glow} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      <Rect width="100%" height="100%" fill={`url(#${id}-glow)`} />
+    </Svg>
+  );
+}

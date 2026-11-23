@@ -2,7 +2,6 @@ import { useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,7 +15,6 @@ import Svg, {
   LinearGradient,
   Path,
   RadialGradient,
-  Rect,
   Stop,
 } from 'react-native-svg';
 import { PrimaryButton } from '../../../components/PrimaryButton';
@@ -38,36 +36,7 @@ import {
   type Track,
 } from './motion';
 import { successArt, type SuccessArt } from './palette';
-
-const useNativeDriver = Platform.OS !== 'web';
-
-/** Samples `at` across `[from, to]` so `Animated` can replay it on the native thread. */
-function sampled(
-  value: Animated.Value,
-  at: (t: number) => number,
-  from: number,
-  to: number,
-  steps = 16,
-) {
-  const inputRange = Array.from(
-    { length: steps + 1 },
-    (_, i) => from + ((to - from) * i) / steps,
-  );
-  return value.interpolate({
-    inputRange: [from - 1, ...inputRange, to + 1],
-    outputRange: [at(from - 1), ...inputRange.map(at), at(to + 1)],
-    extrapolate: 'clamp',
-  });
-}
-
-const along = (clock: Animated.Value, track: Track) =>
-  sampled(clock, track.at, track.start, track.start + track.duration);
-
-const degrees = (value: Animated.AnimatedInterpolation<number>) =>
-  value.interpolate({
-    inputRange: [-360, 360],
-    outputRange: ['-360deg', '360deg'],
-  });
+import { along, degrees, Ground, sampled, useNativeDriver } from './scene';
 
 /**
  * The Success celebration: rays open behind a hexagon badge, the check draws,
@@ -162,6 +131,7 @@ export function SuccessView({
         : {})}
     >
       <Ground
+        id="success-ground"
         gradient={colors.backgroundGradient}
         glow={colors.backgroundGlow}
       />
@@ -247,45 +217,6 @@ export function SuccessView({
         ) : null}
       </View>
     </Surface>
-  );
-}
-
-/** The theme's background gradient and its soft glow at the top. */
-function Ground({
-  gradient,
-  glow,
-}: {
-  gradient: readonly [string, string, string];
-  glow: string;
-}) {
-  return (
-    <Svg
-      style={StyleSheet.absoluteFill}
-      width="100%"
-      height="100%"
-      aria-hidden
-      pointerEvents="none"
-    >
-      <Defs>
-        <LinearGradient id="success-ground" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={gradient[0]} />
-          <Stop offset="0.5" stopColor={gradient[1]} />
-          <Stop offset="1" stopColor={gradient[2]} />
-        </LinearGradient>
-        <RadialGradient
-          id="success-ground-glow"
-          cx="50%"
-          cy="-8%"
-          rx="120%"
-          ry="55%"
-        >
-          <Stop offset="0" stopColor={glow} stopOpacity="1" />
-          <Stop offset="1" stopColor={glow} stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill="url(#success-ground)" />
-      <Rect width="100%" height="100%" fill="url(#success-ground-glow)" />
-    </Svg>
   );
 }
 
