@@ -13,43 +13,34 @@ import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
 import { challengeScale } from '../challenge-design';
-import { ChallengeCard } from '../deck/ChallengeDeck';
 import type { ChallengeStart } from '../controller';
 import { remainingSeconds } from './countdown';
 import { streakLine, type StreakForecast } from './streak';
 import { TimerRing } from './TimerRing';
+import { ActiveChallengeCard } from './ActiveChallengeCard';
 // Longer than a typical double-tap interval. With reduced motion the active
 // view appears at once, so without it the second tap of a double tap on
 // Accept challenge lands on Completed (#562).
 export const outcomeArmDelayMs = 500;
 export function ActiveChallenge({
   attempt,
-  turn = 0,
   streak = null,
   savingVisible = false,
   disabled,
   giveUpDisabled = disabled,
   finish,
-  onArtworkSettled,
-  onTextureSettled,
 }: {
   attempt: Pick<ChallengeStart, 'card' | 'startedAt'>;
-  turn?: number;
   /** What finishing does to the streak, or null while history loads. */
   streak?: StreakForecast | null;
   savingVisible?: boolean;
   giveUpDisabled?: boolean;
   disabled: boolean;
   finish: (outcome: 'completed' | 'given_up') => Promise<void>;
-  onArtworkSettled?: (() => void) | undefined;
-  onTextureSettled?: (() => void) | undefined;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const { colors } = useTheme();
   const scale = challengeScale(width);
-  // The next queue arrives before the success route opens. Keep this card's
-  // original color instead of briefly applying the next queue's turn.
-  const [cardTurn] = useState(turn);
   const [now, setNow] = useState(Date.now);
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -73,7 +64,8 @@ export function ActiveChallenge({
     now,
     attempt.card.durationSeconds,
   );
-  const timer = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  // Board AC1 prints minutes without a leading zero, as in 4:32.
+  const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   // Board AC1 is drawn at the 1.2 scale cap, so its sizes divide by it.
   const board = scale / 1.2;
   return (
@@ -106,13 +98,11 @@ export function ActiveChallenge({
           {seconds ? 'Time remaining' : "Time's up. Give it a go."}
         </Text>
       </TimerRing>
-      <ChallengeCard
+      <ActiveChallengeCard
         card={attempt.card}
-        turn={cardTurn}
-        onArtworkSettled={onArtworkSettled}
-        onTextureSettled={onTextureSettled}
         venue={attempt.card.venue}
         label={venues.find((v) => v.id === attempt.card.venue)!.label}
+        board={board}
       />
       {streak && (
         <Text style={[styles.streak, { color: colors.supportingText }]}>
@@ -145,7 +135,13 @@ export function ActiveChallenge({
         >
           <View
             testID="active-give-up-face"
-            style={[styles.outcome, { borderColor: colors.outline }]}
+            style={[
+              styles.outcome,
+              {
+                backgroundColor: colors.secondary,
+                borderColor: colors.secondaryBorder,
+              },
+            ]}
           >
             <Svg width={14} height={14} viewBox="0 0 14 14" aria-hidden>
               <Path
