@@ -6,7 +6,7 @@ import {
 import type { Page } from '@playwright/test';
 import { z } from 'zod';
 import { test, expect } from './support/fixtures';
-import { signInFixture } from './support/managed-account';
+import { continueToReflection, signInFixture } from './support/managed-account';
 
 const savedDeckSchema = z.object({
   version: z.literal(1),
@@ -121,7 +121,7 @@ test('saved venue decks resume their rotated front cards after reload and stay o
     .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await continueToReflection(page);
   await expect(
     page.getByRole('button', { name: 'Close reflection', exact: true }),
   ).toHaveCount(0);

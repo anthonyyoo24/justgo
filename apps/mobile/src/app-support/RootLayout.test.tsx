@@ -281,6 +281,7 @@ it('releases to recovery after a local hydration error and does not add a native
 it.each([
   '(challenge)/challenge',
   '(challenge)/success',
+  '(challenge)/streak',
   '(challenge)/reflection',
 ])(
   'keeps swipe-back disabled on the explicit-action-only %s route',
@@ -325,6 +326,7 @@ it('removes old account routes after deletion and keeps them removed through rep
       '(tabs)',
       '(challenge)/challenge',
       '(challenge)/success',
+      '(challenge)/streak',
       '(challenge)/reflection',
       'preview',
     ])

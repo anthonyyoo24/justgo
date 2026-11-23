@@ -1,7 +1,9 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { SuccessScreen } from './SuccessScreen';
+import type { Attempt } from '@justgo/contracts';
 import {
   attempt,
+  today,
   uuid,
   owner as mockOwner,
 } from '../../../../test-support/journal';
@@ -9,6 +11,17 @@ let mockId: string | undefined;
 let mockAccount: object | null;
 let mockCollectionId: string | null;
 const mockGetAttempt = jest.fn();
+/** The saved journal Continue reads, holding these completions. */
+const journal = (...attempts: Attempt[]) => ({
+  period: { today },
+  journal: {
+    records: Object.fromEntries(
+      attempts.map((saved) => [saved.id, { attempt: saved, rejected: null }]),
+    ),
+  },
+  localEntries: {},
+});
+let mockJournal: ReturnType<typeof journal>;
 const mockRuntime = {
   challenges: {
     dismissSuccess: jest.fn(),
@@ -24,13 +37,19 @@ jest.mock('expo-router', () => ({
 jest.mock('../../../app-support/providers/AppProvider', () => ({
   useRuntime: () => mockRuntime,
   useIdentity: () => ({ account: mockAccount, collectionId: mockCollectionId }),
-  useJournal: () => ({ accountId: mockOwner, getAttempt: mockGetAttempt }),
+  useJournal: () => ({
+    accountId: mockOwner,
+    getAttempt: mockGetAttempt,
+    store: { getState: () => mockJournal },
+  }),
 }));
 beforeEach(() => {
   mockId = uuid(1);
   mockAccount = { userId: mockOwner };
   mockCollectionId = null;
   mockGetAttempt.mockReturnValue(attempt());
+  // A later completion today, so Continue goes straight to Reflection.
+  mockJournal = journal(attempt(0), attempt());
   mockRouter.replace.mockClear();
   mockRuntime.challenges.dismissSuccess.mockClear();
 });
@@ -43,6 +62,21 @@ it('celebrates a local completion and continues without an HTTP lookup', async (
     params: { attemptId: uuid(1) },
   });
   expect(mockRuntime.challenges.dismissSuccess).not.toHaveBeenCalled();
+});
+it('opens the streak after the first completion of the day, and Reflection after a later one', async () => {
+  mockJournal = journal(attempt());
+  const screen = await render(<SuccessScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  expect(mockRouter.replace).toHaveBeenLastCalledWith({
+    pathname: '/streak',
+    params: { attemptId: uuid(1) },
+  });
+  mockJournal = journal(attempt(), attempt(2));
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  expect(mockRouter.replace).toHaveBeenLastCalledWith({
+    pathname: '/reflection',
+    params: { attemptId: uuid(1) },
+  });
 });
 it('continues a guest completion from its matching collection and rejects another collection', async () => {
   mockAccount = null;

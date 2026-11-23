@@ -167,6 +167,10 @@ function Navigation() {
           options={{ gestureEnabled: false }}
         />
         <Stack.Screen
+          name="(challenge)/streak"
+          options={{ gestureEnabled: false }}
+        />
+        <Stack.Screen
           name="(challenge)/reflection"
           options={{ gestureEnabled: false }}
         />
