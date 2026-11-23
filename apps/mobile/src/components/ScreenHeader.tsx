@@ -1,7 +1,8 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { colors, fontFamilies } from '../theme/tokens';
+import { useTheme } from '../platform/appearance/appearance';
+import { fontFamilies } from '../theme/tokens';
 
 export function ScreenHeader({
   title,
@@ -12,12 +13,16 @@ export function ScreenHeader({
   scale: number;
   showSettings?: boolean;
 }) {
+  const ink = useTheme().colors.text;
   return (
     <View style={styles.header}>
       <View style={styles.slot} />
       <Text
         accessibilityRole="header"
-        style={[styles.title, { fontSize: 17 * scale, lineHeight: 22 * scale }]}
+        style={[
+          styles.title,
+          { color: ink, fontSize: 17 * scale, lineHeight: 22 * scale },
+        ]}
       >
         {title}
       </Text>
@@ -39,7 +44,7 @@ export function ScreenHeader({
                 cy="12"
                 r="10"
                 fill="none"
-                stroke={colors.ink}
+                stroke={ink}
                 strokeWidth={0.9}
               />
               <Circle
@@ -47,13 +52,13 @@ export function ScreenHeader({
                 cy="9"
                 r="3.5"
                 fill="none"
-                stroke={colors.ink}
+                stroke={ink}
                 strokeWidth={0.9}
               />
               <Path
                 d="M5.4 19.4C5.7 11.2 18.3 11.2 18.6 19.4"
                 fill="none"
-                stroke={colors.ink}
+                stroke={ink}
                 strokeWidth={0.9}
               />
             </Svg>
@@ -80,7 +85,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontFamily: fontFamilies.display,
     fontWeight: '700',
-    color: colors.ink,
     letterSpacing: -0.15,
   },
 });

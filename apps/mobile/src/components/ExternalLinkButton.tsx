@@ -8,7 +8,8 @@ import {
 } from 'react-native';
 import { ScaledText as Text } from './typography/ScaledText';
 import { showMessageToast } from '../platform/toast/Toast';
-import { colors, layout, spacing, typography } from '../theme/tokens';
+import { useTheme } from '../platform/appearance/appearance';
+import { layout, spacing, typography } from '../theme/tokens';
 
 /** Open a user-reviewed destination; never attach app state or private content. */
 export function ExternalLinkButton({
@@ -26,6 +27,7 @@ export function ExternalLinkButton({
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }) {
+  const { colors } = useTheme();
   const opening = useRef(false);
   const mounted = useRef(true);
   const [busy, setBusy] = useState(false);
@@ -66,7 +68,10 @@ export function ExternalLinkButton({
       ]}
     >
       {children ?? (
-        <Text maxFontSizeMultiplier={2} style={styles.label}>
+        <Text
+          maxFontSizeMultiplier={2}
+          style={[styles.label, { color: colors.text }]}
+        >
           {label}
         </Text>
       )}
@@ -81,7 +86,6 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.label,
-    color: colors.ink,
     textDecorationLine: 'underline',
   },
   dimmed: { opacity: 0.65 },

@@ -192,7 +192,9 @@ it('opens logout in the shared modal, cancels without signing out and closes aft
     ),
   ).toBeTruthy();
   expect(screen.queryByText('Confirm log out')).toBeNull();
-  expect(dialog.getByText('Log out')).toHaveStyle({ color: colors.ink });
+  expect(dialog.getByRole('button', { name: 'Log out' })).toHaveStyle({
+    backgroundColor: colors.ink,
+  });
   expect(mockIdentity.signOut).not.toHaveBeenCalled();
   await fireEvent.press(dialog.getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByLabelText('Log out?')).toBeNull();
