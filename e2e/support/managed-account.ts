@@ -85,12 +85,26 @@ export async function openData(page: Page) {
     page.getByRole('heading', { name: 'Data', exact: true }),
   ).toBeVisible();
 }
+/**
+ * Presses Success's Continue and waits for Reflection. The first completion
+ * of the day shows the streak screen in between, so its Continue is pressed
+ * too. Later completions that day go straight to Reflection.
+ */
+export async function continueToReflection(page: Page) {
+  const streak = page.getByRole('heading', { name: /of your streak$/ });
+  const reflection = page.getByLabel('Your reflection', { exact: true });
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(streak.or(reflection)).toBeVisible();
+  if (await streak.isVisible())
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(reflection).toBeVisible();
+}
 export async function completeChallenge(page: Page, text?: string) {
   await page
     .getByRole('button', { name: 'Accept challenge', exact: true })
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await continueToReflection(page);
   if (text) {
     await page.getByLabel('Your reflection', { exact: true }).fill(text);
     await page

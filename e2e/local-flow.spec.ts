@@ -7,6 +7,7 @@ import {
   signInFixture,
   continueAsGuest,
   completeChallenge,
+  continueToReflection,
 } from './support/managed-account';
 import { openSettingsLink } from './support/screens';
 const openAccount = (page: Page, catalogReady = true) =>
@@ -18,7 +19,7 @@ async function complete(page: Page) {
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
   await expect(page.getByText('That’s a win!', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await continueToReflection(page);
   await expect(
     page.getByRole('button', { name: 'Skip', exact: true }),
   ).toBeVisible();
@@ -134,7 +135,7 @@ test('slow phone writes prevent duplicate activation, expose delayed feedback an
   await expect(page.getByText('Saving…', { exact: true })).toHaveCount(0);
   await page.evaluate(() => globalThis.justgoJournalFaults.release());
   await expect(page.getByText('That’s a win!', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await continueToReflection(page);
   await page
     .getByLabel('Your reflection', { exact: true })
     .fill('First explicit submission.');
