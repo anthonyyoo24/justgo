@@ -1,7 +1,14 @@
-import type { ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { useId, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '../../theme/tokens';
+import Svg, {
+  Defs,
+  LinearGradient,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
+import { useTheme } from '../../platform/appearance/appearance';
 import { DaySheet, type ProgressDay } from './day-details/DaySheet';
 import {
   ProgressCalendar,
@@ -64,12 +71,14 @@ export function ProgressView({
   beforeClose,
   paginationKey,
 }: ProgressViewProps) {
+  const { colors } = useTheme();
   return (
     <SafeAreaView
       testID="progress-screen"
       edges={insetTop ? ['top', 'left', 'right'] : ['left', 'right']}
-      style={styles.safe}
+      style={[styles.safe, { backgroundColor: colors.background }]}
     >
+      <Backdrop />
       <ProgressCalendar
         month={month}
         journalDates={journalDates}
@@ -112,6 +121,60 @@ export function ProgressView({
   );
 }
 
+// The ground gradient, a soft glow at the top and a warmer one behind the
+// current streak.
+function Backdrop() {
+  const { colors } = useTheme();
+  const id = useId().replace(/:/g, '');
+  const [top, middle, bottom] = colors.backgroundGradient;
+  return (
+    <View testID="progress-backdrop" aria-hidden style={styles.backdrop}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={`ground-${id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={top} />
+            <Stop offset="0.42" stopColor={middle} />
+            <Stop offset="1" stopColor={bottom} />
+          </LinearGradient>
+          <RadialGradient
+            id={`top-glow-${id}`}
+            cx="50%"
+            cy="0%"
+            rx="80%"
+            ry="40%"
+          >
+            <Stop
+              offset="0"
+              stopColor={colors.backgroundGlow}
+              stopOpacity="0.6"
+            />
+            <Stop
+              offset="1"
+              stopColor={colors.backgroundGlow}
+              stopOpacity="0"
+            />
+          </RadialGradient>
+          <RadialGradient
+            id={`streak-glow-${id}`}
+            cx="50%"
+            cy="190"
+            rx="160"
+            ry="110"
+            gradientUnits="userSpaceOnUse"
+          >
+            <Stop offset="0" stopColor={colors.glow} stopOpacity="0.55" />
+            <Stop offset="1" stopColor={colors.glow} stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#ground-${id})`} />
+        <Rect width="100%" height="100%" fill={`url(#top-glow-${id})`} />
+        <Rect width="100%" height="100%" fill={`url(#streak-glow-${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
+  safe: { flex: 1 },
+  backdrop: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
 });

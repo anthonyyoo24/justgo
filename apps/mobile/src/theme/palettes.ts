@@ -44,6 +44,16 @@ export type ThemeColors = {
   tabInactive: string;
   chip: string;
 
+  /** A see-through surface on the ground, such as the Progress month summary. */
+  panel: string;
+  panelBorder: string;
+  /** The ring around an active day. */
+  ring: string;
+  /** The glow around today and behind the current streak. */
+  glow: string;
+  /** Days that have not happened yet. */
+  faintText: string;
+
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
   scrim: string;
@@ -96,6 +106,12 @@ const cream: ThemeColors = {
   tabInactive: colors.border,
   chip: colors.peach,
 
+  panel: '#FFFCF8',
+  panelBorder: '#E6D2C1',
+  ring: 'rgba(20, 47, 70, 0.34)',
+  glow: 'rgba(241, 164, 113, 0.6)',
+  faintText: '#98A3AE',
+
   dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
 };
@@ -136,6 +152,12 @@ const navy: ThemeColors = {
   tabActive: colors.cream,
   tabInactive: 'rgba(249, 239, 232, 0.5)',
   chip: 'rgba(252, 225, 203, 0.14)',
+
+  panel: 'rgba(249, 239, 232, 0.06)',
+  panelBorder: 'rgba(249, 239, 232, 0.14)',
+  ring: 'rgba(252, 225, 203, 0.42)',
+  glow: 'rgba(252, 225, 203, 0.42)',
+  faintText: 'rgba(249, 239, 232, 0.26)',
 
   dialog: '#FFFCF8',
   scrim: 'rgba(2, 10, 18, 0.62)',
