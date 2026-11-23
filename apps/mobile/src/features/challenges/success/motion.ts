@@ -53,11 +53,38 @@ export const timeline = {
 /** How far each piece rises into place, in frame points. */
 export const riseDistance = { title: 14, message: 14, action: 22 } as const;
 
-/** The rays turn 360 degrees over 19 pulses, so both loops meet seamlessly. */
-const pulsePeriod = 2 * Math.PI * 420;
-export const rayLoop = { duration: Math.round(pulsePeriod * 19), pulses: 19 };
-export const rayPulse = (p: number) =>
-  1 + 0.06 * Math.sin(2 * Math.PI * rayLoop.pulses * p);
+/**
+ * The rays turn slowly and breathe while the timeline runs, then hold the
+ * pose they reach at its end, as the board's clock stops there.
+ */
+export const raysTurn = track(0, successMotionEnd, (t) => t * 0.007);
+export const raysPulse = track(
+  0,
+  successMotionEnd,
+  (t) => 1 + 0.06 * Math.sin(t / 420),
+);
+
+/** The board's stat cards pop in 180 ms apart, and each value counts up as its card lands. */
+const cardAt = (index: number) => 820 + index * 180;
+const cardIn = (index: number) => (t: number) => segment(t, cardAt(index), 440);
+export const statCard = (index: number) => ({
+  opacity: track(cardAt(index), 440, (t) => clamp(cardIn(index)(t) * 3)),
+  translateY: track(
+    cardAt(index),
+    440,
+    (t) => (1 - outCubic(cardIn(index)(t))) * 18,
+  ),
+  scale: track(cardAt(index), 440, (t) => {
+    const p = cardIn(index)(t);
+    return p <= 0 ? 0.6 : lerp(0.6, 1, outBack(p, 2.2));
+  }),
+});
+/** How far a card's value has counted, from 0 to 1. */
+export const statCount = (index: number, t: number) =>
+  outCubic(segment(t, cardAt(index) + 100, 620));
+/** The value a card shows partway through its count, never below 1 on the way up. */
+export const countedTo = (value: number, p: number) =>
+  p >= 1 ? value : Math.min(value, Math.max(1, Math.round(value * p)));
 
 // Badge geometry, centered on (0, 0).
 const hexagon = (radius: number, dy = 0) =>
@@ -197,31 +224,233 @@ const keyed = (t: number) => {
   return v0;
 };
 
-/** The board holds Continue until today's ring fills at 3.2 s; with no week row it follows the flame. */
-export const streakMotionEnd = 1400;
+/** The board's streak scene ends once Continue and its note have risen in. */
+export const streakMotionEnd = 4400;
 
 export const streakTimeline = {
   flameOpacity: track(0, 130, (t) => lerp(0.4, 1, segment(t, 0, 130))),
   flameScale: track(0, 950, keyed),
   title: track(150, 300, (t) => outCubic(segment(t, 150, 300))),
-  action: track(1100, 300, (t) => outCubic(segment(t, 1100, 300))),
+  week: track(200, 250, (t) => outCubic(segment(t, 200, 250))),
+  todayOpacity: track(3180, 250, (t) => clamp(segment(t, 3180, 250) * 2)),
+  todayScale: track(3180, 250, (t) => {
+    const q = segment(t, 3180, 250);
+    return q <= 0 ? 0.55 : lerp(0.55, 1, outBack(q, 2.6));
+  }),
+  action: track(3420, 220, (t) => outCubic(segment(t, 3420, 220))),
 } as const;
 
-export const streakRise = { title: 12, action: 14 } as const;
+export const streakRise = { title: 12, week: 12, action: 14 } as const;
 
-/** One idle sway of the settled flame, about its base. */
-export const flameSway = {
-  start: 950,
-  duration: 1300,
-  angle: 3,
-  stretch: 0.03,
+const f1 = (n: number) => n.toFixed(1);
+/** The board's flame in a 132 by 150 box. `dx` and `ty` move the main tip, the rest the side licks. */
+export const flamePath = (dx = 0, ty = 0, lx = 0, rx = 0, ly = 0, ry = 0) =>
+  `M20,100 C18,80 24,62 ${f1(30 + lx)},${f1(48 + ly - Math.abs(lx) * 0.4)} C34,58 40,66 44,${f1(72 + ly * 0.3)} ` +
+  `C${f1(44 + dx * 0.15)},50 ${f1(58 + dx * 0.35)},${f1(26 + ty * 0.6)} ${f1(74 + dx)},${f1(6 + ty)} ` +
+  `C${f1(80 + dx * 0.6)},${f1(24 + ty * 0.5)} 94,44 90,${f1(68 + ry * 0.3)} ` +
+  `C96,62 100,58 ${f1(104 + rx)},${f1(54 + ry - Math.abs(rx) * 0.5)} C114,68 116,86 112,100 A46,46 0 0 1 20,100Z`;
+/** The flame's light core, whose tip and small tongues flicker on their own. */
+export const corePath = (cx = 0, cy = 0, sl = 0, sr = 0) =>
+  `M${f1(66 + cx)},${f1(84 + cy)} C69,94 75,99 77,107 C79,103 82,100 ${f1(85 + cx * 0.6)},${f1(98 + sr)} C88,106 89,112 89,118 ` +
+  `A23,23 0 0 1 43,118 C43,110 45,104 ${f1(48 + cx * 0.6)},${f1(100 + sl)} C51,103 53,106 55,108 C57,98 62,92 ${f1(66 + cx)},${f1(84 + cy)}Z`;
+
+/**
+ * The flame's shape at `t`. It idles from 650 ms: the tip swings from a right
+ * lean to a hook, the flame squats and springs back and each lick flickers.
+ * The board's clock simply stops at the end, so here the idle eases back to
+ * the rest pose over the last 400 ms, which is also the reduced-motion frame.
+ */
+export function flameShape(t: number) {
+  const sway =
+    segment(t, 650, 450) * (1 - smooth(segment(t, streakMotionEnd - 400, 400)));
+  const w = (amp: number, period: number, phase = 0) =>
+    amp * Math.sin((2 * Math.PI * t) / period + phase);
+  const dx = sway * (w(22, 1300) + w(6, 530, 0.7));
+  const ty = sway * (9 + w(10, 1700, 2) + w(4, 610));
+  const lx = sway * (w(7, 820, 1) + w(3, 350));
+  const rx = sway * (w(6, 700, 2) + w(2.5, 310, 1));
+  const ly = sway * (w(9, 640, 0.3) + w(3, 290));
+  const ry = sway * (w(9, 730, 2.5) + w(3, 330, 1.2));
+  return {
+    outer: flamePath(dx, ty, lx, rx, ly, ry),
+    core: corePath(
+      sway * (w(5, 600) + w(2, 270, 1) + dx * 0.12),
+      sway * (w(5, 480, 1) + ty * 0.25),
+      sway * w(4, 410, 0.5),
+      sway * w(4, 450, 2),
+    ),
+  };
+}
+
+/** The flame in each week ring, its tip leaning a little right. */
+export const flameIcon = { outer: flamePath(5), core: corePath() } as const;
+
+export type SparkKind = 'streak' | 'pent' | 'tri' | 'dot';
+/** One piece of the flame's burst, in frame points relative to the flame's upper middle. */
+export type Spark = {
+  kind: SparkKind;
+  color: number;
+  start: number;
+  life: number;
+  at: (t: number) => {
+    x: number;
+    y: number;
+    opacity: number;
+    pop: number;
+    /** Radians: the travel direction of a streak, the spin of a shape. */
+    angle: number;
+    /** The share of its life still left, which shrinks a streak. */
+    left: number;
+  } | null;
+  size: number;
 };
+
+function burst({
+  seed,
+  count,
+  start,
+  speed,
+  life,
+  gravity,
+  drag,
+  kinds,
+  jitter,
+  delay,
+  fadeTail,
+}: {
+  seed: number;
+  count: number;
+  start: number;
+  speed: readonly [number, number];
+  life: readonly [number, number];
+  gravity: number;
+  drag: number;
+  kinds: readonly SparkKind[];
+  jitter: number;
+  delay: number;
+  fadeTail: number;
+}): Spark[] {
+  const r = random(seed);
+  return Array.from({ length: count }, () => {
+    const angle = -Math.PI / 2 + (r() - 0.5) * Math.PI * 2;
+    const v = lerp(speed[0], speed[1], r());
+    const j = r() * jitter;
+    const ja = r() * Math.PI * 2;
+    const x0 = Math.cos(ja) * j;
+    const y0 = Math.sin(ja) * j;
+    const t0 = start + r() * delay;
+    const span = lerp(life[0], life[1], r());
+    const kind = kinds[Math.floor(r() * kinds.length)] ?? 'dot';
+    const color = Math.floor(r() * 6);
+    const rot = r() * Math.PI * 2;
+    const spin = (r() - 0.5) * 14;
+    r(); // The board draws a flip for confetti squares, which a spark never uses.
+    const size = lerp(0.75, 1.25, r());
+    const vx = Math.cos(angle) * v;
+    const vy = Math.sin(angle) * v;
+    return {
+      kind,
+      color,
+      start: t0,
+      life: span,
+      size,
+      at: (t: number) => {
+        const age = t - t0;
+        if (age < 0 || age > span) return null;
+        const s = age / 1000;
+        const e = 1 - Math.exp(-drag * s);
+        return {
+          x: x0 + (vx * e) / drag,
+          y: y0 + (gravity / drag) * s + ((vy - gravity / drag) * e) / drag,
+          opacity: 1 - segment(age, span - fadeTail, fadeTail),
+          pop: outCubic(segment(age, 0, 90)),
+          angle: kind === 'streak' ? angle : rot + spin * s,
+          left: 1 - age / span,
+        };
+      },
+    };
+  });
+}
+
+/** Where the burst leaves the flame, in the frame below the status bar. */
+export const sparkOrigin = { x: 198, y: 240 } as const;
+
+/** Long light streaks that shrink away fast, then slower small shapes, all with heavy drag. */
+export const sparks: readonly Spark[] = [
+  ...burst({
+    seed: 3,
+    count: 16,
+    start: 1750,
+    speed: [420, 560],
+    life: [380, 480],
+    gravity: 0,
+    drag: 4.6,
+    kinds: ['streak'],
+    jitter: 10,
+    delay: 40,
+    fadeTail: 120,
+  }),
+  ...burst({
+    seed: 5,
+    count: 20,
+    start: 1760,
+    speed: [160, 330],
+    life: [700, 950],
+    gravity: 30,
+    drag: 3.2,
+    kinds: ['pent', 'tri', 'dot'],
+    jitter: 14,
+    delay: 60,
+    fadeTail: 420,
+  }),
+];
+
+/** A small ember drifting off the idling flame, in frame points below the status bar. */
+export type Ember = {
+  start: number;
+  life: number;
+  radius: number;
+  at: (t: number) => { x: number; y: number; opacity: number } | null;
+};
+
+export const embers: readonly Ember[] = (() => {
+  const r = random(19);
+  const out: Ember[] = [];
+  for (let t0 = 820; t0 < streakMotionEnd; t0 += 190 + r() * 170) {
+    const edge = r();
+    const side = r() < 0.5 ? -1 : 1;
+    const top = edge < 0.25;
+    const life = 700 + r() * 450;
+    const radius = 1.4 + r() * 1.1;
+    const x0 = top ? 202 + (r() - 0.5) * 12 : 195 + side * (32 + r() * 10);
+    const y0 = (top ? 268 + r() * 8 : 300 + r() * 42) - 50;
+    const vx = top ? (r() - 0.5) * 24 : side * (16 + r() * 26);
+    const vy = -(22 + r() * 34);
+    out.push({
+      start: t0,
+      life,
+      radius,
+      at: (t) => {
+        const age = t - t0;
+        if (age < 0 || age > life) return null;
+        const s = age / 1000;
+        return {
+          x: x0 + vx * s,
+          y: y0 + vy * s,
+          opacity:
+            Math.min(1, age / 120) *
+            (1 - segment(age, life * 0.45, life * 0.55)),
+        };
+      },
+    });
+  }
+  return out;
+})();
 
 /** The board's flame at rest, in a 132 by 150 box: a round bulb, a tall tongue and a light core. */
 export const flame = {
-  outer:
-    'M20,100 C18,80 24,62 30,48 C34,58 40,66 44,72 C44,50 58,26 74,6 C80,24 94,44 90,68 C96,62 100,58 104,54 C114,68 116,86 112,100 A46,46 0 0 1 20,100Z',
-  core: 'M66,84 C69,94 75,99 77,107 C79,103 82,100 85,98 C88,106 89,112 89,118 A23,23 0 0 1 43,118 C43,110 45,104 48,100 C51,103 53,106 55,108 C57,98 62,92 66,84Z',
+  outer: flamePath(),
+  core: corePath(),
   viewBox: '0 0 132 150',
   width: 108,
   height: 123,

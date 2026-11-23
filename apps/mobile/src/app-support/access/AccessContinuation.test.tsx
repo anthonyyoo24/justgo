@@ -74,6 +74,7 @@ jest.mock('../providers/AppProvider', () => {
   }
   return {
     AppProvider: ({ children }: { children: ReactNode }) => children,
+    useActivityState: () => ({ state: null }),
     useIdentity: () => useSnapshot().identity,
     useJournal: () => useSnapshot().repository,
     useRuntime: () => mockRuntime,

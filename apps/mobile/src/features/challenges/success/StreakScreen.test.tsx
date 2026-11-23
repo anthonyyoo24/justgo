@@ -90,3 +90,28 @@ it('goes on to Reflection when the journal holds no streak', async () => {
     params: { attemptId: uuid(1) },
   });
 });
+
+it('sends a typed link for a later completion that day on to Reflection', async () => {
+  mockId = uuid(2);
+  mockGetAttempt.mockReturnValue(attempt(2));
+  mockJournal = journal(attempt(), attempt(2));
+  const screen = await render(<StreakScreen />);
+  expect(screen.queryByRole('header', { name: /of your streak$/ })).toBeNull();
+  expect(mockRedirect).toHaveBeenCalledWith({
+    pathname: '/reflection',
+    params: { attemptId: uuid(2) },
+  });
+});
+
+it('waits for saved activity before it decides, then shows the streak', async () => {
+  mockJournal = null;
+  const screen = await render(<StreakScreen />);
+  expect(mockRedirect).not.toHaveBeenCalled();
+  expect(screen.queryByRole('header', { name: /of your streak$/ })).toBeNull();
+  mockJournal = journal(attempt());
+  await screen.rerender(<StreakScreen />);
+  expect(mockRedirect).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole('header', { name: 'Day 1 of your streak' }),
+  ).toBeTruthy();
+});

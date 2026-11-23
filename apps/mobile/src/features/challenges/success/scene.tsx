@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Animated, Platform, StyleSheet } from 'react-native';
 import Svg, {
   Defs,
@@ -38,6 +38,31 @@ export function sampled(
     outputRange: [at(from - 1), ...inputRange.map(at), at(to + 1)],
     extrapolate: 'clamp',
   });
+}
+
+/**
+ * Milliseconds since `running` turned on, redrawn every frame until `end`.
+ * For what `Animated` cannot drive: a morphing path, particles or a counting
+ * number. It reads `end` while `running` is off, so a still scene shows its
+ * final frame.
+ */
+export function useFrameClock(end: number, running: boolean) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    let frame = 0;
+    let began: number | null = null;
+    // The first frame sets 0, so a restarted scene begins again.
+    const tick = (now: number) => {
+      began ??= now;
+      const elapsed = Math.min(end, now - began);
+      setT(elapsed);
+      if (elapsed < end) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [end, running]);
+  return running ? t : end;
 }
 
 export const along = (clock: Animated.Value, track: Track) =>

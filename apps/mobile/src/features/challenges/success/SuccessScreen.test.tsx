@@ -36,6 +36,8 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('../../../app-support/providers/AppProvider', () => ({
   useRuntime: () => mockRuntime,
+  // The stat cards wait for saved activity, which these cases do not read.
+  useActivityState: () => ({ state: null }),
   useIdentity: () => ({ account: mockAccount, collectionId: mockCollectionId }),
   useJournal: () => ({
     accountId: mockOwner,

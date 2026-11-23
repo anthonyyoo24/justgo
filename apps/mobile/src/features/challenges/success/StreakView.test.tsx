@@ -4,7 +4,7 @@ jest.mock('react-native-svg', () =>
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: unknown }) => children,
 }));
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import { AppearanceContext } from '../../../platform/appearance/appearance';
@@ -13,9 +13,10 @@ import {
   type MotionPreferences,
 } from '../../../platform/motion/motion';
 import { themes, type Appearance } from '../../../theme/palettes';
-import { flameSway, streakMotionEnd } from './motion';
-import { flameArt } from './palette';
+import { flame, streakMotionEnd } from './motion';
+import { flameArt, weekArt } from './palette';
 import { DeckHeader } from '../deck/DeckHeader';
+import { challengeWeek } from '../deck/week';
 import { StreakView } from './StreakView';
 
 const hidden = { includeHiddenElements: true };
@@ -48,6 +49,12 @@ function inTheme(appearance: Appearance, view: ReactElement) {
   );
 }
 
+// Wednesday the 25th, after going out Monday, Tuesday and today.
+const week = challengeWeek(
+  '2026-11-25',
+  new Set(['2026-11-23', '2026-11-24', '2026-11-25']),
+);
+
 const opacityOf = (element: { props: { style?: unknown } }) =>
   StyleSheet.flatten(element.props.style as never).opacity;
 
@@ -58,8 +65,10 @@ afterEach(() => {
 
 it('starts the streak on day 1 with one Continue button that calls back', async () => {
   const onContinue = jest.fn();
-  const screen = await render(<StreakView days={1} onContinue={onContinue} />);
-  expect(screen.getByText('Current streak')).toBeTruthy();
+  const screen = await render(
+    <StreakView days={1} week={week} onContinue={onContinue} />,
+  );
+  expect(screen.queryByText('Current streak')).toBeNull();
   expect(
     screen.getByRole('header', { name: 'Day 1 of your streak' }),
   ).toBeTruthy();
@@ -71,7 +80,9 @@ it('starts the streak on day 1 with one Continue button that calls back', async 
 });
 
 it('counts a longer streak and keeps the flame out of the accessibility tree', async () => {
-  const screen = await render(<StreakView days={4} onContinue={() => {}} />);
+  const screen = await render(
+    <StreakView days={4} week={week} onContinue={() => {}} />,
+  );
   expect(
     screen.getByRole('header', { name: 'Day 4 of your streak' }),
   ).toBeTruthy();
@@ -86,7 +97,7 @@ it('shows the final frame and starts no animation when motion is reduced', async
   const timing = jest.spyOn(Animated, 'timing');
   const screen = await render(
     <MotionContext.Provider value={motion(true)}>
-      <StreakView days={2} onContinue={() => {}} />
+      <StreakView days={2} week={week} onContinue={() => {}} />
     </MotionContext.Provider>,
   );
   for (const id of ['streak-title', 'streak-action'])
@@ -97,23 +108,23 @@ it('shows the final frame and starts no animation when motion is reduced', async
 
 it('stays still outside the motion provider', async () => {
   const timing = jest.spyOn(Animated, 'timing');
-  const screen = await render(<StreakView days={1} onContinue={() => {}} />);
+  const screen = await render(
+    <StreakView days={1} week={week} onContinue={() => {}} />,
+  );
   expect(opacityOf(screen.getByTestId('streak-title'))).toBe(1);
   expect(timing).not.toHaveBeenCalled();
 });
 
-it('grows the flame once, then sways it until the screen leaves', async () => {
+const outerPath = (screen: Awaited<ReturnType<typeof render>>) =>
+  screen.getByTestId('streak-flame-outer', hidden).props.d as string;
+
+it('morphs the flame, bursts and sheds embers, then settles at rest when the scene ends', async () => {
   jest.useFakeTimers();
-  const runs: {
-    toValue: unknown;
-    duration: unknown;
-    start: jest.Mock;
-    stop: jest.Mock;
-  }[] = [];
+  const runs: { toValue: unknown; start: jest.Mock; stop: jest.Mock }[] = [];
+  const loop = jest.spyOn(Animated, 'loop');
   jest.spyOn(Animated, 'timing').mockImplementation((_value, config) => {
     const run = {
       toValue: config.toValue,
-      duration: config.duration,
       start: jest.fn(),
       stop: jest.fn(),
       reset: jest.fn(),
@@ -124,22 +135,76 @@ it('grows the flame once, then sways it until the screen leaves', async () => {
   });
   const screen = await render(
     <MotionContext.Provider value={motion(false)}>
-      <StreakView days={1} onContinue={() => {}} />
+      <StreakView days={1} week={week} onContinue={() => {}} />
     </MotionContext.Provider>,
   );
   expect(opacityOf(screen.getByTestId('streak-title'))).toBe(0);
+  expect(opacityOf(screen.getByTestId('streak-week'))).toBe(0);
   expect(opacityOf(screen.getByTestId('streak-action'))).toBe(0);
   // Continue stays reachable while it rises into place.
   expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   const show = runs.find((run) => run.toValue === streakMotionEnd);
-  const idle = runs.find((run) => run.duration === flameSway.duration);
   expect(show?.start).toHaveBeenCalledTimes(1);
-  expect(idle?.start).not.toHaveBeenCalled();
-  await act(async () => jest.advanceTimersByTime(flameSway.start));
-  expect(idle?.start).toHaveBeenCalled();
+
+  await act(async () => jest.advanceTimersByTime(1900));
+  expect(outerPath(screen)).not.toBe(flame.outer);
+  expect(screen.getByTestId('streak-particles', hidden)).toBeTruthy();
+
+  await act(async () => jest.advanceTimersByTime(streakMotionEnd));
+  expect(outerPath(screen)).toBe(flame.outer);
+  expect(screen.queryByTestId('streak-particles', hidden)).toBeNull();
+  // Nothing keeps moving after the scene, as the board's clock stops there.
+  expect(loop).not.toHaveBeenCalled();
   await screen.unmount();
   expect(show?.stop).toHaveBeenCalled();
-  expect(idle?.stop).toHaveBeenCalled();
+});
+
+it('rests the flame with no particles when motion is reduced', async () => {
+  const screen = await render(
+    <MotionContext.Provider value={motion(true)}>
+      <StreakView days={3} week={week} onContinue={() => {}} />
+    </MotionContext.Provider>,
+  );
+  expect(outerPath(screen)).toBe(flame.outer);
+  expect(screen.queryByTestId('streak-particles', hidden)).toBeNull();
+  expect(opacityOf(screen.getByTestId('streak-today-flame', hidden))).toBe(1);
+});
+
+it('lists this week with a flame in each day out and today in the primary ring', async () => {
+  const colors = themes.dark.colors;
+  const screen = await render(
+    inTheme('dark', <StreakView days={3} week={week} onContinue={() => {}} />),
+  );
+  const list = screen.getByLabelText('This week');
+  expect(
+    within(list)
+      .getAllByRole('listitem')
+      .map((item) => item.props.accessibilityLabel),
+  ).toEqual([
+    'SUN 22, no challenge',
+    'MON 23, went out',
+    'TUE 24, went out',
+    'WED 25, today, went out',
+    'THU 26',
+    'FRI 27',
+    'SAT 28',
+  ]);
+  expect(screen.getByTestId('streak-ring-2026-11-25')).toHaveStyle({
+    borderColor: colors.primary,
+    backgroundColor: colors.chip,
+  });
+  expect(screen.getByTestId('streak-ring-2026-11-24')).toHaveStyle({
+    borderColor: colors.ring,
+  });
+  expect(screen.getByTestId('streak-ring-2026-11-26')).toHaveStyle({
+    borderColor: weekArt.dark.ring,
+  });
+  expect(screen.getByText('WED')).toHaveStyle({ color: colors.primary });
+  expect(screen.getByText('THU')).toHaveStyle({
+    color: weekArt.dark.quietName,
+  });
+  for (const date of ['2026-11-22', '2026-11-26'])
+    expect(screen.getByTestId(`streak-ring-${date}`).children).toHaveLength(0);
 });
 
 it.each<Appearance>(['light', 'dark'])(
@@ -147,19 +212,19 @@ it.each<Appearance>(['light', 'dark'])(
   async (appearance) => {
     const colors = themes[appearance].colors;
     const screen = await render(
-      inTheme(appearance, <StreakView days={1} onContinue={() => {}} />),
+      inTheme(
+        appearance,
+        <StreakView days={1} week={week} onContinue={() => {}} />,
+      ),
     );
     expect(screen.getByTestId('streak-surface')).toHaveStyle({
       backgroundColor: colors.background,
-    });
-    expect(screen.getByText('Current streak')).toHaveStyle({
-      color: colors.sectionLabel,
     });
     expect(screen.getByText('Day 1 of your streak')).toHaveStyle({
       color: colors.text,
     });
     expect(screen.getByText(`You started a streak.\n${keepGoing}`)).toHaveStyle(
-      { color: colors.mutedText },
+      { color: colors.supportingText },
     );
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveStyle({
       backgroundColor: colors.primary,
@@ -180,8 +245,8 @@ it('gives every gradient its own id beside the deck header and a second streak',
   const screen = await render(
     <>
       <DeckHeader title="Gym" streak={1} scale={1} />
-      <StreakView days={1} onContinue={() => {}} />
-      <StreakView days={2} onContinue={() => {}} />
+      <StreakView days={1} week={week} onContinue={() => {}} />
+      <StreakView days={2} week={week} onContinue={() => {}} />
     </>,
   );
   const ids = screen.container
