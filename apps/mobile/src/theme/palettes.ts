@@ -53,6 +53,11 @@ export type ThemeColors = {
   glow: string;
   /** Days that have not happened yet. */
   faintText: string;
+  /** A text box drawn on the ground, such as the reflection writing box. */
+  field: string;
+  fieldBorder: string;
+  /** The glow around a chosen choice, such as the reflection face ring. */
+  selectionGlow: string;
 
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
@@ -111,6 +116,9 @@ const cream: ThemeColors = {
   ring: 'rgba(20, 47, 70, 0.34)',
   glow: 'rgba(241, 164, 113, 0.6)',
   faintText: '#98A3AE',
+  field: '#FFFCF8',
+  fieldBorder: '#E6D2C1',
+  selectionGlow: 'transparent',
 
   dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
@@ -158,6 +166,9 @@ const navy: ThemeColors = {
   ring: 'rgba(252, 225, 203, 0.42)',
   glow: 'rgba(252, 225, 203, 0.42)',
   faintText: 'rgba(249, 239, 232, 0.26)',
+  field: 'rgba(249, 239, 232, 0.06)',
+  fieldBorder: 'rgba(249, 239, 232, 0.16)',
+  selectionGlow: 'rgba(252, 225, 203, 0.35)',
 
   dialog: '#FFFCF8',
   scrim: 'rgba(2, 10, 18, 0.62)',
