@@ -74,13 +74,21 @@ export function TimerRing({
         >
           <Defs>
             <RadialGradient id="active-ring-glow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0.55" stopColor={colors.ringGlow} stopOpacity={0} />
+              <Stop
+                offset="0.55"
+                stopColor={colors.timerRingGlow}
+                stopOpacity={0}
+              />
               <Stop
                 offset="0.72"
-                stopColor={colors.ringGlow}
+                stopColor={colors.timerRingGlow}
                 stopOpacity={0.9}
               />
-              <Stop offset="1" stopColor={colors.ringGlow} stopOpacity={0} />
+              <Stop
+                offset="1"
+                stopColor={colors.timerRingGlow}
+                stopOpacity={0}
+              />
             </RadialGradient>
           </Defs>
           <Circle
@@ -94,7 +102,7 @@ export function TimerRing({
               cx={box / 2}
               cy={box / 2}
               r={radius}
-              stroke={colors.ringGlow}
+              stroke={colors.timerRingGlow}
               strokeWidth={stroke * 2.4}
               strokeLinecap="round"
               strokeDasharray={`${arc} ${circumference}`}
@@ -117,7 +125,7 @@ export function TimerRing({
           cx={box / 2}
           cy={box / 2}
           r={radius}
-          stroke={colors.ringTrack}
+          stroke={colors.timerRingTrack}
           strokeWidth={stroke}
           fill="none"
         />
@@ -127,7 +135,7 @@ export function TimerRing({
             cx={box / 2}
             cy={box / 2}
             r={radius}
-            stroke={colors.ring}
+            stroke={colors.timerRing}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${arc} ${circumference}`}

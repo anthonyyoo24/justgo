@@ -102,7 +102,7 @@ export function ActiveChallenge({
         >
           {timer}
         </Text>
-        <Text style={[styles.timerCaption, { color: colors.ringLabel }]}>
+        <Text style={[styles.timerCaption, { color: colors.timerRingLabel }]}>
           {seconds ? 'Time remaining' : "Time's up. Give it a go."}
         </Text>
       </TimerRing>

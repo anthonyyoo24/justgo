@@ -264,13 +264,13 @@ it.each([
     await act(() => jest.advanceTimersByTime(1000));
     expect(
       screen.getByTestId('active-timer-arc', decorative).props.stroke,
-    ).toBe(colors.ring);
+    ).toBe(colors.timerRing);
     expect(
       screen.getByTestId('active-timer-track', decorative).props.stroke,
-    ).toBe(colors.ringTrack);
+    ).toBe(colors.timerRingTrack);
     const color = (text: string) =>
       StyleSheet.flatten(screen.getByText(text).props.style).color;
-    expect(color('Time remaining')).toBe(colors.ringLabel);
+    expect(color('Time remaining')).toBe(colors.timerRingLabel);
     expect(color('Finish it to make your streak 6 days.')).toBe(
       colors.supportingText,
     );
