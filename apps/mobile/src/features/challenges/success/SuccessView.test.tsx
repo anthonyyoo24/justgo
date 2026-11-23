@@ -7,17 +7,10 @@ import {
   type MotionPreferences,
 } from '../../../platform/motion/motion';
 import { themes, type Appearance } from '../../../theme/palettes';
-import type { WeekDay } from '../deck/week';
 import { successMotionEnd } from './motion';
-import { statArt } from './palette';
 import { SuccessView } from './SuccessView';
 
 const hidden = { includeHiddenElements: true };
-const day = (done: boolean) => ({ done }) as WeekDay;
-const progress = {
-  streak: 3,
-  week: [true, true, false, true, true, false, false].map(day),
-};
 
 function motion(reduceMotion: boolean): MotionPreferences {
   return {
@@ -56,9 +49,7 @@ afterEach(() => {
 
 it('celebrates with one Continue button that calls back', async () => {
   const onContinue = jest.fn();
-  const screen = await render(
-    <SuccessView progress={progress} onContinue={onContinue} />,
-  );
+  const screen = await render(<SuccessView onContinue={onContinue} />);
   expect(screen.getByRole('header', { name: 'That’s a win!' })).toBeTruthy();
   expect(
     screen.getByText(
@@ -74,7 +65,7 @@ it('shows the final frame with no confetti or turning rays when motion is reduce
   const timing = jest.spyOn(Animated, 'timing');
   const screen = await render(
     <MotionContext.Provider value={motion(true)}>
-      <SuccessView progress={progress} onContinue={() => {}} />
+      <SuccessView onContinue={() => {}} />
     </MotionContext.Provider>,
   );
   for (const id of ['success-title', 'success-message', 'success-action'])
@@ -86,9 +77,7 @@ it('shows the final frame with no confetti or turning rays when motion is reduce
 
 it('stays still outside the motion provider', async () => {
   const timing = jest.spyOn(Animated, 'timing');
-  const screen = await render(
-    <SuccessView progress={progress} onContinue={() => {}} />,
-  );
+  const screen = await render(<SuccessView onContinue={() => {}} />);
   expect(opacityOf(screen.getByTestId('success-title'))).toBe(1);
   expect(screen.queryByTestId('success-confetti', hidden)).toBeNull();
   expect(timing).not.toHaveBeenCalled();
@@ -109,11 +98,7 @@ it('holds the first frame until it plays, then runs the timeline once with confe
   });
   const view = (playing: boolean) => (
     <MotionContext.Provider value={motion(false)}>
-      <SuccessView
-        progress={progress}
-        onContinue={() => {}}
-        playing={playing}
-      />
+      <SuccessView onContinue={() => {}} playing={playing} />
     </MotionContext.Provider>
   );
   const screen = await render(view(false));
@@ -149,10 +134,7 @@ it.each<Appearance>(['light', 'dark'])(
   async (appearance) => {
     const colors = themes[appearance].colors;
     const screen = await render(
-      inTheme(
-        appearance,
-        <SuccessView progress={progress} onContinue={() => {}} />,
-      ),
+      inTheme(appearance, <SuccessView onContinue={() => {}} />),
     );
     expect(screen.getByTestId('success-surface')).toHaveStyle({
       backgroundColor: colors.background,
@@ -174,77 +156,9 @@ it.each<Appearance>(['light', 'dark'])(
   },
 );
 
-it('shows the streak and this week as cards the screen reader can read', async () => {
-  const screen = await render(
-    <SuccessView progress={progress} onContinue={() => {}} />,
-  );
-  expect(screen.getByLabelText('Streak, 3 days')).toBeTruthy();
-  expect(screen.getByLabelText('This week, 4 of 7')).toBeTruthy();
-  expect(screen.getByText('3 days')).toBeTruthy();
-  expect(screen.getByText('4 of 7')).toBeTruthy();
+it('shows no stat cards, leaving the streak to the streak screen (#634)', async () => {
+  const screen = await render(<SuccessView onContinue={() => {}} />);
+  expect(screen.queryByTestId('success-stats', hidden)).toBeNull();
+  expect(screen.queryByText('STREAK', hidden)).toBeNull();
+  expect(screen.queryByText('THIS WEEK', hidden)).toBeNull();
 });
-
-it('says 1 day for a new streak', async () => {
-  const screen = await render(
-    <SuccessView
-      progress={{ streak: 1, week: [true, false].map(day) }}
-      onContinue={() => {}}
-    />,
-  );
-  expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
-  expect(screen.getByLabelText('This week, 1 of 7')).toBeTruthy();
-});
-
-it('keeps the card row empty while saved activity loads', async () => {
-  const screen = await render(
-    <SuccessView progress={{ streak: 0, week: null }} onContinue={() => {}} />,
-  );
-  expect(screen.getByTestId('success-stats')).toBeTruthy();
-  expect(screen.queryByTestId('success-stat-streak')).toBeNull();
-});
-
-it('pops the cards in and counts their values up while it plays', async () => {
-  jest.useFakeTimers();
-  jest.spyOn(Animated, 'timing').mockImplementation(
-    () =>
-      ({
-        start: jest.fn(),
-        stop: jest.fn(),
-        reset: jest.fn(),
-        _isUsingNativeDriver: () => false,
-      }) as unknown as Animated.CompositeAnimation,
-  );
-  const screen = await render(
-    <MotionContext.Provider value={motion(false)}>
-      <SuccessView progress={progress} onContinue={() => {}} />
-    </MotionContext.Provider>,
-  );
-  expect(opacityOf(screen.getByTestId('success-stat-streak'))).toBe(0);
-  expect(screen.getByText('1 day')).toBeTruthy();
-  expect(screen.getByText('1 of 7')).toBeTruthy();
-  await act(async () => jest.advanceTimersByTime(successMotionEnd + 100));
-  expect(screen.getByText('3 days')).toBeTruthy();
-  expect(screen.getByText('4 of 7')).toBeTruthy();
-});
-
-it.each<Appearance>(['light', 'dark'])(
-  'draws the cards in the board colors in %s',
-  async (appearance) => {
-    const art = statArt[appearance];
-    const screen = await render(
-      inTheme(
-        appearance,
-        <SuccessView progress={progress} onContinue={() => {}} />,
-      ),
-    );
-    expect(screen.getByTestId('success-stat-streak')).toHaveStyle({
-      backgroundColor: art.streak,
-    });
-    expect(screen.getByTestId('success-stat-week')).toHaveStyle({
-      backgroundColor: art.week,
-    });
-    expect(screen.getByText('3 days')).toHaveStyle({
-      color: art.value ?? art.streak,
-    });
-  },
-);

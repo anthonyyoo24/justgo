@@ -22,6 +22,7 @@ const journal = (...attempts: Attempt[]) => ({
   localEntries: {},
 });
 let mockJournal: ReturnType<typeof journal>;
+let mockReady: boolean;
 const mockRuntime = {
   challenges: {
     dismissSuccess: jest.fn(),
@@ -34,16 +35,19 @@ jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   Link: () => null,
 }));
+const mockRepository = {
+  accountId: mockOwner,
+  getAttempt: mockGetAttempt,
+  store: { getState: () => mockJournal },
+};
 jest.mock('../../../app-support/providers/AppProvider', () => ({
   useRuntime: () => mockRuntime,
-  // The stat cards wait for saved activity, which these cases do not read.
-  useActivityState: () => ({ state: null }),
-  useIdentity: () => ({ account: mockAccount, collectionId: mockCollectionId }),
-  useJournal: () => ({
-    accountId: mockOwner,
-    getAttempt: mockGetAttempt,
-    store: { getState: () => mockJournal },
+  useActivityState: () => ({
+    repository: mockRepository,
+    state: { ...mockJournal, ready: mockReady },
   }),
+  useIdentity: () => ({ account: mockAccount, collectionId: mockCollectionId }),
+  useJournal: () => mockRepository,
 }));
 beforeEach(() => {
   mockId = uuid(1);
@@ -52,6 +56,7 @@ beforeEach(() => {
   mockGetAttempt.mockReturnValue(attempt());
   // A later completion today, so Continue goes straight to Reflection.
   mockJournal = journal(attempt(0), attempt());
+  mockReady = true;
   mockRouter.replace.mockClear();
   mockRuntime.challenges.dismissSuccess.mockClear();
 });
@@ -111,4 +116,17 @@ it('handles a route with no completion ID', async () => {
   expect(
     screen.getByText('Complete a challenge to see its result here.'),
   ).toBeTruthy();
+});
+it('shows nothing until saved activity loads, then the completion', async () => {
+  mockReady = false;
+  mockGetAttempt.mockReturnValue(undefined);
+  const screen = await render(<SuccessScreen />);
+  expect(screen.getByTestId('success-loading')).toBeTruthy();
+  expect(screen.queryByText('Your completed challenge')).toBeNull();
+  expect(screen.queryByText('That’s a win!')).toBeNull();
+  mockReady = true;
+  mockGetAttempt.mockReturnValue(attempt());
+  await screen.rerender(<SuccessScreen />);
+  expect(screen.queryByTestId('success-loading')).toBeNull();
+  expect(screen.getByText('That’s a win!')).toBeTruthy();
 });

@@ -1,9 +1,11 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { View } from 'react-native';
 import { useActivityState } from '../../../app-support/providers/AppProvider';
-import { useTheme } from '../../../platform/appearance/appearance';
 import { useDeckProgress } from '../deck/useDeckProgress';
-import { MissingCompletion, useOwnedAttempt } from './owned-attempt';
+import {
+  CompletionLoading,
+  MissingCompletion,
+  useOwnedAttempt,
+} from './owned-attempt';
 import { streakOpenedBy } from './streak';
 import { StreakView } from './StreakView';
 
@@ -14,19 +16,14 @@ import { StreakView } from './StreakView';
  */
 export function StreakScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId?: string }>();
-  const attempt = useOwnedAttempt(attemptId);
+  const owned = useOwnedAttempt(attemptId);
   const { state } = useActivityState();
   const { week } = useDeckProgress();
-  const { colors } = useTheme();
   const router = useRouter();
-  if (!attempt) return <MissingCompletion />;
-  if (!state)
-    return (
-      <View
-        testID="streak-loading"
-        style={{ flex: 1, backgroundColor: colors.background }}
-      />
-    );
+  if (owned.status === 'missing') return <MissingCompletion />;
+  if (owned.status === 'loading' || !state)
+    return <CompletionLoading testID="streak-loading" />;
+  const { attempt } = owned;
   const reflection = {
     pathname: '/reflection',
     params: { attemptId: attempt.id },

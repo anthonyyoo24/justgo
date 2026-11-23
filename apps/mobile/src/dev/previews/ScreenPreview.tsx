@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProgressView } from '../../features/progress/ProgressView';
 import { moveMonth } from '../../features/progress/calendar-dates';
 import { DeckPreview } from './challenges/DeckPreview';
-import { challengeWeek } from '../../features/challenges/deck/week';
 import { SuccessView } from '../../features/challenges/success/SuccessView';
 import { ReflectionView } from '../../features/reflections/ReflectionView';
 import type { FeelingCode } from '@justgo/contracts';
@@ -86,13 +85,6 @@ const previewMonth: ProgressResponse = {
     reps: reps!,
   })),
 };
-const previewProgress = {
-  streak: previewMonth.currentStreak ?? 0,
-  week: challengeWeek(
-    previewMonth.today,
-    new Set(previewMonth.days?.map((day) => day.date)),
-  ),
-};
 const emptyMonth: ProgressResponse = {
   ...previewMonth,
   currentStreak: 0,
@@ -144,12 +136,7 @@ export function ScreenPreview({
   );
   if (!__DEV__) return <Redirect href="/" />;
   if (step === 'success')
-    return (
-      <SuccessView
-        progress={previewProgress}
-        onContinue={() => setStep('reflection')}
-      />
-    );
+    return <SuccessView onContinue={() => setStep('reflection')} />;
   if (step === 'reflection') {
     const done = () => {
       setStep('deck');
