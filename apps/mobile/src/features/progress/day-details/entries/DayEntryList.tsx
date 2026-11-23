@@ -16,6 +16,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import type { ProgressEntry } from '../../types';
+import { entryListTopMargin } from '../sheet-motion/day-sheet-geometry';
 
 const rowBatch = 8;
 
@@ -214,6 +215,6 @@ function EntrySlot({
 }
 
 const styles = StyleSheet.create({
-  scroll: { marginTop: 12 },
-  entries: { paddingRight: 12, paddingBottom: 0 },
+  scroll: { marginTop: entryListTopMargin },
+  entries: { paddingRight: 0, paddingBottom: 0 },
 });

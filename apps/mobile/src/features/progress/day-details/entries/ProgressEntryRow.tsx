@@ -3,50 +3,79 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { feelingChoices, type FeelingCode } from '@justgo/contracts';
 import type { ProgressEntry } from '../../types';
-import { colors, fontFamilies, typography } from '../../../../theme/tokens';
+import { fontFamilies } from '../../../../theme/tokens';
+import { useTheme } from '../../../../platform/appearance/appearance';
 import { FeelingFace } from '../../../reflections/FeelingFace';
 import { activityTime } from '../../calendar-dates';
+import { tint } from '../tint';
 import { SlidingEntryDetails } from './SlidingEntryDetails';
 import { DayReflectionPlaceholder } from '../reflection-editor/DayReflectionEditor';
-const entryMetaInk = '#5F7391';
-const entryVerticalPadding = 12;
+const entryBottomPadding = 20;
+const ringSize = 36;
+const ringGap = 14;
+const noFeeling = 'No feeling yet';
 const feelingLabel = (feeling: FeelingCode | null) =>
-  feelingChoices.find((option) => option.code === feeling)?.label ??
-  'Not recorded';
-function EntryClockIcon() {
+  feelingChoices.find((option) => option.code === feeling)?.label ?? null;
+// The row's name repeats the chip's visible text, recorded or not.
+const feelingName = (feeling: FeelingCode | null) => {
+  const label = feelingLabel(feeling);
+  return label ? `Feeling: ${label}` : noFeeling;
+};
+
+function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
+  const { colors } = useTheme();
+  if (!feeling)
+    return (
+      <View
+        testID="entry-feeling"
+        style={[styles.chip, styles.emptyChip, { borderColor: colors.outline }]}
+      >
+        <Svg
+          testID="empty-feeling-circle"
+          width={20}
+          height={20}
+          viewBox="0 0 20 20"
+          aria-hidden
+        >
+          <Circle
+            cx="10"
+            cy="10"
+            r="9"
+            fill="none"
+            stroke={colors.outline}
+            strokeWidth="1.5"
+            strokeDasharray="2.2 2.2"
+          />
+        </Svg>
+        <Text style={[styles.emptyChipText, { color: colors.mutedText }]}>
+          {noFeeling}
+        </Text>
+      </View>
+    );
   return (
-    <Svg
-      testID="entry-clock-icon"
-      width={16}
-      height={16}
-      viewBox="0 0 16 16"
-      aria-hidden
+    <View
+      testID="entry-feeling"
+      style={[
+        styles.chip,
+        {
+          backgroundColor: colors.groundRaised,
+          borderColor: colors.groundBorder,
+        },
+      ]}
     >
-      <Circle
-        cx={8}
-        cy={8}
-        r={6.25}
-        fill="none"
-        stroke={entryMetaInk}
-        strokeWidth={1.3}
-      />
-      <Path
-        d="M8 4.2v4.2l2.7 1.8"
-        fill="none"
-        stroke={entryMetaInk}
-        strokeWidth={1.3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
+      <FeelingFace feeling={feeling} size={22} selected={false} />
+      <Text style={[styles.chipText, { color: colors.text }]}>
+        {feelingLabel(feeling)}
+      </Text>
+    </View>
   );
 }
 
-function ReflectionPencil() {
+function ReflectionPencil({ color }: { color: string }) {
   return (
     <Image
       source={require('../../../../../assets/icons/reflection-pencil.png')}
-      style={styles.reflectionPencil}
+      style={[styles.reflectionPencil, { tintColor: color }]}
       resizeMode="contain"
       aria-hidden
     />
@@ -60,17 +89,22 @@ function SavedReflection({
   text: string;
   onEdit?: (() => void) | undefined;
 }) {
+  const { colors } = useTheme();
   return (
-    <View testID="reflection-content" style={styles.reflection}>
-      {!onEdit && (
-        <View style={styles.reflectionHeading}>
-          <ReflectionPencil />
-          <Text style={styles.reflectionLabel}>Saved reflection</Text>
-        </View>
-      )}
-      <Text
-        style={[styles.reflectionText, onEdit && styles.editableReflectionText]}
-      >
+    <View
+      testID="reflection-content"
+      style={[
+        styles.reflection,
+        {
+          backgroundColor: colors.groundRaised,
+          borderColor: colors.groundBorder,
+        },
+      ]}
+    >
+      <Text style={[styles.boxLabel, { color: colors.sectionLabel }]}>
+        Saved reflection
+      </Text>
+      <Text style={[styles.reflectionText, { color: colors.text }]}>
         {text}
       </Text>
       {onEdit && (
@@ -78,10 +112,11 @@ function SavedReflection({
           accessibilityRole="button"
           accessibilityLabel="Edit reflection"
           onPress={onEdit}
-          style={styles.editAction}
+          hitSlop={{ top: 7, bottom: 7 }}
+          style={[styles.editAction, { borderColor: colors.outline }]}
         >
-          <ReflectionPencil />
-          <Text style={styles.reflectionActionText}>Edit</Text>
+          <ReflectionPencil color={colors.text} />
+          <Text style={[styles.actionText, { color: colors.text }]}>Edit</Text>
         </Pressable>
       )}
     </View>
@@ -96,6 +131,8 @@ function SavedReflection({
 type EntryRowProps = {
   entry: ProgressEntry;
   index: number;
+  /** The last loaded row of a finished day draws no timeline below its ring. */
+  last?: boolean;
   expanded: boolean;
   onToggle: (id: string) => void;
   reduceMotion: boolean;
@@ -109,6 +146,7 @@ type EntryRowProps = {
 export const ProgressEntryRow = memo(function ProgressEntryRow({
   entry,
   index,
+  last = false,
   expanded,
   onToggle,
   reduceMotion,
@@ -118,24 +156,34 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
   onEditorOpened,
   onSummaryHeightChange,
 }: EntryRowProps) {
+  const { colors } = useTheme();
   const submitted = entry.reflectionStatus === 'submitted';
   const feeling = submitted ? entry.feeling : null;
   const reflection = submitted ? entry.reflectionText?.trim() : null;
   const opened = (!!reflection && expanded) || editing;
-  const action =
+  // The accessible name keeps its long-standing wording; the board shows
+  // sentence case on screen.
+  const [action, shownAction] =
     editing && !reflection
-      ? 'Cancel'
+      ? ['Cancel', 'Cancel']
       : opened
-        ? 'Hide Reflection'
+        ? ['Hide Reflection', 'Hide reflection']
         : reflection
-          ? 'View Reflection'
-          : 'Add reflection';
+          ? ['View Reflection', 'View reflection']
+          : ['Add reflection', 'Add reflection'];
   const actionable = !!reflection || !!onEdit;
   const Row = actionable ? Pressable : View;
   const time = activityTime(entry.startedAt, entry.timeZone);
 
   return (
     <View style={styles.entry}>
+      {!last && (
+        <View
+          testID="entry-timeline"
+          aria-hidden
+          style={[styles.timeline, { backgroundColor: colors.groundBorder }]}
+        />
+      )}
       <Row
         onLayout={
           onSummaryHeightChange
@@ -143,14 +191,14 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
                 onSummaryHeightChange(
                   Math.max(
                     styles.entry.minHeight,
-                    layout.y + layout.height + entryVerticalPadding,
+                    layout.y + layout.height + entryBottomPadding,
                   ),
                 )
             : undefined
         }
         accessible
         accessibilityRole={actionable ? 'button' : undefined}
-        accessibilityLabel={`Rep ${index + 1}. ${entry.instruction}. ${time}. Feeling: ${feelingLabel(feeling)}${actionable ? `. ${action}` : ''}`}
+        accessibilityLabel={`Rep ${index + 1}. ${entry.instruction}. ${time}. ${feelingName(feeling)}${actionable ? `. ${action}` : ''}`}
         accessibilityState={actionable ? { expanded: opened } : undefined}
         onPress={() =>
           (reflection || editing ? onToggle : onEdit)?.(entry.attemptId)
@@ -158,22 +206,34 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
         hitSlop={actionable ? { top: 12, bottom: 12 } : undefined}
         style={styles.entryRow}
       >
-        <Text style={styles.ordinal}>{String(index + 1).padStart(2, '0')}</Text>
+        <View
+          testID="entry-ring"
+          style={[
+            styles.ring,
+            {
+              borderColor: tint(colors.text, 0.38),
+              backgroundColor: colors.chip,
+            },
+          ]}
+        >
+          <Text style={[styles.ordinal, { color: colors.text }]}>
+            {index + 1}
+          </Text>
+        </View>
         <View style={styles.entryMain}>
+          <Text style={[styles.time, { color: colors.sectionLabel }]}>
+            {time}
+          </Text>
           <Text
             numberOfLines={opened ? undefined : 2}
-            style={styles.entryTitle}
+            style={[styles.entryTitle, { color: colors.text }]}
           >
             {entry.instruction}
           </Text>
           <View testID="entry-metadata-row" style={styles.entryMeta}>
-            <View style={styles.entryMetaItem}>
-              <EntryClockIcon />
-              <Text style={styles.entryMetaText}>{time}</Text>
-            </View>
+            <FeelingChip feeling={feeling} />
             {actionable && (
               <View testID="reflection-action" style={styles.reflectionAction}>
-                <View style={styles.reflectionDivider} aria-hidden />
                 {!reflection && (
                   <Svg
                     testID={
@@ -188,13 +248,15 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
                     <Path
                       d={editing ? 'M3.5 3.5l9 9m0-9-9 9' : 'M8 2v12M2 8h12'}
                       fill="none"
-                      stroke={colors.ink}
-                      strokeWidth={1.5}
+                      stroke={colors.text}
+                      strokeWidth={1.7}
                       strokeLinecap="round"
                     />
                   </Svg>
                 )}
-                <Text style={styles.reflectionActionText}>{action}</Text>
+                <Text style={[styles.actionText, { color: colors.text }]}>
+                  {shownAction}
+                </Text>
                 {!!reflection && (
                   <Svg
                     testID="reflection-chevron"
@@ -206,7 +268,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
                     <Path
                       d={opened ? 'm1.5 7 4-4 4 4' : 'm1.5 4 4 4 4-4'}
                       fill="none"
-                      stroke="#647D99"
+                      stroke={colors.text}
                       strokeWidth={1.6}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -217,49 +279,26 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
             )}
           </View>
         </View>
-        <View testID="entry-feeling" style={styles.feeling}>
-          <Text style={styles.after}>Feeling</Text>
-          {feeling ? (
-            <FeelingFace feeling={feeling} size={36} selected={false} />
-          ) : (
-            <Svg
-              testID="empty-feeling-circle"
-              width={36}
-              height={36}
-              viewBox="0 0 36 36"
-              aria-hidden
-            >
-              <Circle
-                cx="18"
-                cy="18"
-                r="16.5"
-                fill="none"
-                stroke="#9AAAC0"
-                strokeWidth="1.6"
-                strokeDasharray="0.1 4.2"
-                strokeLinecap="round"
-              />
-            </Svg>
-          )}
-        </View>
       </Row>
       {actionable && (
-        <SlidingEntryDetails
-          open={opened}
-          reduceMotion={reduceMotion}
-          contentKey={reflection && !editor ? 'saved' : 'editor'}
-          onOpened={editing ? onEditorOpened : undefined}
-        >
-          {editor ??
-            (reflection ? (
-              <SavedReflection
-                text={reflection}
-                onEdit={onEdit ? () => onEdit(entry.attemptId) : undefined}
-              />
-            ) : (
-              <DayReflectionPlaceholder />
-            ))}
-        </SlidingEntryDetails>
+        <View style={styles.details}>
+          <SlidingEntryDetails
+            open={opened}
+            reduceMotion={reduceMotion}
+            contentKey={reflection && !editor ? 'saved' : 'editor'}
+            onOpened={editing ? onEditorOpened : undefined}
+          >
+            {editor ??
+              (reflection ? (
+                <SavedReflection
+                  text={reflection}
+                  onEdit={onEdit ? () => onEdit(entry.attemptId) : undefined}
+                />
+              ) : (
+                <DayReflectionPlaceholder />
+              ))}
+          </SlidingEntryDetails>
+        </View>
       )}
     </View>
   );
@@ -272,6 +311,7 @@ function sameEntryRow(previous: EntryRowProps, next: EntryRowProps) {
   return (
     fields.every((field) => previous.entry[field] === next.entry[field]) &&
     previous.index === next.index &&
+    previous.last === next.last &&
     previous.expanded === next.expanded &&
     previous.editing === next.editing &&
     previous.reduceMotion === next.reduceMotion &&
@@ -285,110 +325,115 @@ function sameEntryRow(previous: EntryRowProps, next: EntryRowProps) {
 
 const styles = StyleSheet.create({
   entry: {
-    borderTopWidth: 1,
-    borderTopColor: '#E8E3DE',
-    minHeight: 73,
-    paddingVertical: entryVerticalPadding,
+    minHeight: ringSize + entryBottomPadding,
+    paddingBottom: entryBottomPadding,
   },
-  entryRow: { flexDirection: 'row', gap: 9 },
+  timeline: {
+    position: 'absolute',
+    left: ringSize / 2 - 1,
+    top: ringSize + 6,
+    bottom: 0,
+    width: 2,
+    borderRadius: 1,
+  },
+  entryRow: { flexDirection: 'row', gap: ringGap },
+  ring: {
+    width: ringSize,
+    height: ringSize,
+    borderRadius: ringSize / 2,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
   ordinal: {
     fontFamily: fontFamilies.display,
-    fontSize: 17,
-    color: '#5F7391',
-    width: 30,
-    transform: [{ translateY: 6 }],
+    fontSize: 14,
+    lineHeight: 17,
+    fontWeight: '700',
   },
-  entryMain: {
-    flex: 1,
-    borderLeftWidth: 1,
-    borderLeftColor: '#DDDAD5',
-    paddingLeft: 12,
+  entryMain: { flex: 1, minWidth: 0, paddingTop: 1 },
+  time: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 11,
+    lineHeight: 13,
+    letterSpacing: 1.4,
   },
   entryTitle: {
     fontFamily: fontFamilies.display,
-    color: colors.ink,
-    fontSize: 18,
+    fontSize: 16.5,
     fontWeight: '700',
-    letterSpacing: -0.15,
+    letterSpacing: -0.2,
     lineHeight: 22,
+    marginTop: 6,
   },
   entryMeta: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    columnGap: 8,
-    rowGap: 4,
-    minHeight: 17,
-    marginTop: 7,
+    columnGap: 12,
+    rowGap: 8,
+    marginTop: 10,
   },
-  entryMetaItem: {
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    flexShrink: 0,
+    height: 30,
+    paddingLeft: 4,
+    paddingRight: 11,
+    borderRadius: 15,
+    borderWidth: 1,
   },
-  entryMetaText: {
-    fontFamily: fontFamilies.regular,
-    color: entryMetaInk,
+  emptyChip: { borderStyle: 'dashed', borderWidth: 1.5, paddingLeft: 5 },
+  chipText: { fontFamily: fontFamilies.semibold, fontSize: 12, lineHeight: 16 },
+  emptyChipText: {
+    fontFamily: fontFamilies.medium,
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 16,
   },
   reflectionAction: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     flexShrink: 0,
-    minHeight: 17,
+    minHeight: 30,
   },
-  reflectionDivider: {
-    width: 1,
-    height: 15,
-    backgroundColor: '#C7CDD2',
-    marginRight: 2,
-  },
-  reflectionPencil: { width: 15.305, height: 16.464, flexShrink: 0 },
-  reflectionActionText: {
-    fontFamily: fontFamilies.regular,
-    color: '#6B809B',
-    fontSize: 12,
+  actionText: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 12.5,
     lineHeight: 17,
   },
-  feeling: {
-    width: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  after: { fontFamily: fontFamilies.regular, color: '#7287A3', fontSize: 11 },
+  details: { marginLeft: ringSize + ringGap },
   reflection: {
-    backgroundColor: '#FAEFEB',
-    borderRadius: 8,
-    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
-  reflectionHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  boxLabel: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 10,
+    lineHeight: 12,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
   },
-  reflectionLabel: { ...typography.caption, color: '#6B809B' },
-  editAction: {
-    position: 'absolute',
-    right: 4,
-    top: 0,
-    minWidth: 54,
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  editableReflectionText: { paddingRight: 56, marginTop: 0 },
   reflectionText: {
-    fontFamily: fontFamilies.display,
-    fontStyle: 'italic',
-    fontSize: 18,
-    lineHeight: 24,
-    color: colors.ink,
-    marginTop: 6,
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 8,
   },
+  editAction: {
+    alignSelf: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 30,
+    marginTop: 10,
+    paddingHorizontal: 12,
+    borderRadius: 15,
+    borderWidth: 1.5,
+  },
+  reflectionPencil: { width: 12, height: 13, flexShrink: 0 },
 });

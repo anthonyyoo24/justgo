@@ -88,8 +88,7 @@ test('Progress matches Challenge and keeps its smaller absolute close icon from 
         return {
           accessibleTarget: target.width >= 44 && target.height >= 44,
           smallerIcon:
-            Math.abs(icon.width - 25.6) <= 1 &&
-            Math.abs(icon.height - 25.6) <= 1,
+            Math.abs(icon.width - 14) <= 1 && Math.abs(icon.height - 14) <= 1,
           topRight: Math.abs(rightGap - 12) <= 1 && Math.abs(topGap - 12) <= 1,
           equalInsets: Math.abs(topGap - rightGap) <= 1,
           equalIconInsets:
@@ -97,7 +96,8 @@ test('Progress matches Challenge and keeps its smaller absolute close icon from 
               icon.y - sheet.y - (sheet.x + sheet.width - icon.x - icon.width),
             ) <= 1,
           originalHeadingOffset: Math.abs(heading.y - sheet.y - 44) <= 1,
-          iconOffset: Math.abs(icon.y - sheet.y - 21.6) <= 1,
+          // The X sits centered in the 44.8-point target at the 12-point inset.
+          iconOffset: Math.abs(icon.y - sheet.y - 27.4) <= 1,
         };
       })
       .toEqual({
@@ -144,7 +144,7 @@ test('10 + 1 stays 11 through acknowledgement, refresh and restart, with inline 
       page.getByRole('button', { name: 'Save reflection', exact: true }),
     ).toBeDisabled();
     await page
-      .getByLabel('Your day reflection', { exact: true })
+      .getByLabel('Edit reflection. Your day reflection', { exact: true })
       .fill('Disposable calendar reflection.');
     await page
       .getByRole('button', { name: 'Save reflection', exact: true })
@@ -171,7 +171,7 @@ test('10 + 1 stays 11 through acknowledgement, refresh and restart, with inline 
       .getByRole('button', { name: 'Edit reflection', exact: true })
       .click();
     await page
-      .getByLabel('Your day reflection', { exact: true })
+      .getByLabel('Edit reflection. Your day reflection', { exact: true })
       .fill('Updated disposable calendar reflection.');
     await page
       .getByRole('button', { name: 'Save reflection', exact: true })
@@ -244,7 +244,9 @@ test('41 attempts keep an unfinished inline reflection while scrolling and savin
     page.getByRole('button', { name: 'Resize day details', exact: true }),
   ).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: /Rep 1\..*Add reflection/ }).click();
-  const input = page.getByLabel('Your day reflection', { exact: true });
+  const input = page.getByLabel('Edit reflection. Your day reflection', {
+    exact: true,
+  });
   await input.fill('Disposable 41-attempt draft.');
   await scrollToRep(page, 41);
   await expect(input).toHaveValue('Disposable 41-attempt draft.');
@@ -326,7 +328,9 @@ test('handle dragging keeps the chosen height and only X or overlay can request 
     .toBeCloseTo(832 - 250, 0);
   await scrollToRep(page, 9);
   await page.getByRole('button', { name: /Rep 9\..*Add reflection/ }).click();
-  const input = page.getByLabel('Your day reflection', { exact: true });
+  const input = page.getByLabel('Edit reflection. Your day reflection', {
+    exact: true,
+  });
   await input.fill('Disposable draft retained after handle dismissal.');
   const closeGrip = await handle.boundingBox();
   if (!closeGrip) throw new Error('Day sheet handle missing during edit');
@@ -460,7 +464,9 @@ test('bottom three reflection editors keep their field and actions inside a redu
         name: new RegExp(`Rep ${number}\\..*Add reflection`),
       })
       .click();
-    const input = page.getByLabel('Your day reflection', { exact: true });
+    const input = page.getByLabel('Edit reflection. Your day reflection', {
+      exact: true,
+    });
     const text = `Disposable reflection ${number}. `.repeat(60);
     await input.fill(text);
     // Browser resizing checks real layout/scroll integration. Native keyboard

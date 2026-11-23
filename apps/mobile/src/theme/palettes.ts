@@ -17,6 +17,10 @@ export type ThemeColors = {
   mutedText: string;
   sectionLabel: string;
   errorText: string;
+  /** A hairline drawn straight on the ground, such as a divider or timeline. */
+  groundBorder: string;
+  /** A box raised slightly off the ground without becoming a card. */
+  groundRaised: string;
 
   card: string;
   cardBorder: string;
@@ -84,6 +88,8 @@ const cream: ThemeColors = {
   mutedText: '#6B809B',
   sectionLabel: '#C8603F',
   errorText: '#8B1E32',
+  groundBorder: '#E6D2C1',
+  groundRaised: '#FFFCF8',
 
   card: colors.white,
   cardBorder: colors.border,
@@ -134,6 +140,8 @@ const navy: ThemeColors = {
   mutedText: 'rgba(249, 239, 232, 0.58)',
   sectionLabel: colors.peach,
   errorText: '#F59A8A',
+  groundBorder: 'rgba(249, 239, 232, 0.12)',
+  groundRaised: 'rgba(249, 239, 232, 0.07)',
 
   card: colors.cream,
   cardBorder: '#DDBFA6',

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
+import { useTheme } from '../../../../platform/appearance/appearance';
 import type { useDaySheetDrag } from './useDaySheetDrag';
 
 type Controls = Pick<
@@ -15,6 +16,7 @@ type Controls = Pick<
 >;
 
 export function DaySheetHandle({ controls }: { controls: Controls }) {
+  const { colors } = useTheme();
   const attach = controls.attachHandle;
   const handleRef = useCallback(
     (view: ViewInstance | null) => attach(view),
@@ -57,7 +59,7 @@ export function DaySheetHandle({ controls }: { controls: Controls }) {
         focusable={controls.canExpand}
         style={styles.touchArea}
       >
-        <View style={styles.grabber} />
+        <View style={[styles.grabber, { backgroundColor: colors.outline }]} />
       </View>
     </View>
   );
@@ -71,9 +73,8 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   grabber: {
-    width: 52,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#DDDAD6',
+    width: 40,
+    height: 5,
+    borderRadius: 2.5,
   },
 });
