@@ -96,11 +96,11 @@ a drive can pick it with the Light / Dark row in Settings.
 | ---- | ---- | ------ |
 | 1    | #618 | Merged |
 | 2    | #619 | Merged |
-| 3    | #623 | Open   |
+| 3    | #623 | Merged |
 | 4    | #622 | Merged |
 | 5    | #620 | Merged |
 | 6    | #621 | Merged |
 | 7    | #625 | Merged |
 | 8    | #624 | Merged |
-| 9    | #626 | Open   |
-| 10   | #627 | Open   |
+| 9    | #626 | Merged |
+| 10   | #627 | Merged |
