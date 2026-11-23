@@ -9,12 +9,14 @@ import {
 import { ScaledText as Text } from '../../components/typography/ScaledText';
 import { ICloudSyncSheet } from '../../features/settings/data/ICloudSyncSheet';
 import { iCloudSyncMessages } from '../../features/settings/data/icloud-messages';
+import { useTheme } from '../../platform/appearance/appearance';
 import { useReduceMotion } from '../../platform/motion/motion';
 import { colors, radii, typography } from '../../theme/tokens';
 
 /** Presentation only: never calls CloudKit, changes preferences or saves activity. */
 export function ICloudSyncPreview({ state }: { state?: string }) {
   const reduceMotion = useReduceMotion();
+  const { colors: theme } = useTheme();
   const [open, setOpen] = useState(false);
   const [enabled, setEnabled] = useState(state === 'enabled');
   const [busy, setBusy] = useState(false);
@@ -24,7 +26,9 @@ export function ICloudSyncPreview({ state }: { state?: string }) {
   )?.[1];
   return (
     <SettingsPage title="Data" backHref="/settings">
-      <Text style={styles.note}>SCREEN PREVIEW · No iCloud data is saved</Text>
+      <Text style={[styles.note, { color: theme.text }]}>
+        SCREEN PREVIEW · No iCloud data is saved
+      </Text>
       <View style={styles.card}>
         <SettingsToggleRow
           icon="icloud"
@@ -77,7 +81,7 @@ export function ICloudSyncPreview({ state }: { state?: string }) {
   );
 }
 const styles = StyleSheet.create({
-  note: { ...typography.caption, color: colors.ink },
+  note: typography.caption,
   card: {
     backgroundColor: colors.white,
     borderRadius: radii.card,
