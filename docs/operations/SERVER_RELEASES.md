@@ -243,12 +243,17 @@ What the numbers say:
   429 any more. A purchase check now takes two owner transactions, so its mixed
   p50 rose to about 1.7 seconds behind a full pool queue.
 
-Proposal, not applied. It needs Anthony's go, because the pool is a function
-secret:
-
-- Set the `DATABASE_POOL_MAX` function secret to 3 once a hosted run shows how
-  many isolates serve the load. Isolates times pool must stay under the
-  Supavisor client limit of the compute size. Leave the code default at 1.
+Applied 2026-11-22 with Anthony's go: the `DATABASE_POOL_MAX` function secret
+is 3 on the JustGo US project, so each isolate holds up to 3 database
+connections. The code default stays 1. Isolates times pool must stay under the
+Supavisor client limit of the compute size, which is 200 on the Free plan's
+Nano compute. The function logs for the day before showed at most 2 isolates in
+any minute, so the pool uses about 6 of the 200. The secret was set in the
+Supabase dashboard, because the `secrets` operation's `functionSecretNames` does
+not list it. That operation only sets names, so it leaves this one in place. A
+sustained run of 503 `UNAVAILABLE` answers, such as requests that wait past the
+five-second pool timeout, emails Anthony through the Sentry alert in
+[Beta operating controls](TESTFLIGHT_BETA.md#beta-operating-controls).
 
 ### Sign-in and purchase-check limits
 
