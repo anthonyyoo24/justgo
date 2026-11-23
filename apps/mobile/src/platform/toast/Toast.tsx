@@ -1,7 +1,8 @@
 import { Toaster, toast } from 'sonner-native';
 import { AccessibilityInfo } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, typography } from '../../theme/tokens';
+import { typography } from '../../theme/tokens';
+import { useTheme } from '../appearance/appearance';
 import { useReduceMotion } from '../motion/motion';
 
 function stationaryToast() {
@@ -12,6 +13,7 @@ function stationaryToast() {
 export function ToastHost({ channel }: { channel: string }) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
+  const { colors } = useTheme();
   return (
     <Toaster
       id={channel}
@@ -26,8 +28,8 @@ export function ToastHost({ channel }: { channel: string }) {
         reduceMotion ? { enter: stationaryToast, exit: stationaryToast } : {}
       }
       toastOptions={{
-        titleStyle: { ...typography.body, color: colors.ink },
-        style: { backgroundColor: colors.paper },
+        titleStyle: { ...typography.body, color: colors.cardText },
+        style: { backgroundColor: colors.card },
       }}
     />
   );

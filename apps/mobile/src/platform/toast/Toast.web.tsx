@@ -1,9 +1,10 @@
 import { Toaster, toast } from 'sonner';
-import { colors } from '../../theme/tokens';
+import { useTheme } from '../appearance/appearance';
 import { useReduceMotion } from '../motion/motion';
 
 export function ToastHost({ channel }: { channel: string }) {
   const reduceMotion = useReduceMotion();
+  const { colors } = useTheme();
   return (
     <Toaster
       id={channel}
@@ -14,8 +15,9 @@ export function ToastHost({ channel }: { channel: string }) {
         style: {
           fontFamily: 'Inter_400Regular, sans-serif',
           fontSize: 16,
-          color: colors.ink,
-          background: colors.paper,
+          color: colors.cardText,
+          background: colors.card,
+          borderColor: colors.cardBorder,
           ...(reduceMotion && { transition: 'none', animation: 'none' }),
         },
       }}

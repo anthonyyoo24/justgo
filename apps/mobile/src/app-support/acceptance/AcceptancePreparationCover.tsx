@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Modal, StyleSheet, View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRuntime } from '../providers/AppProvider';
+import { useTheme } from '../../platform/appearance/appearance';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
 import { AcceptanceView } from './AcceptanceView';
 import { useAcceptanceLinks } from './useAcceptanceLinks';
@@ -19,6 +20,7 @@ export function AcceptancePreparationCover({
 }) {
   // Read the root's measured insets before presenting the native modal.
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { linkError, clearLinkError, ...links } = useAcceptanceLinks();
   const { challenges } = useRuntime();
   const state = useSyncExternalStore(
@@ -52,7 +54,7 @@ export function AcceptancePreparationCover({
     >
       <View
         ref={surface}
-        style={styles.surface}
+        style={[styles.surface, { backgroundColor: colors.background }]}
         accessibilityViewIsModal
         testID="acceptance-preparation-cover"
       >
@@ -74,5 +76,5 @@ export function AcceptancePreparationCover({
 }
 
 const styles = StyleSheet.create({
-  surface: { flex: 1, backgroundColor: '#FBF7EF' },
+  surface: { flex: 1 },
 });

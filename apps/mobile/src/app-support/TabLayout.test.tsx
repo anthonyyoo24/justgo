@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TabLayout from '../app/(tabs)/_layout';
+import { themes } from '../theme/palettes';
 
 jest.mock('expo-router/js-tabs', () => {
   const Tabs = Object.assign(
@@ -42,6 +43,8 @@ it.each([
     expect(tabProps.screenOptions.tabBarIconStyle.marginTop).toBe(
       iconMarginTop,
     );
-    expect(tabProps.screenOptions.sceneStyle.backgroundColor).toBe('#F9EFE8');
+    expect(tabProps.screenOptions.sceneStyle.backgroundColor).toBe(
+      themes.dark.colors.background,
+    );
   },
 );

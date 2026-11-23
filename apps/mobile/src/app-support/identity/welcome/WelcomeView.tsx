@@ -11,13 +11,12 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { welcomeArtwork, welcomeBackgroundColor } from './welcome-artwork';
 import { ScaledText as Text } from '../../../components/typography/ScaledText';
-import {
-  colors,
-  fontFamilies,
-  layout,
-  radii,
-  spacing,
-} from '../../../theme/tokens';
+import { themes } from '../../../theme/palettes';
+import { fontFamilies, layout, radii, spacing } from '../../../theme/tokens';
+
+// The night artwork is the same in both themes, so Welcome always reads the
+// navy roles.
+const night = themes.dark.colors;
 
 export function WelcomeView({
   disabled = false,
@@ -145,7 +144,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     letterSpacing: -1.2,
     lineHeight: 66,
-    color: '#FEF4E9',
+    color: night.text,
     textAlign: 'center',
   },
   headline: {
@@ -153,7 +152,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 23,
     textAlign: 'center',
-    color: '#FFFDF9',
+    color: night.text,
     letterSpacing: 0,
   },
   spacer: { flexGrow: 1, minHeight: spacing.xl },
@@ -167,8 +166,7 @@ const styles = StyleSheet.create({
   },
   button: {
     minHeight: layout.buttonHeight,
-    // Sampled from the H1 reference's warm cream button fill.
-    backgroundColor: '#FAD4B3',
+    backgroundColor: night.primary,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -179,12 +177,12 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.medium,
     fontSize: 12,
     lineHeight: 18,
-    color: colors.ink,
+    color: night.onPrimary,
   },
   pressed: { opacity: 0.7 },
   retry: {
     minHeight: layout.minTouchTarget,
-    backgroundColor: '#FFFDF9',
+    backgroundColor: night.card,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.pill,
@@ -194,13 +192,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
-    color: colors.peach,
+    color: night.errorText,
   },
   disclosure: {
     fontFamily: fontFamilies.regular,
     fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
-    color: '#FFFDF9',
+    color: night.text,
   },
 });

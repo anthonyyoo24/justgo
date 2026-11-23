@@ -18,6 +18,7 @@ export function ExternalLinkButton({
   failureMessage,
   channel,
   style,
+  surface = 'ground',
   children,
 }: {
   label: string;
@@ -25,6 +26,8 @@ export function ExternalLinkButton({
   failureMessage: string;
   channel: string;
   style?: StyleProp<ViewStyle>;
+  /** What the label sits on: the screen background or a card. */
+  surface?: 'ground' | 'card';
   children?: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -70,7 +73,10 @@ export function ExternalLinkButton({
       {children ?? (
         <Text
           maxFontSizeMultiplier={2}
-          style={[styles.label, { color: colors.text }]}
+          style={[
+            styles.label,
+            { color: surface === 'card' ? colors.cardText : colors.text },
+          ]}
         >
           {label}
         </Text>

@@ -5,7 +5,8 @@ import { StyleSheet } from 'react-native';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Screen } from '../../components/Screen';
 import { ScaledText as Text } from '../../components/typography/ScaledText';
-import { colors, typography } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
+import { typography } from '../../theme/tokens';
 
 /**
  * The root layout's error boundary. It replaces the whole layout, so it renders
@@ -13,12 +14,17 @@ import { colors, typography } from '../../theme/tokens';
  * is not shown because it can contain user-entered text.
  */
 export function RouteErrorScreen({ error, retry }: ErrorBoundaryProps) {
+  // Outside the providers this reads the default theme, as `Screen` does.
+  const { colors } = useTheme();
   useEffect(() => {
     errorReporter.capture(error);
   }, [error]);
   return (
     <Screen title="Something went wrong">
-      <Text accessibilityRole="alert" style={styles.body}>
+      <Text
+        accessibilityRole="alert"
+        style={[styles.body, { color: colors.text }]}
+      >
         JustGO couldn’t show this screen. Try again, or close and reopen the
         app.
       </Text>
@@ -28,5 +34,5 @@ export function RouteErrorScreen({ error, retry }: ErrorBoundaryProps) {
   );
 }
 const styles = StyleSheet.create({
-  body: { ...typography.body, color: colors.ink },
+  body: typography.body,
 });

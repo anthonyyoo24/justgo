@@ -11,7 +11,7 @@ jest.mock('../../../components/modals/ConfirmationModal', () => {
   >('../../../components/modals/ConfirmationModal');
   return { ConfirmationModal: jest.fn(actual.ConfirmationModal) };
 });
-import { colors } from '../../../theme/tokens';
+import { themes } from '../../../theme/palettes';
 
 const mockRouter = {
   push: jest.fn(),
@@ -193,7 +193,7 @@ it('opens logout in the shared modal, cancels without signing out and closes aft
   ).toBeTruthy();
   expect(screen.queryByText('Confirm log out')).toBeNull();
   expect(dialog.getByRole('button', { name: 'Log out' })).toHaveStyle({
-    backgroundColor: colors.ink,
+    backgroundColor: themes.dark.colors.primary,
   });
   expect(mockIdentity.signOut).not.toHaveBeenCalled();
   await fireEvent.press(dialog.getByRole('button', { name: 'Cancel' }));
