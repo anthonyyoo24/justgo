@@ -87,6 +87,7 @@ jest.mock('../../app-support/providers/AppProvider', () => ({
     collectionId: mockCollectionId,
   }),
   useJournal: () => mockRepository,
+  useActivityState: () => ({ repository: null, state: null }),
 }));
 jest.mock('../../app-support/identity/welcome/welcome-preparation', () => ({
   useWelcomePreparation: () => mockPreparation,

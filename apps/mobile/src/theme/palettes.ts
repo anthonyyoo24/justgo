@@ -43,6 +43,14 @@ export type ThemeColors = {
   tabActive: string;
   tabInactive: string;
   chip: string;
+  /** Quieter text on the ground that still reads at body size. */
+  supportingText: string;
+
+  /** The active challenge's countdown ring: arc, track, glow and caption. */
+  ring: string;
+  ringTrack: string;
+  ringGlow: string;
+  ringLabel: string;
 
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
@@ -95,6 +103,12 @@ const cream: ThemeColors = {
   tabActive: colors.white,
   tabInactive: colors.border,
   chip: colors.peach,
+  supportingText: '#4A5E72',
+
+  ring: colors.navy,
+  ringTrack: '#EAD9C9',
+  ringGlow: 'rgba(241, 164, 113, 0.5)',
+  ringLabel: '#4A5E72',
 
   dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
@@ -136,6 +150,12 @@ const navy: ThemeColors = {
   tabActive: colors.cream,
   tabInactive: 'rgba(249, 239, 232, 0.5)',
   chip: 'rgba(252, 225, 203, 0.14)',
+  supportingText: 'rgba(249, 239, 232, 0.72)',
+
+  ring: colors.peach,
+  ringTrack: 'rgba(249, 239, 232, 0.12)',
+  ringGlow: 'rgba(252, 225, 203, 0.45)',
+  ringLabel: colors.peach,
 
   dialog: '#FFFCF8',
   scrim: 'rgba(2, 10, 18, 0.62)',

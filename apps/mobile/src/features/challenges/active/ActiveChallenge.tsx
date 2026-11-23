@@ -10,11 +10,14 @@ import {
 } from 'react-native';
 import { venues } from '@justgo/contracts';
 import Svg, { Path } from 'react-native-svg';
-import { colors, typography, fontFamilies } from '../../../theme/tokens';
-import { challengeScale, timerOutline } from '../challenge-design';
+import { useTheme } from '../../../platform/appearance/appearance';
+import { fontFamilies } from '../../../theme/tokens';
+import { challengeScale } from '../challenge-design';
 import { ChallengeCard } from '../deck/ChallengeDeck';
 import type { ChallengeStart } from '../controller';
 import { remainingSeconds } from './countdown';
+import { streakLine, type StreakForecast } from './streak';
+import { TimerRing } from './TimerRing';
 // Longer than a typical double-tap interval. With reduced motion the active
 // view appears at once, so without it the second tap of a double tap on
 // Accept challenge lands on Completed (#562).
@@ -22,6 +25,7 @@ export const outcomeArmDelayMs = 500;
 export function ActiveChallenge({
   attempt,
   turn = 0,
+  streak = null,
   savingVisible = false,
   disabled,
   giveUpDisabled = disabled,
@@ -31,6 +35,8 @@ export function ActiveChallenge({
 }: {
   attempt: Pick<ChallengeStart, 'card' | 'startedAt'>;
   turn?: number;
+  /** What finishing does to the streak, or null while history loads. */
+  streak?: StreakForecast | null;
   savingVisible?: boolean;
   giveUpDisabled?: boolean;
   disabled: boolean;
@@ -39,6 +45,7 @@ export function ActiveChallenge({
   onTextureSettled?: (() => void) | undefined;
 }) {
   const { width, fontScale } = useWindowDimensions();
+  const { colors } = useTheme();
   const scale = challengeScale(width);
   // The next queue arrives before the success route opens. Keep this card's
   // original color instead of briefly applying the next queue's turn.
@@ -67,37 +74,25 @@ export function ActiveChallenge({
     attempt.card.durationSeconds,
   );
   const timer = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  // Board AC1 is drawn at the 1.2 scale cap, so its sizes divide by it.
+  const board = scale / 1.2;
   return (
     <View style={styles.active}>
-      <View
-        style={[
-          styles.timer,
-          {
-            width: Math.min(
-              Math.min(width, 384) - 28 * scale,
-              180 * scale * Math.max(1, fontScale),
-            ),
-            minHeight: 86 * scale * fontScale,
-          },
-        ]}
+      <TimerRing
+        size={Math.min(
+          Math.min(width, 384) - 28 * scale,
+          236 * board * Math.max(1, fontScale),
+        )}
+        progress={seconds / attempt.card.durationSeconds}
       >
-        <View
-          aria-hidden
-          style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
-        >
-          <Svg
-            width="100%"
-            height="100%"
-            viewBox="0 0 180 86"
-            preserveAspectRatio="none"
-          >
-            <Path d={timerOutline} fill={colors.ink} />
-          </Svg>
-        </View>
         <Text
           style={[
             styles.timerText,
-            { fontSize: 50 * scale, lineHeight: 52 * scale },
+            {
+              color: colors.text,
+              fontSize: 54 * board,
+              lineHeight: 60 * board,
+            },
           ]}
           accessibilityLabel={
             seconds
@@ -107,15 +102,10 @@ export function ActiveChallenge({
         >
           {timer}
         </Text>
-        <Text
-          style={[
-            styles.timerCaption,
-            { fontSize: 11 * scale, lineHeight: 14 * scale },
-          ]}
-        >
+        <Text style={[styles.timerCaption, { color: colors.ringLabel }]}>
           {seconds ? 'Time remaining' : "Time's up. Give it a go."}
         </Text>
-      </View>
+      </TimerRing>
       <ChallengeCard
         card={attempt.card}
         turn={cardTurn}
@@ -124,6 +114,11 @@ export function ActiveChallenge({
         venue={attempt.card.venue}
         label={venues.find((v) => v.id === attempt.card.venue)!.label}
       />
+      {streak && (
+        <Text style={[styles.streak, { color: colors.supportingText }]}>
+          {streakLine(streak)}
+        </Text>
+      )}
       <View
         style={[
           styles.outcomes,
@@ -143,21 +138,26 @@ export function ActiveChallenge({
           style={[
             styles.outcomeTarget,
             {
-              flex: fontScale > 1.4 ? undefined : 106,
+              flex: fontScale > 1.4 ? undefined : 100,
               width: fontScale > 1.4 ? '100%' : undefined,
             },
           ]}
         >
-          <View style={styles.secondary}>
+          <View
+            testID="active-give-up-face"
+            style={[styles.outcome, { borderColor: colors.outline }]}
+          >
             <Svg width={14} height={14} viewBox="0 0 14 14" aria-hidden>
               <Path
                 d="M2.5 2.5L11.5 11.5M11.5 2.5L2.5 11.5"
-                stroke={colors.ink}
-                strokeWidth={1.3}
+                stroke={colors.text}
+                strokeWidth={2.3}
                 strokeLinecap="round"
               />
             </Svg>
-            <Text style={styles.outcomeText}>Give up</Text>
+            <Text style={[styles.outcomeText, { color: colors.text }]}>
+              Give up
+            </Text>
           </View>
         </Pressable>
         <Pressable
@@ -172,15 +172,25 @@ export function ActiveChallenge({
           style={[
             styles.outcomeTarget,
             {
-              flex: fontScale > 1.4 ? undefined : 148,
+              flex: fontScale > 1.4 ? undefined : 140,
               width: fontScale > 1.4 ? '100%' : undefined,
             },
           ]}
         >
-          <View style={[styles.secondary, { backgroundColor: colors.ink }]}>
+          <View
+            testID="active-completed-face"
+            style={[
+              styles.outcome,
+              {
+                backgroundColor: colors.primary,
+                borderColor: colors.primary,
+                boxShadow: `0 4px 0 ${colors.primaryLip}`,
+              },
+            ]}
+          >
             {savingVisible ? (
               <ActivityIndicator
-                color={colors.white}
+                color={colors.onPrimary}
                 size="small"
                 accessible={false}
                 testID="completion-submit-spinner"
@@ -190,14 +200,14 @@ export function ActiveChallenge({
                 <Svg width={16} height={14} viewBox="0 0 16 14" aria-hidden>
                   <Path
                     d="M1.75 7L6 11.25L14.25 2.75"
-                    stroke={colors.white}
-                    strokeWidth={1.3}
+                    stroke={colors.onPrimary}
+                    strokeWidth={2.6}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     fill="none"
                   />
                 </Svg>
-                <Text style={[styles.outcomeText, { color: colors.white }]}>
+                <Text style={[styles.outcomeText, { color: colors.onPrimary }]}>
                   Completed
                 </Text>
               </>
@@ -210,49 +220,51 @@ export function ActiveChallenge({
 }
 const styles = StyleSheet.create({
   active: { gap: 20, alignItems: 'stretch', paddingVertical: 0 },
-  timer: {
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 0,
-  },
   timerText: {
-    ...typography.timer,
-    fontWeight: '600',
-    letterSpacing: -0.75,
-    color: colors.white,
+    fontFamily: fontFamilies.display,
+    fontWeight: '700',
+    letterSpacing: -1,
+    textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
   timerCaption: {
-    fontFamily: fontFamilies.regular,
-    color: colors.white,
+    fontFamily: fontFamilies.bold,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 1.8,
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    marginTop: 10,
+    maxWidth: '80%',
+  },
+  streak: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 13.5,
+    lineHeight: 19,
     textAlign: 'center',
   },
   outcomes: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 12,
     alignItems: 'center',
-    width: '90%',
+    width: '100%',
     alignSelf: 'center',
   },
-  outcomeTarget: { minHeight: 44, justifyContent: 'center' },
+  outcomeTarget: { minHeight: 54, justifyContent: 'center' },
   outcomeText: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.ink,
+    fontFamily: fontFamilies.semibold,
+    fontSize: 16,
+    lineHeight: 20,
   },
-  secondary: {
+  outcome: {
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 10,
     alignItems: 'center',
-    padding: 8,
-    minHeight: 40,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    minHeight: 54,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.ink,
+    borderWidth: 1.5,
   },
 });
