@@ -1,11 +1,14 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
-import { Animated, TextInput } from 'react-native';
+import { Animated, StyleSheet, TextInput } from 'react-native';
 import type { ProgressEntry } from '../../types';
 import { ProgressEntryRow } from './ProgressEntryRow';
 import { SlidingEntryDetails } from './SlidingEntryDetails';
 
 // Exercise measurement/orchestration with the browser driver; the paired native
 // adapter has its own tests and recorded simulator frame verification.
+jest.mock('react-native-svg', () =>
+  jest.requireActual('../../../../../test-support/svg'),
+);
 jest.mock('./useEntryMotion', () => jest.requireActual('./useEntryMotion.ts'));
 jest.mock('../../../../platform/motion/motion', () => ({
   useReduceMotion: () => false,
@@ -174,9 +177,7 @@ it('leaves closed Add rows unmounted and measures only the selected form before 
       />,
     );
     expect(parallel).not.toHaveBeenCalled();
-    expect(
-      within(screen.getByTestId('reflection-action')).getByText('Cancel'),
-    ).toBeTruthy();
+    expect(screen.queryByTestId('reflection-action')).toBeNull();
     // The input's first identical native measurement must not restart the slide.
     await fireEvent(screen.getByTestId('entry-details-content'), 'layout', {
       nativeEvent: { layout: { height: 144 } },
@@ -324,7 +325,7 @@ it('keeps Edit visible while resizing from the saved reflection height', async (
   }
 });
 
-it('keeps Cancel and its close icon stable if Add content is temporarily unavailable during a refresh', async () => {
+it('hides the row action while editing, as board D2E does, and keeps the row able to leave edit through a refresh', async () => {
   const onToggle = jest.fn();
   const props = {
     entry: savedEntry,
@@ -345,13 +346,13 @@ it('keeps Cancel and its close icon stable if Add content is temporarily unavail
       { expanded: true },
     );
     expect(
-      within(screen.getByTestId('reflection-action')).getByText('Cancel'),
-    ).toBeTruthy();
-    expect(
-      screen.getByTestId('cancel-reflection-icon', {
+      screen.queryByTestId('reflection-action', {
         includeHiddenElements: true,
       }),
-    ).toBeTruthy();
+    ).toBeNull();
+    expect(
+      within(screen.getByTestId('entry-metadata-row')).queryByText('Cancel'),
+    ).toBeNull();
     expect(
       screen.queryByTestId('reflection-chevron', {
         includeHiddenElements: true,
@@ -373,11 +374,6 @@ it('keeps Cancel and its close icon stable if Add content is temporarily unavail
   expect(
     screen.getByTestId('add-reflection-icon', { includeHiddenElements: true }),
   ).toBeTruthy();
-  expect(
-    screen.queryByTestId('cancel-reflection-icon', {
-      includeHiddenElements: true,
-    }),
-  ).toBeNull();
 });
 
 it.each(['America/Toronto', 'Europe/London'])(
@@ -424,11 +420,6 @@ it.each(['America/Toronto', 'Europe/London'])(
     expect(
       screen.getByTestId('reflection-chevron', { includeHiddenElements: true }),
     ).toBeTruthy();
-    expect(
-      screen.queryByTestId('cancel-reflection-icon', {
-        includeHiddenElements: true,
-      }),
-    ).toBeNull();
     await fireEvent.press(
       screen.getByRole('button', { name: /Rep 1.*Hide Reflection/ }),
     );
@@ -604,4 +595,109 @@ it('uses the captured start time when displaying saved reflection controls', asy
   });
   await fireEvent.press(row);
   expect(onToggle).toHaveBeenCalledTimes(1);
+});
+
+it('draws the navy rep ring, edit box and Cancel pill with board D2 and D2E colors', async () => {
+  const screen = await render(
+    <ProgressEntryRow
+      entry={savedEntry}
+      index={0}
+      expanded={false}
+      onToggle={jest.fn()}
+      onEdit={jest.fn()}
+      reduceMotion
+      editing
+    />,
+  );
+  const style = (node: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(node.props.style as never) ?? {};
+  expect(style(screen.getByTestId('entry-ring')).borderColor).toBe(
+    'rgba(252, 225, 203, 0.42)',
+  );
+  const box = screen.getByTestId('day-reflection-box');
+  expect(style(box).borderColor).toBe('rgba(252, 225, 203, 0.1)');
+  expect(style(box.children[0] as never)).toMatchObject({
+    borderColor: 'rgba(252, 225, 203, 0.7)',
+    borderWidth: 1.5,
+  });
+  // The ring draws outside the box like the board's spread shadow, and the box
+  // takes the board's fill and label spacing.
+  expect(style(box).margin).toBe(-4);
+  expect(style(box.children[0] as never)).toMatchObject({
+    backgroundColor: 'rgba(249, 239, 232, 0.08)',
+    paddingTop: 11,
+  });
+  expect(
+    style(screen.getByTestId('reflection-editor-measurement')).paddingBottom,
+  ).toBe(16);
+  const cancel = screen.getByText('Cancel').parent!;
+  expect(style(cancel)).toMatchObject({
+    borderColor: 'rgba(249, 239, 232, 0.24)',
+    backgroundColor: 'transparent',
+  });
+  // The pills split the row 1 : 1.4 with no side padding of their own.
+  expect(style(cancel).paddingHorizontal).toBeUndefined();
+  expect(style(screen.getByText('Cancel')).paddingHorizontal).toBe(12);
+});
+
+it('draws the navy chips, saved reflection, Edit pill and timeline with board D2 colors and sizes', async () => {
+  const screen = await render(
+    <>
+      <ProgressEntryRow
+        entry={{
+          ...savedEntry,
+          feeling: 'a_little_better',
+          reflectionStatus: 'submitted' as const,
+          reflectionText: 'A saved reflection.',
+        }}
+        index={0}
+        expanded
+        onToggle={jest.fn()}
+        onEdit={jest.fn()}
+        reduceMotion
+      />
+      <ProgressEntryRow
+        entry={savedEntry}
+        index={1}
+        expanded={false}
+        onToggle={jest.fn()}
+        reduceMotion
+        last
+      />
+    </>,
+  );
+  const style = (node: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(node.props.style as never) ?? {};
+  const [chip, emptyChip] = screen.getAllByTestId('entry-feeling');
+  expect(style(chip!)).toMatchObject({
+    backgroundColor: 'rgba(249, 239, 232, 0.08)',
+    borderColor: 'rgba(249, 239, 232, 0.14)',
+    height: 32,
+  });
+  expect(style(emptyChip!).height).toBe(33);
+  expect(style(within(emptyChip!).getByText('No feeling yet')).color).toBe(
+    'rgba(249, 239, 232, 0.64)',
+  );
+  expect(
+    screen
+      .getByTestId('empty-feeling-circle', { includeHiddenElements: true })
+      .queryAll((node) => node.props.strokeDasharray !== undefined)[0]!.props
+      .stroke,
+  ).toBe('rgba(249, 239, 232, 0.64)');
+  expect(style(screen.getByTestId('reflection-content'))).toMatchObject({
+    backgroundColor: 'rgba(249, 239, 232, 0.06)',
+    borderColor: 'rgba(249, 239, 232, 0.12)',
+    paddingTop: 11,
+  });
+  expect(
+    style(screen.getByRole('button', { name: 'Edit reflection' })),
+  ).toMatchObject({
+    borderColor: 'rgba(249, 239, 232, 0.2)',
+    height: 33,
+    marginTop: 8,
+  });
+  const [timeline] = screen.getAllByTestId('entry-timeline', {
+    includeHiddenElements: true,
+  });
+  expect(style(timeline!).bottom).toBe(-6);
 });

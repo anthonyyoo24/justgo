@@ -32,8 +32,12 @@ import { DayReflectionViewport } from '../useDayReflectionKeyboard';
 
 const reflectionHint = 'What stood out to you?';
 const inputMinHeight = 84;
-// The focus ring, border, padding and label around the writing field.
-const boxChrome = 4 * 2 + 1.5 * 2 + 12 * 2 + 12 + 8;
+// The border, padding and label around the writing field. The focus ring
+// draws outside the box and takes no space.
+const boxChrome = 1.5 * 2 + 11 + 12 + 12 + 7;
+// Board D2E leaves 36 under the actions of the rep being edited, 16 more
+// than the 20 under every other rep.
+const editorBottom = 16;
 
 type ThemeColors = AppearancePreferences['colors'];
 
@@ -53,14 +57,14 @@ function EditBox({
   return (
     <View
       testID="day-reflection-box"
-      style={[styles.ring, { borderColor: tint(colors.sectionLabel, 0.12) }]}
+      style={[styles.ring, { borderColor: tint(colors.sectionLabel, 0.1) }]}
     >
       <View
         style={[
           styles.box,
           {
-            borderColor: colors.sectionLabel,
-            backgroundColor: colors.groundRaised,
+            borderColor: tint(colors.sectionLabel, 0.7),
+            backgroundColor: colors.groundSheet.raisedFill,
           },
         ]}
       >
@@ -97,7 +101,7 @@ export function ConnectedDayReflectionEditor({
 export function DayReflectionPlaceholder({ text = '' }: { text?: string }) {
   const { colors } = useTheme();
   return (
-    <View testID="reflection-editor-measurement">
+    <View testID="reflection-editor-measurement" style={styles.editor}>
       <EditBox colors={colors}>
         <View style={styles.input}>
           <Text
@@ -128,7 +132,7 @@ export function DayReflectionPlaceholder({ text = '' }: { text?: string }) {
 
 const cancelColors = (colors: ThemeColors) => ({
   borderColor: colors.outline,
-  backgroundColor: colors.groundRaised,
+  backgroundColor: colors.groundSheet.controlFill,
 });
 
 export function DayReflectionEditor({
@@ -155,7 +159,10 @@ export function DayReflectionEditor({
     viewportHeight > 0
       ? Math.max(
           49,
-          Math.min(160, viewportHeight - actionsHeight - boxChrome - 36),
+          Math.min(
+            160,
+            viewportHeight - actionsHeight - boxChrome - editorBottom - 36,
+          ),
         )
       : 160;
   const hasChanges = controller.hasChanges();
@@ -173,7 +180,7 @@ export function DayReflectionEditor({
   // An empty native editor mounts only after that reveal has finished.
   if (!showInput) return <DayReflectionPlaceholder text={state.text} />;
   return (
-    <View>
+    <View style={styles.editor}>
       <EditBox colors={colors}>
         <TextInput
           ref={inputRef}
@@ -360,11 +367,16 @@ export function DayReflectionEditor({
   );
 }
 const styles = StyleSheet.create({
-  ring: { borderWidth: 4, borderRadius: 20 },
+  editor: { paddingBottom: editorBottom },
+  // Board D2E draws the ring as a 4 spread shadow, so it sits outside the box
+  // and the box lines up with the saved reflection.
+  ring: { borderWidth: 4, borderRadius: 20, margin: -4 },
   box: {
     borderWidth: 1.5,
     borderRadius: 16,
-    paddingVertical: 12,
+    // The 10 label line sits 12 down; the 12 line keeps its center.
+    paddingTop: 11,
+    paddingBottom: 12,
     paddingHorizontal: 14,
   },
   boxLabel: {
@@ -379,11 +391,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  inputHint: { position: 'absolute', top: 12 + 12 + 8, left: 14, right: 14 },
+  inputHint: { position: 'absolute', top: 11 + 12 + 7, left: 14, right: 14 },
   input: {
     minHeight: inputMinHeight,
     width: '100%',
-    marginTop: 8,
+    marginTop: 7,
     padding: 0,
     fontFamily: fontFamilies.regular,
     fontSize: 14,
@@ -397,22 +409,28 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
   },
+  // The labels carry the side padding, so the pills split the row 1 : 1.4 as
+  // board D2E does while large text still clears the rounded ends.
   cancelText: {
     fontFamily: fontFamilies.semibold,
     fontSize: 14,
     lineHeight: 18,
+    paddingHorizontal: 12,
   },
   save: {
     flex: 1.4,
     minHeight: 44,
-    paddingHorizontal: 12,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveText: { fontFamily: fontFamilies.bold, fontSize: 14, lineHeight: 18 },
+  saveText: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 14,
+    lineHeight: 18,
+    paddingHorizontal: 12,
+  },
   error: {
     marginTop: 8,
     fontFamily: fontFamilies.regular,
