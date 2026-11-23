@@ -1,7 +1,9 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { colors } from '../../theme/tokens';
+import type { ReactElement } from 'react';
+import { AppearanceContext } from '../../platform/appearance/appearance';
+import { themes, type Appearance } from '../../theme/palettes';
 import { ProgressView } from './ProgressView';
 
 jest.mock('react-native-svg', () =>
@@ -18,24 +20,121 @@ jest.mock('./day-details/entries/useEntryMotion', () =>
 
 import { month, callbacks } from '../../../test-support/progress/view';
 
-it.each(['loaded', 'loading', 'error'])(
-  'uses the Challenge page background while %s',
-  async (state) => {
-    const screen = await render(
-      <ProgressView
-        month="2026-09"
-        data={state === 'loaded' ? month : undefined}
-        loading={state === 'loading'}
-        error={state === 'error'}
-        selectedDate={null}
-        {...callbacks()}
-      />,
-    );
-    expect(screen.getByTestId('progress-screen')).toHaveStyle({
-      backgroundColor: colors.cream,
-    });
-  },
+const inTheme = (appearance: Appearance, ui: ReactElement) => (
+  <AppearanceContext.Provider
+    value={{
+      ...themes[appearance],
+      loading: false,
+      saving: false,
+      error: null,
+      setAppearance: async () => {},
+    }}
+  >
+    {ui}
+  </AppearanceContext.Provider>
 );
+
+describe.each(['light', 'dark'] as const)('in the %s theme', (appearance) => {
+  const theme = themes[appearance].colors;
+
+  it.each(['loaded', 'loading', 'error'])(
+    'uses the theme background while %s',
+    async (state) => {
+      const screen = await render(
+        inTheme(
+          appearance,
+          <ProgressView
+            month="2026-09"
+            data={state === 'loaded' ? month : undefined}
+            loading={state === 'loading'}
+            error={state === 'error'}
+            selectedDate={null}
+            {...callbacks()}
+          />,
+        ),
+      );
+      expect(screen.getByTestId('progress-screen')).toHaveStyle({
+        backgroundColor: theme.background,
+      });
+      expect(
+        screen.getByTestId('progress-backdrop', {
+          includeHiddenElements: true,
+        }).props['aria-hidden'],
+      ).toBe(true);
+    },
+  );
+
+  it('draws active days as rings, idle days plain, future days faint and today in the primary color', async () => {
+    const screen = await render(
+      inTheme(
+        appearance,
+        <ProgressView
+          month="2026-09"
+          data={month}
+          selectedDate={null}
+          {...callbacks()}
+        />,
+      ),
+    );
+    const day = (label: string) =>
+      StyleSheet.flatten(screen.getByLabelText(label).props.style);
+    const number = (label: string) =>
+      StyleSheet.flatten(
+        screen
+          .getByLabelText(label)
+          .queryAll((node) => node.type === 'Text')[0]!.props.style,
+      ).color;
+
+    expect(day('Friday, September 18, 2 reps')).toMatchObject({
+      borderWidth: 2,
+      borderColor: theme.ring,
+      backgroundColor: theme.chip,
+    });
+    expect(number('Friday, September 18, 2 reps')).toBe(theme.text);
+    expect(day('Wednesday, September 2, 0 reps').borderWidth).toBeUndefined();
+    expect(number('Wednesday, September 2, 0 reps')).toBe(theme.mutedText);
+    expect(number('Monday, September 28, 0 reps')).toBe(theme.faintText);
+    expect(day('Sunday, September 27, today, 0 reps')).toMatchObject({
+      borderWidth: 3,
+      borderColor: theme.primary,
+      backgroundColor: theme.chip,
+    });
+    expect(number('Sunday, September 27, today, 0 reps')).toBe(theme.text);
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('rep-badge-2026-09-18').props.style,
+      ),
+    ).toMatchObject({ backgroundColor: theme.primary });
+  });
+
+  it('shows the current streak large in the text color with its label in the primary color', async () => {
+    const screen = await render(
+      inTheme(
+        appearance,
+        <ProgressView
+          month="2026-09"
+          data={{ ...month, currentStreak: 8, bestStreak: 12 }}
+          selectedDate={null}
+          {...callbacks()}
+        />,
+      ),
+    );
+    const streak = screen.getByTestId('progress-value-streak');
+    expect(streak).toHaveTextContent('8');
+    expect(streak).toHaveStyle({ color: theme.text, fontSize: 58 });
+    expect(screen.getByText('Current streak')).toHaveStyle({
+      color: theme.primary,
+      textTransform: 'uppercase',
+    });
+    expect(screen.getByText('Best streak')).toHaveStyle({
+      color: theme.mutedText,
+    });
+    expect(screen.getByTestId('progress-month-summary')).toHaveStyle({
+      backgroundColor: theme.panel,
+      borderColor: theme.panelBorder,
+    });
+  });
+});
 
 it.each([0, 1, 2])(
   'uses singular and plural Progress copy for %s',
@@ -53,12 +152,15 @@ it.each([0, 1, 2])(
         {...callbacks()}
       />,
     );
-    const expected = new RegExp(`^${days}\\s${days === 1 ? 'day' : 'days'}$`);
+    const unit = days === 1 ? 'day' : 'days';
     expect(screen.getByTestId('progress-value-streak')).toHaveTextContent(
-      expected,
+      new RegExp(`^${days}$`),
+    );
+    expect(screen.getByLabelText(`${days} ${unit}`)).toBe(
+      screen.getByTestId('progress-value-streak'),
     );
     expect(screen.getByTestId('progress-value-best')).toHaveTextContent(
-      expected,
+      new RegExp(`^${days}\\s${unit}$`),
     );
     expect(
       screen.getByText(`${days === 1 ? 'rep' : 'reps'} this month`),
@@ -213,7 +315,7 @@ it('keeps a loaded calendar usable while an uncached summary waits for sync', as
   expect(screen.queryByRole('button', { name: 'Retry progress' })).toBeNull();
 });
 
-it('uses the warm Paper calendar panel and inactive day colors', async () => {
+it('reads the streak label before its number and keeps the metric labels', async () => {
   const screen = await render(
     <ProgressView
       month="2026-09"
@@ -222,133 +324,26 @@ it('uses the warm Paper calendar panel and inactive day colors', async () => {
       {...callbacks()}
     />,
   );
-
-  expect(screen.getByTestId('progress-calendar-card')).toHaveStyle({
-    backgroundColor: '#FFFCF8',
-    borderColor: '#E6D6C8',
-  });
-  expect(screen.getByLabelText('Wednesday, September 2, 0 reps')).toHaveStyle({
-    backgroundColor: '#EBDFD4',
-    borderColor: '#DCCDC0',
-  });
-  expect(screen.getByLabelText('Friday, September 18, 2 reps')).toHaveStyle({
-    backgroundColor: colors.white,
-    borderColor: '#E6D9CE',
-  });
-});
-
-it('mutes zero-activity date numbers while keeping active dates dark and today light', async () => {
-  const screen = await render(
-    <ProgressView
-      month="2026-09"
-      data={month}
-      selectedDate={null}
-      {...callbacks()}
-    />,
+  const texts = screen
+    .getByTestId('progress-calendar-card')
+    .queryAll((node) => node.type === 'Text')
+    .map((node) => node.props.testID ?? node.props.children);
+  expect(texts.indexOf('Current streak')).toBeGreaterThanOrEqual(0);
+  expect(texts.indexOf('Current streak')).toBeLessThan(
+    texts.indexOf('progress-value-streak'),
   );
-
-  const numberColor = (label: string) =>
-    StyleSheet.flatten(
-      screen.getByLabelText(label).queryAll((node) => node.type === 'Text')[0]!
-        .props.style,
-    ).color;
-
-  expect(numberColor('Wednesday, September 2, 0 reps')).toBe('#77797B');
-  expect(numberColor('Sunday, September 27, today, 0 reps')).toBe(colors.cream);
-  expect(numberColor('Friday, September 18, 2 reps')).toBe(colors.ink);
-});
-
-it('keeps the three decorative metric icons distinct and readable', async () => {
-  const screen = await render(
-    <ProgressView
-      month="2026-09"
-      data={month}
-      selectedDate={null}
-      {...callbacks()}
-    />,
-  );
-  const fire = screen.getByTestId('progress-metric-icon-streak', {
-    includeHiddenElements: true,
-  });
-  const trophy = screen.getByTestId('progress-metric-icon-best', {
-    includeHiddenElements: true,
-  });
-  const dumbbell = screen.getByTestId('progress-metric-icon-reps', {
-    includeHiddenElements: true,
-  });
-  expect(fire.props.height).toBe(trophy.props.height);
-  expect(dumbbell.props.height).toBe(fire.props.height);
-  expect(dumbbell.props.width).toBeGreaterThan(fire.props.width);
-  expect(screen.getByText('Current streak')).toBeTruthy();
   expect(screen.getByText('Best streak')).toBeTruthy();
   expect(screen.getByText('Total reps')).toBeTruthy();
+  expect(screen.getByTestId('progress-value-reps')).toHaveTextContent('2');
+  expect(
+    screen.getByTestId('progress-metric-icon-streak', {
+      includeHiddenElements: true,
+    }).props['aria-hidden'],
+  ).toBe(true);
+  expect(screen.queryByText('DAY STREAK')).toBeNull();
 });
 
-it('keeps the Paper flame as one continuous outline with an open base cutout', async () => {
-  const screen = await render(
-    <ProgressView
-      month="2026-09"
-      data={month}
-      selectedDate={null}
-      {...callbacks()}
-    />,
-  );
-  const icon = screen.getByTestId('progress-metric-icon-streak', {
-    includeHiddenElements: true,
-  });
-  const paths = icon.queryAll((node) => node.type === 'Path');
-
-  // Separate inner and outer paths produced the overlapping nested-flame shape.
-  expect(paths).toHaveLength(1);
-  expect(paths[0]!.props.d.trim()).toMatch(/^M[^MmZz]+Z$/);
-  expect(paths[0]!.props.fill).toBe('none');
-  expect(paths[0]!.props.strokeWidth).toBeLessThan(1.8);
-  expect(paths[0]!.props.strokeLinejoin).toBe('round');
-});
-
-it('matches the Paper dumbbell proportions with a long grip and touching plates', async () => {
-  const screen = await render(
-    <ProgressView
-      month="2026-09"
-      data={month}
-      selectedDate={null}
-      {...callbacks()}
-    />,
-  );
-  const icon = screen.getByTestId('progress-metric-icon-reps', {
-    includeHiddenElements: true,
-  });
-  expect(icon.props.viewBox).toBe(
-    `0 0 ${icon.props.width} ${icon.props.height}`,
-  );
-  const parts = icon
-    .queryAll((node) => node.type === 'Rect')
-    .map(({ props }) => props);
-  const plates = parts.filter(({ height }) => height > 20);
-  expect(plates).toHaveLength(2);
-  const [left, right] = plates;
-  const stroke = left!.strokeWidth;
-  const width =
-    Math.max(...parts.map((part) => part.x + part.width)) -
-    Math.min(...parts.map((part) => part.x)) +
-    stroke;
-  const height = left!.height + stroke;
-
-  // Measured from Paper's 390-point artboard: about 43 × 25 points.
-  expect(width).toBeGreaterThan(42);
-  expect(width).toBeLessThan(44);
-  expect(height).toBeGreaterThan(24);
-  expect(height).toBeLessThan(26);
-  const grip = right!.x - (left!.x + left!.width);
-  expect(grip / height).toBeGreaterThan(0.6);
-  expect(grip / height).toBeLessThan(0.7);
-  for (let index = 1; index < parts.length; index++) {
-    const previous = parts[index - 1]!;
-    expect(parts[index]!.x).toBeCloseTo(previous.x + previous.width);
-  }
-});
-
-it('highlights today with navy and orange rays before any reps without a badge or day action', async () => {
+it('keeps today without reps unselectable and without a badge', async () => {
   const actions = callbacks();
   const screen = await render(
     <ProgressView
@@ -359,25 +354,13 @@ it('highlights today with navy and orange rays before any reps without a badge o
     />,
   );
   const today = screen.getByLabelText('Wednesday, September 30, today, 0 reps');
-  expect(today).toHaveStyle({
-    backgroundColor: colors.ink,
-    borderColor: colors.ink,
-    borderWidth: 1,
-  });
   expect(today.props.accessibilityState.disabled).toBe(true);
-  expect(screen.getByText('30')).toHaveStyle({ color: colors.cream });
-  const rays = screen
-    .getByTestId('calendar-cell-2026-09-30')
-    .queryAll((node) => node.type === 'Svg')[0]!;
-  expect(rays.queryAll((node) => node.type === 'Path')[0]!.props.stroke).toBe(
-    '#F4A46C',
-  );
   expect(screen.queryByTestId('rep-badge-2026-09-30')).toBeNull();
   await fireEvent.press(today);
   expect(actions.onOpenDay).not.toHaveBeenCalled();
 });
 
-it('keeps the today badge clear of the next row and the day tappable', async () => {
+it('keeps today with reps tappable and its badge inside the cell', async () => {
   const actions = callbacks();
   const screen = await render(
     <ProgressView
@@ -395,8 +378,6 @@ it('keeps the today badge clear of the next row and the day tappable', async () 
   const today = screen.getByRole('button', {
     name: 'Sunday, September 27, today, 10 reps',
   });
-  expect(today).toHaveStyle({ backgroundColor: colors.ink });
-  expect(screen.getByText('27')).toHaveStyle({ color: colors.cream });
   const cell = StyleSheet.flatten(
     screen.getByTestId('calendar-cell-2026-09-27').props.style,
   );
@@ -404,8 +385,11 @@ it('keeps the today badge clear of the next row and the day tappable', async () 
   const badge = StyleSheet.flatten(
     screen.getByTestId('rep-badge-2026-09-27').props.style,
   );
-  expect(cell.height - circle.height + badge.bottom).toBeGreaterThanOrEqual(3);
-  expect(badge.minWidth).toBeGreaterThan(badge.height);
+  // The badge pokes out of the circle but stays in the 50-point cell.
+  expect((cell.height - circle.height) / 2 + badge.top).toBeGreaterThanOrEqual(
+    0,
+  );
+  expect(badge.minWidth).toBe(badge.height);
   await fireEvent.press(today);
   expect(actions.onOpenDay).toHaveBeenCalledWith('2026-09-27');
 });
@@ -426,8 +410,6 @@ it('shows a larger # in the legend than the calendar rep badges', async () => {
   const calendarSize = StyleSheet.flatten(
     calendarBadge.queryAll((node) => node.type === 'Text')[0]!.props.style,
   ).fontSize;
-
-  expect(legendSize).toBe(16);
   expect(legendSize).toBeGreaterThan(calendarSize);
 });
 
@@ -472,8 +454,11 @@ it('shows real zero totals, a complete calendar, and a first challenge hint for 
       {...actions}
     />,
   );
-  expect(screen.getAllByText('0 days')).toHaveLength(2);
-  expect(screen.getAllByText('0')).toHaveLength(2);
+  expect(screen.getByTestId('progress-value-streak')).toHaveTextContent('0');
+  expect(screen.getByTestId('progress-value-best')).toHaveTextContent(
+    /^0\sdays$/,
+  );
+  expect(screen.getByTestId('progress-value-reps')).toHaveTextContent('0');
   expect(screen.getByText('on 0 active days')).toBeTruthy();
   expect(
     screen.getByText('Your first completed challenge will appear here.'),
@@ -504,5 +489,7 @@ it('explains an empty month when the account has earlier activity', async () => 
   expect(
     screen.getByText('No completed challenges this month yet.'),
   ).toBeTruthy();
-  expect(screen.getByText('0')).toBeTruthy();
+  expect(
+    within(screen.getByTestId('progress-month-summary')).getByText('0'),
+  ).toBeTruthy();
 });

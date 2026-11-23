@@ -1,7 +1,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Animated, StyleSheet } from 'react-native';
 
-import { colors } from '../../theme/tokens';
+import { themes } from '../../theme/palettes';
 import { ProgressView } from './ProgressView';
 
 jest.mock('react-native-svg', () =>
@@ -362,7 +362,7 @@ it('clears the backdrop immediately when the sheet close button is pressed', asy
   ).toHaveStyle({ backgroundColor: '#102C49AA' });
 });
 
-it('keeps a past active day white while its details sheet is open', async () => {
+it('keeps a past active day ringed while its details sheet is open', async () => {
   const screen = await render(
     <ProgressView
       month="2026-09"
@@ -384,12 +384,13 @@ it('keeps a past active day white while its details sheet is open', async () => 
   const today = screen.getByLabelText('Sunday, September 27, today, 1 rep', {
     includeHiddenElements: true,
   });
+  const cream = themes.light.colors;
   expect(pastDay).toHaveStyle({
-    backgroundColor: colors.white,
-    borderColor: '#E6D9CE',
+    backgroundColor: cream.chip,
+    borderColor: cream.ring,
   });
   expect(screen.getByText('18', { includeHiddenElements: true })).toHaveStyle({
-    color: colors.ink,
+    color: cream.text,
   });
-  expect(today).toHaveStyle({ backgroundColor: colors.ink });
+  expect(today).toHaveStyle({ borderColor: cream.primary });
 });
