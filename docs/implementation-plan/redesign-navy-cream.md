@@ -97,7 +97,7 @@ a drive can pick it with the Light / Dark row in Settings.
 | 1    | #618 | Merged |
 | 2    | #619 | Merged |
 | 3    | #623 | Open   |
-| 4    | #622 | Open   |
+| 4    | #622 | Merged |
 | 5    | #620 | Merged |
 | 6    | #621 | Merged |
 | 7    | #625 | Merged |
