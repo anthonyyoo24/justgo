@@ -16,7 +16,7 @@ import { apiRequest } from '../request.js';
 
 describe('identity input and deployment configuration', () => {
   it.each([
-    { url: '/v1/auth/session', method: 'GET', limit: 120 },
+    { url: '/v1/auth/session', method: 'GET', limit: 1200 },
     { url: '/v1/sessions/current', method: 'GET', limit: 120 },
     {
       url: '/v1/sessions',

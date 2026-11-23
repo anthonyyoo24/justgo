@@ -39,9 +39,21 @@ export class ManagedIdentityService {
     private readonly legacy: LegacyReader,
     private readonly live: ManagedLiveSessionReader = liveSession,
     private readonly allocateUserId: () => string = randomUUID,
+    /**
+     * Counts a sign-in request against its verified Auth subject. It runs after
+     * verification and before the owner transaction, in its own committed
+     * transaction, so a request that later fails still counts.
+     */
+    private readonly limitSubject: (authUserId: string) => Promise<void> = () =>
+      Promise.resolve(),
   ) {}
   private async verified(token: string) {
     return this.verify(token);
+  }
+  private async limited(token: string) {
+    const identity = await this.verified(token);
+    await this.limitSubject(identity.authUserId);
+    return identity;
   }
   private async prepare(tx: Tx, identity: VerifiedManagedIdentity) {
     await setTransactionContext(tx, 'app.auth_user_id', identity.authUserId);
@@ -93,7 +105,7 @@ export class ManagedIdentityService {
   ): Promise<ManagedSessionResponse> {
     let missingMapping = false;
     const exchange = async (): Promise<ManagedSessionResponse> => {
-      const identity = await this.verified(token);
+      const identity = await this.limited(token);
       return this.db.transaction(async (tx) => {
         await this.prepare(tx, identity);
         const mapping = await this.mapping(tx, identity.authUserId);
@@ -178,7 +190,19 @@ export class ManagedIdentityService {
     token: string,
     work: (tx: Tx, session: ManagedSessionResponse) => Promise<T>,
   ): Promise<T> {
-    const identity = await this.verified(token);
+    return this.withVerified(await this.verified(token), work);
+  }
+  /** The sign-in lane's session read: counted against the verified Auth subject. */
+  async signedIn<T>(
+    token: string,
+    work: (tx: Tx, session: ManagedSessionResponse) => Promise<T>,
+  ): Promise<T> {
+    return this.withVerified(await this.limited(token), work);
+  }
+  private withVerified<T>(
+    identity: VerifiedManagedIdentity,
+    work: (tx: Tx, session: ManagedSessionResponse) => Promise<T>,
+  ): Promise<T> {
     return this.db.transaction(async (tx) => {
       await this.prepare(tx, identity);
       const mapping = await this.mapping(tx, identity.authUserId);
@@ -201,7 +225,7 @@ export class ManagedIdentityService {
     });
   }
   logout(token: string, scope: 'session' | 'all') {
-    return this.withSession(token, async (tx, session) => {
+    return this.signedIn(token, async (tx, session) => {
       await tx.execute(
         sql`update justgo.managed_auth_sessions set revoked_at=coalesce(revoked_at,now()) where user_id=${session.userId} ${scope === 'session' ? sql`and id=${session.sessionId}` : sql``}`,
       );

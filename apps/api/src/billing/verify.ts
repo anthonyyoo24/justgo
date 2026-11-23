@@ -9,7 +9,10 @@ import { parseRequestBody, requestBody } from '../http/request.js';
 import { ApiError } from '../http/api-error.js';
 import { bearer } from '../http/bearer.js';
 import { parse } from '../http/parse.js';
-import type { IdentityService } from '../identity/service.js';
+import {
+  billingAddressRateLimit,
+  type IdentityService,
+} from '../identity/service.js';
 import { setTransactionContext } from '../db/transaction-context.js';
 import type { AppleTransactionReader, VerifiedTransaction } from './apple.js';
 import { newestAnswer, renewalState } from './newest-answer.js';
@@ -108,8 +111,18 @@ export class BillingVerification {
     private readonly identity: IdentityService,
     private readonly apple: AppleTransactionReader,
   ) {}
-  /** Apple is asked before any transaction opens. A guest verifies with its guest account's bearer. */
+  /**
+   * The verified account's budget commits first, so a caller with no valid
+   * bearer or past its account's limit never reaches Apple. Apple is asked
+   * with no transaction open. A guest verifies with its guest account's bearer.
+   */
   async verify(token: string, transactionId: string) {
+    await this.identity.withSession(
+      token,
+      (tx, session) =>
+        this.identity.rateLimitAccount(tx, session.userId, 'billing'),
+      { guests: true },
+    );
     const purchase = await this.apple(transactionId);
     return this.identity.withSession(
       token,
@@ -128,7 +141,12 @@ export function billingRoutes(
   app.post(
     '/verifications',
     async (context, next) => {
-      await identity.rateLimit(context.get('clientAddress'), 'billing', 60);
+      // A loose backstop; each request also counts against its verified account.
+      await identity.rateLimit(
+        context.get('clientAddress'),
+        'billing',
+        billingAddressRateLimit,
+      );
       await next();
     },
     parseRequestBody(),

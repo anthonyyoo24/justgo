@@ -396,15 +396,16 @@ describe.each(modes)(
         }
         expect(mismatches).toEqual([]);
         expect(exercised).toBeGreaterThan(0);
-        // Apple is asked before the database, so it is reached while both are down.
         expect([...reached]).toEqual(
-          expect.arrayContaining([
-            ...(probe.reaches ?? []).filter(
+          expect.arrayContaining(
+            (probe.reaches ?? []).filter(
               (dependency) => !billing || dependency !== 'guest',
             ),
-            ...(billing && probe.reaches ? ['apple'] : []),
-          ]),
+          ),
         );
+        // Apple is asked only after the verified account's purchase-check
+        // budget commits, so no probe reaches it while the database is down.
+        expect(reached.has('apple')).toBe(false);
       },
     );
 

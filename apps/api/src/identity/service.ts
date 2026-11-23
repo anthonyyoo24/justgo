@@ -75,6 +75,15 @@ const response = (row: SessionRow): SessionResponse => ({
   expiresAt: new Date(row.expires_at).toISOString(),
 });
 
+/**
+ * Per-person limits every 10 minutes. The per-address lanes in the routes are
+ * the backstops (`managedAuthAddressRateLimit`, `billingAddressRateLimit`).
+ */
+export const signInSubjectRateLimit = 120;
+export const billingAccountRateLimit = 30;
+export const managedAuthAddressRateLimit = 1200;
+export const billingAddressRateLimit = 1200;
+
 export type IdentityOptions = {
   sessionHours?: number;
   transferMinutes?: number;
@@ -120,6 +129,7 @@ export class IdentityService {
         },
         options.managedLiveSessionReader,
         options.newUserId,
+        (authUserId) => this.rateLimitSignIn(authUserId),
       );
   }
   // Durable, atomic, shared across API instances. Never store raw addresses or bearer secrets.
@@ -133,12 +143,29 @@ export class IdentityService {
     );
     this.requireRateBudget(bucket, limit);
   }
+  /**
+   * One person's managed sign-in requests, keyed by the verified Auth subject
+   * after Auth verification and before any owner transaction opens, so people
+   * behind one address do not share a budget. The per-address `managed-auth`
+   * lane stays as a loose backstop for floods that never verify.
+   */
+  async rateLimitSignIn(authUserId: string) {
+    const bucket = await this.db.transaction((tx) =>
+      this.rateBucket(tx, authUserId, 'auth-subject-sign-in'),
+    );
+    this.requireRateBudget(bucket, signInSubjectRateLimit);
+  }
   /** Reuse the authenticated transaction: a second pool checkout can deadlock a one-connection server. */
-  async rateLimitAccount(tx: Tx, userId: string, lane: 'write' | 'export') {
-    const limit =
-      lane === 'write'
-        ? (this.options.activityWriteRateLimit ?? 600)
-        : (this.options.accountExportRateLimit ?? 3000);
+  async rateLimitAccount(
+    tx: Tx,
+    userId: string,
+    lane: 'write' | 'export' | 'billing',
+  ) {
+    const limit = {
+      write: this.options.activityWriteRateLimit ?? 600,
+      export: this.options.accountExportRateLimit ?? 3000,
+      billing: billingAccountRateLimit,
+    }[lane];
     this.requireRateBudget(
       await this.rateBucket(tx, userId, `account-${lane}`),
       limit,
