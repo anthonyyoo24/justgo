@@ -38,7 +38,10 @@ test('Download includes every history page, journal version and preferences in o
   expect(uploaded.ok()).toBe(true);
   await page.reload();
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   await completeChallenge(page, 'New private fixture');
   await openData(page);

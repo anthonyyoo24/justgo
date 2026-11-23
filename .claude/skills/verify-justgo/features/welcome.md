@@ -21,7 +21,7 @@ Preconditions:
 
 - **Welcome.** `page.goto('/welcome')`. Buttons `Sign in with Apple` and `Sign in with Google` are visible and `Continue` is enabled. Capture `01-welcome`.
 - **Terms.** Click button `Continue`. Heading `Terms & Privacy` appears. Links `Terms of Service` and `Privacy Policy` point at `http://127.0.0.1:3000/legal/terms` and `/legal/privacy`. Capture `02-terms`.
-- **Guest deck.** Click button `Continue`. Button `Accept challenge` is visible. Capture `03-deck`.
+- **Guest deck.** Click button `Continue`. Button `I'll do it, accept challenge` is visible. Capture `03-deck`.
 - **Proof.** `localStorage['justgo.identity.managed.v1']` holds a `guestId`. The `justgo.users` count is unchanged. Every `/v1/` request went to `http://127.0.0.1:3000`.
 
 ## Gotchas

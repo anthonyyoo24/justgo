@@ -12,7 +12,7 @@ On Home a user accepts the front card of a venue deck, marks it completed, sees 
 
 ## How to get to it (user POV)
 
-- Home deck, button `Accept challenge` (visually labelled `Swipe right`).
+- Home deck, button `I'll do it, accept challenge` (visually labelled `I'll do it`).
 - A venue chip in the `Challenge venues` row picks the deck first.
 
 ## Driving it with Playwright
@@ -22,11 +22,11 @@ Preconditions:
 - Doctor is `idle`. Drive: `bin/verify drive challenge`.
 - A fresh fixture account from `signInFixture(page)`, with zero attempts.
 
-- **Deck.** After sign-in, button `Accept challenge` is visible. Capture `01-deck`.
-- **Accept.** Click `Accept challenge`. Button `Completed` is visible. Capture `02-active`.
+- **Deck.** After sign-in, button `I'll do it, accept challenge` is visible. Capture `01-deck`.
+- **Accept.** Click `I'll do it, accept challenge`. Button `Completed` is visible. Capture `02-active`.
 - **Complete.** Click `Completed`. Text `That’s a win!` is visible. Capture `03-success`.
 - **Reflect.** Click `Continue`, fill label `Your reflection` with a synthetic sentence, and `Save Reflection` is enabled. Capture `04-reflection`.
-- **Save.** Click `Save Reflection`. `Accept challenge` is visible again.
+- **Save.** Click `Save Reflection`. `I'll do it, accept challenge` is visible again.
 - **Side effects.** Poll until `justgo.attempts` has one row for the account with `reflection_text` null, `justgo.journal_versions` has one row, and `localJournalEntries(page, userId)` has one entry with the synthetic text.
 - **Progress.** Click tab `Progress`. Test ID `progress-value-reps` reads `1`. Capture `05-progress`.
 

@@ -10,7 +10,7 @@ for (const width of [320, 390]) {
     await signInFixture(page);
     const surface = page.getByTestId('challenge-screen-surface');
     const accept = page.getByRole('button', {
-      name: 'Accept challenge',
+      name: "I'll do it, accept challenge",
       exact: true,
     });
     await expect(accept).toBeEnabled();
@@ -83,7 +83,7 @@ test('a dismissed storage notice stays closed when the active challenge opens ov
     .click();
   await expect(notices).toHaveCount(0);
   await page
-    .getByRole('button', { name: 'Accept challenge', exact: true })
+    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
     .click();
   await expect(
     page.getByRole('button', { name: 'Completed', exact: true }),
