@@ -7,6 +7,7 @@ import {
   type ViewInstance,
 } from 'react-native';
 import { SafeAreaView, type EdgeInsets } from 'react-native-safe-area-context';
+import { Ground } from '../../../components/Ground';
 import { useModalIsolation } from '../../../platform/modals/useModalIsolation';
 import { useActivityState } from '../../../app-support/providers/AppProvider';
 import { SavingSheetSurface } from '../../../app-support/saving/SavingFeedback';
@@ -79,6 +80,7 @@ export function ActiveChallengeContent({
       {...(android ? { edges: ['bottom'] as const } : {})}
       accessibilityViewIsModal
     >
+      <Ground bloom="active" />
       <SavingSheetSurface
         navigationEnabled={false}
         toastHostEnabled={toastHostEnabled}
@@ -87,6 +89,7 @@ export function ActiveChallengeContent({
         title="Active challenge"
         showSettings={false}
         fillContent
+        ground={false}
         {...(!android ? { safeAreaEdges: [] } : {})}
       >
         {!!error && (

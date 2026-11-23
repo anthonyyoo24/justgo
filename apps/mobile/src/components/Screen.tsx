@@ -2,6 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../platform/appearance/appearance';
+import { Ground } from './Ground';
 import { layout, spacing, typography } from '../theme/tokens';
 export function Screen({
   title,
@@ -19,6 +20,7 @@ export function Screen({
       style={[styles.safe, { backgroundColor: colors.background }]}
       edges={insetTop ? ['top', 'left', 'right'] : ['left', 'right']}
     >
+      <Ground />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}

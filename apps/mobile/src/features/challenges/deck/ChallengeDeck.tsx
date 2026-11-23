@@ -406,10 +406,16 @@ function DeckLayer({
           backgroundColor: theme.card,
           borderColor: theme.cardBorder,
           borderWidth: 1.5,
-          borderRadius: 22 * scale,
+          // Boards A5 and A6 round the 268pt card at 26 on a 390pt screen.
+          borderRadius: challengeDeckCard.radius * scale,
           boxShadow: isFront ? theme.cardShadow : theme.cardBackShadow,
           zIndex: 4 - index,
           pointerEvents: isFront ? 'auto' : 'none',
+          // Back cards fan from their bottom center, as the boards draw them.
+          // The front card keeps a centered pivot for its swipe tilt, and a
+          // card is promoted only once it rests upright, so the switch never
+          // moves it.
+          transformOrigin: isFront ? 'center' : 'center bottom',
         },
         style,
       ]}

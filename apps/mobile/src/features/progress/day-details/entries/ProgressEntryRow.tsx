@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { feelingChoices, type FeelingCode } from '@justgo/contracts';
 import type { ProgressEntry } from '../../types';
@@ -16,6 +16,8 @@ const entryBottomPadding = 20;
 const editingBottomPadding = entryBottomPadding + 16;
 const ringSize = 36;
 const ringGap = 14;
+// Boards D2 and D2C draw the chips and the Edit pill 30 tall inside their borders.
+const chipContentHeight = 30;
 const noFeeling = 'No feeling yet';
 const feelingLabel = (feeling: FeelingCode | null) =>
   feelingChoices.find((option) => option.code === feeling)?.label ?? null;
@@ -31,7 +33,11 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
     return (
       <View
         testID="entry-feeling"
-        style={[styles.chip, styles.emptyChip, { borderColor: colors.outline }]}
+        style={[
+          styles.chip,
+          styles.emptyChip,
+          { borderColor: colors.groundSheet.emptyBorder },
+        ]}
       >
         <Svg
           testID="empty-feeling-circle"
@@ -43,7 +49,8 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
           <Circle
             cx="10"
             cy="10"
-            r="9"
+            // A 1.5 border inside a 20pt box, as boards D2 and D2C draw it.
+            r="9.25"
             fill="none"
             stroke={colors.groundSheet.emptyMark}
             strokeWidth="1.5"
@@ -68,10 +75,12 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
         {
           backgroundColor: colors.groundSheet.raisedFill,
           borderColor: colors.panelBorder,
+          borderWidth: colors.groundSheet.chipBorderWidth,
+          height: chipContentHeight + 2 * colors.groundSheet.chipBorderWidth,
         },
       ]}
     >
-      <FeelingFace feeling={feeling} size={22} selected={false} />
+      <FeelingFace feeling={feeling} size={22} faceSize={17} selected={false} />
       <Text style={[styles.chipText, { color: colors.text }]}>
         {feelingLabel(feeling)}
       </Text>
@@ -79,14 +88,26 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
   );
 }
 
+// Boards D2 and D2C draw the action icons on a 24 grid.
 function ReflectionPencil({ color }: { color: string }) {
   return (
-    <Image
-      source={require('../../../../../assets/icons/reflection-pencil.png')}
-      style={[styles.reflectionPencil, { tintColor: color }]}
-      resizeMode="contain"
+    <Svg
+      testID="edit-reflection-pencil"
+      width={13}
+      height={13}
+      viewBox="0 0 24 24"
+      style={{ flexShrink: 0 }}
       aria-hidden
-    />
+    >
+      <Path
+        d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4"
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
   );
 }
 
@@ -123,7 +144,10 @@ function SavedReflection({
           hitSlop={{ top: 7, bottom: 7 }}
           style={[
             styles.editAction,
-            { borderColor: colors.groundSheet.pillBorder },
+            {
+              borderColor: colors.groundSheet.pillBorder,
+              backgroundColor: colors.groundSheet.pillFill,
+            },
           ]}
         >
           <ReflectionPencil color={colors.text} />
@@ -245,22 +269,27 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
             <FeelingChip feeling={feeling} />
             {/* While editing, the editor's Cancel pill is the way out (D2E). */}
             {actionable && !editing && (
-              <View testID="reflection-action" style={styles.reflectionAction}>
+              <View
+                testID="reflection-action"
+                // Board D2 sets the plus 4 from its label and the chevron 3.
+                style={[styles.reflectionAction, { gap: reflection ? 3 : 4 }]}
+              >
                 {!reflection && (
                   <Svg
                     testID="add-reflection-icon"
-                    width={13}
-                    height={13}
-                    viewBox="0 0 16 16"
+                    width={14}
+                    height={14}
+                    viewBox="0 0 24 24"
                     style={{ flexShrink: 0 }}
                     aria-hidden
                   >
                     <Path
-                      d="M8 2v12M2 8h12"
+                      d="M12 5v14M5 12h14"
                       fill="none"
                       stroke={colors.text}
-                      strokeWidth={1.7}
+                      strokeWidth={2.2}
                       strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
                   </Svg>
                 )}
@@ -270,16 +299,17 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
                 {!!reflection && (
                   <Svg
                     testID="reflection-chevron"
-                    width={11}
-                    height={11}
-                    viewBox="0 0 11 11"
+                    width={14}
+                    height={14}
+                    viewBox="0 0 24 24"
+                    style={{ flexShrink: 0 }}
                     aria-hidden
                   >
                     <Path
-                      d={opened ? 'm1.5 7 4-4 4 4' : 'm1.5 4 4 4 4-4'}
+                      d={opened ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}
                       fill="none"
                       stroke={colors.text}
-                      strokeWidth={1.6}
+                      strokeWidth={2.2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -393,14 +423,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    // Board D2 draws a 30 chip inside its border, so it renders 32 tall.
-    height: 32,
     paddingLeft: 4,
     paddingRight: 11,
-    borderRadius: 15,
-    borderWidth: 1,
+    borderRadius: 999,
   },
-  emptyChip: { borderStyle: 'dashed', borderWidth: 1.5, height: 33 },
+  emptyChip: {
+    borderStyle: 'dashed',
+    borderWidth: 1.5,
+    height: chipContentHeight + 3,
+  },
   chipText: { fontFamily: fontFamilies.semibold, fontSize: 12, lineHeight: 16 },
   emptyChipText: {
     fontFamily: fontFamilies.medium,
@@ -410,7 +441,6 @@ const styles = StyleSheet.create({
   reflectionAction: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
     flexShrink: 0,
     minHeight: 30,
   },
@@ -446,12 +476,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    // Board D2's 30 pill renders 33 tall with its border.
-    height: 33,
+    height: chipContentHeight + 3,
     marginTop: 8,
     paddingHorizontal: 12,
-    borderRadius: 15,
+    borderRadius: 999,
     borderWidth: 1.5,
   },
-  reflectionPencil: { width: 12, height: 13, flexShrink: 0 },
 });

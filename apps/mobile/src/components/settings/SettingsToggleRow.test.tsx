@@ -1,6 +1,8 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Animated, Platform, StyleSheet } from 'react-native';
 import { SettingsToggleRow } from './SettingsToggleRow';
+import { AppearanceContext } from '../../platform/appearance/appearance';
+import { themes } from '../../theme/palettes';
 
 jest.mock('expo-router', () => ({ Link: () => null }));
 const props = {
@@ -197,4 +199,31 @@ it('places optional signed-in subtext below the label while preserving the switc
     <SettingsToggleRow {...props} icon="apple" label="Apple" />,
   );
   expect(screen.queryByText('You’re signed in with Apple.')).toBeNull();
+});
+
+// Board S1C draws the cream switch: a navy fill on a #E0D2C5 track with a
+// #FFFCF8 knob.
+it('draws the cream switch with board S1C colors', async () => {
+  const screen = await render(
+    <AppearanceContext.Provider
+      value={{
+        ...themes.light,
+        loading: false,
+        saving: false,
+        error: null,
+        setAppearance: async () => {},
+      }}
+    >
+      <SettingsToggleRow {...props} value />
+    </AppearanceContext.Provider>,
+  );
+  const style = (testID: string) =>
+    StyleSheet.flatten(screen.getByTestId(testID).props.style);
+  expect(style('settings-toggle-fill').backgroundColor).toBe('#142F46');
+  expect(style('settings-toggle-thumb').backgroundColor).toBe('#FFFCF8');
+  expect(
+    StyleSheet.flatten(
+      screen.getByTestId('settings-toggle-fill').parent!.props.style,
+    ).backgroundColor,
+  ).toBe('#E0D2C5');
 });

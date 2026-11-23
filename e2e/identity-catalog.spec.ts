@@ -542,9 +542,13 @@ for (const width of [320, 390]) {
       };
       for (const name of ['Apple', 'Google'] as const) {
         const method = before[name];
-        expect(method.bounds.height).toBe(63);
-        expect(method.logo.width).toBe(20);
-        expect(method.logo.height).toBe(name === 'Apple' ? 24 : 20);
+        // Board U1 pads each row 11pt around a 15pt title and a 12.5pt
+        // subtitle, and draws the Apple mark 18 x 21 and the Google mark 15 x 15.
+        expect(Math.abs(method.bounds.height - 61)).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(method.logo.width - (name === 'Apple' ? 18 : 15)),
+        ).toBeLessThanOrEqual(0.5);
+        expect(method.logo.height).toBe(name === 'Apple' ? 21 : 15);
         expect(method.track.width).toBe(51);
         expect(method.track.height).toBe(31);
       }
@@ -559,27 +563,57 @@ for (const width of [320, 390]) {
       });
       await expect(subtitle).toBeVisible();
       await expect(async () => {
-        for (const name of ['Apple', 'Google'] as const) {
-          const after = await measure(name);
+        const order = ['Apple', 'Google'] as const;
+        const after = {
+          Apple: await measure('Apple'),
+          Google: await measure('Google'),
+        };
+        // Board U1 gives every row a one-line subtitle at 390, so signing in
+        // moves nothing. At 320 the longer signed-in subtitle may wrap to one
+        // more 12.5pt line, which grows only its own row and moves the rows
+        // below it by the same amount.
+        const grow = after[active].bounds.height - before[active].bounds.height;
+        expect(grow).toBeGreaterThanOrEqual(-1);
+        expect(grow).toBeLessThanOrEqual(width === 390 ? 1 : 18);
+        for (const [index, name] of order.entries()) {
+          const own = name === active;
+          const below = index > order.indexOf(active) ? grow : 0;
+          // The text block sets the row height, so the label keeps its top
+          // and the centered logo and switch move down half the growth.
+          const shift = {
+            bounds: { x: 0, y: below, width: 0, height: own ? grow : 0 },
+            logo: {
+              x: 0,
+              y: below + (own ? grow / 2 : 0),
+              width: 0,
+              height: 0,
+            },
+            track: {
+              x: 0,
+              y: below + (own ? grow / 2 : 0),
+              width: 0,
+              height: 0,
+            },
+          };
           for (const piece of ['bounds', 'logo', 'track'] as const) {
             for (const dimension of ['x', 'y', 'width', 'height'] as const) {
               expect(
                 Math.abs(
-                  after[piece][dimension] - before[name][piece][dimension],
+                  after[name][piece][dimension] -
+                    before[name][piece][dimension] -
+                    shift[piece][dimension],
                 ),
               ).toBeLessThanOrEqual(1);
             }
           }
-          expect(after.font).toEqual(before[name].font);
-          expect(after.text.width).toBe(before[name].text.width);
-          expect(after.text.height).toBe(before[name].text.height);
+          expect(after[name].font).toEqual(before[name].font);
+          expect(after[name].text.width).toBe(before[name].text.width);
+          expect(after[name].text.height).toBe(before[name].text.height);
           expect(
-            Math.abs(after.text.x - before[name].text.x),
+            Math.abs(after[name].text.x - before[name].text.x),
           ).toBeLessThanOrEqual(1);
           expect(
-            Math.abs(
-              after.text.y - before[name].text.y + (name === active ? 6 : 0),
-            ),
+            Math.abs(after[name].text.y - before[name].text.y - below),
           ).toBeLessThanOrEqual(1);
         }
         const [description, label] = await Promise.all([
@@ -593,7 +627,7 @@ for (const width of [320, 390]) {
           throw new Error('Signed-in label and subtitle must be measurable');
         expect(description.y).toBeGreaterThanOrEqual(label.y + label.height);
         expect(description.y + description.height).toBeLessThanOrEqual(
-          before[active].bounds.y + before[active].bounds.height,
+          after[active].bounds.y + after[active].bounds.height,
         );
       }).toPass();
     });

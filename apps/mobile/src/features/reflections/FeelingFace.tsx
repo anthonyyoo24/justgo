@@ -1,6 +1,7 @@
 import Svg, {
   Circle,
   Defs,
+  G,
   Path,
   RadialGradient,
   Stop,
@@ -11,9 +12,14 @@ import { useTheme } from '../../platform/appearance/appearance';
 import { colors } from '../../theme/tokens';
 
 // The ring sits outside the face, a 3pt gap then a 2.5pt line, so choosing a
-// face never moves the row.
+// face never moves the row. It is an SVG stroke because web snaps a 2.5pt
+// border to whole pixels.
 const ringGap = 3;
 const ringWidth = 2.5;
+const ringInset = ringGap + ringWidth;
+
+// The boards draw each face's eyes and mouth in a 36pt box.
+const faceBox = 36;
 
 const faces: Record<
   FeelingCode,
@@ -22,28 +28,27 @@ const faces: Record<
   a_lot_worse: {
     center: '#D0A0B0',
     edge: colors.feelingMuchLess,
-    mouth:
-      'M17.844 42.523 C20.883 36.346 24.935 34.436 30 34.306 C35.065 34.176 39.117 36.756 42.156 42.694',
+    mouth: 'M10.8 26.1 Q18 15.7 25.2 26.1',
   },
   a_little_worse: {
     center: '#F8D1B9',
     edge: colors.feelingLess,
-    mouth: 'M18.192 40.172 C25.08 36.098 35.904 36.078 41.809 40.063',
+    mouth: 'M10.8 24.6 Q18 19.4 25.2 24.6',
   },
   about_the_same: {
     center: '#FFEBC3',
     edge: '#FFE3A6',
-    mouth: 'M20 38.5 H40',
+    mouth: 'M10.8 23 Q18 23 25.2 23',
   },
   a_little_better: {
     center: '#C6E8DB',
     edge: colors.feelingMore,
-    mouth: 'M17.671 36.319 C24.863 42.632 35.137 42.696 42.329 36.596',
+    mouth: 'M10.8 21.5 Q18 26.7 25.2 21.5',
   },
   a_lot_better: {
     center: '#7ACB9F',
     edge: colors.feelingMuchMore,
-    mouth: 'M17.323 34.712 C24.718 47.2 35.282 47.05 42.677 34.844',
+    mouth: 'M10.8 20 Q18 30.4 25.2 20',
   },
 };
 
@@ -51,46 +56,78 @@ export function FeelingFace({
   feeling,
   selected,
   size,
+  faceSize,
 }: {
   feeling: FeelingCode;
   selected: boolean;
+  /** The disc's diameter. */
   size: number;
+  /** The box the eyes and mouth fill: 36 on a 52 disc (R1), 17 on a 22 chip (D2). */
+  faceSize: number;
 }) {
   const face = faces[feeling];
   const gradient = `feeling-${feeling}`;
   const theme = useTheme().colors;
+  const ringSize = size + 2 * ringInset;
+  const faceOffset = (size - faceSize) / 2;
   return (
-    <View style={{ width: size, height: size }}>
+    <View
+      testID="feeling-disc"
+      style={[
+        { width: size, height: size, borderRadius: size / 2 },
+        // Board R3 lifts each unchosen cream face; the chosen one wears its ring.
+        !selected &&
+          theme.feelingShadow !== null && { boxShadow: theme.feelingShadow },
+      ]}
+    >
       {selected && (
         <View
           testID="feeling-ring"
           pointerEvents="none"
           style={[
             styles.ring,
-            {
-              borderColor: theme.primary,
-              boxShadow: `0px 0px 18px 4px ${theme.selectionGlow}`,
-            },
+            { boxShadow: `0px 0px 18px 4px ${theme.selectionGlow}` },
           ]}
-        />
+        >
+          <Svg width={ringSize} height={ringSize} aria-hidden>
+            <Circle
+              cx={ringSize / 2}
+              cy={ringSize / 2}
+              r={(ringSize - ringWidth) / 2}
+              fill="none"
+              stroke={theme.primary}
+              strokeWidth={ringWidth}
+            />
+          </Svg>
+        </View>
       )}
-      <Svg width={size} height={size} viewBox="0 0 60 60" aria-hidden>
+      <Svg width={size} height={size} aria-hidden>
         <Defs>
           <RadialGradient id={gradient} cx="50%" cy="40%" rx="60%" ry="60%">
             <Stop offset="0" stopColor={face.center} />
             <Stop offset="1" stopColor={face.edge} />
           </RadialGradient>
         </Defs>
-        <Circle cx="30" cy="30" r="29.5" fill={`url(#${gradient})`} />
-        <Circle cx="21" cy="23.5" r="2.5" fill={colors.feelingInk} />
-        <Circle cx="39" cy="23.5" r="2.5" fill={colors.feelingInk} />
-        <Path
-          d={face.mouth}
-          fill="none"
-          stroke={colors.feelingInk}
-          strokeWidth="1.9"
-          strokeLinecap="round"
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={size / 2}
+          fill={`url(#${gradient})`}
         />
+        <G
+          testID="feeling-features"
+          transform={`translate(${faceOffset} ${faceOffset}) scale(${faceSize / faceBox})`}
+        >
+          <Circle cx="12.6" cy="15.1" r="2" fill={colors.feelingInk} />
+          <Circle cx="23.4" cy="15.1" r="2" fill={colors.feelingInk} />
+          <Path
+            d={face.mouth}
+            fill="none"
+            stroke={colors.feelingInk}
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        </G>
       </Svg>
     </View>
   );
@@ -99,11 +136,10 @@ export function FeelingFace({
 const styles = StyleSheet.create({
   ring: {
     position: 'absolute',
-    top: -(ringGap + ringWidth),
-    left: -(ringGap + ringWidth),
-    right: -(ringGap + ringWidth),
-    bottom: -(ringGap + ringWidth),
+    top: -ringInset,
+    left: -ringInset,
+    right: -ringInset,
+    bottom: -ringInset,
     borderRadius: 999,
-    borderWidth: ringWidth,
   },
 });

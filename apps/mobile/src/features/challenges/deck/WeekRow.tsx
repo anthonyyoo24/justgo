@@ -7,7 +7,8 @@ import { weekDayLabel, type WeekDay } from './week';
 /** This week's days as rings: checked when the user went out, glowing today. */
 export function WeekRow({ days, scale }: { days: WeekDay[]; scale: number }) {
   const { colors } = useTheme();
-  const ring = 28 * scale;
+  // Boards A5 and A6 draw 34pt rings at the 1.2 scale.
+  const ring = (34 / 1.2) * scale;
   return (
     <View
       role="list"
@@ -48,8 +49,9 @@ export function WeekRow({ days, scale }: { days: WeekDay[]; scale: number }) {
           >
             {day.done ? (
               <Svg
-                width={14 * scale}
-                height={14 * scale}
+                // Boards A5 and A6 draw a 17pt check at the 1.2 scale.
+                width={(17 / 1.2) * scale}
+                height={(17 / 1.2) * scale}
                 viewBox="0 0 24 24"
                 aria-hidden
               >

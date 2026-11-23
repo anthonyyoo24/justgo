@@ -569,6 +569,15 @@ it('keeps the frame and action area stable when short and long challenges advanc
   expect(scale).toBe(1.2);
   expect(frame.width).toBeCloseTo(268);
   expect(frame.height).toBeCloseTo(324);
+  expect(frame.borderRadius).toBeCloseTo(26);
+  const chip = screen.getAllByTestId(/^challenge-icon-/, {
+    includeHiddenElements: true,
+  })[0]!;
+  // The venue chip is 58pt with a 28pt icon on the boards.
+  expect(StyleSheet.flatten(chip.props.style).width).toBeCloseTo(58);
+  expect(
+    chip.queryAll((node) => node.type === 'Svg')[0]!.props.width,
+  ).toBeCloseTo(28);
   expect(stage.height).toBeCloseTo(356);
   expect((stage.height - frame.height) / 2 + stage.marginBottom).toBeCloseTo(
     70,
@@ -694,6 +703,27 @@ it('keeps the face coordinate system when a queued card becomes the front card',
   expect(
     StyleSheet.flatten(screen.getByTestId('challenge-card').props.style),
   ).toMatchObject({ width: back.width, height: back.height });
+});
+
+it('fans the back cards from their bottom center and tilts the front card from its center', async () => {
+  const screen = await render(
+    <ChallengeDeck
+      venue="cafe"
+      label="Cafe"
+      cards={cards}
+      turn={0}
+      onAction={async () => {}}
+    />,
+  );
+  expect(
+    StyleSheet.flatten(screen.getByTestId('challenge-card').props.style),
+  ).toMatchObject({ transformOrigin: 'center' });
+  expect(
+    StyleSheet.flatten(
+      screen.getByTestId('challenge-back-2', { includeHiddenElements: true })
+        .props.style,
+    ),
+  ).toMatchObject({ transformOrigin: 'center bottom' });
 });
 
 it('holds the promoted stack and locks input until the acknowledged queue is rendered', async () => {

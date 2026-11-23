@@ -181,6 +181,7 @@ function ExportSession({
         <SettingsRowContent
           icon="export"
           label="Export data"
+          trailing={busy ? undefined : 'chevron'}
           accessory={
             busy ? (
               <ActivityIndicator

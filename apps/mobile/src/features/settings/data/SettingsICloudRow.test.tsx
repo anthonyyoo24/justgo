@@ -180,7 +180,12 @@ it('defaults off and never enables or uploads merely by opening Data', async () 
   const screen = await render(
     <SettingsICloudRow disabled={false} onBusyChange={jest.fn()} />,
   );
+  const subtitle =
+    'Sync your saved data with your private Apple iCloud account. JustGO sign-in is separate.';
+  // Board V1 draws the subtitle while the status loads and after it settles.
+  expect(screen.getByText(subtitle)).toBeTruthy();
   await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled());
+  expect(screen.getByText(subtitle)).toBeTruthy();
   expect(screen.getByRole('switch').props.accessibilityState.checked).toBe(
     false,
   );

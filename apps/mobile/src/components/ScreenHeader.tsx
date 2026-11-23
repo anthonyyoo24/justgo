@@ -4,6 +4,20 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme } from '../platform/appearance/appearance';
 import { fontFamilies } from '../theme/tokens';
 
+/**
+ * The top header title every board draws: 21pt, tracked -0.3pt, on a 390pt
+ * screen, where `scale` is 1.2.
+ */
+export function screenTitleType(scale: number) {
+  return {
+    fontFamily: fontFamilies.display,
+    fontWeight: '700',
+    fontSize: 17.5 * scale,
+    lineHeight: 22 * scale,
+    letterSpacing: -0.25 * scale,
+  } as const;
+}
+
 export function ScreenHeader({
   title,
   scale,
@@ -19,10 +33,7 @@ export function ScreenHeader({
       <View style={styles.slot} />
       <Text
         accessibilityRole="header"
-        style={[
-          styles.title,
-          { color: ink, fontSize: 17 * scale, lineHeight: 22 * scale },
-        ]}
+        style={[styles.title, screenTitleType(scale), { color: ink }]}
       >
         {title}
       </Text>
@@ -72,7 +83,16 @@ export function ScreenHeader({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  // The boards center a 23pt title row 8 below the status bar, 19.5 down. The
+  // 44 row keeps its tap target, lifts 6.5 to put the title there and gives
+  // the space back below, so the content under it stays where it was.
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    marginTop: -6.5,
+    marginBottom: 6.5,
+  },
   slot: { width: 44, minHeight: 44, flexShrink: 0 },
   profile: {
     width: 44,
@@ -80,11 +100,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: {
-    flex: 1,
-    textAlign: 'center',
-    fontFamily: fontFamilies.display,
-    fontWeight: '700',
-    letterSpacing: -0.15,
-  },
+  title: { flex: 1, textAlign: 'center' },
 });

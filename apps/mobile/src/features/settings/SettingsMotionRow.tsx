@@ -1,11 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 import { ScaledText as Text } from '../../components/typography/ScaledText';
 import { useMotionPreferences } from '../../platform/motion/motion';
-import { colors, spacing, typography } from '../../theme/tokens';
+import { fontFamilies, spacing } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
 import { SettingsToggleRow } from '../../components/settings/SettingsToggleRow';
 import { useHapticFeedback } from '../../platform/haptics/haptics';
 
+const description = 'Reduce animated movement in JustGO.';
+
 export function SettingsMotionRow() {
+  const { colors } = useTheme();
   const feedback = useHapticFeedback();
   const { reduceMotion, systemReduced, loading, saving, error, setReduced } =
     useMotionPreferences();
@@ -21,7 +25,8 @@ export function SettingsMotionRow() {
       <SettingsToggleRow
         icon="motion"
         label="Reduce motion"
-        hint={phoneNotice ?? 'Reduce animated movement in JustGO.'}
+        hint={phoneNotice ?? description}
+        subtitle={description}
         disabled={disabled}
         busy={loading || saving}
         value={reduceMotion}
@@ -35,9 +40,16 @@ export function SettingsMotionRow() {
           void setReduced(enabled);
         }}
       />
-      {phoneNotice && <Text style={styles.notice}>{phoneNotice}</Text>}
+      {phoneNotice && (
+        <Text style={[styles.notice, { color: colors.settings.subtitle }]}>
+          {phoneNotice}
+        </Text>
+      )}
       {error && (
-        <Text accessibilityRole="alert" style={styles.notice}>
+        <Text
+          accessibilityRole="alert"
+          style={[styles.notice, { color: colors.settings.label }]}
+        >
           {error}
         </Text>
       )}
@@ -47,9 +59,11 @@ export function SettingsMotionRow() {
 
 const styles = StyleSheet.create({
   notice: {
-    ...typography.caption,
-    color: colors.ink,
-    paddingHorizontal: spacing.lg,
+    fontFamily: fontFamilies.medium,
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontWeight: '500',
+    paddingHorizontal: 14,
     paddingBottom: spacing.md,
   },
 });

@@ -9,7 +9,14 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Stop,
+} from 'react-native-svg';
 import type { ProgressDisplay as ProgressResponse } from '../types';
 import { ScreenHeader } from '../../../components/ScreenHeader';
 import { challengeScale } from '../../challenges/challenge-design';
@@ -99,7 +106,7 @@ export function ProgressCalendar({
           }
           accessibilityState={{ busy: skeletonLoading || summaryIsLoading }}
         >
-          <View style={styles.streak}>
+          <View testID="progress-streak" style={styles.streak}>
             <Text style={styles.streakLabel}>Current streak</Text>
             <View style={styles.streakValueRow}>
               <Flame />
@@ -130,7 +137,7 @@ export function ProgressCalendar({
               )}
             </View>
           </View>
-          <View style={styles.stats}>
+          <View testID="progress-stats" style={styles.stats}>
             <Metric
               id="best"
               label="Best streak"
@@ -150,7 +157,7 @@ export function ProgressCalendar({
               styles={styles}
             />
           </View>
-          <View style={styles.monthHeader}>
+          <View testID="progress-month-header" style={styles.monthHeader}>
             <Text accessibilityRole="header" style={styles.monthTitle}>
               {monthLabel(month)}
             </Text>
@@ -175,6 +182,7 @@ export function ProgressCalendar({
                 onPress={() => onMonth(1)}
                 styles={styles}
                 color={colors.text}
+                trailing
               />
             </View>
           </View>
@@ -218,7 +226,7 @@ export function ProgressCalendar({
               />
             </Text>
           )}
-          <View style={styles.weekdays}>
+          <View testID="progress-weekdays" style={styles.weekdays}>
             {weekdays.map((name, index) => (
               <Text key={index} style={styles.weekday}>
                 {name}
@@ -281,6 +289,7 @@ export function ProgressCalendar({
                       today && styles.today,
                     ]}
                   >
+                    {today && <TodayFill />}
                     <Text
                       style={[
                         styles.dayNumber,
@@ -423,7 +432,7 @@ function Metric({
   styles: Styles;
 }) {
   return (
-    <View style={styles.metric}>
+    <View testID={`progress-metric-${id}`} style={styles.metric}>
       <Text style={styles.metricLabel}>{label}</Text>
       {loading ? (
         <View>
@@ -450,19 +459,21 @@ function MonthButton({
   onPress,
   styles,
   color,
+  trailing = false,
 }: {
   label: string;
   path: string;
   onPress: () => void;
   styles: Styles;
   color: string;
+  trailing?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={styles.arrow}
+      style={[styles.arrow, trailing && styles.trailingArrow]}
     >
       <View style={styles.arrowCircle}>
         <Svg width={16} height={16} viewBox="0 0 24 24" aria-hidden>
@@ -501,7 +512,49 @@ function Retry({
   );
 }
 
+/**
+ * Board P1C fills today with a closest-side radial inside its 3pt ring. A
+ * theme with no such fill keeps the cell's `chip` background.
+ */
+function TodayFill() {
+  const { colors } = useTheme();
+  const id = `today-fill-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
+  const stops = colors.progress.todayFill;
+  if (!stops) return null;
+  const size = DAY - 6;
+  return (
+    <Svg
+      testID="calendar-today-fill"
+      aria-hidden
+      pointerEvents="none"
+      width={size}
+      height={size}
+      style={todayFillPosition}
+    >
+      <Defs>
+        <RadialGradient
+          id={id}
+          gradientUnits="userSpaceOnUse"
+          cx={size / 2}
+          cy={size / 2}
+          r={size / 2}
+        >
+          {stops.map((stop) => (
+            <Stop
+              key={stop.offset}
+              offset={stop.offset}
+              stopColor={stop.color}
+            />
+          ))}
+        </RadialGradient>
+      </Defs>
+      <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
 const DAY = 38;
+const todayFillPosition = { position: 'absolute', top: 0, left: 0 } as const;
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     scroll: { flexGrow: 1, alignItems: 'center' },
@@ -515,7 +568,7 @@ const createStyles = (colors: ThemeColors) =>
     streak: {
       flexDirection: 'column-reverse',
       alignItems: 'center',
-      marginTop: 12,
+      marginTop: 2,
     },
     streakValueRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     streakValue: {
@@ -530,30 +583,36 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 4,
       fontFamily: fontFamilies.bold,
       fontSize: 11,
+      lineHeight: 11,
       letterSpacing: 1.8,
       textTransform: 'uppercase',
-      color: colors.primary,
+      color: colors.progress.streakLabel,
     },
     stats: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: 26,
+      marginTop: 29,
       paddingHorizontal: 28,
     },
-    statsDivider: { width: 1, height: 34, backgroundColor: colors.panelBorder },
+    statsDivider: {
+      width: 1,
+      height: 34,
+      backgroundColor: colors.progress.divider,
+    },
     metric: {
       flex: 1,
       flexDirection: 'column-reverse',
       alignItems: 'center',
-      gap: 6,
+      gap: 4,
       minWidth: 0,
     },
     metricLabel: {
       fontFamily: fontFamilies.semibold,
       fontSize: 10.5,
+      lineHeight: 11,
       letterSpacing: 1.2,
       textTransform: 'uppercase',
-      color: colors.mutedText,
+      color: colors.progress.metricLabel,
       textAlign: 'center',
     },
     metricValue: {
@@ -566,7 +625,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     monthHeader: {
       minHeight: 44,
-      marginTop: 26,
+      marginTop: 32,
       paddingLeft: 4,
       flexDirection: 'row',
       alignItems: 'center',
@@ -590,27 +649,29 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // The 44pt targets overlap so the 34pt circles sit 8pt apart.
+    trailingArrow: { marginLeft: -2 },
     arrowCircle: {
       width: 34,
       height: 34,
       borderRadius: 17,
       borderWidth: 1.5,
-      borderColor: colors.panelBorder,
-      backgroundColor: colors.panel,
+      borderColor: colors.progress.monthButtonBorder,
+      backgroundColor: colors.progress.monthButton,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    weekdays: { flexDirection: 'row', marginTop: 10 },
+    weekdays: { flexDirection: 'row', marginTop: 13 },
     weekday: {
       width: '14.2857%',
       textAlign: 'center',
-      color: colors.mutedText,
+      color: colors.progress.weekday,
       fontFamily: fontFamilies.bold,
       fontSize: 11,
       letterSpacing: 0.6,
-      lineHeight: 20,
+      lineHeight: 11,
     },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 7 },
     unavailableCalendar: { opacity: 0.45 },
     calendarSkeleton: { width: DAY, height: DAY, borderRadius: DAY / 2 },
     sizingText: { opacity: 0 },
@@ -637,16 +698,16 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 3,
       borderColor: colors.primary,
       backgroundColor: colors.chip,
-      boxShadow: `0 0 12px 1px ${colors.glow}`,
+      boxShadow: colors.progress.todayGlow,
     },
     dayNumber: { fontFamily: fontFamilies.medium, fontSize: 14 },
-    idleNumber: { color: colors.mutedText },
+    idleNumber: { color: colors.progress.idleDay },
     futureNumber: { color: colors.faintText },
     activeNumber: { color: colors.text, fontFamily: fontFamilies.bold },
     badge: {
       position: 'absolute',
-      top: -6,
-      right: -6,
+      top: -4,
+      right: -4,
       minWidth: 17,
       height: 17,
       borderRadius: 9,
@@ -662,19 +723,22 @@ const createStyles = (colors: ThemeColors) =>
     },
     monthSummary: {
       minHeight: 72,
-      marginTop: 16,
+      marginTop: 22,
       marginHorizontal: 4,
       paddingHorizontal: 14,
       borderRadius: 20,
       borderWidth: 1.5,
-      borderColor: colors.panelBorder,
+      borderColor: colors.progress.summaryBorder,
       backgroundColor: colors.panel,
+      ...(colors.progress.summaryShadow && {
+        boxShadow: colors.progress.summaryShadow,
+      }),
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
     },
     summaryNumber: {
-      color: colors.primary,
+      color: colors.progress.summaryNumber,
       fontFamily: fontFamilies.display,
       fontSize: 36,
       fontWeight: '700',
@@ -687,7 +751,7 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 15,
     },
     summarySub: {
-      color: colors.mutedText,
+      color: colors.progress.summaryText,
       fontFamily: fontFamilies.medium,
       fontSize: 13,
     },
@@ -695,7 +759,7 @@ const createStyles = (colors: ThemeColors) =>
       alignSelf: 'stretch',
       marginVertical: 16,
       borderLeftWidth: 1,
-      borderLeftColor: colors.panelBorder,
+      borderLeftColor: colors.progress.legendRule,
       paddingLeft: 11,
       flexDirection: 'row',
       alignItems: 'center',
@@ -715,13 +779,13 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 12,
     },
     legendText: {
-      color: colors.mutedText,
+      color: colors.progress.summaryText,
       fontFamily: fontFamilies.medium,
       fontSize: 10.5,
       lineHeight: 14,
     },
     instruction: {
-      color: colors.mutedText,
+      color: colors.progress.hint,
       fontFamily: fontFamilies.medium,
       fontSize: 13,
       lineHeight: 18,

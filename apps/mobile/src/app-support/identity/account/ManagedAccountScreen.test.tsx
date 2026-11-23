@@ -112,6 +112,25 @@ it('shows two branded login switches while signed out without a separate guest o
           .queryAll((node) => node.type === 'Svg')[0]!.props.viewBox,
     ),
   ).toEqual(['0 0 24 24', '0 0 48 48']);
+  // Boards U1 and U1C fill the Apple mark in ink on its peach chip; this row
+  // is a setting, not a Sign in with Apple button.
+  expect(
+    screen
+      .getByRole('switch', { name: 'Apple' })
+      .queryAll((node) => node.type === 'Path')[0]!.props.fill,
+  ).toBe('#102C49');
+  // They draw it 18 x 21 and the Google mark 15 x 15.
+  expect(
+    (['Apple', 'Google'] as const).map((name) => {
+      const { width, height } = screen
+        .getByRole('switch', { name })
+        .queryAll((node) => node.type === 'Svg')[0]!.props;
+      return [width, height];
+    }),
+  ).toEqual([
+    [18, 21],
+    [15, 15],
+  ]);
   for (const text of [
     'Signed in',
     'On this phone',
@@ -154,6 +173,13 @@ it.each(['apple', 'google'] as const)(
     expect(
       screen.queryByText(`You’re signed in with ${otherLabel}.`),
     ).toBeNull();
+    // Board U1: the other method offers sign-in and a note says how to log out.
+    expect(screen.getByText(`Sign in with ${otherLabel}.`)).toBeTruthy();
+    expect(
+      screen.getByText(
+        `Turn off ${label} to log out on this phone. Your saved data stays here.`,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
     await fireEvent.press(screen.getByRole('switch', { name: otherLabel }));
     expect(mockRouter.push).toHaveBeenCalledWith({

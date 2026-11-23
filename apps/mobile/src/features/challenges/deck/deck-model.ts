@@ -45,7 +45,9 @@ export function cardPose(index: number, progress: number) {
     index === 3
       ? 2 - Math.min(progress / 0.45, 1) * 0.6 + p * 0.6
       : from + (to - from) * p;
-  return { x: position * 12, y: position * 9, angle: position * 4 };
+  // Boards A5 and A6 rest each back card one place further at translate(7, 5)
+  // and rotate(3.5deg), turned about its bottom center.
+  return { x: position * 7, y: position * 5, angle: position * 3.5 };
 }
 
 // A card's slot (queue turn + index) stays constant as it moves to the front.

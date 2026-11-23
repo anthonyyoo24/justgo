@@ -11,7 +11,7 @@ import { ConfirmationModal } from '../../../components/modals/ConfirmationModal'
 import { SettingsPage } from '../../../components/settings/SettingsPage';
 import {
   SettingsActionRow,
-  SettingsRowDivider,
+  SettingsGroup,
 } from '../../../components/settings/SettingsRows';
 import { ScaledText as Text } from '../../../components/typography/ScaledText';
 import {
@@ -27,7 +27,8 @@ import { ApiError } from '../../../lib/network/http';
 import { pickBackupFile } from '../../../platform/backup/backup-file';
 import { useMotionPreferences } from '../../../platform/motion/motion';
 import { useHapticPreferences } from '../../../platform/haptics/haptics';
-import { colors, radii, spacing, typography } from '../../../theme/tokens';
+import { spacing, typography } from '../../../theme/tokens';
+import { useTheme } from '../../../platform/appearance/appearance';
 import { SettingsExportRow } from '../export/SettingsExportRow';
 import { SettingsICloudRow } from './SettingsICloudRow';
 import { applyImportedPreferences } from './import-preferences';
@@ -47,6 +48,8 @@ function DataSession() {
   const motion = useMotionPreferences();
   const haptics = useHapticPreferences();
   const router = useRouter();
+  const theme = useTheme().colors;
+  const settings = theme.settings;
   const [busy, setBusy] = useState<Action | null>(null);
   const [preview, setPreview] = useState<RestorableData | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
@@ -230,38 +233,50 @@ function DataSession() {
   return (
     <SettingsPage title="Data" backHref="/settings">
       <SavingRecoveryPanel />
-      <View style={styles.card}>
+      <SettingsGroup title="Your data" rowPadding={11} chevron="dataChevron">
         <SettingsICloudRow
           disabled={deletionPending || (busy !== null && busy !== 'icloud')}
           onBusyChange={setICloudBusy}
         />
-        <SettingsRowDivider />
         <SettingsExportRow
           disabled={deletionPending || (busy !== null && busy !== 'download')}
           onBusyChange={setDownloadBusy}
         />
-        <SettingsRowDivider />
         <SettingsActionRow
           icon="import"
           label="Import data"
+          chevron
           disabled={busy !== null || deletionPending}
           busy={busy === 'import'}
           onPress={() => {
             void chooseImport();
           }}
         />
-      </View>
+      </SettingsGroup>
       {preview && !deletionPending && (
-        <View style={styles.preview} accessibilityRole="alert">
-          <Text accessibilityRole="header" style={styles.heading}>
+        <View
+          style={[
+            styles.preview,
+            {
+              backgroundColor: settings.card,
+              borderColor: settings.cardBorder,
+              boxShadow: settings.cardShadow,
+            },
+          ]}
+          accessibilityRole="alert"
+        >
+          <Text
+            accessibilityRole="header"
+            style={[styles.heading, { color: settings.label }]}
+          >
             Import this data?
           </Text>
-          <Text style={styles.body}>
+          <Text style={[styles.body, { color: settings.label }]}>
             {preview.legacyJournalOnly
               ? 'This older file contains journal entries only. Challenge history and preferences are not included.'
               : `${preview.attempts.length} saved challenges, ${preview.journal.entries.length} journal entries and your preferences.`}
           </Text>
-          <Text style={styles.body}>
+          <Text style={[styles.body, { color: settings.label }]}>
             Missing data will be added. Existing differing journal entries will
             be kept.
           </Text>
@@ -285,28 +300,30 @@ function DataSession() {
         </View>
       )}
       {!confirmDelete && !!(message || deletionPending) && (
-        <Text accessibilityRole="alert" style={styles.message}>
+        <Text
+          accessibilityRole="alert"
+          style={[styles.message, { color: theme.text }]}
+        >
           {message ||
             'Deletion is unfinished. Select Delete all my data to resume.'}
         </Text>
       )}
-      <View style={styles.delete}>
-        <View style={styles.card}>
-          <SettingsActionRow
-            icon="delete"
-            label="Delete all my data"
-            destructive
-            busy={busy === 'delete'}
-            disabled={busy !== null}
-            onPress={() => {
-              const confirmation = ++confirmationSequence.current;
-              deleteConfirmation.current = confirmation;
-              setConfirmDelete(confirmation);
-              setMessage(null);
-            }}
-          />
-        </View>
-      </View>
+      <SettingsGroup rowPadding={10}>
+        <SettingsActionRow
+          icon="delete"
+          label="Delete all my data"
+          destructive
+          chevron
+          busy={busy === 'delete'}
+          disabled={busy !== null}
+          onPress={() => {
+            const confirmation = ++confirmationSequence.current;
+            deleteConfirmation.current = confirmation;
+            setConfirmDelete(confirmation);
+            setMessage(null);
+          }}
+        />
+      </SettingsGroup>
       {confirmDelete !== null && (
         <ConfirmationModal
           destructive
@@ -342,19 +359,13 @@ function DataSession() {
   );
 }
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.white,
-    borderRadius: radii.card,
-    overflow: 'hidden',
-  },
   preview: {
-    backgroundColor: colors.white,
-    borderRadius: radii.card,
+    borderRadius: 22,
+    borderWidth: 1.5,
     padding: spacing.lg,
     gap: spacing.md,
   },
-  heading: { ...typography.heading, color: colors.ink },
-  body: { ...typography.body, color: colors.ink },
-  message: { ...typography.caption, color: colors.ink, padding: spacing.lg },
-  delete: { marginTop: spacing.section, gap: spacing.lg },
+  heading: typography.heading,
+  body: typography.body,
+  message: { ...typography.caption, padding: spacing.lg },
 });

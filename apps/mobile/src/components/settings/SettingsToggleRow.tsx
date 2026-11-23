@@ -109,6 +109,7 @@ export function SettingsToggleRow({
                 styles.thumb,
                 {
                   backgroundColor: colors.toggleKnob,
+                  boxShadow: colors.settings.knobShadow,
                   transform: [
                     {
                       translateX: progress.interpolate({

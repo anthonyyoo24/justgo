@@ -52,15 +52,16 @@ export function DeckCardFace({
         style={[
           styles.icon,
           {
-            width: 48 * scale,
-            height: 48 * scale,
+            // Boards A5 and A6 draw a 58pt chip and a 28pt icon at 1.2.
+            width: (58 / 1.2) * scale,
+            height: (58 / 1.2) * scale,
             backgroundColor: colors.iconChip,
           },
         ]}
       >
         <VenueIcon
           venue={venue}
-          size={23 * scale}
+          size={(28 / 1.2) * scale}
           color={colors.cardText}
           strokeWidth={1.7}
         />

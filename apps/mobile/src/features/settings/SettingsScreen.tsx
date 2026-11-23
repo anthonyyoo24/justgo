@@ -40,7 +40,7 @@ export function SettingsScreen() {
           href="/recovery"
           chevron
         />
-        <SettingsActionRow icon="export" label="Data" href="/data" chevron />
+        <SettingsActionRow icon="data" label="Data" href="/data" chevron />
       </SettingsGroup>
 
       <SettingsInformationGroups />

@@ -1,5 +1,7 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { Animated, StyleSheet, TextInput } from 'react-native';
+import { AppearanceContext } from '../../../../platform/appearance/appearance';
+import { themes } from '../../../../theme/palettes';
 import type { ProgressEntry } from '../../types';
 import { ProgressEntryRow } from './ProgressEntryRow';
 import { SlidingEntryDetails } from './SlidingEntryDetails';
@@ -398,11 +400,20 @@ it.each(['America/Toronto', 'Europe/London'])(
     expect(
       screen
         .getByTestId('reflection-action')
-        .queryAll((node) => node.type === 'Image'),
+        .queryAll((node) => node.props.testID === 'edit-reflection-pencil'),
     ).toHaveLength(0);
+    // Board D2 draws a 14pt chevron on a 24 grid, 3 from its label.
+    const chevron = screen.getByTestId('reflection-chevron', {
+      includeHiddenElements: true,
+    });
+    expect([chevron.props.width, chevron.props.viewBox]).toEqual([
+      14,
+      '0 0 24 24',
+    ]);
     expect(
-      screen.getByTestId('reflection-chevron', { includeHiddenElements: true }),
-    ).toBeTruthy();
+      StyleSheet.flatten(screen.getByTestId('reflection-action').props.style)
+        .gap,
+    ).toBe(3);
     await screen.rerender(<ProgressEntryRow {...props} expanded />);
     expect(
       screen.getByRole('button', { name: /Rep 1.*Hide Reflection/ }),
@@ -410,12 +421,12 @@ it.each(['America/Toronto', 'Europe/London'])(
     expect(
       screen
         .getByTestId('reflection-action')
-        .queryAll((node) => node.type === 'Image'),
+        .queryAll((node) => node.props.testID === 'edit-reflection-pencil'),
     ).toHaveLength(0);
     expect(
       screen
         .getByRole('button', { name: 'Edit reflection' })
-        .queryAll((node) => node.type === 'Image')[0]!,
+        .queryAll((node) => node.props.testID === 'edit-reflection-pencil')[0]!,
     ).toBeTruthy();
     expect(
       screen.getByTestId('reflection-chevron', { includeHiddenElements: true }),
@@ -676,12 +687,20 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
   const style = (node: { props: { style?: unknown } }) =>
     StyleSheet.flatten(node.props.style as never) ?? {};
   const [chip, emptyChip] = screen.getAllByTestId('entry-feeling');
+  // Board D2 fits the same face into a 17pt box on the 22pt chip disc.
+  expect(
+    within(chip!).getByTestId('feeling-features', {
+      includeHiddenElements: true,
+    }).props.transform,
+  ).toBe(`translate(2.5 2.5) scale(${17 / 36})`);
   expect(style(chip!)).toMatchObject({
     backgroundColor: 'rgba(249, 239, 232, 0.08)',
     borderColor: 'rgba(249, 239, 232, 0.14)',
+    borderWidth: 1,
+    borderRadius: 999,
     height: 32,
   });
-  expect(style(emptyChip!).height).toBe(33);
+  expect(style(emptyChip!)).toMatchObject({ height: 33, borderRadius: 999 });
   expect(style(within(emptyChip!).getByText('No feeling yet')).color).toBe(
     'rgba(249, 239, 232, 0.64)',
   );
@@ -700,6 +719,7 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
     style(screen.getByRole('button', { name: 'Edit reflection' })),
   ).toMatchObject({
     borderColor: 'rgba(249, 239, 232, 0.2)',
+    borderRadius: 999,
     height: 33,
     marginTop: 8,
   });
@@ -707,4 +727,63 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
     includeHiddenElements: true,
   });
   expect(style(timeline!).bottom).toBe(-6);
+});
+
+it('draws the cream Edit pill and feeling chips with board D2C colors', async () => {
+  const screen = await render(
+    <AppearanceContext.Provider
+      value={{
+        ...themes.light,
+        loading: false,
+        saving: false,
+        error: null,
+        setAppearance: async () => {},
+      }}
+    >
+      <ProgressEntryRow
+        entry={{
+          ...savedEntry,
+          feeling: 'a_little_better',
+          reflectionStatus: 'submitted' as const,
+          reflectionText: 'A saved reflection.',
+        }}
+        index={0}
+        expanded
+        onToggle={jest.fn()}
+        onEdit={jest.fn()}
+        reduceMotion
+      />
+      <ProgressEntryRow
+        entry={savedEntry}
+        index={1}
+        expanded={false}
+        onToggle={jest.fn()}
+        reduceMotion
+        last
+      />
+    </AppearanceContext.Provider>,
+  );
+  const style = (node: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(node.props.style as never) ?? {};
+  expect(
+    style(screen.getByRole('button', { name: 'Edit reflection' })),
+  ).toMatchObject({
+    borderColor: '#E6D2C1',
+    backgroundColor: '#FFFCF8',
+    borderRadius: 999,
+    height: 33,
+  });
+  const [chip, emptyChip] = screen.getAllByTestId('entry-feeling');
+  // D2C draws the recorded chip with a 1.5 border around its 30pt pill.
+  expect(style(chip!)).toMatchObject({
+    backgroundColor: '#FFFCF8',
+    borderColor: '#E6D2C1',
+    borderWidth: 1.5,
+    borderRadius: 999,
+    height: 33,
+  });
+  expect(style(emptyChip!).borderColor).toBe('#E6D2C1');
+  expect(style(within(emptyChip!).getByText('No feeling yet')).color).toBe(
+    '#4A5E72',
+  );
 });

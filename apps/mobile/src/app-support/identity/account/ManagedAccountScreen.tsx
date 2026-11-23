@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useRuntime } from '../../providers/AppProvider';
 import { DeleteAccountConfirmation } from '../deletion/DeleteAccountConfirmation';
 import { useAccountDeletionDialog } from '../deletion/useAccountDeletionDialog';
@@ -13,20 +13,32 @@ import {
 import { SettingsToggleRow } from '../../../components/settings/SettingsToggleRow';
 import { ScaledText as Text } from '../../../components/typography/ScaledText';
 import { useReduceMotion } from '../../../platform/motion/motion';
-import { colors, radii, spacing, typography } from '../../../theme/tokens';
+import { spacing, typography } from '../../../theme/tokens';
+import { useTheme } from '../../../platform/appearance/appearance';
 
 export function ManagedAccountScreen() {
   const { identity } = useRuntime();
   const { state, pending, open, dialog } = useAccountDeletionDialog();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
+  const theme = useTheme().colors;
   const logout = useLogoutDialog();
   if (!('signIn' in identity)) return null;
   const activeProvider =
     state.account && 'provider' in state ? state.provider : null;
+  const name = (provider: 'apple' | 'google') =>
+    provider === 'apple' ? 'Apple' : 'Google';
   return (
     <SettingsPage title="Account" backHref="/settings">
-      <SettingsGroup title="Login methods">
+      <SettingsGroup
+        title="Login methods"
+        rowPadding={11}
+        footnote={
+          activeProvider
+            ? `Turn off ${name(activeProvider)} to log out on this phone. Your saved data stays here.`
+            : undefined
+        }
+      >
         {(['apple', 'google'] as const).map((provider) => (
           <SettingsToggleRow
             key={provider}
@@ -39,8 +51,8 @@ export function ManagedAccountScreen() {
             }
             subtitle={
               activeProvider === provider
-                ? `You’re signed in with ${provider === 'apple' ? 'Apple' : 'Google'}.`
-                : undefined
+                ? `You’re signed in with ${name(provider)}.`
+                : `Sign in with ${name(provider)}.`
             }
             value={activeProvider === provider}
             busy={state.busy}
@@ -61,21 +73,25 @@ export function ManagedAccountScreen() {
         ))}
       </SettingsGroup>
       {(state.account || pending) && (
-        <View style={styles.card}>
+        <SettingsGroup rowPadding={10}>
           <SettingsActionRow
             icon="delete"
             label="Delete account"
             destructive
+            chevron
             disabled={state.busy}
             onPress={open}
           />
-        </View>
+        </SettingsGroup>
       )}
       {!!state.message &&
         (state.account || pending) &&
         !dialog &&
         !logout.dialog && (
-          <Text accessibilityRole="alert" style={styles.message}>
+          <Text
+            accessibilityRole="alert"
+            style={[styles.message, { color: theme.text }]}
+          >
             {state.message}
           </Text>
         )}
@@ -93,10 +109,5 @@ export function ManagedAccountScreen() {
   );
 }
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.white,
-    borderRadius: radii.card,
-    overflow: 'hidden',
-  },
-  message: { ...typography.caption, color: colors.ink, padding: spacing.lg },
+  message: { ...typography.caption, padding: spacing.lg },
 });

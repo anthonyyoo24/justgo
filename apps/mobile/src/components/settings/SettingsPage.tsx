@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../platform/appearance/appearance';
-import { fontFamilies, layout, spacing, typography } from '../../theme/tokens';
+import { Ground } from '../Ground';
+import { fontFamilies, layout, spacing } from '../../theme/tokens';
 import { SettingsIcon } from './SettingsIcon';
 import { ScaledText } from '../typography/ScaledText';
 
@@ -29,6 +30,7 @@ export function SettingsPage({
   const expanded = fontScale > 1.3;
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+      <Ground />
       <View style={[styles.column, styles.headerContainer]}>
         <View style={[styles.header, expanded && styles.expandedHeader]}>
           <Pressable
@@ -40,13 +42,9 @@ export function SettingsPage({
               (() =>
                 router.canGoBack() ? router.back() : router.replace(backHref))
             }
-            style={({ pressed }) => [
-              styles.back,
-              { backgroundColor: colors.card },
-              pressed && styles.pressed,
-            ]}
+            style={({ pressed }) => [styles.back, pressed && styles.pressed]}
           >
-            <SettingsIcon name="back" />
+            <SettingsIcon name="back" color={colors.text} />
           </Pressable>
           <ScaledText
             accessibilityRole="header"
@@ -75,6 +73,11 @@ export function SettingsPage({
   );
 }
 
+// Board S1 draws a bare 24pt back arrow 20pt from the edge and a 21pt title
+// centered on it 8pt below the status bar. The arrow keeps a 44pt touch target
+// that overhangs its row, and the first group label sits 22pt under the row.
+const backOverhang = (layout.minTouchTarget - 24) / 2;
+
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scrollViewport: { flex: 1 },
@@ -87,19 +90,21 @@ const styles = StyleSheet.create({
   headerContainer: {
     alignSelf: 'center',
     paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
   },
   content: {
+    paddingTop: 22,
     paddingBottom: spacing.xl,
-    gap: spacing.xl,
+    gap: spacing.md,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
+    minHeight: 24,
   },
-  headerSlot: { width: layout.minTouchTarget, flexShrink: 0 },
+  headerSlot: {
+    width: layout.minTouchTarget - backOverhang * 2 + 4,
+    flexShrink: 0,
+  },
   expandedHeader: {
     flexDirection: 'column',
     alignItems: 'flex-start',
@@ -108,22 +113,27 @@ const styles = StyleSheet.create({
   back: {
     width: layout.minTouchTarget,
     height: layout.minTouchTarget,
-    borderRadius: layout.minTouchTarget / 2,
+    marginVertical: -backOverhang,
+    marginLeft: 4 - backOverhang,
+    marginRight: -backOverhang,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   title: {
-    ...typography.heading,
     fontFamily: fontFamilies.display,
+    fontSize: 21,
+    lineHeight: 23,
     fontWeight: '700',
-    letterSpacing: -0.5,
+    letterSpacing: -0.3,
     flex: 1,
+    marginHorizontal: 10,
     textAlign: 'center',
   },
   expandedTitle: {
     flex: 0,
     width: '100%',
+    marginHorizontal: 0,
     textAlign: 'left',
     fontSize: 23,
     lineHeight: 30,

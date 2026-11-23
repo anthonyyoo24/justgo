@@ -34,6 +34,10 @@ const messageFor = (error: unknown) =>
         ? iCloudSyncMessages.accountChanged
         : iCloudSyncMessages.failed;
 
+// Board V1 draws this line under the row while it loads and once it settles.
+const description =
+  'Sync your saved data with your private Apple iCloud account. JustGO sign-in is separate.';
+
 export function SettingsICloudRow({
   disabled,
   onBusyChange,
@@ -176,6 +180,7 @@ export function SettingsICloudRow({
         <SettingsRowContent
           icon="icloud"
           label="iCloud Sync"
+          subtitle={description}
           accessory={
             <ActivityIndicator
               accessible
@@ -190,9 +195,10 @@ export function SettingsICloudRow({
         <SettingsToggleRow
           icon="icloud"
           label="iCloud Sync"
+          subtitle={description}
           hint={
             status.status === 'available'
-              ? 'Sync your saved data with your private Apple iCloud account. JustGO sign-in is separate.'
+              ? description
               : 'iCloud Sync requires a configured iPhone build and an available iCloud account.'
           }
           value={status.enabled && (!confirm || retryDisable)}

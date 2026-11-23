@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { ScaledText as Text } from './typography/ScaledText';
 import { useTheme } from '../platform/appearance/appearance';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontFamilies, radii, spacing } from '../theme/tokens';
 
 export function PrimaryButton({
   label,
@@ -24,7 +24,11 @@ export function PrimaryButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: colors.primary },
+        {
+          backgroundColor: colors.primary,
+          // Every board draws the primary pill on a 4 point lip.
+          boxShadow: `0px 4px 0px ${colors.primaryLip}`,
+        },
         pressed && styles.pressed,
       ]}
     >
@@ -48,8 +52,9 @@ export function PrimaryButton({
   );
 }
 const styles = StyleSheet.create({
+  // Boards R1 and R3: a 54 point pill with an Inter semibold 16 label.
   button: {
-    minHeight: layout.buttonHeight,
+    minHeight: 54,
     borderRadius: radii.pill,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xl,
@@ -60,7 +65,9 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   label: {
-    ...typography.label,
+    fontFamily: fontFamilies.semibold,
+    fontSize: 16,
+    lineHeight: 20,
     textAlign: 'center',
     flexShrink: 1,
   },

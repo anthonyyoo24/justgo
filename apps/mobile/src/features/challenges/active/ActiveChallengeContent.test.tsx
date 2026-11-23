@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { AccountRepository } from '../../../data/activity/repository';
@@ -126,9 +126,25 @@ it('shows the streak from saved history on the navy surface', async () => {
   expect(
     screen.getByText('Finish it to make your streak 2 days.'),
   ).toBeTruthy();
-  for (const id of ['active-challenge-surface', 'challenge-screen-surface'])
-    expect(
-      StyleSheet.flatten(screen.getByTestId(id).props.style).backgroundColor,
-    ).toBe(themes.dark.colors.background);
+  const surface = screen.getByTestId('active-challenge-surface');
+  expect(StyleSheet.flatten(surface.props.style).backgroundColor).toBe(
+    themes.dark.colors.background,
+  );
+  // The surface paints the ground and AC1's bloom under its inset padding, so
+  // the challenge layout inside it stays see-through.
+  expect(
+    StyleSheet.flatten(
+      screen.getByTestId('challenge-screen-surface').props.style,
+    ).backgroundColor,
+  ).toBeUndefined();
+  const hidden = { includeHiddenElements: true };
+  expect(within(surface).getAllByTestId('screen-ground', hidden)).toHaveLength(
+    1,
+  );
+  expect(
+    StyleSheet.flatten(
+      within(surface).getByTestId('screen-ground-bloom', hidden).props.style,
+    ),
+  ).toMatchObject({ top: 70, height: 420 });
   await screen.unmount();
 });

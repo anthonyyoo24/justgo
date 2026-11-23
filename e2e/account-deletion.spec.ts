@@ -41,11 +41,11 @@ test('managed account deletion preserves confirmation focus, survives a lost ack
   await expect(
     deleteAction.getByText('Delete account', { exact: true }),
   ).toHaveCSS('color', 'rgb(179, 38, 30)');
-  await expect(deleteAction.locator('svg path')).toHaveCount(1);
-  await expect(deleteAction.locator('svg path')).toHaveAttribute(
-    'stroke',
-    '#B3261E',
-  );
+  // Board U1 draws a red trash icon and then a rose trailing chevron.
+  const icons = deleteAction.locator('svg path');
+  await expect(icons).toHaveCount(2);
+  await expect(icons.first()).toHaveAttribute('stroke', '#B3261E');
+  await expect(icons.last()).toHaveAttribute('stroke', '#C98A80');
   await deleteAction.click();
   await expect(page).toHaveURL(/\/recovery$/);
   await expect(

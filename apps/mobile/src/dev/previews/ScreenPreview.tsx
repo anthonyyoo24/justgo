@@ -297,6 +297,7 @@ export function ScreenPreview({
                 name={name}
                 color={tab === name ? colors.white : colors.border}
                 active={tab === name}
+                cutout={colors.navy}
               />
             </Pressable>
           ))}

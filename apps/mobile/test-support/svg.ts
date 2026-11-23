@@ -3,6 +3,10 @@
 // Test Renderer's public queryAll API.
 export const Circle = 'Circle';
 export const Defs = 'Defs';
+export const Ellipse = 'Ellipse';
+export const FeDropShadow = 'FeDropShadow';
+export const Filter = 'Filter';
+export const G = 'G';
 export const LinearGradient = 'LinearGradient';
 export const Path = 'Path';
 export const RadialGradient = 'RadialGradient';

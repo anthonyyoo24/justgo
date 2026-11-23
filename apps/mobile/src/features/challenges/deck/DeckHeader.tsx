@@ -8,6 +8,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { useTheme } from '../../../platform/appearance/appearance';
+import { screenTitleType } from '../../../components/ScreenHeader';
 import { fontFamilies } from '../../../theme/tokens';
 import { useSvgId } from '../success/scene';
 
@@ -72,14 +73,7 @@ export function DeckHeader({
       <Text
         accessibilityRole="header"
         numberOfLines={1}
-        style={[
-          styles.title,
-          {
-            color: colors.text,
-            fontSize: 17.5 * scale,
-            lineHeight: 22 * scale,
-          },
-        ]}
+        style={[styles.title, screenTitleType(scale), { color: colors.text }]}
       >
         {title}
       </Text>
@@ -121,13 +115,22 @@ export function DeckHeader({
   );
 }
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  // Boards A5 and A6 center the 34pt chip row 8 below the status bar, 25 down.
+  // The 44 row lifts 1 to match and gives it back below.
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    marginTop: -1,
+    marginBottom: 1,
+  },
   side: { width: side, flexShrink: 0, justifyContent: 'center' },
   end: { alignItems: 'flex-end' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
+    minWidth: side,
     minHeight: 34,
     paddingLeft: 9,
     paddingRight: 13,
@@ -135,13 +138,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   count: { fontFamily: fontFamilies.extrabold, fontSize: 16, lineHeight: 20 },
-  title: {
-    flex: 1,
-    textAlign: 'center',
-    fontFamily: fontFamilies.display,
-    fontWeight: '700',
-    letterSpacing: -0.15,
-  },
+  title: { flex: 1, textAlign: 'center' },
   // Boards A5 and A6 set the gear flush with the right margin; the 44px
   // target reaches in toward the title.
   gear: {

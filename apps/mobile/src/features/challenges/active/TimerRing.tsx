@@ -1,6 +1,14 @@
 import { useContext, useEffect, useState, type PropsWithChildren } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  FeDropShadow,
+  Filter,
+  G,
+  RadialGradient,
+  Stop,
+} from 'react-native-svg';
 import { MotionContext } from '../../../platform/motion/motion';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { useSvgId } from '../success/scene';
@@ -11,14 +19,17 @@ const radius = 113;
 const stroke = 10;
 // The cream board fills the ring with a 216pt light disc that fades out.
 const discRadius = 108;
+// AC1C rings the timer with a soft 380pt halo sharing its center.
+const haloBox = 380;
 const circumference = 2 * Math.PI * radius;
-// The glow spills past the ring by this share of its size on each side.
+// The glow layer reaches past the ring by this share of its size on each
+// side, room for the widest drop-shadow (16pt) to fade out.
 const spill = 0.22;
 export const glowBreathMs = 1300;
 
 /**
- * Draw the countdown inside a ring whose arc shows the time left, with a soft
- * glow behind it. The glow breathes unless reduced motion is on, and it holds
+ * Draw the countdown inside a ring whose arc shows the time left, lit by the
+ * theme's drop-shadows (boards AC1 and AC1C). The glow breathes unless reduced motion is on, and it holds
  * still when no motion preference is available.
  */
 export function TimerRing({
@@ -29,6 +40,8 @@ export function TimerRing({
   const { colors } = useTheme();
   const glowId = useSvgId('active-ring-glow');
   const discId = useSvgId('active-ring-disc');
+  const haloId = useSvgId('active-ring-halo');
+  const halo = (size * haloBox) / box;
   const reduceMotion = useContext(MotionContext)?.reduceMotion ?? true;
   const [breath] = useState(() => new Animated.Value(1));
   useEffect(() => {
@@ -58,6 +71,43 @@ export function TimerRing({
       testID="active-timer-ring"
       style={[styles.ring, { width: size, height: size }]}
     >
+      {colors.timerRingHalo.length > 0 && (
+        <Svg
+          testID="active-timer-halo"
+          aria-hidden
+          style={[
+            styles.glow,
+            {
+              top: (size - halo) / 2,
+              left: (size - halo) / 2,
+              width: halo,
+              height: halo,
+            },
+          ]}
+          width={halo}
+          height={halo}
+          viewBox="0 0 100 100"
+        >
+          <Defs>
+            <RadialGradient
+              id={haloId}
+              gradientUnits="userSpaceOnUse"
+              cx={50}
+              cy={50}
+              r={50}
+            >
+              {colors.timerRingHalo.map((stop) => (
+                <Stop
+                  key={stop.offset}
+                  offset={stop.offset}
+                  stopColor={stop.color}
+                />
+              ))}
+            </RadialGradient>
+          </Defs>
+          <Circle cx={50} cy={50} r={50} fill={`url(#${haloId})`} />
+        </Svg>
+      )}
       <Animated.View
         testID="active-timer-glow"
         aria-hidden
@@ -78,44 +128,52 @@ export function TimerRing({
           viewBox={`${-box * spill} ${-box * spill} ${glowBox} ${glowBox}`}
         >
           <Defs>
-            <RadialGradient id={glowId} cx="50%" cy="50%" r="50%">
-              <Stop
-                offset="0.55"
-                stopColor={colors.timerRingGlow}
-                stopOpacity={0}
-              />
-              <Stop
-                offset="0.72"
-                stopColor={colors.timerRingGlow}
-                stopOpacity={0.9}
-              />
-              <Stop
-                offset="1"
-                stopColor={colors.timerRingGlow}
-                stopOpacity={0}
-              />
-            </RadialGradient>
+            {/* The boards light the ring with CSS drop-shadows: a blur
+                radius of r is a Gaussian deviation of r / 2. */}
+            <Filter
+              id={glowId}
+              x={-box * spill}
+              y={-box * spill}
+              width={glowBox}
+              height={glowBox}
+              filterUnits="userSpaceOnUse"
+            >
+              {colors.timerRingShadow.map((shadow, index) => (
+                <FeDropShadow
+                  key={index}
+                  in={index === 0 ? 'SourceGraphic' : `glow-${index - 1}`}
+                  result={`glow-${index}`}
+                  dx={0}
+                  dy={0}
+                  stdDeviation={shadow.blur / 2}
+                  floodColor={shadow.color}
+                />
+              ))}
+            </Filter>
           </Defs>
-          <Circle
-            cx={box / 2}
-            cy={box / 2}
-            r={glowBox / 2}
-            fill={`url(#${glowId})`}
-          />
-          {arc > 0 && (
+          <G testID="active-timer-shadow" filter={`url(#${glowId})`}>
             <Circle
               cx={box / 2}
               cy={box / 2}
               r={radius}
-              stroke={colors.timerRingGlow}
-              strokeWidth={stroke * 2.4}
-              strokeLinecap="round"
-              strokeDasharray={`${arc} ${circumference}`}
-              strokeOpacity={0.55}
+              stroke={colors.timerRingTrack}
+              strokeWidth={stroke}
               fill="none"
-              transform={`rotate(-90 ${box / 2} ${box / 2})`}
             />
-          )}
+            {arc > 0 && (
+              <Circle
+                cx={box / 2}
+                cy={box / 2}
+                r={radius}
+                stroke={colors.timerRing}
+                strokeWidth={stroke}
+                strokeLinecap="round"
+                strokeDasharray={`${arc} ${circumference}`}
+                fill="none"
+                transform={`rotate(-90 ${box / 2} ${box / 2})`}
+              />
+            )}
+          </G>
         </Svg>
       </Animated.View>
       <Svg

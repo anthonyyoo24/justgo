@@ -114,9 +114,10 @@ export function VenueTabs({
                 {
                   minHeight: Math.max(34, 28 * scale * fontScale),
                   gap: 5 * scale,
-                  paddingHorizontal: 13 * scale,
+                  // Boards A5 and A6: 16pt sides and 12.5pt text at the 1.2 scale.
+                  paddingHorizontal: (16 / 1.2) * scale,
                   backgroundColor: active ? colors.primary : colors.secondary,
-                  borderColor: active ? colors.primary : colors.secondaryBorder,
+                  borderColor: active ? colors.primary : colors.venueBorder,
                 },
               ]}
             >
@@ -129,7 +130,7 @@ export function VenueTabs({
               <Text
                 style={{
                   fontFamily: fontFamilies.semibold,
-                  fontSize: 10.5 * scale,
+                  fontSize: (12.5 / 1.2) * scale,
                   lineHeight: 14 * scale,
                   color,
                 }}
@@ -149,6 +150,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderRadius: 22,
+    borderRadius: 999,
   },
 });
