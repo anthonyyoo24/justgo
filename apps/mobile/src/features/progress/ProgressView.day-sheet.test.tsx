@@ -324,7 +324,7 @@ it('clears the backdrop immediately when the sheet close button is pressed', asy
     includeHiddenElements: true,
   });
   expect(backdrop).toHaveStyle({
-    backgroundColor: themes.dark.colors.scrim,
+    backgroundColor: themes.dark.colors.groundSheet.scrim,
   });
 
   await fireEvent.press(screen.getByTestId('day-sheet-close'));
@@ -349,7 +349,7 @@ it('clears the backdrop immediately when the sheet close button is pressed', asy
   );
   expect(
     screen.getByTestId('day-sheet-backdrop', { includeHiddenElements: true }),
-  ).toHaveStyle({ backgroundColor: themes.dark.colors.scrim });
+  ).toHaveStyle({ backgroundColor: themes.dark.colors.groundSheet.scrim });
 });
 
 it('keeps a past active day ringed while its details sheet is open', async () => {

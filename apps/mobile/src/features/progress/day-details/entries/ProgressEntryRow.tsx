@@ -7,10 +7,13 @@ import { fontFamilies } from '../../../../theme/tokens';
 import { useTheme } from '../../../../platform/appearance/appearance';
 import { FeelingFace } from '../../../reflections/FeelingFace';
 import { activityTime } from '../../calendar-dates';
-import { tint } from '../tint';
 import { SlidingEntryDetails } from './SlidingEntryDetails';
 import { DayReflectionPlaceholder } from '../reflection-editor/DayReflectionEditor';
 const entryBottomPadding = 20;
+// Board D2E leaves 36 under the actions of the rep being edited. The extra 16
+// sits on the row, outside the editor, so revealing the editor ends at its
+// actions.
+const editingBottomPadding = entryBottomPadding + 16;
 const ringSize = 36;
 const ringGap = 14;
 const noFeeling = 'No feeling yet';
@@ -42,12 +45,17 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
             cy="10"
             r="9"
             fill="none"
-            stroke={colors.outline}
+            stroke={colors.groundSheet.emptyMark}
             strokeWidth="1.5"
             strokeDasharray="2.2 2.2"
           />
         </Svg>
-        <Text style={[styles.emptyChipText, { color: colors.mutedText }]}>
+        <Text
+          style={[
+            styles.emptyChipText,
+            { color: colors.groundSheet.emptyText },
+          ]}
+        >
           {noFeeling}
         </Text>
       </View>
@@ -58,8 +66,8 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
       style={[
         styles.chip,
         {
-          backgroundColor: colors.groundRaised,
-          borderColor: colors.groundBorder,
+          backgroundColor: colors.groundSheet.raisedFill,
+          borderColor: colors.panelBorder,
         },
       ]}
     >
@@ -96,7 +104,7 @@ function SavedReflection({
       style={[
         styles.reflection,
         {
-          backgroundColor: colors.groundRaised,
+          backgroundColor: colors.panel,
           borderColor: colors.groundBorder,
         },
       ]}
@@ -113,7 +121,10 @@ function SavedReflection({
           accessibilityLabel="Edit reflection"
           onPress={onEdit}
           hitSlop={{ top: 7, bottom: 7 }}
-          style={[styles.editAction, { borderColor: colors.outline }]}
+          style={[
+            styles.editAction,
+            { borderColor: colors.groundSheet.pillBorder },
+          ]}
         >
           <ReflectionPencil color={colors.text} />
           <Text style={[styles.actionText, { color: colors.text }]}>Edit</Text>
@@ -176,7 +187,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
   const time = activityTime(entry.startedAt, entry.timeZone);
 
   return (
-    <View style={styles.entry}>
+    <View style={[styles.entry, editing && styles.editingEntry]}>
       {!last && (
         <View
           testID="entry-timeline"
@@ -211,7 +222,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
           style={[
             styles.ring,
             {
-              borderColor: tint(colors.text, 0.38),
+              borderColor: colors.ring,
               backgroundColor: colors.chip,
             },
           ]}
@@ -232,13 +243,12 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
           </Text>
           <View testID="entry-metadata-row" style={styles.entryMeta}>
             <FeelingChip feeling={feeling} />
-            {actionable && (
+            {/* While editing, the editor's Cancel pill is the way out (D2E). */}
+            {actionable && !editing && (
               <View testID="reflection-action" style={styles.reflectionAction}>
                 {!reflection && (
                   <Svg
-                    testID={
-                      editing ? 'cancel-reflection-icon' : 'add-reflection-icon'
-                    }
+                    testID="add-reflection-icon"
                     width={13}
                     height={13}
                     viewBox="0 0 16 16"
@@ -246,7 +256,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
                     aria-hidden
                   >
                     <Path
-                      d={editing ? 'M3.5 3.5l9 9m0-9-9 9' : 'M8 2v12M2 8h12'}
+                      d="M8 2v12M2 8h12"
                       fill="none"
                       stroke={colors.text}
                       strokeWidth={1.7}
@@ -328,11 +338,13 @@ const styles = StyleSheet.create({
     minHeight: ringSize + entryBottomPadding,
     paddingBottom: entryBottomPadding,
   },
+  editingEntry: { paddingBottom: editingBottomPadding },
   timeline: {
     position: 'absolute',
     left: ringSize / 2 - 1,
     top: ringSize + 6,
-    bottom: 0,
+    // Board D2 runs the line 6 into the next ring.
+    bottom: -6,
     width: 2,
     borderRadius: 1,
   },
@@ -352,7 +364,9 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     fontWeight: '700',
   },
-  entryMain: { flex: 1, minWidth: 0, paddingTop: 1 },
+  // Board D2 sets the 11 time line 1 below the ring top, and the title 7
+  // below it. The 13 line keeps the same centers.
+  entryMain: { flex: 1, minWidth: 0 },
   time: {
     fontFamily: fontFamilies.bold,
     fontSize: 11,
@@ -379,13 +393,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 30,
+    // Board D2 draws a 30 chip inside its border, so it renders 32 tall.
+    height: 32,
     paddingLeft: 4,
     paddingRight: 11,
     borderRadius: 15,
     borderWidth: 1,
   },
-  emptyChip: { borderStyle: 'dashed', borderWidth: 1.5, paddingLeft: 5 },
+  emptyChip: { borderStyle: 'dashed', borderWidth: 1.5, height: 33 },
   chipText: { fontFamily: fontFamilies.semibold, fontSize: 12, lineHeight: 16 },
   emptyChipText: {
     fontFamily: fontFamilies.medium,
@@ -407,8 +422,10 @@ const styles = StyleSheet.create({
   details: { marginLeft: ringSize + ringGap },
   reflection: {
     borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 12,
+    borderWidth: 1.5,
+    // Board D2's 10 label line sits 12 down; the 12 line keeps its center.
+    paddingTop: 11,
+    paddingBottom: 12,
     paddingHorizontal: 14,
   },
   boxLabel: {
@@ -422,15 +439,16 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     lineHeight: 20,
-    marginTop: 8,
+    marginTop: 7,
   },
   editAction: {
     alignSelf: 'flex-end',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    height: 30,
-    marginTop: 10,
+    // Board D2's 30 pill renders 33 tall with its border.
+    height: 33,
+    marginTop: 8,
     paddingHorizontal: 12,
     borderRadius: 15,
     borderWidth: 1.5,

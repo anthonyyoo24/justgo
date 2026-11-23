@@ -1,6 +1,7 @@
 import {
   useCallback,
   useContext,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -29,7 +30,14 @@ import {
   SafeAreaView,
   SafeAreaInsetsContext,
 } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, {
+  Defs,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
 import type { ProgressEntry } from '../types';
 import { fontFamilies, spacing, typography } from '../../../theme/tokens';
 import { useTheme } from '../../../platform/appearance/appearance';
@@ -50,7 +58,9 @@ export type ProgressDay = {
 const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
 const closeTargetSize = 56 * 0.8;
 const closeCircleSize = 36;
-const closeIconSize = 14;
+const closeIconSize = 16;
+// Board D2: the 36 circle sits 18 from the right and 27 below the sheet top.
+const closeInset = (closeTargetSize - closeCircleSize) / 2;
 function RetryArrow({ color }: { color: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 20 20" aria-hidden>
@@ -78,11 +88,49 @@ function DisconnectedPlugs() {
   );
 }
 
+/** The board's fill and the soft peach glow near the top edge. */
+function SheetMaterial() {
+  const { colors } = useTheme();
+  const id = useId().replace(/:/g, '');
+  const { fill, glow } = colors.groundSheet;
+  return (
+    <View
+      testID="day-sheet-material"
+      aria-hidden
+      pointerEvents="none"
+      style={styles.material}
+    >
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={`fill-${id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={fill[0]} />
+            <Stop offset="1" stopColor={fill[1]} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#fill-${id})`} />
+      </Svg>
+      <Svg style={styles.glow} width="100%" height="100%">
+        <Defs>
+          <RadialGradient id={`glow-${id}`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={glow} />
+            <Stop offset="1" stopColor={glow} stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#glow-${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
 function DayHeading({ date }: { date: string }) {
   const { colors } = useTheme();
   const label = dayLabel(date);
   return (
-    <View testID="day-title-text-layer" style={styles.dayHeading}>
+    <View
+      testID="day-title-text-layer"
+      pointerEvents="none"
+      style={styles.dayHeading}
+    >
       <Text
         accessibilityRole="header"
         accessibilityLabel={label}
@@ -276,7 +324,9 @@ export function DaySheet({
             style={[
               styles.backdrop,
               {
-                backgroundColor: backdropVisible ? colors.scrim : 'transparent',
+                backgroundColor: backdropVisible
+                  ? colors.groundSheet.scrim
+                  : 'transparent',
               },
             ]}
           />
@@ -293,16 +343,18 @@ export function DaySheet({
               style={[
                 styles.sheet,
                 {
-                  backgroundColor: colors.background,
+                  backgroundColor: colors.groundSheet.fill[1],
+                  boxShadow: `0px -18px 40px ${colors.groundSheet.shadow}`,
                   transform: [{ translateY: sheetOffset }],
                 },
               ]}
             >
+              <SheetMaterial />
               {/* The edge draws over the panel so it adds no layout height. */}
               <View
                 testID="day-sheet-edge"
                 pointerEvents="none"
-                style={[styles.edge, { borderColor: colors.groundBorder }]}
+                style={[styles.edge, { borderColor: colors.groundSheet.edge }]}
               />
               <Pressable
                 testID="day-sheet-close"
@@ -316,8 +368,8 @@ export function DaySheet({
                   style={[
                     styles.closeCircle,
                     {
-                      borderColor: colors.groundBorder,
-                      backgroundColor: colors.groundRaised,
+                      borderColor: colors.groundSheet.controlBorder,
+                      backgroundColor: colors.groundSheet.controlFill,
                     },
                   ]}
                 >
@@ -325,15 +377,15 @@ export function DaySheet({
                     testID="day-sheet-close-icon"
                     width={closeIconSize}
                     height={closeIconSize}
-                    viewBox="0 0 14 14"
+                    viewBox="0 0 24 24"
                     aria-hidden
                     pointerEvents="none"
                   >
                     <Path
-                      d="M2 2 12 12M12 2 2 12"
+                      d="M6 6l12 12M18 6L6 18"
                       fill="none"
                       stroke={colors.text}
-                      strokeWidth={1.8}
+                      strokeWidth={2.3}
                       strokeLinecap="round"
                     />
                   </Svg>
@@ -531,10 +583,11 @@ const styles = StyleSheet.create({
     letterSpacing: 1.8,
     textTransform: 'uppercase',
     textAlign: 'center',
-    marginTop: 7,
+    marginTop: 5,
   },
-  // With the list's top margin, the divider sits 20 above the first entry.
-  divider: { height: 1, marginTop: 18, marginBottom: 8 },
+  // Board D2: the divider runs 20 from each sheet side and 18 below the rep
+  // count, and with the list's top margin it sits 20 above the first entry.
+  divider: { height: 1, marginTop: 17, marginBottom: 8, marginHorizontal: -2 },
   stateText: { ...typography.body, textAlign: 'center' },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   sheetSpace: { flex: 1, justifyContent: 'flex-end' },
@@ -552,6 +605,18 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     minHeight: 0,
   },
+  material: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    overflow: 'hidden',
+  },
+  // The board's glow box: 40 past each side, 90 above the edge, 260 tall.
+  glow: { position: 'absolute', top: -90, left: -40, right: -40, height: 260 },
   edge: {
     position: 'absolute',
     top: 0,
@@ -564,8 +629,8 @@ const styles = StyleSheet.create({
   },
   close: {
     position: 'absolute',
-    right: spacing.sm + spacing.xs,
-    top: spacing.sm + spacing.xs,
+    right: 18 - closeInset,
+    top: 27 - closeInset,
     width: closeTargetSize,
     height: closeTargetSize,
     alignItems: 'center',
@@ -581,7 +646,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   // Clear the close button on both sides so a long date stays centered.
-  dayHeading: { paddingHorizontal: closeTargetSize - spacing.xs },
+  // Board D2 sets the title 22 below the grabber, so it rises into the 44
+  // grip target, which keeps its touches through pointerEvents none.
+  dayHeading: {
+    paddingHorizontal: closeTargetSize - spacing.xs,
+    marginTop: -6,
+  },
   dayTitle: {
     fontFamily: fontFamilies.display,
     fontSize: 19,

@@ -24,10 +24,12 @@ it('adds and edits a reflection inline while preserving its feeling and local sa
   const addSave = screen.getByRole('button', { name: 'Save reflection' });
   expect(addSave).toBeDisabled();
   expect(screen.getByRole('button', { name: /Rep 1.*Cancel/ })).toBeTruthy();
+  // Board D2E: the row shows no action while editing; Cancel reflection leaves.
   expect(
-    screen.getByTestId('cancel-reflection-icon', {
-      includeHiddenElements: true,
-    }),
+    screen.queryByTestId('reflection-action', { includeHiddenElements: true }),
+  ).toBeNull();
+  expect(
+    screen.getByRole('button', { name: 'Cancel reflection' }),
   ).toBeTruthy();
   await fireEvent.changeText(
     screen.getByLabelText('Edit reflection. Your day reflection'),
@@ -46,11 +48,6 @@ it('adds and edits a reflection inline while preserving its feeling and local sa
   expect(
     screen.getByRole('button', { name: /Rep 1.*Hide Reflection/ }),
   ).toBeTruthy();
-  expect(
-    screen.queryByTestId('cancel-reflection-icon', {
-      includeHiddenElements: true,
-    }),
-  ).toBeNull();
   await fireEvent.press(
     screen.getByRole('button', { name: 'Edit reflection' }),
   );

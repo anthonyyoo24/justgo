@@ -9,7 +9,6 @@ import {
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import * as calendar from '../calendar-dates';
 import type { ProgressEntry } from '../types';
-import { spacing } from '../../../theme/tokens';
 import { DaySheet } from './DaySheet';
 
 let mockReduceMotion = true;
@@ -23,7 +22,7 @@ jest.mock('./entries/useEntryMotion', () =>
   jest.requireActual('./entries/useEntryMotion.ts'),
 );
 
-it('keeps the smaller close target absolute and equally inset while preserving the dirty-close guard', async () => {
+it('keeps the smaller close target absolute where board D2 places it while preserving the dirty-close guard', async () => {
   const onClose = jest.fn();
   const beforeClose = jest.fn<void, [() => void]>();
   const screen = await render(
@@ -47,8 +46,10 @@ it('keeps the smaller close target absolute and equally inset while preserving t
   expect(closeStyle.height).toBeCloseTo(44.8);
   expect(closeStyle.width).toBeGreaterThanOrEqual(44);
   expect(closeStyle.height).toBeGreaterThanOrEqual(44);
-  expect(closeStyle.right).toBe(spacing.sm + spacing.xs);
-  expect(closeStyle.top).toBe(closeStyle.right);
+  // Board D2 centers the 36 circle 36 from the right edge and 45 below the
+  // sheet top.
+  expect(closeStyle.right + closeStyle.width / 2).toBeCloseTo(36);
+  expect(closeStyle.top + closeStyle.height / 2).toBeCloseTo(45);
   await fireEvent.press(close);
   expect(beforeClose).toHaveBeenCalledTimes(1);
   expect(onClose).not.toHaveBeenCalled();

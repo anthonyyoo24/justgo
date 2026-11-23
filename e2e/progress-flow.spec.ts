@@ -87,31 +87,37 @@ test('Progress matches Challenge and keeps its smaller absolute close icon from 
           page.getByTestId('day-sheet-close-icon').boundingBox(),
         ]);
         if (!sheet || !target || !heading || !icon) return { missing: true };
-        const rightGap = sheet.x + sheet.width - target.x - target.width;
-        const topGap = target.y - sheet.y;
+        const right = sheet.x + sheet.width;
+        const targetCenter = {
+          x: target.x + target.width / 2,
+          y: target.y + target.height / 2,
+        };
+        const iconCenter = {
+          x: icon.x + icon.width / 2,
+          y: icon.y + icon.height / 2,
+        };
         return {
           accessibleTarget: target.width >= 44 && target.height >= 44,
           smallerIcon:
-            Math.abs(icon.width - 14) <= 1 && Math.abs(icon.height - 14) <= 1,
-          topRight: Math.abs(rightGap - 12) <= 1 && Math.abs(topGap - 12) <= 1,
-          equalInsets: Math.abs(topGap - rightGap) <= 1,
-          equalIconInsets:
-            Math.abs(
-              icon.y - sheet.y - (sheet.x + sheet.width - icon.x - icon.width),
-            ) <= 1,
-          originalHeadingOffset: Math.abs(heading.y - sheet.y - 44) <= 1,
-          // The X sits centered in the 44.8-point target at the 12-point inset.
-          iconOffset: Math.abs(icon.y - sheet.y - 27.4) <= 1,
+            Math.abs(icon.width - 16) <= 1 && Math.abs(icon.height - 16) <= 1,
+          // Board D2 centers the X 36 from the sheet's right edge and 45
+          // below its top, at every width.
+          boardCloseCenter:
+            Math.abs(right - targetCenter.x - 36) <= 1 &&
+            Math.abs(targetCenter.y - sheet.y - 45) <= 1,
+          iconCenteredInTarget:
+            Math.abs(iconCenter.x - targetCenter.x) <= 1 &&
+            Math.abs(iconCenter.y - targetCenter.y) <= 1,
+          // The close target is absolute, so the date keeps board D2's 38.
+          boardHeadingOffset: Math.abs(heading.y - sheet.y - 38) <= 1,
         };
       })
       .toEqual({
         accessibleTarget: true,
         smallerIcon: true,
-        topRight: true,
-        equalInsets: true,
-        equalIconInsets: true,
-        originalHeadingOffset: true,
-        iconOffset: true,
+        boardCloseCenter: true,
+        iconCenteredInTarget: true,
+        boardHeadingOffset: true,
       });
     // Exercise the target's edge, away from the visible X glyph.
     await close.click({ position: { x: 2, y: 42 } });
