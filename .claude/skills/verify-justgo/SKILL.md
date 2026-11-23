@@ -38,6 +38,16 @@ To check a new behavior, add a step or a new drive file that follows `drives/cha
 
 In the pane, drive with `find` and `computer` clicks on the same names the feature files list. Provider sign-in uses the synthetic fixture provider: choose `Sign in with Apple` on Welcome. `/preview` shows presentation-only states: `/preview?mode=welcome`, `?mode=icloud-sync&state=<state>`, `?mode=diagnostics`, and `?progressState=empty|error|loading|syncing`. Previews make no writes.
 
+## Compare with the design board
+
+When a change builds or restyles a screen that a design board draws, compare the two before you end the task, whether you wrote the change or verify it. The plan step that owns the change names its boards and where to read them. A board described in a PR is not the board.
+
+1. Open the board and the head's screen side by side in the built-in browser pane at the same 390 px width, in every theme the board draws.
+2. Walk the board from top to bottom. List each element that is missing or extra, out of order, a different size or spacing, color, weight or copy, or in a different state such as selected or disabled. Read colors and sizes from the board's HTML and the app's computed styles, not from screenshots alone.
+3. A plan decision that departs from the board, such as changed copy, is not a difference. Where the board is silent, keep the current behavior and say so.
+4. The author fixes every difference and compares again. A verifier reports each one on a `Failure shown:` line. Record matches or differs per screen and theme in the PR's Verification section.
+5. Web does not prove native rendering. Compare on the iOS Simulator too when the plan asks for it, and otherwise file a `gate` issue for it.
+
 ## Evidence
 
 Everything for a run goes to `.local/verify-justgo/<run-id>/`. `.local/` is gitignored. Do not commit evidence unless the owner asks.

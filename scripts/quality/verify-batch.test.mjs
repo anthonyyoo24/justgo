@@ -244,6 +244,11 @@ test('the brief names the PRs and carries the verifier rules', () => {
     );
     assert.match(text, /^Sensitive: <yes\|no>$/m);
     assert.match(text, /Failure shown:/);
+    assert.match(text, /a bug you reproduced/);
+    assert.match(text, /difference from the design board/);
+    assert.match(text, /side by side in each theme/);
+    assert.match(text, /^- A defect that `main` already had .*`Follow-up: /m);
+    assert.doesNotMatch(text, /Anything else is a note/);
   }
 });
 

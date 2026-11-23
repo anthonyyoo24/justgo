@@ -60,6 +60,7 @@ test('the canonical verdict line is parsed and free-form verdicts are unreadable
     base: '959e944',
     head: '1b1eca3',
     sensitive: false,
+    failureShown: false,
     url: recorded.pr141Fresh.html_url,
   });
   for (const free of [
@@ -238,6 +239,25 @@ test('a FAIL counts only with a Failure shown line, and otherwise asks for PASS+
   assert.equal(failed.ok, false);
   assert.doesNotMatch(failed.message, /no `Failure shown:` line/);
   assert.match(failed.message, /Fix the findings/);
+});
+
+test('a PASS that shows a defect does not pass, and a Follow-up line does not block', () => {
+  const unused = () => assert.fail('verdict-patch should not run');
+  for (const verdict of ['PASS', 'PASS+NOTES']) {
+    const line = `Verifier verdict: ${verdict} on base \`aaaaaaa\`, head \`bbbbbbb\``;
+    const shown = `${line}\nFailure shown: the deck drive on the head shows 6 week days; board A5 draws 7`;
+    const result = verdictStatus([comment(1, 1, shown)], pr, unused);
+    assert.equal(result.ok, false, verdict);
+    assert.match(result.message, /shows a defect on a `Failure shown:` line/);
+    assert.match(result.message, /Follow-up:/);
+    assert.match(result.message, /gh run rerun 42 --failed/);
+    const later = `${line}\nFollow-up: the retry button on Welcome was low contrast before this PR`;
+    assert.equal(
+      verdictStatus([comment(1, 1, later)], pr, fakeCheck(0, 'carries\n')).ok,
+      true,
+      verdict,
+    );
+  }
 });
 
 // The #129 and #141 verdicts predate the canonical line, so their stale
