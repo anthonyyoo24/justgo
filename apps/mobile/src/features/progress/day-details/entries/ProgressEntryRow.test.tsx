@@ -574,7 +574,7 @@ it.each([
     expect(screen.getByText(time!)).toBeTruthy();
     expect(
       screen.getByLabelText(
-        `Rep 1. Say hello to someone. ${time}. Feeling: Not recorded`,
+        `Rep 1. Say hello to someone. ${time}. No feeling yet`,
       ),
     ).toBeTruthy();
   },
@@ -600,7 +600,7 @@ it('uses the captured start time when displaying saved reflection controls', asy
   expect(screen.getByText('8:05 AM')).toBeTruthy();
   expect(screen.queryByText('9:15 AM')).toBeNull();
   const row = screen.getByRole('button', {
-    name: 'Rep 1. Say hello to someone. 8:05 AM. Feeling: Not recorded. View Reflection',
+    name: 'Rep 1. Say hello to someone. 8:05 AM. No feeling yet. View Reflection',
   });
   await fireEvent.press(row);
   expect(onToggle).toHaveBeenCalledTimes(1);

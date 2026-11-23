@@ -13,9 +13,14 @@ import { DayReflectionPlaceholder } from '../reflection-editor/DayReflectionEdit
 const entryBottomPadding = 20;
 const ringSize = 36;
 const ringGap = 14;
+const noFeeling = 'No feeling yet';
 const feelingLabel = (feeling: FeelingCode | null) =>
-  feelingChoices.find((option) => option.code === feeling)?.label ??
-  'Not recorded';
+  feelingChoices.find((option) => option.code === feeling)?.label ?? null;
+// The row's name repeats the chip's visible text, recorded or not.
+const feelingName = (feeling: FeelingCode | null) => {
+  const label = feelingLabel(feeling);
+  return label ? `Feeling: ${label}` : noFeeling;
+};
 
 function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
   const { colors } = useTheme();
@@ -43,7 +48,7 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
           />
         </Svg>
         <Text style={[styles.emptyChipText, { color: colors.mutedText }]}>
-          No feeling yet
+          {noFeeling}
         </Text>
       </View>
     );
@@ -193,7 +198,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
         }
         accessible
         accessibilityRole={actionable ? 'button' : undefined}
-        accessibilityLabel={`Rep ${index + 1}. ${entry.instruction}. ${time}. Feeling: ${feelingLabel(feeling)}${actionable ? `. ${action}` : ''}`}
+        accessibilityLabel={`Rep ${index + 1}. ${entry.instruction}. ${time}. ${feelingName(feeling)}${actionable ? `. ${action}` : ''}`}
         accessibilityState={actionable ? { expanded: opened } : undefined}
         onPress={() =>
           (reflection || editing ? onToggle : onEdit)?.(entry.attemptId)

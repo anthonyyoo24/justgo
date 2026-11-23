@@ -37,6 +37,10 @@ const boxChrome = 4 * 2 + 1.5 * 2 + 12 * 2 + 12 + 8;
 
 type ThemeColors = AppearancePreferences['colors'];
 
+// The field's name starts with the box's visible label, which is hidden from
+// assistive tech so it is not read twice.
+export const dayReflectionFieldName = 'Edit reflection. Your day reflection';
+
 // The focused writing box from board D2E: a soft ring, an accent border and an
 // "Edit reflection" label above the field.
 function EditBox({
@@ -173,7 +177,7 @@ export function DayReflectionEditor({
       <EditBox colors={colors}>
         <TextInput
           ref={inputRef}
-          accessibilityLabel="Your day reflection"
+          accessibilityLabel={dayReflectionFieldName}
           testID="day-reflection-input"
           multiline
           scrollEnabled
