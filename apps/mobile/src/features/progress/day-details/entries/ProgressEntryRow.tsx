@@ -31,7 +31,11 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
     return (
       <View
         testID="entry-feeling"
-        style={[styles.chip, styles.emptyChip, { borderColor: colors.outline }]}
+        style={[
+          styles.chip,
+          styles.emptyChip,
+          { borderColor: colors.groundSheet.emptyBorder },
+        ]}
       >
         <Svg
           testID="empty-feeling-circle"
@@ -123,7 +127,10 @@ function SavedReflection({
           hitSlop={{ top: 7, bottom: 7 }}
           style={[
             styles.editAction,
-            { borderColor: colors.groundSheet.pillBorder },
+            {
+              borderColor: colors.groundSheet.pillBorder,
+              backgroundColor: colors.groundSheet.pillFill,
+            },
           ]}
         >
           <ReflectionPencil color={colors.text} />

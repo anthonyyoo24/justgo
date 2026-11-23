@@ -1,5 +1,6 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { type PropsWithChildren } from 'react';
+import { StyleSheet } from 'react-native';
 import { SettingsAppearanceRow } from './SettingsAppearanceRow';
 import {
   AppearancePreferencesProvider,
@@ -124,3 +125,20 @@ it('keeps the old choice and announces a failed save', async () => {
   );
   expect(checked(screen, 'Dark')).toBe(true);
 });
+
+// Boards S1 and S1C draw the chosen segment navy with a cream label.
+it.each(['dark', 'light'] as const)(
+  'draws the chosen %s segment navy with a cream label',
+  async (appearance) => {
+    const screen = await mount(memory(appearance));
+    const name = appearance === 'light' ? 'Light' : 'Dark';
+    await waitFor(() => expect(checked(screen, name)).toBe(true));
+    const radio = screen.getByRole('radio', { name });
+    expect(StyleSheet.flatten(radio.props.style).backgroundColor).toBe(
+      '#142F46',
+    );
+    expect(StyleSheet.flatten(screen.getByText(name).props.style).color).toBe(
+      '#F9EFE8',
+    );
+  },
+);

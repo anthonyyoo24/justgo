@@ -7,14 +7,15 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { Ground } from '../../components/Ground';
 import { useTheme } from '../../platform/appearance/appearance';
 import { challengeScale } from './challenge-design';
-import { Ground, useSvgId } from './success/scene';
 
 /**
  * Lay out the challenge header and content with caller-controlled safe-area edges.
  * Pass an empty edge list when the parent already owns all inset padding.
- * A `header` replaces the shared title row.
+ * A `header` replaces the shared title row. Pass `ground={false}` when the
+ * parent paints the ground under its own inset padding.
  */
 export function ChallengeLayout({
   title,
@@ -24,6 +25,7 @@ export function ChallengeLayout({
   fillContent = false,
   showSettings = true,
   header,
+  ground = true,
 }: PropsWithChildren<{
   title: string;
   insetTop?: boolean;
@@ -31,25 +33,21 @@ export function ChallengeLayout({
   fillContent?: boolean;
   showSettings?: boolean;
   header?: ReactNode;
+  ground?: boolean;
 }>) {
   const { width } = useWindowDimensions();
   const { colors } = useTheme();
   const scale = challengeScale(width);
-  const groundId = useSvgId('challenge-ground');
   return (
     <SafeAreaView
       testID="challenge-screen-surface"
-      style={[styles.safe, { backgroundColor: colors.background }]}
+      style={[styles.safe, ground && { backgroundColor: colors.background }]}
       edges={
         safeAreaEdges ??
         (insetTop ? ['top', 'left', 'right'] : ['left', 'right'])
       }
     >
-      <Ground
-        id={groundId}
-        gradient={colors.backgroundGradient}
-        glow={colors.backgroundGlow}
-      />
+      {ground && <Ground />}
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"

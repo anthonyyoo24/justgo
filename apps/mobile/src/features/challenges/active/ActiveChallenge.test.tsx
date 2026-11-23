@@ -309,6 +309,33 @@ it.each([
     expect(
       screen.getByTestId('active-timer-track', decorative).props.stroke,
     ).toBe(colors.timerRingTrack);
+    // Boards AC1 and AC1C light the whole ring with soft drop-shadows, not a
+    // wide band behind the arc.
+    const shadow = screen.getByTestId('active-timer-shadow', decorative);
+    const filterId = /^url\(#(.+)\)$/.exec(shadow.props.filter)![1];
+    const filter = screen.container.queryAll(
+      (node) => node.type === 'Filter' && node.props.id === filterId,
+    )[0]!;
+    expect(
+      filter
+        .queryAll((node) => node.type === 'FeDropShadow')
+        .map((node) => [node.props.stdDeviation, node.props.floodColor]),
+    ).toEqual(
+      appearance === 'dark'
+        ? [[5, 'rgba(252, 225, 203, 0.45)']]
+        : [
+            [2.5, 'rgba(233, 140, 106, 0.6)'],
+            [8, 'rgba(244, 164, 108, 0.4)'],
+          ],
+    );
+    expect(
+      shadow
+        .queryAll((node) => node.type === 'Circle')
+        .map((node) => [node.props.stroke, node.props.strokeWidth]),
+    ).toEqual([
+      [colors.timerRingTrack, 10],
+      [colors.timerRing, 10],
+    ]);
     const color = (text: string) =>
       StyleSheet.flatten(screen.getByText(text).props.style).color;
     expect(color('Time remaining')).toBe(colors.timerRingLabel);
@@ -361,6 +388,34 @@ it.each([
     expect(stops.map((stop) => stop.props.stopColor)).toEqual(
       Array(3).fill(colors.timerRingDisc),
     );
+    // AC1C rings the timer with a 380pt halo on its 236pt ring; AC1 has none.
+    const halo = screen.queryByTestId('active-timer-halo', decorative);
+    if (appearance === 'dark') {
+      expect(halo).toBeNull();
+      return;
+    }
+    const ring = StyleSheet.flatten(
+      screen.getByTestId('active-timer-ring').props.style,
+    );
+    expect(StyleSheet.flatten(halo!.props.style).width).toBeCloseTo(
+      (ring.width * 380) / 236,
+    );
+    const haloId = /^url\(#(.+)\)$/.exec(
+      halo!.queryAll((node) => node.type === 'Circle')[0]!.props.fill,
+    )![1];
+    expect(
+      screen.container
+        .queryAll(
+          (node) => node.type === 'RadialGradient' && node.props.id === haloId,
+        )[0]!
+        .queryAll((node) => node.type === 'Stop')
+        .map((stop) => [stop.props.offset, stop.props.stopColor]),
+    ).toEqual([
+      [0.52, 'rgba(255, 252, 248, 0)'],
+      [0.64, 'rgba(244, 164, 108, 0.18)'],
+      [0.78, 'rgba(252, 225, 203, 0.26)'],
+      [1, 'rgba(252, 225, 203, 0)'],
+    ]);
   },
 );
 
@@ -380,14 +435,16 @@ it('gives each ring its own gradient ids', async () => {
     </>,
   );
   const ids = screen.container
-    .queryAll((node) => node.type === 'RadialGradient')
+    .queryAll(
+      (node) => node.type === 'RadialGradient' || node.type === 'Filter',
+    )
     .map((node) => node.props.id as string);
   expect(ids).toHaveLength(4);
   expect(new Set(ids).size).toBe(4);
-  for (const fill of ['active-timer-disc', 'active-timer-glow'])
-    for (const node of screen.getAllByTestId(fill, decorative))
-      if (typeof node.props.fill === 'string')
-        expect(ids).toContain(/^url\(#(.+)\)$/.exec(node.props.fill)![1]);
+  for (const node of screen.getAllByTestId('active-timer-disc', decorative))
+    expect(ids).toContain(/^url\(#(.+)\)$/.exec(node.props.fill)![1]);
+  for (const node of screen.getAllByTestId('active-timer-shadow', decorative))
+    expect(ids).toContain(/^url\(#(.+)\)$/.exec(node.props.filter)![1]);
 });
 
 it('says how finishing changes the streak and hides the line while history loads', async () => {

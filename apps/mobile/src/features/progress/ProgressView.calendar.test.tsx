@@ -57,7 +57,7 @@ describe.each(['light', 'dark'] as const)('in the %s theme', (appearance) => {
         backgroundColor: theme.background,
       });
       expect(
-        screen.getByTestId('progress-backdrop', {
+        screen.getByTestId('screen-ground', {
           includeHiddenElements: true,
         }).props['aria-hidden'],
       ).toBe(true);

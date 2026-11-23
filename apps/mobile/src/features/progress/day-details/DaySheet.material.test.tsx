@@ -42,32 +42,35 @@ const sheet = (
   />
 );
 
-const cream = themes.light.colors;
-
-// Board D2 draws the navy sheet; no cream Day sheet board exists, so cream
-// keeps the material it had before the board fix.
+// Boards D2 (navy) and D2C/D2EC (cream) draw the sheet material.
 it.each([
   {
     appearance: 'dark',
     scrim: 'rgba(4, 14, 24, 0.58)',
     fill: ['#183856', '#11293F'],
     edge: 'rgba(249, 239, 232, 0.14)',
+    edgeWidth: 1,
     shadow: '0px -18px 40px rgba(2, 10, 18, 0.45)',
-    glow: 'rgba(252, 225, 203, 0.2)',
+    glow: ['rgba(252, 225, 203, 0.2)', 'rgba(252, 225, 203, 0)'],
     grabber: 'rgba(249, 239, 232, 0.28)',
     closeBorder: 'rgba(249, 239, 232, 0.2)',
     closeFill: 'transparent',
   },
   {
     appearance: 'light',
-    scrim: cream.scrim,
-    fill: [cream.background, cream.background],
-    edge: cream.groundBorder,
-    shadow: '0px -18px 40px transparent',
-    glow: 'transparent',
-    grabber: cream.outline,
-    closeBorder: cream.groundBorder,
-    closeFill: cream.groundRaised,
+    scrim: 'rgba(16, 44, 73, 0.34)',
+    fill: ['#F9EFE8', '#F9EFE8'],
+    edge: '#E6D2C1',
+    edgeWidth: 1.5,
+    shadow: '0px -16px 36px rgba(60, 40, 25, 0.16)',
+    glow: [
+      'rgba(241, 164, 113, 0.5)',
+      'rgba(246, 192, 152, 0.33)',
+      'rgba(252, 225, 203, 0)',
+    ],
+    grabber: '#D9C6B5',
+    closeBorder: '#E6D2C1',
+    closeFill: '#FFFCF8',
   },
 ] as const)(
   'draws the $appearance Day sheet material from its theme roles',
@@ -93,13 +96,16 @@ it.each([
     const stops = material
       .queryAll((node) => node.type === 'Stop')
       .map((node) => node.props.stopColor as string);
-    expect(stops).toEqual([...expected.fill, expected.glow, expected.glow]);
+    expect(stops).toEqual([...expected.fill, ...expected.glow]);
     expect(
       StyleSheet.flatten(
         screen.getByTestId('day-sheet-edge', { includeHiddenElements: true })
           .props.style,
-      ).borderColor,
-    ).toBe(expected.edge);
+      ),
+    ).toMatchObject({
+      borderColor: expected.edge,
+      borderTopWidth: expected.edgeWidth,
+    });
     expect(
       StyleSheet.flatten(
         screen.getByTestId('day-sheet-grabber', {

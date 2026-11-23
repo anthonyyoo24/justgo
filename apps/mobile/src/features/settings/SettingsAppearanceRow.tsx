@@ -31,7 +31,7 @@ export function SettingsAppearanceRow() {
             {choices.map(({ value, label }) => {
               const selected = appearance === value;
               const tint = selected
-                ? colors.toggleKnob
+                ? colors.segmentSelectedText
                 : colors.segmentInactive;
               return (
                 <Pressable

@@ -1,82 +1,71 @@
 import type { ColorValue } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
+
+// Boards A5 and A6 draw both tab icons at 28 points. The selected Challenges
+// card is filled with its check cut out in the tab bar color; P1 draws the
+// unselected card and both Progress states as 1.7 outlines.
 export function NavigationIcon({
   name,
   color,
   active = false,
+  cutout,
 }: {
   name: 'home' | 'progress';
   color: ColorValue;
   active?: boolean;
+  /** The color of the check cut out of the selected Challenges card. */
+  cutout: ColorValue;
 }) {
   return (
-    <Svg
-      width={name === 'home' ? 28 : 24}
-      height={name === 'home' ? 28 : 24}
-      viewBox="0 0 24 24"
-      aria-hidden={true}
-    >
+    <Svg width={28} height={28} viewBox="0 0 24 24" aria-hidden={true}>
       {name === 'home' ? (
         <>
           <Path
-            d="M9 3.3L17.9 5.2C19 5.4 19.6 6.3 19.4 7.4L17.6 15.7"
+            d="M5 6.5v11A2.5 2.5 0 0 0 7.5 20H15"
             fill="none"
             stroke={color}
-            strokeWidth={1.4}
+            strokeWidth={active ? 1.9 : 1.7}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <Rect
-            x={4}
-            y={6.4}
-            width={11.6}
-            height={14.1}
-            rx={1.8}
-            fill="none"
-            stroke={color}
-            strokeWidth={1.4}
+            x={7}
+            y={3}
+            width={12}
+            height={16}
+            rx={2.5}
+            fill={active ? color : 'none'}
+            stroke={active ? 'none' : color}
+            strokeWidth={1.7}
           />
           <Path
-            d="M7.2 13.3L9.3 15.3L12.7 11.7"
+            d="M10 11l2 2 4-4"
             fill="none"
-            stroke={color}
-            strokeWidth={1.4}
+            stroke={active ? cutout : color}
+            strokeWidth={active ? 2 : 1.7}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </>
       ) : (
         <>
-          <Rect
-            x={2.5}
-            y={14}
-            width={4.2}
-            height={7.5}
-            rx={0.8}
-            fill={active ? color : 'none'}
-            stroke={color}
-            strokeWidth={1.2}
-          />
-          <Rect
-            x={9.9}
-            y={9}
-            width={4.2}
-            height={12.5}
-            rx={0.8}
-            fill={active ? color : 'none'}
-            stroke={color}
-            strokeWidth={1.2}
-          />
-          <Rect
-            x={17.3}
-            y={3}
-            width={4.2}
-            height={18.5}
-            rx={0.8}
-            fill={active ? color : 'none'}
-            stroke={color}
-            strokeWidth={1.2}
-          />
+          {[
+            [4, 13, 7],
+            [10, 9, 11],
+            [16, 4, 16],
+          ].map(([x, y, height]) => (
+            <Rect
+              key={x}
+              x={x}
+              y={y}
+              width={4}
+              height={height}
+              rx={1}
+              fill="none"
+              stroke={color}
+              strokeWidth={1.7}
+            />
+          ))}
         </>
       )}
     </Svg>

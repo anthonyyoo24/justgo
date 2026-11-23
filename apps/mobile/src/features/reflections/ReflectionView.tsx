@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ground } from '../../components/Ground';
 import { useTheme } from '../../platform/appearance/appearance';
 import { fontFamilies } from '../../theme/tokens';
 import { challengeScale } from '../challenges/challenge-design';
@@ -66,6 +67,7 @@ export function ReflectionView({
       style={[styles.flex, { backgroundColor: colors.background }]}
       edges={['top', 'bottom', 'left', 'right']}
     >
+      <Ground bloom="reflection" />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -224,15 +226,7 @@ export function ReflectionView({
             </Text>
           )}
         </ScrollView>
-        <View
-          style={[
-            styles.footer,
-            {
-              backgroundColor: colors.background,
-              paddingHorizontal: 20 * scale,
-            },
-          ]}
-        >
+        <View style={[styles.footer, { paddingHorizontal: 20 * scale }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={

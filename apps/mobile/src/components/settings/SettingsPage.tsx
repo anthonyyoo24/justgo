@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../platform/appearance/appearance';
+import { Ground } from '../Ground';
 import { fontFamilies, layout, spacing, typography } from '../../theme/tokens';
 import { SettingsIcon } from './SettingsIcon';
 import { ScaledText } from '../typography/ScaledText';
@@ -29,6 +30,7 @@ export function SettingsPage({
   const expanded = fontScale > 1.3;
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+      <Ground />
       <View style={[styles.column, styles.headerContainer]}>
         <View style={[styles.header, expanded && styles.expandedHeader]}>
           <Pressable

@@ -5,6 +5,20 @@ export type Appearance = 'light' | 'dark';
 /** A phone with no saved choice, or an unreadable one, shows navy. */
 export const defaultAppearance: Appearance = 'dark';
 
+/** One stop of a radial gradient, from its center (0) out to its edge (1). */
+export type GradientStop = { offset: number; color: string };
+
+/**
+ * A board's soft bloom behind a screen's hero: a closest-side radial 470pt
+ * wide, centered across the screen, `top` points below the screen top and
+ * `height` tall.
+ */
+export type GroundBloom = {
+  top: number;
+  height: number;
+  stops: readonly GradientStop[];
+};
+
 /**
  * Colors by role, so a screen never names a palette value. "Ground" is the
  * screen background and the text drawn on it. "Card" is a raised surface and
@@ -16,6 +30,10 @@ export type ThemeColors = {
   backgroundGradient: readonly [string, string, string];
   /** The soft radial glow at the top of the screen. */
   backgroundGlow: string;
+  /** Where that glow fades out, as a share of its radius (62% navy, 64% cream). */
+  backgroundGlowReach: number;
+  /** Each screen's bloom over the ground, or `null` where its board draws none. */
+  groundBloom: Record<'progress' | 'active' | 'reflection', GroundBloom | null>;
   text: string;
   mutedText: string;
   sectionLabel: string;
@@ -51,11 +69,15 @@ export type ThemeColors = {
   toggleKnob: string;
   segmentTrack: string;
   segmentInactive: string;
+  /** The label of the chosen segment, which sits on `toggleOn`. */
+  segmentSelectedText: string;
 
   tabBar: string;
   tabBarBorder: string;
   tabActive: string;
   tabInactive: string;
+  /** The check cut out of the active Challenges tab icon. */
+  tabCutout: string;
   chip: string;
   /** Quieter text on the ground that still reads at body size. */
   supportingText: string;
@@ -69,13 +91,22 @@ export type ThemeColors = {
   /** The soft light behind the deck's cards, drawn only in navy (board A5). */
   deckGlow: string;
 
-  /** The active challenge's countdown ring: arc, track, glow and caption. */
+  /** The active challenge's countdown ring: arc, track, light and caption. */
   timerRing: string;
   timerRingTrack: string;
-  timerRingGlow: string;
+  /**
+   * The soft light around the ring, as CSS `drop-shadow` layers drawn in
+   * order: the blur radius and color of each.
+   */
+  timerRingShadow: readonly { blur: number; color: string }[];
   timerRingLabel: string;
   /** The light disc inside the ring, drawn only in cream. */
   timerRingDisc: string;
+  /**
+   * The soft halo ring around the timer, 380pt across on a 236pt ring (AC1C),
+   * from its center out. Empty where the board draws none.
+   */
+  timerRingHalo: readonly GradientStop[];
 
   /** A see-through surface on the ground, such as the Progress month summary. */
   panel: string;
@@ -96,22 +127,26 @@ export type ThemeColors = {
   sheet: string;
   /**
    * The Day sheet that rises from the Progress ground: the scrim behind it, its
-   * top and bottom fill, top edge, lift shadow, top glow, grabber, the
+   * top and bottom fill, top edge and its width, lift shadow (a CSS box
+   * shadow), top glow (radial stops from the center out), grabber, the
    * outline and fill of its round controls (Close, Cancel), the fill of its
-   * feeling chips and edit box, the Edit pill outline, and the ink of an empty
-   * feeling chip's text and dashed circle.
+   * feeling chips and edit box, the Edit pill outline and fill, and an empty
+   * feeling chip's dashed outline, text and dashed circle.
    */
   groundSheet: {
     scrim: string;
     fill: readonly [string, string];
     edge: string;
+    edgeWidth: number;
     shadow: string;
-    glow: string;
+    glow: readonly { offset: number; color: string }[];
     grabber: string;
     controlBorder: string;
     controlFill: string;
     raisedFill: string;
     pillBorder: string;
+    pillFill: string;
+    emptyBorder: string;
     emptyText: string;
     emptyMark: string;
   };
@@ -135,6 +170,38 @@ const cream: ThemeColors = {
   background: colors.cream,
   backgroundGradient: [colors.cream, colors.cream, colors.successCanvas],
   backgroundGlow: colors.peach,
+  backgroundGlowReach: 0.64,
+  // Boards P1C, AC1C and R3. CSS fades to a see-through color in
+  // premultiplied space; SVG does not, so each last stop keeps the peach hue.
+  groundBloom: {
+    progress: {
+      top: -6,
+      height: 300,
+      stops: [
+        { offset: 0, color: 'rgba(241, 164, 113, 0.74)' },
+        { offset: 0.45, color: 'rgba(246, 192, 152, 0.49)' },
+        { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+      ],
+    },
+    active: {
+      top: -40,
+      height: 540,
+      stops: [
+        { offset: 0, color: 'rgba(241, 164, 113, 0.50)' },
+        { offset: 0.64, color: 'rgba(246, 192, 152, 0.33)' },
+        { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+      ],
+    },
+    reflection: {
+      top: -60,
+      height: 500,
+      stops: [
+        { offset: 0, color: 'rgba(241, 164, 113, 0.50)' },
+        { offset: 0.64, color: 'rgba(246, 192, 152, 0.33)' },
+        { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+      ],
+    },
+  },
   text: colors.ink,
   mutedText: '#6A7B8C',
   sectionLabel: '#C8603F',
@@ -161,16 +228,20 @@ const cream: ThemeColors = {
   primaryLip: colors.navyBorder,
   onPrimary: colors.cream,
   outline: colors.border,
-  toggleOn: colors.ink,
-  toggleOff: colors.border,
-  toggleKnob: colors.white,
+  // Board S1C: a navy switch and chosen segment with a cream label.
+  toggleOn: colors.navy,
+  toggleOff: '#E0D2C5',
+  toggleKnob: '#FFFCF8',
   segmentTrack: '#F1E2D6',
   segmentInactive: '#5A6B7C',
+  segmentSelectedText: colors.cream,
 
+  // Board A6 keeps the navy tab bar, with no top border.
   tabBar: colors.navy,
-  tabBarBorder: colors.navyBorder,
-  tabActive: colors.white,
-  tabInactive: colors.border,
+  tabBarBorder: colors.navy,
+  tabActive: colors.cream,
+  tabInactive: 'rgba(249, 239, 232, 0.5)',
+  tabCutout: colors.navy,
   chip: colors.peach,
   supportingText: '#4A5E72',
   secondary: '#FFFCF8',
@@ -181,9 +252,18 @@ const cream: ThemeColors = {
 
   timerRing: colors.navy,
   timerRingTrack: '#EAD9C9',
-  timerRingGlow: 'rgba(241, 164, 113, 0.5)',
+  timerRingShadow: [
+    { blur: 5, color: 'rgba(233, 140, 106, 0.6)' },
+    { blur: 16, color: 'rgba(244, 164, 108, 0.4)' },
+  ],
   timerRingLabel: '#4A5E72',
   timerRingDisc: 'rgba(255, 252, 248, 0.95)',
+  timerRingHalo: [
+    { offset: 0.52, color: 'rgba(255, 252, 248, 0)' },
+    { offset: 0.64, color: 'rgba(244, 164, 108, 0.18)' },
+    { offset: 0.78, color: 'rgba(252, 225, 203, 0.26)' },
+    { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+  ],
 
   panel: '#FFFCF8',
   panelBorder: '#E6D2C1',
@@ -195,20 +275,27 @@ const cream: ThemeColors = {
   selectionGlow: 'transparent',
 
   sheet: colors.peach,
-  // No cream Day sheet board exists, so cream keeps the sheet it had.
+  // Boards D2C and D2EC.
   groundSheet: {
-    scrim: 'rgba(0, 0, 0, 0.4)',
+    scrim: 'rgba(16, 44, 73, 0.34)',
     fill: [colors.cream, colors.cream],
     edge: '#E6D2C1',
-    shadow: 'transparent',
-    glow: 'transparent',
-    grabber: colors.border,
+    edgeWidth: 1.5,
+    shadow: '0px -16px 36px rgba(60, 40, 25, 0.16)',
+    glow: [
+      { offset: 0, color: 'rgba(241, 164, 113, 0.5)' },
+      { offset: 0.64, color: 'rgba(246, 192, 152, 0.33)' },
+      { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+    ],
+    grabber: '#D9C6B5',
     controlBorder: '#E6D2C1',
     controlFill: '#FFFCF8',
     raisedFill: '#FFFCF8',
-    pillBorder: colors.border,
-    emptyText: '#6B809B',
-    emptyMark: colors.border,
+    pillBorder: '#E6D2C1',
+    pillFill: '#FFFCF8',
+    emptyBorder: '#E6D2C1',
+    emptyText: '#4A5E72',
+    emptyMark: '#4A5E72',
   },
   dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
@@ -220,6 +307,35 @@ const navy: ThemeColors = {
   background: colors.navy,
   backgroundGradient: ['#1A3B5B', colors.navy, '#0B2133'],
   backgroundGlow: 'rgba(252, 225, 203, 0.30)',
+  backgroundGlowReach: 0.62,
+  // Boards P1, AC1 and R1 fade to transparent black, which CSS blends in
+  // premultiplied space; SVG does not, so each last stop keeps the peach hue.
+  groundBloom: {
+    progress: {
+      top: 40,
+      height: 300,
+      stops: [
+        { offset: 0, color: 'rgba(252, 225, 203, 0.20)' },
+        { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+      ],
+    },
+    active: {
+      top: 70,
+      height: 420,
+      stops: [
+        { offset: 0, color: 'rgba(252, 225, 203, 0.20)' },
+        { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+      ],
+    },
+    reflection: {
+      top: 60,
+      height: 380,
+      stops: [
+        { offset: 0, color: 'rgba(252, 225, 203, 0.18)' },
+        { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+      ],
+    },
+  },
   text: colors.cream,
   mutedText: 'rgba(249, 239, 232, 0.58)',
   sectionLabel: colors.peach,
@@ -250,11 +366,13 @@ const navy: ThemeColors = {
   toggleKnob: '#FFFCF8',
   segmentTrack: '#F1E2D6',
   segmentInactive: '#5A6B7C',
+  segmentSelectedText: colors.cream,
 
   tabBar: '#0B2133',
   tabBarBorder: '#0B2133',
   tabActive: colors.cream,
   tabInactive: 'rgba(249, 239, 232, 0.5)',
+  tabCutout: '#0B2133',
   chip: 'rgba(252, 225, 203, 0.14)',
   supportingText: 'rgba(249, 239, 232, 0.72)',
   secondary: 'transparent',
@@ -265,9 +383,10 @@ const navy: ThemeColors = {
 
   timerRing: colors.peach,
   timerRingTrack: 'rgba(249, 239, 232, 0.12)',
-  timerRingGlow: 'rgba(252, 225, 203, 0.45)',
+  timerRingShadow: [{ blur: 10, color: 'rgba(252, 225, 203, 0.45)' }],
   timerRingLabel: colors.peach,
   timerRingDisc: 'transparent',
+  timerRingHalo: [],
 
   panel: 'rgba(249, 239, 232, 0.06)',
   panelBorder: 'rgba(249, 239, 232, 0.14)',
@@ -283,13 +402,19 @@ const navy: ThemeColors = {
     scrim: 'rgba(4, 14, 24, 0.58)',
     fill: ['#183856', '#11293F'],
     edge: 'rgba(249, 239, 232, 0.14)',
-    shadow: 'rgba(2, 10, 18, 0.45)',
-    glow: 'rgba(252, 225, 203, 0.2)',
+    edgeWidth: 1,
+    shadow: '0px -18px 40px rgba(2, 10, 18, 0.45)',
+    glow: [
+      { offset: 0, color: 'rgba(252, 225, 203, 0.2)' },
+      { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+    ],
     grabber: 'rgba(249, 239, 232, 0.28)',
     controlBorder: 'rgba(249, 239, 232, 0.2)',
     controlFill: 'transparent',
     raisedFill: 'rgba(249, 239, 232, 0.08)',
     pillBorder: 'rgba(249, 239, 232, 0.2)',
+    pillFill: 'transparent',
+    emptyBorder: 'rgba(249, 239, 232, 0.24)',
     emptyText: 'rgba(249, 239, 232, 0.64)',
     emptyMark: 'rgba(249, 239, 232, 0.64)',
   },

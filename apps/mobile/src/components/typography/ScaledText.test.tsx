@@ -116,8 +116,9 @@ it('preserves a pending action and restores current label metrics after resizing
   );
   const button = screen.getByRole('button', { name: 'Review transfer' });
   await changeScale(3.2);
+  // The 16 point board label stops growing at twice its size.
   expect(screen.getByText('Review transfer').props.style).toMatchObject({
-    fontSize: 30,
+    fontSize: 32,
     lineHeight: 40,
   });
   await screen.rerender(
@@ -140,7 +141,7 @@ it('preserves a pending action and restores current label metrics after resizing
     <PrimaryButton label="Review transfer" onPress={() => undefined} />,
   );
   expect(screen.getByText('Review transfer').props.style).toMatchObject({
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 20,
   });
   expect(button).toBeEnabled();

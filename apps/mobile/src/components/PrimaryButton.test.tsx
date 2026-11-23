@@ -49,6 +49,49 @@ it('retains the label without a spinner when disabled for a reason other than lo
   expect(onPress).not.toHaveBeenCalled();
 });
 
+it.each([
+  {
+    appearance: 'dark' as const,
+    fill: '#FCE1CB',
+    lip: '#DDAF8A',
+    text: '#102C49',
+  },
+  {
+    appearance: 'light' as const,
+    fill: '#142F46',
+    lip: '#0D2539',
+    text: '#F9EFE8',
+  },
+])(
+  'draws the $appearance pill on a 4 point lip with an Inter semibold 16 label, as boards R1 and R3 do',
+  async ({ appearance, fill, lip, text }) => {
+    const screen = await render(
+      <AppearanceContext.Provider
+        value={{
+          ...themes[appearance],
+          loading: false,
+          saving: false,
+          error: null,
+          setAppearance: async () => {},
+        }}
+      >
+        <PrimaryButton label="Save Reflection" onPress={() => {}} />
+      </AppearanceContext.Provider>,
+    );
+    expect(screen.getByRole('button', { name: 'Save Reflection' })).toHaveStyle(
+      {
+        backgroundColor: fill,
+        boxShadow: `0px 4px 0px ${lip}`,
+        minHeight: 54,
+      },
+    );
+    expect(screen.getByText('Save Reflection')).toHaveStyle({
+      color: text,
+      fontFamily: 'Inter_600SemiBold',
+    });
+  },
+);
+
 it('fills with the navy primary role and labels with onPrimary', async () => {
   const navy = themes.dark.colors;
   const screen = await render(

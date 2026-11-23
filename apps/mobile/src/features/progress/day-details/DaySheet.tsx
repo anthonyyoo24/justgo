@@ -112,8 +112,13 @@ function SheetMaterial() {
       <Svg style={styles.glow} width="100%" height="100%">
         <Defs>
           <RadialGradient id={`glow-${id}`} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={glow} />
-            <Stop offset="1" stopColor={glow} stopOpacity="0" />
+            {glow.map((stop) => (
+              <Stop
+                key={stop.offset}
+                offset={stop.offset}
+                stopColor={stop.color}
+              />
+            ))}
           </RadialGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#glow-${id})`} />
@@ -344,7 +349,7 @@ export function DaySheet({
                 styles.sheet,
                 {
                   backgroundColor: colors.groundSheet.fill[1],
-                  boxShadow: `0px -18px 40px ${colors.groundSheet.shadow}`,
+                  boxShadow: colors.groundSheet.shadow,
                   transform: [{ translateY: sheetOffset }],
                 },
               ]}
@@ -354,7 +359,13 @@ export function DaySheet({
               <View
                 testID="day-sheet-edge"
                 pointerEvents="none"
-                style={[styles.edge, { borderColor: colors.groundSheet.edge }]}
+                style={[
+                  styles.edge,
+                  {
+                    borderColor: colors.groundSheet.edge,
+                    borderTopWidth: colors.groundSheet.edgeWidth,
+                  },
+                ]}
               />
               <Pressable
                 testID="day-sheet-close"
@@ -625,7 +636,6 @@ const styles = StyleSheet.create({
     height: 32,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
-    borderTopWidth: 1,
   },
   close: {
     position: 'absolute',

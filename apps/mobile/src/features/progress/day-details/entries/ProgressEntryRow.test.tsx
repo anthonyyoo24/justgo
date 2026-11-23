@@ -1,5 +1,7 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { Animated, StyleSheet, TextInput } from 'react-native';
+import { AppearanceContext } from '../../../../platform/appearance/appearance';
+import { themes } from '../../../../theme/palettes';
 import type { ProgressEntry } from '../../types';
 import { ProgressEntryRow } from './ProgressEntryRow';
 import { SlidingEntryDetails } from './SlidingEntryDetails';
@@ -707,4 +709,41 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
     includeHiddenElements: true,
   });
   expect(style(timeline!).bottom).toBe(-6);
+});
+
+it('draws the cream Edit pill and empty feeling chip with board D2C colors', async () => {
+  const screen = await render(
+    <AppearanceContext.Provider
+      value={{
+        ...themes.light,
+        loading: false,
+        saving: false,
+        error: null,
+        setAppearance: async () => {},
+      }}
+    >
+      <ProgressEntryRow
+        entry={{
+          ...savedEntry,
+          reflectionStatus: 'submitted' as const,
+          reflectionText: 'A saved reflection.',
+        }}
+        index={0}
+        expanded
+        onToggle={jest.fn()}
+        onEdit={jest.fn()}
+        reduceMotion
+      />
+    </AppearanceContext.Provider>,
+  );
+  const style = (node: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(node.props.style as never) ?? {};
+  expect(
+    style(screen.getByRole('button', { name: 'Edit reflection' })),
+  ).toMatchObject({ borderColor: '#E6D2C1', backgroundColor: '#FFFCF8' });
+  const emptyChip = screen.getByTestId('entry-feeling');
+  expect(style(emptyChip).borderColor).toBe('#E6D2C1');
+  expect(style(within(emptyChip).getByText('No feeling yet')).color).toBe(
+    '#4A5E72',
+  );
 });
