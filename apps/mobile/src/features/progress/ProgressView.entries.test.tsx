@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import { Animated, StyleSheet } from 'react-native';
 
 import type { ProgressEntry } from './types';
@@ -39,7 +39,7 @@ it('shows captured start times and the Paper day total without duration', async 
   const rows = screen.getAllByTestId('entry-metadata-row', {
     includeHiddenElements: true,
   });
-  const clocks = screen.getAllByTestId('entry-clock-icon', {
+  const rings = screen.getAllByTestId('entry-ring', {
     includeHiddenElements: true,
   });
   expect(screen.getByText('2 reps')).toBeTruthy();
@@ -56,16 +56,15 @@ it('shows captured start times and the Paper day total without duration', async 
     }),
   ).toBeNull();
   expect(rows).toHaveLength(2);
-  expect(clocks).toHaveLength(2);
+  expect(
+    rings.map((ring) => within(ring).getByText(/\d/).props.children),
+  ).toEqual([1, 2]);
+  // The timeline joins each ring to the next, so the last entry has none.
+  expect(
+    screen.getAllByTestId('entry-timeline', { includeHiddenElements: true }),
+  ).toHaveLength(1);
   for (const row of rows) {
     expect(row).toHaveStyle({ flexDirection: 'row', alignItems: 'center' });
-  }
-  for (const clock of clocks) {
-    expect(clock.props.width).toBe(16);
-    expect(clock.queryAll((node) => node.type === 'Circle')).toHaveLength(1);
-    expect(
-      clock.queryAll((node) => node.type === 'Path').length,
-    ).toBeGreaterThan(0);
   }
   expect(screen.queryByText(/◷|◴/)).toBeNull();
 });
@@ -95,7 +94,7 @@ it('opens and hides saved reflections by tapping a row, keeping one open at a ti
       {...callbacks()}
     />,
   );
-  expect(screen.getAllByText('View Reflection')).toHaveLength(2);
+  expect(screen.getAllByText('View reflection')).toHaveLength(2);
   expect(screen.queryByText('Saved reflection')).toBeNull();
 
   const first = screen.getByRole('button', { name: /Rep 1.*View Reflection/ });
@@ -107,7 +106,7 @@ it('opens and hides saved reflections by tapping a row, keeping one open at a ti
   ).toEqual({ expanded: true });
   expect(screen.getByText(entries[0]!.reflectionText!)).toBeTruthy();
   expect(screen.getAllByText('Saved reflection')).toHaveLength(1);
-  expect(screen.getAllByText('View Reflection')).toHaveLength(1);
+  expect(screen.getAllByText('View reflection')).toHaveLength(1);
 
   await fireEvent.press(
     screen.getByRole('button', { name: /Rep 3.*View Reflection/ }),
@@ -124,7 +123,7 @@ it('opens and hides saved reflections by tapping a row, keeping one open at a ti
   );
   expect(screen.queryByText('Saved reflection')).toBeNull();
   expect(screen.queryByText(entries[2]!.reflectionText!)).toBeNull();
-  expect(screen.getAllByText('View Reflection')).toHaveLength(2);
+  expect(screen.getAllByText('View reflection')).toHaveLength(2);
 });
 
 it('uses the Paper plus for Add reflection and omits the saved row pencil', async () => {
@@ -296,10 +295,10 @@ it('omits reflection controls for empty text or absent submitted reflections', a
   expect(screen.queryByRole('button', { name: /^Rep / })).toBeNull();
   await fireEvent.press(screen.getByLabelText(/^Rep 1\./));
   expect(screen.queryByText('Saved reflection')).toBeNull();
-  expect(screen.queryByText('Hide Reflection')).toBeNull();
+  expect(screen.queryByText('Hide reflection')).toBeNull();
 });
 
-it('centers each Feeling rating with four points between its label and result', async () => {
+it('shows a recorded feeling as a face chip and a missing one as a dashed chip', async () => {
   const screen = await render(
     <ProgressView
       month="2026-09"
@@ -325,21 +324,19 @@ it('centers each Feeling rating with four points between its label and result', 
   });
   expect(ratings).toHaveLength(2);
   for (const rating of ratings) {
-    expect(rating).toHaveStyle({
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 4,
-    });
+    expect(rating).toHaveStyle({ flexDirection: 'row', alignItems: 'center' });
   }
-  expect(screen.getAllByText('Feeling')).toHaveLength(2);
+  expect(within(ratings[0]!).getByText('A little bit better')).toBeTruthy();
+  expect(within(ratings[1]!).getByText('No feeling yet')).toBeTruthy();
+  expect(ratings[1]).toHaveStyle({ borderStyle: 'dashed' });
   const emptyCircle = screen.getByTestId('empty-feeling-circle', {
     includeHiddenElements: true,
   });
-  expect(emptyCircle.props.width).toBe(36);
-  expect(emptyCircle.props.height).toBe(36);
+  expect(emptyCircle.props.width).toBe(20);
+  expect(emptyCircle.props.height).toBe(20);
   expect(
     emptyCircle.queryAll((node) => node.type === 'Circle')[0]!.props
       .strokeDasharray,
-  ).toBe('0.1 4.2');
+  ).toBe('2.2 2.2');
   expect(screen.queryByText('Not\nrecorded')).toBeNull();
 });

@@ -88,8 +88,7 @@ test('Progress matches Challenge and keeps its smaller absolute close icon from 
         return {
           accessibleTarget: target.width >= 44 && target.height >= 44,
           smallerIcon:
-            Math.abs(icon.width - 25.6) <= 1 &&
-            Math.abs(icon.height - 25.6) <= 1,
+            Math.abs(icon.width - 14) <= 1 && Math.abs(icon.height - 14) <= 1,
           topRight: Math.abs(rightGap - 12) <= 1 && Math.abs(topGap - 12) <= 1,
           equalInsets: Math.abs(topGap - rightGap) <= 1,
           equalIconInsets:
@@ -97,7 +96,8 @@ test('Progress matches Challenge and keeps its smaller absolute close icon from 
               icon.y - sheet.y - (sheet.x + sheet.width - icon.x - icon.width),
             ) <= 1,
           originalHeadingOffset: Math.abs(heading.y - sheet.y - 44) <= 1,
-          iconOffset: Math.abs(icon.y - sheet.y - 21.6) <= 1,
+          // The X sits centered in the 44.8-point target at the 12-point inset.
+          iconOffset: Math.abs(icon.y - sheet.y - 27.4) <= 1,
         };
       })
       .toEqual({

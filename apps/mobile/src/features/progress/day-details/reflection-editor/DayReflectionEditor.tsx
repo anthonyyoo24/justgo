@@ -2,6 +2,7 @@ import {
   useContext,
   useState,
   useSyncExternalStore,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import {
@@ -21,11 +22,55 @@ import type {
   ReflectionSnapshot,
 } from '../../../reflections/controller';
 import { useDelayedBusy } from '../../../../lib/useDelayedBusy';
-import { colors, fontFamilies } from '../../../../theme/tokens';
+import { fontFamilies } from '../../../../theme/tokens';
+import {
+  useTheme,
+  type AppearancePreferences,
+} from '../../../../platform/appearance/appearance';
+import { tint } from '../tint';
 import { DayReflectionViewport } from '../useDayReflectionKeyboard';
 
 const reflectionHint = 'What stood out to you?';
-const inputPadding = 14;
+const inputMinHeight = 84;
+// The focus ring, border, padding and label around the writing field.
+const boxChrome = 4 * 2 + 1.5 * 2 + 12 * 2 + 12 + 8;
+
+type ThemeColors = AppearancePreferences['colors'];
+
+// The focused writing box from board D2E: a soft ring, an accent border and an
+// "Edit reflection" label above the field.
+function EditBox({
+  colors,
+  children,
+}: {
+  colors: ThemeColors;
+  children: ReactNode;
+}) {
+  return (
+    <View
+      testID="day-reflection-box"
+      style={[styles.ring, { borderColor: tint(colors.sectionLabel, 0.12) }]}
+    >
+      <View
+        style={[
+          styles.box,
+          {
+            borderColor: colors.sectionLabel,
+            backgroundColor: colors.groundRaised,
+          },
+        ]}
+      >
+        <Text
+          aria-hidden
+          style={[styles.boxLabel, { color: colors.sectionLabel }]}
+        >
+          Edit reflection
+        </Text>
+        {children}
+      </View>
+    </View>
+  );
+}
 
 export function ConnectedDayReflectionEditor({
   controller,
@@ -46,19 +91,29 @@ export function ConnectedDayReflectionEditor({
 // An opening Add row measures this lightweight layout before mounting its native
 // input. It shares the real empty form's typography and geometry.
 export function DayReflectionPlaceholder({ text = '' }: { text?: string }) {
+  const { colors } = useTheme();
   return (
     <View testID="reflection-editor-measurement">
-      <View style={styles.input}>
-        <Text style={[styles.placeholderText, !!text && { color: colors.ink }]}>
-          {text || reflectionHint}
-        </Text>
-      </View>
-      <View style={styles.actions}>
-        <View style={styles.cancel}>
-          <Text style={styles.cancelText}>Cancel</Text>
+      <EditBox colors={colors}>
+        <View style={styles.input}>
+          <Text
+            style={[
+              styles.placeholderText,
+              { color: text ? colors.text : colors.mutedText },
+            ]}
+          >
+            {text || reflectionHint}
+          </Text>
         </View>
-        <View style={[styles.save, styles.disabled]}>
-          <Text style={[styles.saveText, styles.disabledText]}>
+      </EditBox>
+      <View style={styles.actions}>
+        <View style={[styles.cancel, cancelColors(colors)]}>
+          <Text style={[styles.cancelText, { color: colors.text }]}>
+            Cancel
+          </Text>
+        </View>
+        <View style={[styles.save, { backgroundColor: colors.groundBorder }]}>
+          <Text style={[styles.saveText, { color: colors.mutedText }]}>
             Save reflection
           </Text>
         </View>
@@ -66,6 +121,11 @@ export function DayReflectionPlaceholder({ text = '' }: { text?: string }) {
     </View>
   );
 }
+
+const cancelColors = (colors: ThemeColors) => ({
+  borderColor: colors.outline,
+  backgroundColor: colors.groundRaised,
+});
 
 export function DayReflectionEditor({
   controller,
@@ -80,6 +140,7 @@ export function DayReflectionEditor({
   inputReady?: boolean;
   onKeepEditing: () => void;
 }) {
+  const { colors, keyboard } = useTheme();
   const savingVisible = useDelayedBusy(state.submitting);
   const reduceMotion = useReduceMotion();
   const viewportHeight = useContext(DayReflectionViewport);
@@ -88,7 +149,10 @@ export function DayReflectionEditor({
   // inside the field instead of pushing Save and Cancel below the keyboard.
   const maxInputHeight =
     viewportHeight > 0
-      ? Math.max(49, Math.min(160, viewportHeight - actionsHeight - 36))
+      ? Math.max(
+          49,
+          Math.min(160, viewportHeight - actionsHeight - boxChrome - 36),
+        )
       : 160;
   const hasChanges = controller.hasChanges();
   // Saved → Edit already has an open panel. Measure its real input before
@@ -106,7 +170,7 @@ export function DayReflectionEditor({
   if (!showInput) return <DayReflectionPlaceholder text={state.text} />;
   return (
     <View>
-      <View>
+      <EditBox colors={colors}>
         <TextInput
           ref={inputRef}
           accessibilityLabel="Your day reflection"
@@ -114,17 +178,20 @@ export function DayReflectionEditor({
           multiline
           scrollEnabled
           textAlignVertical="top"
+          keyboardAppearance={keyboard}
           placeholder={reflectionHint}
           placeholderTextColor={
-            Platform.OS === 'ios' ? 'transparent' : '#6B809B'
+            Platform.OS === 'ios' ? 'transparent' : colors.mutedText
           }
+          selectionColor={colors.sectionLabel}
           value={state.text}
           onChangeText={controller.setText}
           maxLength={10000}
           style={[
             styles.input,
             {
-              minHeight: Math.min(76, maxInputHeight),
+              color: colors.text,
+              minHeight: Math.min(inputMinHeight, maxInputHeight),
               maxHeight: maxInputHeight,
             },
           ]}
@@ -137,12 +204,16 @@ export function DayReflectionEditor({
             pointerEvents="none"
             accessible={false}
             aria-hidden
-            style={[styles.placeholderText, styles.inputHint]}
+            style={[
+              styles.placeholderText,
+              styles.inputHint,
+              { color: colors.mutedText },
+            ]}
           >
             {reflectionHint}
           </Text>
         )}
-      </View>
+      </EditBox>
       <View
         testID="day-reflection-actions"
         onLayout={({ nativeEvent }) =>
@@ -150,7 +221,10 @@ export function DayReflectionEditor({
         }
       >
         {!!state.error && (
-          <Text accessibilityRole="alert" style={styles.error}>
+          <Text
+            accessibilityRole="alert"
+            style={[styles.error, { color: colors.errorText }]}
+          >
             {state.error}
           </Text>
         )}
@@ -161,9 +235,11 @@ export function DayReflectionEditor({
             accessibilityState={{ disabled: state.submitting }}
             disabled={state.submitting}
             onPress={controller.close}
-            style={styles.cancel}
+            style={[styles.cancel, cancelColors(colors)]}
           >
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={[styles.cancelText, { color: colors.text }]}>
+              Cancel
+            </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -176,21 +252,31 @@ export function DayReflectionEditor({
             onPress={() => void controller.submit()}
             style={[
               styles.save,
-              disabled && !state.submitting && styles.disabled,
+              {
+                backgroundColor:
+                  disabled && !state.submitting
+                    ? colors.groundBorder
+                    : colors.primary,
+              },
             ]}
           >
             {savingVisible ? (
               <ActivityIndicator
                 testID="day-reflection-spinner"
                 accessible={false}
-                color={colors.white}
+                color={colors.onPrimary}
                 size="small"
               />
             ) : (
               <Text
                 style={[
                   styles.saveText,
-                  disabled && !state.submitting && styles.disabledText,
+                  {
+                    color:
+                      disabled && !state.submitting
+                        ? colors.mutedText
+                        : colors.onPrimary,
+                  },
                 ]}
               >
                 Save reflection
@@ -205,12 +291,18 @@ export function DayReflectionEditor({
         animationType="fade"
         onRequestClose={onKeepEditing}
       >
-        <View style={styles.scrim}>
-          <View accessibilityViewIsModal style={styles.dialog}>
-            <Text accessibilityRole="header" style={styles.dialogTitle}>
+        <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
+          <View
+            accessibilityViewIsModal
+            style={[styles.dialog, { backgroundColor: colors.dialog }]}
+          >
+            <Text
+              accessibilityRole="header"
+              style={[styles.dialogTitle, { color: colors.cardText }]}
+            >
               Leave your reflection?
             </Text>
-            <Text style={styles.cancelText}>
+            <Text style={[styles.dialogText, { color: colors.cardText }]}>
               You have an unfinished reflection. Choose what to do with it.
             </Text>
             <Pressable
@@ -224,32 +316,38 @@ export function DayReflectionEditor({
                 busy: savingVisible,
               }}
               onPress={() => void controller.submit()}
-              style={styles.dialogAction}
+              style={[styles.dialogAction, { borderColor: colors.cardText }]}
             >
               {savingVisible ? (
                 <ActivityIndicator
                   testID="day-reflection-dismiss-spinner"
                   accessible={false}
-                  color={colors.ink}
+                  color={colors.cardText}
                 />
               ) : (
-                <Text style={styles.cancelText}>Save Reflection</Text>
+                <Text style={[styles.dialogText, { color: colors.cardText }]}>
+                  Save Reflection
+                </Text>
               )}
             </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={onKeepEditing}
-              style={styles.dialogAction}
+              style={[styles.dialogAction, { borderColor: colors.cardText }]}
             >
-              <Text style={styles.cancelText}>Keep editing</Text>
+              <Text style={[styles.dialogText, { color: colors.cardText }]}>
+                Keep editing
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               disabled={state.submitting}
               onPress={controller.discard}
-              style={styles.dialogAction}
+              style={[styles.dialogAction, { borderColor: colors.cardText }]}
             >
-              <Text style={styles.cancelText}>Discard changes</Text>
+              <Text style={[styles.dialogText, { color: colors.cardText }]}>
+                Discard changes
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -258,96 +356,86 @@ export function DayReflectionEditor({
   );
 }
 const styles = StyleSheet.create({
+  ring: { borderWidth: 4, borderRadius: 20 },
+  box: {
+    borderWidth: 1.5,
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  boxLabel: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 10,
+    lineHeight: 12,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+  },
   placeholderText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 15,
-    lineHeight: 21,
-    color: '#6B809B',
+    fontSize: 14,
+    lineHeight: 20,
   },
-  inputHint: {
-    position: 'absolute',
-    top: inputPadding,
-    left: inputPadding,
-    right: inputPadding,
-  },
+  inputHint: { position: 'absolute', top: 12 + 12 + 8, left: 14, right: 14 },
   input: {
-    minHeight: 76,
+    minHeight: inputMinHeight,
     width: '100%',
-    padding: inputPadding,
-    borderRadius: 10,
-    backgroundColor: '#F8EEEA',
+    marginTop: 8,
+    padding: 0,
     fontFamily: fontFamilies.regular,
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.ink,
+    fontSize: 14,
+    lineHeight: 20,
   },
-  actions: {
-    marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
+  actions: { marginTop: 12, flexDirection: 'row', gap: 10 },
   cancel: {
-    minWidth: 60,
+    flex: 1,
     minHeight: 44,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
   },
   cancelText: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 13,
+    fontFamily: fontFamilies.semibold,
+    fontSize: 14,
     lineHeight: 18,
-    color: colors.ink,
   },
   save: {
-    minWidth: 130,
-    minHeight: 36,
-    paddingHorizontal: 18,
-    borderRadius: 18,
-    backgroundColor: colors.ink,
+    flex: 1.4,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveText: {
-    fontFamily: fontFamilies.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    color: '#FCFBF7',
-  },
-  disabled: { backgroundColor: '#D7D9DE' },
-  disabledText: { color: '#596274' },
+  saveText: { fontFamily: fontFamilies.bold, fontSize: 14, lineHeight: 18 },
   error: {
     marginTop: 8,
     fontFamily: fontFamilies.regular,
     fontSize: 13,
-    color: '#8B1E32',
   },
   dialog: {
     marginTop: 12,
     borderRadius: 12,
-    backgroundColor: colors.paper,
     padding: 16,
     gap: 12,
   },
-  scrim: {
-    flex: 1,
-    backgroundColor: '#102C4980',
-    justifyContent: 'center',
-    padding: 24,
-  },
+  scrim: { flex: 1, justifyContent: 'center', padding: 24 },
   dialogTitle: {
     fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 22,
-    color: colors.ink,
+  },
+  dialogText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 18,
   },
   dialogAction: {
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.ink,
     borderRadius: 22,
   },
 });

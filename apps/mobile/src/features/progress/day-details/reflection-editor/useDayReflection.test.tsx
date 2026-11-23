@@ -362,20 +362,21 @@ it('bounds long writing to leave room for measured actions and errors as the vie
   const screen = await render(renderEditor(400));
   const input = () => screen.getByLabelText('Your day reflection');
   expect(StyleSheet.flatten(input().props.style)).toMatchObject({
-    minHeight: 76,
+    minHeight: 84,
     maxHeight: 160,
   });
-  await screen.rerender(renderEditor(200));
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(108);
+  // The edit box's ring, border, padding and label take 55 points of chrome.
+  await screen.rerender(renderEditor(300));
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(153);
   await fireEvent(screen.getByTestId('day-reflection-actions'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 86 } },
   });
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(78);
-  expect(78 + 86 + 36).toBe(200);
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(123);
+  expect(123 + 86 + 55 + 36).toBe(300);
   await screen.rerender(renderEditor(180));
   expect(StyleSheet.flatten(input().props.style)).toMatchObject({
-    minHeight: 58,
-    maxHeight: 58,
+    minHeight: 49,
+    maxHeight: 49,
   });
   expect(input().props.scrollEnabled).toBe(true);
   expect(input().props.value).toBe(state.text);

@@ -82,7 +82,7 @@ it('opens Add from the row title and guards dirty input when the row is tapped a
     screen.getByLabelText('Your day reflection'),
     'Keep this unsent writing.',
   );
-  await fireEvent.press(screen.getByText('Feeling'));
+  await fireEvent.press(screen.getByText('No feeling yet'));
   expect(screen.getByText('Leave your reflection?')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
   expect(screen.getByLabelText('Your day reflection').props.value).toBe(

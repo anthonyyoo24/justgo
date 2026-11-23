@@ -214,6 +214,6 @@ function EntrySlot({
 }
 
 const styles = StyleSheet.create({
-  scroll: { marginTop: 12 },
-  entries: { paddingRight: 12, paddingBottom: 0 },
+  scroll: { marginTop: 20 },
+  entries: { paddingRight: 0, paddingBottom: 0 },
 });

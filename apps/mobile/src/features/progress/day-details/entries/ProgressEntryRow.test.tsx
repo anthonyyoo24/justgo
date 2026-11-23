@@ -36,13 +36,13 @@ it('reports the summary height with row padding and updates a replaced measureme
     nativeEvent: { layout: { x: 0, y: 13, width: 300, height: 80 } },
   };
   await fireEvent(screen.getByLabelText(/^Rep 1\./), 'layout', event);
-  expect(onSummaryHeightChange).toHaveBeenLastCalledWith(105);
+  expect(onSummaryHeightChange).toHaveBeenLastCalledWith(113);
   const nextMeasurement = jest.fn();
   await screen.rerender(
     <ProgressEntryRow {...props} onSummaryHeightChange={nextMeasurement} />,
   );
   await fireEvent(screen.getByLabelText(/^Rep 1\./), 'layout', event);
-  expect(nextMeasurement).toHaveBeenLastCalledWith(105);
+  expect(nextMeasurement).toHaveBeenLastCalledWith(113);
   expect(onSummaryHeightChange).toHaveBeenCalledTimes(1);
   await screen.unmount();
 });
@@ -64,7 +64,7 @@ it('opens Add from the title, ordinal, feeling and metadata with padded row cove
     top: 12,
     bottom: 12,
   });
-  for (const text of ['Say hello to someone', '01', 'Feeling', '9:15 AM'])
+  for (const text of ['Say hello to someone', '1', 'No feeling yet', '9:15 AM'])
     await fireEvent.press(screen.getByText(text));
   expect(onEdit).toHaveBeenCalledTimes(4);
   expect(onToggle).not.toHaveBeenCalled();
@@ -357,7 +357,7 @@ it('keeps Cancel and its close icon stable if Add content is temporarily unavail
         includeHiddenElements: true,
       }),
     ).toBeNull();
-    expect(screen.queryByText('Hide Reflection')).toBeNull();
+    expect(screen.queryByText('Hide reflection')).toBeNull();
     expect(screen.queryByText('Add reflection')).toBeNull();
     expect(
       screen.queryByTestId('add-reflection-icon', {
@@ -398,7 +398,7 @@ it.each(['America/Toronto', 'Europe/London'])(
     const screen = await render(
       <ProgressEntryRow {...props} expanded={false} />,
     );
-    expect(screen.getByText('View Reflection')).toBeTruthy();
+    expect(screen.getByText('View reflection')).toBeTruthy();
     expect(
       screen
         .getByTestId('reflection-action')
@@ -597,9 +597,6 @@ it('uses the captured start time when displaying saved reflection controls', asy
     />,
   );
 
-  expect(
-    screen.getByTestId('entry-clock-icon', { includeHiddenElements: true }),
-  ).toBeTruthy();
   expect(screen.getByText('8:05 AM')).toBeTruthy();
   expect(screen.queryByText('9:15 AM')).toBeNull();
   const row = screen.getByRole('button', {

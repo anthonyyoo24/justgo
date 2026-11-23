@@ -31,12 +31,8 @@ import {
 } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import type { ProgressEntry } from '../types';
-import {
-  colors,
-  fontFamilies,
-  spacing,
-  typography,
-} from '../../../theme/tokens';
+import { fontFamilies, spacing, typography } from '../../../theme/tokens';
+import { useTheme } from '../../../platform/appearance/appearance';
 import { dayLabel } from '../calendar-dates';
 import { ProgressEntryRow } from './entries/ProgressEntryRow';
 import { DayEntryList } from './entries/DayEntryList';
@@ -53,8 +49,9 @@ export type ProgressDay = {
 };
 const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
 const closeTargetSize = 56 * 0.8;
-const closeIconSize = 32 * 0.8;
-function RetryArrow({ color = colors.white }: { color?: string }) {
+const closeCircleSize = 36;
+const closeIconSize = 14;
+function RetryArrow({ color }: { color: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 20 20" aria-hidden>
       <Path
@@ -82,61 +79,17 @@ function DisconnectedPlugs() {
 }
 
 function DayHeading({ date }: { date: string }) {
-  const { fontScale } = useWindowDimensions();
-  const [titleWidth, setTitleWidth] = useState(0);
+  const { colors } = useTheme();
   const label = dayLabel(date);
-
   return (
-    <View style={styles.dayHeading}>
-      <View
-        testID="day-title-underline-layer"
-        collapsable={false}
-        style={styles.dayUnderline}
-        aria-hidden
+    <View testID="day-title-text-layer" style={styles.dayHeading}>
+      <Text
+        accessibilityRole="header"
+        accessibilityLabel={label}
+        style={[styles.dayTitle, { color: colors.text }]}
       >
-        {titleWidth > 0 && (
-          <Svg
-            testID="day-title-underline"
-            width={titleWidth * 0.87}
-            height={18}
-            viewBox="0 0 280 14"
-            preserveAspectRatio="none"
-            style={styles.dayMarker}
-            aria-hidden
-          >
-            {/* Uneven edges and a finer trailing end suggest a single marker pass. */}
-            <Path
-              d="M3 8.4 C37 4.1 72 2.6 108 2.9 C133 2.6 153 3.8 175 3.6 C204 3.9 233 5.5 258 6.6 C267 7 273 7.5 277.7 8.2 C280.2 8.6 280.3 10 277.4 10.4 C270 10.6 264 9.8 256 9.8 C231 9.6 206 8.5 175 8.6 C150 8.8 130 7.7 108 8 C72 7.5 38 8.8 4.1 13 C1.8 13.4 0.2 12.5 0.4 10.8 C0.5 9.5 1.3 8.7 3 8.4 Z"
-              fill="#FEC9A2"
-            />
-          </Svg>
-        )}
-      </View>
-      {/* Separate native layers keep the SVG below the text's descenders. */}
-      <View
-        testID="day-title-text-layer"
-        collapsable={false}
-        style={styles.dayTitleLayer}
-      >
-        <Text
-          key={fontScale}
-          accessibilityRole="header"
-          accessibilityLabel={label}
-          onTextLayout={({ nativeEvent }) =>
-            setTitleWidth(
-              Math.max(0, ...nativeEvent.lines.map((line) => line.width)),
-            )
-          }
-          onLayout={
-            Platform.OS === 'web'
-              ? ({ nativeEvent }) => setTitleWidth(nativeEvent.layout.width)
-              : undefined
-          }
-          style={[styles.dayTitle, Platform.OS === 'web' && styles.dayTitleWeb]}
-        >
-          {label.replace(/ (\d+)$/, '\u00a0$1')}
-        </Text>
-      </View>
+        {label.replace(/ (\d+)$/, '\u00a0$1')}
+      </Text>
     </View>
   );
 }
@@ -202,6 +155,7 @@ export function DaySheet({
     onClose();
   }, [onClose]);
   const reduceMotion = useReduceMotion();
+  const { colors } = useTheme();
   const insets = useContext(SafeAreaInsetsContext);
   const keyboard = useDayReflectionKeyboard(editingId, reduceMotion);
   const { editorRef, revealEditor } = keyboard;
@@ -265,11 +219,13 @@ export function DaySheet({
     onLoadMore();
   };
   const canEdit = !!onEditReflection;
+  const entryCount = day?.entries.length ?? 0;
   const renderEntry = useCallback(
     ({ item: entry, index }: { item: ProgressEntry; index: number }) => (
       <ProgressEntryRow
         entry={entry}
         index={index}
+        last={!hasMore && index === entryCount - 1}
         expanded={expanded === entry.attemptId || editingId === entry.attemptId}
         reduceMotion={reduceMotion}
         onEdit={canEdit ? editEntry : undefined}
@@ -283,6 +239,8 @@ export function DaySheet({
       />
     ),
     [
+      entryCount,
+      hasMore,
       expanded,
       editingId,
       reduceMotion,
@@ -315,7 +273,12 @@ export function DaySheet({
             accessibilityRole="button"
             accessibilityLabel="Close day details"
             onPress={close}
-            style={[styles.backdrop, !backdropVisible && styles.backdropHidden]}
+            style={[
+              styles.backdrop,
+              {
+                backgroundColor: backdropVisible ? colors.scrim : 'transparent',
+              },
+            ]}
           />
           <View
             testID="day-sheet-space"
@@ -329,7 +292,11 @@ export function DaySheet({
               edges={['bottom']}
               style={[
                 styles.sheet,
-                { transform: [{ translateY: sheetOffset }] },
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.groundBorder,
+                  transform: [{ translateY: sheetOffset }],
+                },
               ]}
             >
               <Pressable
@@ -339,22 +306,33 @@ export function DaySheet({
                 onPress={close}
                 style={styles.close}
               >
-                <Svg
-                  testID="day-sheet-close-icon"
-                  width={closeIconSize}
-                  height={closeIconSize}
-                  viewBox="0 0 32 32"
-                  aria-hidden
+                <View
                   pointerEvents="none"
+                  style={[
+                    styles.closeCircle,
+                    {
+                      borderColor: colors.groundBorder,
+                      backgroundColor: colors.groundRaised,
+                    },
+                  ]}
                 >
-                  <Path
-                    d="M4 4 28 28M28 4 4 28"
-                    fill="none"
-                    stroke={colors.ink}
-                    strokeWidth={2.5}
-                    strokeLinecap="round"
-                  />
-                </Svg>
+                  <Svg
+                    testID="day-sheet-close-icon"
+                    width={closeIconSize}
+                    height={closeIconSize}
+                    viewBox="0 0 14 14"
+                    aria-hidden
+                    pointerEvents="none"
+                  >
+                    <Path
+                      d="M2 2 12 12M12 2 2 12"
+                      fill="none"
+                      stroke={colors.text}
+                      strokeWidth={1.8}
+                      strokeLinecap="round"
+                    />
+                  </Svg>
+                </View>
               </Pressable>
               {/* Keep JS-driven layout sizing off the native entrance/exit host. */}
               <Animated.View
@@ -365,12 +343,21 @@ export function DaySheet({
                   <DaySheetHandle controls={drag} />
                   {date && <DayHeading date={date} />}
                   {day && (
-                    <Text style={styles.repCount}>
+                    <Text
+                      style={[styles.repCount, { color: colors.sectionLabel }]}
+                    >
                       {day.totalReps === null
                         ? 'Saved journal · Challenge count unavailable'
                         : `${day.totalReps} ${day.totalReps === 1 ? 'rep' : 'reps'}`}
                     </Text>
                   )}
+                  <View
+                    testID="day-sheet-divider"
+                    style={[
+                      styles.divider,
+                      { backgroundColor: colors.groundBorder },
+                    ]}
+                  />
                 </View>
                 {connectionRequired ? (
                   <ScrollView
@@ -381,11 +368,16 @@ export function DaySheet({
                     <DisconnectedPlugs />
                     <Text
                       accessibilityRole="alert"
-                      style={styles.initialErrorTitle}
+                      style={[styles.initialErrorTitle, { color: colors.text }]}
                     >
                       You're currently offline
                     </Text>
-                    <Text style={styles.initialErrorBody}>
+                    <Text
+                      style={[
+                        styles.initialErrorBody,
+                        { color: colors.mutedText },
+                      ]}
+                    >
                       Connect to the internet to view this day’s activity.
                     </Text>
                   </ScrollView>
@@ -393,9 +385,11 @@ export function DaySheet({
                   <View style={styles.state}>
                     <ActivityIndicator
                       accessibilityLabel="Loading day details"
-                      color={colors.ink}
+                      color={colors.text}
                     />
-                    <Text style={styles.stateText}>Loading this day…</Text>
+                    <Text style={[styles.stateText, { color: colors.text }]}>
+                      Loading this day…
+                    </Text>
                   </View>
                 ) : error && !day ? (
                   <ScrollView
@@ -406,11 +400,16 @@ export function DaySheet({
                     <DisconnectedPlugs />
                     <Text
                       accessibilityRole="alert"
-                      style={styles.initialErrorTitle}
+                      style={[styles.initialErrorTitle, { color: colors.text }]}
                     >
                       Couldn’t load attempts
                     </Text>
-                    <Text style={styles.initialErrorBody}>
+                    <Text
+                      style={[
+                        styles.initialErrorBody,
+                        { color: colors.mutedText },
+                      ]}
+                    >
                       We couldn’t get your challenge attempts. Please try again.
                     </Text>
                     {onRetry && (
@@ -418,10 +417,20 @@ export function DaySheet({
                         accessibilityRole="button"
                         accessibilityLabel="Try loading attempts again"
                         onPress={onRetry}
-                        style={styles.initialRetry}
+                        style={[
+                          styles.initialRetry,
+                          { backgroundColor: colors.primary },
+                        ]}
                       >
-                        <RetryArrow />
-                        <Text style={styles.initialRetryText}>Try again</Text>
+                        <RetryArrow color={colors.onPrimary} />
+                        <Text
+                          style={[
+                            styles.initialRetryText,
+                            { color: colors.onPrimary },
+                          ]}
+                        >
+                          Try again
+                        </Text>
                       </Pressable>
                     )}
                   </ScrollView>
@@ -443,11 +452,17 @@ export function DaySheet({
                         loadMoreError ? (
                           <View
                             testID="day-load-more-error"
-                            style={styles.moreErrorState}
+                            style={[
+                              styles.moreErrorState,
+                              { borderTopColor: colors.groundBorder },
+                            ]}
                           >
                             <Text
                               accessibilityRole="alert"
-                              style={styles.moreError}
+                              style={[
+                                styles.moreError,
+                                { color: colors.mutedText },
+                              ]}
                             >
                               Couldn’t load more attempts
                             </Text>
@@ -458,8 +473,13 @@ export function DaySheet({
                                 onPress={onRetry}
                                 style={styles.moreRetry}
                               >
-                                <RetryArrow color={colors.ink} />
-                                <Text style={styles.moreRetryText}>
+                                <RetryArrow color={colors.text} />
+                                <Text
+                                  style={[
+                                    styles.moreRetryText,
+                                    { color: colors.text },
+                                  ]}
+                                >
                                   Try again
                                 </Text>
                               </Pressable>
@@ -472,7 +492,7 @@ export function DaySheet({
                           >
                             <ActivityIndicator
                               accessibilityLabel="Loading more attempts"
-                              color={colors.ink}
+                              color={colors.text}
                               size="small"
                             />
                           </View>
@@ -499,8 +519,17 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
   },
   state: { paddingVertical: 12, alignItems: 'center', gap: 4 },
-  repCount: { ...typography.body, color: '#6B809B', marginTop: 8 },
-  stateText: { ...typography.body, color: colors.ink, textAlign: 'center' },
+  repCount: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 1.8,
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    marginTop: 7,
+  },
+  divider: { height: 1, marginTop: 18 },
+  stateText: { ...typography.body, textAlign: 'center' },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   sheetSpace: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
@@ -509,14 +538,12 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: '#102C49AA',
   },
-  backdropHidden: { backgroundColor: 'transparent' },
   sheet: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 23,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    borderTopWidth: 1,
+    paddingHorizontal: 22,
     maxHeight: '100%',
     minHeight: 0,
   },
@@ -530,26 +557,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 1,
   },
-  dayHeading: { paddingRight: 20, paddingBottom: 14 },
-  dayTitleLayer: { zIndex: 1 },
+  closeCircle: {
+    width: closeCircleSize,
+    height: closeCircleSize,
+    borderRadius: closeCircleSize / 2,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Clear the close button on both sides so a long date stays centered.
+  dayHeading: { paddingHorizontal: closeTargetSize - spacing.xs },
   dayTitle: {
     fontFamily: fontFamilies.display,
-    color: colors.ink,
-    fontSize: 36,
-    lineHeight: 40,
+    fontSize: 19,
+    lineHeight: 23,
     fontWeight: '700',
-    letterSpacing: -0.5,
+    letterSpacing: -0.3,
+    textAlign: 'center',
   },
-  dayTitleWeb: { alignSelf: 'flex-start', maxWidth: '100%' },
-  dayUnderline: {
-    pointerEvents: 'none',
-    position: 'absolute',
-    left: 0,
-    bottom: 0,
-    height: 14,
-    zIndex: 0,
-  },
-  dayMarker: { transform: [{ translateY: -6 }] },
   initialError: {
     flexGrow: 1,
     alignItems: 'center',
@@ -562,7 +587,6 @@ const styles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 32,
     fontWeight: '700',
-    color: colors.ink,
     textAlign: 'center',
     marginTop: 2,
   },
@@ -570,7 +594,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: 15,
     lineHeight: 22,
-    color: '#617897',
     textAlign: 'center',
     maxWidth: 325,
     marginTop: 8,
@@ -584,27 +607,23 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 24,
     borderRadius: 24,
-    backgroundColor: colors.ink,
     marginTop: 24,
   },
   initialRetryText: {
     fontFamily: fontFamilies.medium,
     fontSize: 16,
     lineHeight: 20,
-    color: colors.white,
   },
   moreErrorState: {
     minHeight: 88,
     alignItems: 'center',
     justifyContent: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#D8D6CF',
   },
   moreError: {
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     lineHeight: 20,
-    color: '#617897',
     textAlign: 'center',
   },
   moreRetry: {
@@ -619,7 +638,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.medium,
     fontSize: 16,
     lineHeight: 20,
-    color: colors.ink,
   },
   moreLoading: {
     minHeight: 64,

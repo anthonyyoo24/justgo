@@ -95,7 +95,7 @@ it('shows progress activity, read-only saved reflection, and an empty adjacent m
   expect(screen.getByText('Friday, September 18')).toBeTruthy();
   expect(screen.getByText('3 reps')).toBeTruthy();
   expect(screen.queryByText(/min.*total/)).toBeNull();
-  expect(screen.getAllByText('View Reflection')).toHaveLength(2);
+  expect(screen.getAllByText('View reflection')).toHaveLength(2);
   expect(
     screen.getByLabelText(
       'Rep 2. Ask for a recommendation. 12:40 PM. Feeling: Not recorded',
@@ -105,7 +105,7 @@ it('shows progress activity, read-only saved reflection, and an empty adjacent m
     screen.getByRole('button', { name: /Rep 1\. Say hello to someone/ }),
   );
   expect(screen.getByText('I felt more at ease with each try.')).toBeTruthy();
-  expect(screen.getByText('Hide Reflection')).toBeTruthy();
+  expect(screen.getByText('Hide reflection')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /edit reflection/i })).toBeNull();
   await fireEvent.press(
     screen.getAllByRole('button', { name: 'Close day details' })[0]!,

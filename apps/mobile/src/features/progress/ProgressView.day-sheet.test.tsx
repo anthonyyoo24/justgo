@@ -258,7 +258,7 @@ it('starts a fresh slide for each active day and when reopening the same day', a
   }
 });
 
-it('keeps the marker behind the date and resizes it when the heading reflows', async () => {
+it('centers the date heading in a wrapping title above the entry list', async () => {
   const screen = await render(
     <ProgressView
       month="2026-09"
@@ -278,46 +278,22 @@ it('keeps the marker behind the date and resizes it when the heading reflows', a
   });
   // Keep the month and number together instead of orphaning "30" on its own line.
   expect(title.props.children).toBe('Wednesday, September\u00a030');
+  // A narrow screen or larger system text may wrap the date instead of cutting it.
   expect(title.props.numberOfLines).toBeUndefined();
-  expect(title).toHaveStyle({ fontSize: 36 });
-  const markerLayer = screen.getByTestId('day-title-underline-layer', {
-    includeHiddenElements: true,
-  });
-  const textLayer = screen.getByTestId('day-title-text-layer');
-  expect(textLayer.props.collapsable).toBe(false);
-  expect(markerLayer.props.collapsable).toBe(false);
-  expect(StyleSheet.flatten(textLayer.props.style).zIndex).toBeGreaterThan(
-    StyleSheet.flatten(markerLayer.props.style).zIndex,
-  );
-  expect(markerLayer).toHaveStyle({ position: 'absolute', bottom: 0 });
-
-  const underline = () =>
-    screen.getByTestId('day-title-underline', {
-      includeHiddenElements: true,
-    });
-
-  await fireEvent(title, 'textLayout', {
-    nativeEvent: { lines: [{ width: 320 }] },
-  });
-  expect(underline().props.width).toBeCloseTo(278.4);
+  expect(title).toHaveStyle({ fontSize: 19, textAlign: 'center' });
+  expect(screen.getByTestId('day-title-text-layer')).toBeTruthy();
   expect(
-    underline().queryAll((node) => node.type === 'Path')[0]!.props.fill,
-  ).toBe('#FEC9A2');
-
-  // A narrower screen or larger system text can cause the date to wrap.
-  await fireEvent(title, 'textLayout', {
-    nativeEvent: { lines: [{ width: 180 }, { width: 240 }] },
-  });
-  expect(underline().props.width).toBeCloseTo(208.8);
-  expect(underline().props.height).toBe(18);
-  expect(underline()).toHaveStyle({ transform: [{ translateY: -6 }] });
+    screen.queryByTestId('day-title-underline-layer', {
+      includeHiddenElements: true,
+    }),
+  ).toBeNull();
   expect(screen.getByText('2 reps')).toBeTruthy();
   const entryList = screen.getByTestId('day-sheet-entry-list');
-  expect(entryList).toHaveStyle({ marginTop: 12 });
+  expect(entryList).toHaveStyle({ marginTop: 20 });
   expect(
     StyleSheet.flatten(entryList.props.contentContainerStyle),
   ).toMatchObject({
-    paddingRight: 12,
+    paddingRight: 0,
     paddingBottom: 0,
   });
 });
@@ -335,7 +311,7 @@ it('clears the backdrop immediately when the sheet close button is pressed', asy
   const backdrop = screen.getByTestId('day-sheet-backdrop', {
     includeHiddenElements: true,
   });
-  expect(backdrop).toHaveStyle({ backgroundColor: '#102C49AA' });
+  expect(backdrop).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.4)' });
 
   await fireEvent.press(screen.getByTestId('day-sheet-close'));
   expect(backdrop).toHaveStyle({ backgroundColor: 'transparent' });
@@ -359,7 +335,7 @@ it('clears the backdrop immediately when the sheet close button is pressed', asy
   );
   expect(
     screen.getByTestId('day-sheet-backdrop', { includeHiddenElements: true }),
-  ).toHaveStyle({ backgroundColor: '#102C49AA' });
+  ).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.4)' });
 });
 
 it('keeps a past active day white while its details sheet is open', async () => {
