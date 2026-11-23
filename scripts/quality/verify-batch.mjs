@@ -113,7 +113,7 @@ export function needsVerdict(pull) {
   );
   if (check?.conclusion === 'SUCCESS') return false;
   const found = newestVerdictOf(pull.comments);
-  if (!found || found.unreadable || found.verdict === 'FAIL') return true;
+  if (!found || found.unreadable || found.blocks) return true;
   if (pull.headRefOid.startsWith(found.head)) return false;
   return !check || check.status === 'COMPLETED';
 }
@@ -189,15 +189,17 @@ export function brief(numbers) {
     '- Read the full suites from CI with `gh pr checks <n>`, and wait with `--watch` while they run. Do not rerun install, typechecks, lint, architecture, workspace tests, `test:db`, journeys or exports locally.',
     '- Check only what the change touches: read `gh pr diff <n>`, run the focused tests for the changed behavior, and drive a user-facing change with `verify-justgo`.',
     '- Write no fuzzer or broad sweep unless a concrete failure needs one. A probe that runs generated shell text uses stub commands, never real programs such as `say` or `open`.',
-    '- Only a check that broke on the head is a FAIL. Anything else is a note.',
-    '- Notes stay in the verdict comment. File no issues, and push or merge nothing.',
+    '- A FAIL needs a defect shown on the head: a check that broke, a bug you reproduced with a drive, test or probe, or a difference from the design board the change implements. Risks, inferences, untested surfaces and suggestions are notes, and notes never block.',
+    '- When the change builds or restyles a screen that a design board draws, compare the head with the board side by side in each theme, as the `verify-justgo` skill says. A plan decision that departs from the board is not a difference.',
+    '- A defect that `main` already had before this PR goes on a line `Follow-up: <the defect and how you saw it>`, not a FAIL. The owner fixes it in a follow-up PR.',
+    '- File no issues, and push or merge nothing.',
     '',
     `Post one verdict comment on ${many ? 'each PR' : 'the PR'} with \`gh pr comment <n> --body-file <file>\`, starting exactly:`,
     '',
     'Verifier verdict: <PASS|PASS+NOTES|FAIL> on base `<base-sha>`, head `<head-sha>`',
     'Sensitive: <yes|no>',
     '',
-    'A FAIL adds a line `Failure shown: <command or test> on the head prints <what broke>`. Write `Sensitive: yes` when the PR touches a path in `scripts/quality/sensitive-paths.mjs` or affects sign-in, account data, migrations or release. Say you are a separate Claude agent, not a different model family, and name your model. Report each verdict and its comment URL.',
+    'A FAIL adds a line `Failure shown: <the check, drive step or board comparison> on the head shows <what broke>`, and a PASS or PASS+NOTES has none. Write `Sensitive: yes` when the PR touches a path in `scripts/quality/sensitive-paths.mjs` or affects sign-in, account data, migrations or release. Say you are a separate Claude agent, not a different model family, and name your model. Report each verdict and its comment URL.',
     '',
     'What the change is for: <one or two lines from the coordinator, with no other PR or issue number, which keeps the verifier on Opus>',
   ].join('\n');

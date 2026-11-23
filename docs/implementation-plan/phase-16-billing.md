@@ -74,7 +74,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 ### Verdict and merge, for every PR
 
 - [ ] One verifier that did not write the PR runs at the code-ready head. Start it with the brief from `node scripts/quality/verify-batch.mjs --brief <n>`. The verifier hook picks its model. It reads CI for the full suites, runs the focused tests, runs the ten live lanes and the perf block, and posts the verdict in the format `AGENTS.md` defines.
-- [ ] Only a shown failure blocks. A `FAIL` names the failing command on a `Failure shown:` line. Anything else is a note and the verdict is `PASS+NOTES`. A failure on trunk behavior in a lane marked `Regression lane against trunk.` is recorded against trunk and does not block the PR. A PR gets at most two fix rounds, each with a fresh verifier.
+- [ ] Only a shown defect blocks, and a shown defect always does. A `FAIL` names the failing command, the reproduced bug or the board difference on a `Failure shown:` line. Anything else is a note and the verdict is `PASS+NOTES`. A defect `main` already had goes on a `Follow-up:` line and gets its own fix PR. A failure on trunk behavior in a lane marked `Regression lane against trunk.` is recorded against trunk and does not block the PR. A PR gets at most two fix rounds, each with a fresh verifier.
 - [ ] Merge only through `pnpm run merge:pr <n> --head <head-sha> --auto`, armed at open and after each push. A verdict carries across a merge from `main` only when `verdict-patch.mjs` says `carries` or `docs-tests-only`.
 
 ### Boot recipe, for every live lane

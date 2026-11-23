@@ -51,6 +51,15 @@ test('a PR needs a verdict until a PASS covers its head', () => {
     needsVerdict(pull(1, [['a.ts', 1]], { comments: [verdict('FAIL')] })),
     true,
   );
+  for (const kind of ['PASS', 'PASS+NOTES']) {
+    const shown = verdict(kind);
+    shown.body += '\nFailure shown: `jest` on the head shows a crash';
+    assert.equal(
+      needsVerdict(pull(1, [['a.ts', 1]], { comments: [shown] })),
+      true,
+      kind,
+    );
+  }
   // A passed check covers a carried verdict after a merge from main.
   assert.equal(
     needsVerdict(
@@ -244,6 +253,11 @@ test('the brief names the PRs and carries the verifier rules', () => {
     );
     assert.match(text, /^Sensitive: <yes\|no>$/m);
     assert.match(text, /Failure shown:/);
+    assert.match(text, /a bug you reproduced/);
+    assert.match(text, /difference from the design board/);
+    assert.match(text, /side by side in each theme/);
+    assert.match(text, /^- A defect that `main` already had .*`Follow-up: /m);
+    assert.doesNotMatch(text, /Anything else is a note/);
   }
 });
 
