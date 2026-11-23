@@ -30,7 +30,10 @@ test('account-switch and account-logout: a signed-in fixture switches provider f
     .getByRole('button', { name: 'Sign in with Google', exact: true })
     .click();
   await expect(
-    page.getByRole('button', { name: 'Accept challenge', exact: true }),
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Open Settings', exact: true }).click();
   await page.getByRole('link', { name: 'Account', exact: true }).click();
