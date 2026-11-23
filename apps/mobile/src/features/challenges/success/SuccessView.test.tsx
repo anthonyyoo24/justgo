@@ -1,72 +1,150 @@
-import { fireEvent, render } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
-import { colors, fontFamilies } from '../../../theme/tokens';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { Animated, StyleSheet } from 'react-native';
+import { AppearanceContext } from '../../../platform/appearance/appearance';
+import {
+  MotionContext,
+  type MotionPreferences,
+} from '../../../platform/motion/motion';
+import { themes, type Appearance } from '../../../theme/palettes';
+import { successMotionEnd } from './motion';
 import { SuccessView } from './SuccessView';
 
-it('matches the Paper success layout and type scale', async () => {
+const hidden = { includeHiddenElements: true };
+
+function motion(reduceMotion: boolean): MotionPreferences {
+  return {
+    reduceMotion,
+    systemReduced: false,
+    loading: false,
+    saving: false,
+    error: null,
+    setReduced: async () => {},
+  };
+}
+
+function inTheme(appearance: Appearance, view: ReactElement) {
+  return (
+    <AppearanceContext.Provider
+      value={{
+        ...themes[appearance],
+        loading: false,
+        saving: false,
+        error: null,
+        setAppearance: async () => {},
+      }}
+    >
+      {view}
+    </AppearanceContext.Provider>
+  );
+}
+
+const opacityOf = (element: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(element.props.style as never).opacity;
+
+afterEach(() => jest.restoreAllMocks());
+
+it('celebrates with one Continue button that calls back', async () => {
   const onContinue = jest.fn();
   const screen = await render(<SuccessView onContinue={onContinue} />);
-  const illustration = StyleSheet.flatten(
-    screen.getByTestId('success-illustration', { includeHiddenElements: true })
-      .props.style,
-  );
-  const scale = illustration.width / 262;
-  const content = StyleSheet.flatten(
-    screen.getByTestId('success-content').props.style,
-  );
-  const copy = StyleSheet.flatten(
-    screen.getByTestId('success-copy').props.style,
-  );
-  const heading = StyleSheet.flatten(
-    screen.getByRole('header', { name: 'That’s a win!' }).props.style,
-  );
-  const message = StyleSheet.flatten(
+  expect(screen.getByRole('header', { name: 'That’s a win!' })).toBeTruthy();
+  expect(
     screen.getByText(
       'You followed through on your challenge.\nTake a moment to enjoy it.',
-    ).props.style,
-  );
-  const button = StyleSheet.flatten(
-    screen.getByTestId('success-continue').props.style,
-  );
-  const buttonLabel = StyleSheet.flatten(
-    screen.getByText('Continue').props.style,
-  );
-
-  expect(illustration.height).toBe(246 * scale);
-  expect(illustration.backgroundColor).toBe(colors.successCanvas);
-  expect(
-    StyleSheet.flatten(
-      screen.getByTestId('success-artwork-blend', {
-        includeHiddenElements: true,
-      }).props.style,
-    ).mixBlendMode,
-  ).toBe('multiply');
-  expect(content).toMatchObject({
-    paddingHorizontal: 29 * scale,
-    paddingTop: 50 * scale,
-  });
-  expect(copy).toMatchObject({ marginTop: 16 * scale, gap: 14 * scale });
-  expect(heading).toMatchObject({
-    fontFamily: fontFamilies.display,
-    fontWeight: '700',
-    fontSize: 29 * scale,
-    letterSpacing: -0.725 * scale,
-    textAlign: 'center',
-  });
-  expect(message).toMatchObject({
-    fontFamily: fontFamilies.regular,
-    fontSize: 12 * scale,
-    textAlign: 'center',
-  });
-  expect(button).toMatchObject({
-    minHeight: 44 * scale,
-    backgroundColor: colors.ink,
-  });
-  expect(buttonLabel).toMatchObject({
-    fontFamily: fontFamilies.medium,
-    fontWeight: '500',
-    fontSize: 13 * scale,
-  });
-  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    ),
+  ).toBeTruthy();
+  expect(screen.getAllByRole('button')).toHaveLength(1);
+  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   expect(onContinue).toHaveBeenCalledTimes(1);
 });
+
+it('shows the final frame with no confetti or turning rays when motion is reduced', async () => {
+  const timing = jest.spyOn(Animated, 'timing');
+  const screen = await render(
+    <MotionContext.Provider value={motion(true)}>
+      <SuccessView onContinue={() => {}} />
+    </MotionContext.Provider>,
+  );
+  for (const id of ['success-title', 'success-message', 'success-action'])
+    expect(opacityOf(screen.getByTestId(id))).toBe(1);
+  expect(opacityOf(screen.getByTestId('success-badge', hidden))).toBe(1);
+  expect(screen.queryByTestId('success-confetti', hidden)).toBeNull();
+  expect(timing).not.toHaveBeenCalled();
+});
+
+it('stays still outside the motion provider', async () => {
+  const timing = jest.spyOn(Animated, 'timing');
+  const screen = await render(<SuccessView onContinue={() => {}} />);
+  expect(opacityOf(screen.getByTestId('success-title'))).toBe(1);
+  expect(screen.queryByTestId('success-confetti', hidden)).toBeNull();
+  expect(timing).not.toHaveBeenCalled();
+});
+
+it('holds the first frame until it plays, then runs the timeline once with confetti', async () => {
+  const runs: { toValue: unknown; start: jest.Mock; stop: jest.Mock }[] = [];
+  jest.spyOn(Animated, 'timing').mockImplementation((_value, config) => {
+    const run = {
+      toValue: config.toValue,
+      start: jest.fn(),
+      stop: jest.fn(),
+      reset: jest.fn(),
+      _isUsingNativeDriver: () => false,
+    };
+    runs.push(run);
+    return run as unknown as Animated.CompositeAnimation;
+  });
+  const view = (playing: boolean) => (
+    <MotionContext.Provider value={motion(false)}>
+      <SuccessView onContinue={() => {}} playing={playing} />
+    </MotionContext.Provider>
+  );
+  const screen = await render(view(false));
+  expect(opacityOf(screen.getByTestId('success-title'))).toBe(0);
+  expect(opacityOf(screen.getByTestId('success-action'))).toBe(0);
+  expect(opacityOf(screen.getByTestId('success-badge', hidden))).toBe(0);
+  expect(screen.queryByTestId('success-confetti', hidden)).toBeNull();
+  expect(runs).toHaveLength(0);
+
+  await screen.rerender(view(true));
+  const show = runs.find((run) => run.toValue === successMotionEnd);
+  expect(show?.start).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('success-confetti', hidden)).toBeTruthy();
+  // Continue stays reachable while it rises into place.
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+
+  // The burst unmounts once the timeline finishes.
+  const finish = show?.start.mock.calls[0]?.[0] as
+    ((result: { finished: boolean }) => void) | undefined;
+  await act(async () => finish?.({ finished: true }));
+  expect(screen.queryByTestId('success-confetti', hidden)).toBeNull();
+
+  await screen.unmount();
+  expect(show?.stop).toHaveBeenCalled();
+});
+
+it.each<Appearance>(['light', 'dark'])(
+  'takes its ground, copy and button from the %s theme roles',
+  async (appearance) => {
+    const colors = themes[appearance].colors;
+    const screen = await render(
+      inTheme(appearance, <SuccessView onContinue={() => {}} />),
+    );
+    expect(screen.getByTestId('success-surface')).toHaveStyle({
+      backgroundColor: colors.background,
+    });
+    expect(screen.getByText('That’s a win!')).toHaveStyle({
+      color: colors.text,
+    });
+    expect(
+      screen.getByText(
+        'You followed through on your challenge.\nTake a moment to enjoy it.',
+      ),
+    ).toHaveStyle({ color: colors.mutedText });
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveStyle({
+      backgroundColor: colors.primary,
+    });
+    expect(screen.getByText('Continue')).toHaveStyle({
+      color: colors.onPrimary,
+    });
+  },
+);
