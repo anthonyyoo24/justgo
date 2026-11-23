@@ -569,6 +569,15 @@ it('keeps the frame and action area stable when short and long challenges advanc
   expect(scale).toBe(1.2);
   expect(frame.width).toBeCloseTo(268);
   expect(frame.height).toBeCloseTo(324);
+  expect(frame.borderRadius).toBeCloseTo(26);
+  const chip = screen.getAllByTestId(/^challenge-icon-/, {
+    includeHiddenElements: true,
+  })[0]!;
+  // The venue chip is 58pt with a 28pt icon on the boards.
+  expect(StyleSheet.flatten(chip.props.style).width).toBeCloseTo(58);
+  expect(
+    chip.queryAll((node) => node.type === 'Svg')[0]!.props.width,
+  ).toBeCloseTo(28);
   expect(stage.height).toBeCloseTo(356);
   expect((stage.height - frame.height) / 2 + stage.marginBottom).toBeCloseTo(
     70,

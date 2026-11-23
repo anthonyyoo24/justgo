@@ -88,6 +88,8 @@ export type ThemeColors = {
   /** A quiet pill beside the primary one, such as Skip, Give up or an unselected tab. */
   secondary: string;
   secondaryBorder: string;
+  /** An unselected venue tab's outline, a shade quieter than Skip's in navy (A5). */
+  venueBorder: string;
   /** A day ring with nothing in it, such as a past day with no challenge. */
   emptyRing: string;
   /** The glow around today in the deck's week row. */
@@ -155,6 +157,8 @@ export type ThemeColors = {
     controlBorder: string;
     controlFill: string;
     raisedFill: string;
+    /** A recorded feeling chip's border width (1.5 in D2C, 1 in D2). */
+    chipBorderWidth: number;
     pillBorder: string;
     pillFill: string;
     emptyBorder: string;
@@ -313,6 +317,7 @@ const cream: ThemeColors = {
   supportingText: '#4A5E72',
   secondary: '#FFFCF8',
   secondaryBorder: '#E0D2C5',
+  venueBorder: '#E0D2C5',
   emptyRing: '#E0D2C5',
   todayGlow: 'rgba(233, 140, 106, 0.45)',
   deckGlow: 'rgba(252, 225, 203, 0)',
@@ -363,6 +368,7 @@ const cream: ThemeColors = {
     controlBorder: '#E6D2C1',
     controlFill: '#FFFCF8',
     raisedFill: '#FFFCF8',
+    chipBorderWidth: 1.5,
     pillBorder: '#E6D2C1',
     pillFill: '#FFFCF8',
     emptyBorder: '#E6D2C1',
@@ -493,6 +499,7 @@ const navy: ThemeColors = {
   supportingText: 'rgba(249, 239, 232, 0.72)',
   secondary: 'transparent',
   secondaryBorder: 'rgba(249, 239, 232, 0.24)',
+  venueBorder: 'rgba(249, 239, 232, 0.22)',
   emptyRing: 'rgba(249, 239, 232, 0.18)',
   todayGlow: 'rgba(252, 225, 203, 0.42)',
   deckGlow: 'rgba(252, 225, 203, 0.16)',
@@ -533,6 +540,7 @@ const navy: ThemeColors = {
     controlBorder: 'rgba(249, 239, 232, 0.2)',
     controlFill: 'transparent',
     raisedFill: 'rgba(249, 239, 232, 0.08)',
+    chipBorderWidth: 1,
     pillBorder: 'rgba(249, 239, 232, 0.2)',
     pillFill: 'transparent',
     emptyBorder: 'rgba(249, 239, 232, 0.24)',

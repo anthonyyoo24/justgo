@@ -109,14 +109,19 @@ export function SettingsIcon({
   const fallback = useTheme().colors.settings.label;
   const color = requested ?? fallback;
   // The boards draw the Apple mark 18 x 21 and the Google mark 15 x 15.
-  if (name === 'apple' || name === 'google')
+  if (name === 'apple') {
+    const height = requestedSize ?? 21;
     return (
       <ProviderLogo
-        provider={name}
+        provider="apple"
         appleColor={color}
-        size={requestedSize ?? (name === 'apple' ? 21 : 18)}
+        size={height}
+        width={(height * 6) / 7}
       />
     );
+  }
+  if (name === 'google')
+    return <ProviderLogo provider="google" size={requestedSize ?? 18} />;
   const { size, strokeWidth } = drawn[name] ?? { size: 18, strokeWidth: 1.8 };
   const stroke = {
     stroke: color,

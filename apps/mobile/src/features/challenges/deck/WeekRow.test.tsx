@@ -62,6 +62,9 @@ it.each(['light', 'dark'] as const)(
       boxShadow: `0px 0px 12px 1px ${theme.todayGlow}`,
     });
     expect(ring('2026-11-22').boxShadow).toBeUndefined();
+    // The boards draw each ring 34pt across.
+    expect(ring('2026-11-22').width).toBeCloseTo(34);
+    expect(ring('2026-11-22').height).toBeCloseTo(34);
   },
 );
 

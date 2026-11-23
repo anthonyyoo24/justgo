@@ -30,6 +30,21 @@ it('leaves clearance above and below the pill border inside the scroll viewport'
   );
 });
 
+it('sizes each pill as boards A5 and A6 do on a 390pt screen', async () => {
+  const screen = await render(
+    <VenueTabs selected="streets" onSelect={() => {}} />,
+  );
+  const pill = screen
+    .getByRole('tab', { name: 'Cafe' })
+    .queryAll((node) => node.type === 'View')
+    .map((node) => StyleSheet.flatten(node.props.style))
+    .find((style) => style?.paddingHorizontal !== undefined)!;
+  expect(pill.paddingHorizontal).toBeCloseTo(16);
+  expect(
+    StyleSheet.flatten(screen.getByText('Cafe').props.style).fontSize,
+  ).toBeCloseTo(12.5);
+});
+
 it('draws the footprints for Streets in the pill color', async () => {
   const screen = await render(
     <VenueTabs selected="streets" onSelect={() => {}} />,
@@ -85,9 +100,12 @@ it('prevents switching venues during an in-flight challenge action', async () =>
   expect(select).not.toHaveBeenCalled();
 });
 
-it.each(['light', 'dark'] as const)(
+it.each([
+  ['light', '#E0D2C5'],
+  ['dark', 'rgba(249, 239, 232, 0.22)'],
+] as const)(
   'fills only the selected %s pill with the primary role',
-  async (appearance) => {
+  async (appearance, outline) => {
     const theme = themes[appearance].colors;
     const screen = await render(
       <AppearanceContext.Provider
@@ -111,10 +129,13 @@ it.each(['light', 'dark'] as const)(
       backgroundColor: theme.primary,
       borderColor: theme.primary,
     });
-    // Boards A5 and A6: a pale face with a tan edge in cream, an outline in navy.
+    // Boards A5 and A6: a pale face with a tan edge in cream, an outline in
+    // navy a shade quieter than Skip's, on full pills.
     expect(pill('Cafe')).toMatchObject({
       backgroundColor: theme.secondary,
-      borderColor: theme.secondaryBorder,
+      borderColor: outline,
+      borderWidth: 1.5,
+      borderRadius: 999,
     });
     expect(screen.getByText('Park')).toHaveStyle({ color: theme.onPrimary });
     expect(screen.getByText('Cafe')).toHaveStyle({ color: theme.text });

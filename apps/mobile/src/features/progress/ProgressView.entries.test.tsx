@@ -155,17 +155,21 @@ it('uses the Paper plus for Add reflection and omits the saved row pencil', asyn
   const plus = screen.getByTestId('add-reflection-icon', {
     includeHiddenElements: true,
   });
-  expect(plus.props.width).toBe(13);
-  expect(plus.props.height).toBe(13);
+  // Board D2 draws a 14pt plus on a 24 grid.
+  expect(plus.props.width).toBe(14);
+  expect(plus.props.height).toBe(14);
+  expect(plus.props.viewBox).toBe('0 0 24 24');
   expect(plus.props['aria-hidden']).toBe(true);
   expect(plus.queryAll((node) => node.type === 'Path')[0]!.props.d).toBe(
-    'M8 2v12M2 8h12',
+    'M12 5v14M5 12h14',
   );
-  expect(add.queryAll((node) => node.type === 'Image')).toHaveLength(0);
+  expect(
+    add.queryAll((node) => node.props.testID === 'edit-reflection-pencil'),
+  ).toHaveLength(0);
   expect(
     screen
       .getByRole('button', { name: /Rep 2.*View Reflection/ })
-      .queryAll((node) => node.type === 'Image'),
+      .queryAll((node) => node.props.testID === 'edit-reflection-pencil'),
   ).toHaveLength(0);
   await fireEvent.press(add);
   expect(edit).toHaveBeenCalledWith('addable');
@@ -196,12 +200,16 @@ it('shows the pencil inside the Edit action and opens the selected saved reflect
     screen.getByRole('button', { name: /View Reflection/ }),
   );
   const action = screen.getByRole('button', { name: 'Edit reflection' });
-  expect(
-    action.queryAll((node) => node.type === 'Image')[0]!.props.source,
-  ).toEqual(require('../../../assets/icons/reflection-pencil.png'));
-  expect(
-    action.queryAll((node) => node.type === 'Image')[0]!.props['aria-hidden'],
-  ).toBe(true);
+  // Board D2 draws the pencil 13pt on a 24 grid.
+  const pencil = within(action).getByTestId('edit-reflection-pencil', {
+    includeHiddenElements: true,
+  });
+  expect([
+    pencil.props.width,
+    pencil.props.height,
+    pencil.props.viewBox,
+  ]).toEqual([13, 13, '0 0 24 24']);
+  expect(pencil.props['aria-hidden']).toBe(true);
   await fireEvent.press(action);
   expect(edit).toHaveBeenCalledWith('editable');
 });
@@ -338,5 +346,8 @@ it('shows a recorded feeling as a face chip and a missing one as a dashed chip',
     emptyCircle.queryAll((node) => node.type === 'Circle')[0]!.props
       .strokeDasharray,
   ).toBe('2.2 2.2');
+  expect(
+    emptyCircle.queryAll((node) => node.type === 'Circle')[0]!.props.r,
+  ).toBe('9.25');
   expect(screen.queryByText('Not\nrecorded')).toBeNull();
 });

@@ -4,6 +4,7 @@ export const challengeDeckStage = { height: 356 / 1.2, paddingTop: 0 } as const;
 export const challengeDeckCard = {
   width: 268 / 1.2,
   height: 324 / 1.2,
+  radius: 26 / 1.2,
 } as const;
 // The source peach panel is raster artwork. Preserve its gently uneven silhouette
 // with one stable contour, rather than a rounded rectangle or randomized corners.

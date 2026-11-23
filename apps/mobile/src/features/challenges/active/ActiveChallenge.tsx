@@ -147,9 +147,15 @@ export function ActiveChallenge({
               },
             ]}
           >
-            <Svg width={14} height={14} viewBox="0 0 14 14" aria-hidden>
+            <Svg
+              width={18}
+              height={18}
+              viewBox="0 0 24 24"
+              aria-hidden
+              testID="active-give-up-icon"
+            >
               <Path
-                d="M2.5 2.5L11.5 11.5M11.5 2.5L2.5 11.5"
+                d="M6 6l12 12M18 6L6 18"
                 stroke={colors.text}
                 strokeWidth={2.3}
                 strokeLinecap="round"
@@ -183,7 +189,8 @@ export function ActiveChallenge({
               styles.outcome,
               {
                 backgroundColor: colors.primary,
-                borderColor: colors.primary,
+                // Boards AC1 and AC1C draw Completed as a fill with no border.
+                borderWidth: 0,
                 boxShadow: `0 4px 0 ${colors.primaryLip}`,
               },
             ]}
@@ -197,9 +204,15 @@ export function ActiveChallenge({
               />
             ) : (
               <>
-                <Svg width={16} height={14} viewBox="0 0 16 14" aria-hidden>
+                <Svg
+                  width={20}
+                  height={20}
+                  viewBox="0 0 24 24"
+                  aria-hidden
+                  testID="active-completed-icon"
+                >
                   <Path
-                    d="M1.75 7L6 11.25L14.25 2.75"
+                    d="M5 12.5l4.5 4.5L19 7.5"
                     stroke={colors.onPrimary}
                     strokeWidth={2.6}
                     strokeLinecap="round"
@@ -272,7 +285,7 @@ const styles = StyleSheet.create({
   outcome: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 10,
+    gap: 8,
     alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 12,

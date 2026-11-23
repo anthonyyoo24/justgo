@@ -352,6 +352,8 @@ it.each([
       ),
     ).toMatchObject({
       backgroundColor: colors.primary,
+      borderWidth: 0,
+      minHeight: 54,
       boxShadow: `0 4px 0 ${colors.primaryLip}`,
     });
     expect(
@@ -359,7 +361,19 @@ it.each([
     ).toMatchObject({
       backgroundColor: colors.secondary,
       borderColor: colors.secondaryBorder,
+      borderWidth: 1.5,
+      minHeight: 54,
+      gap: 8,
     });
+    // Boards AC1 and AC1C draw an 18pt cross and a 20pt check on a 24 grid.
+    const icon = (testID: string) => {
+      const { width, height, viewBox } = screen.getByTestId(testID, {
+        includeHiddenElements: true,
+      }).props;
+      return [width, height, viewBox];
+    };
+    expect(icon('active-give-up-icon')).toEqual([18, 18, '0 0 24 24']);
+    expect(icon('active-completed-icon')).toEqual([20, 20, '0 0 24 24']);
     expect(
       StyleSheet.flatten(
         screen.getByTestId('active-challenge-card').props.style,

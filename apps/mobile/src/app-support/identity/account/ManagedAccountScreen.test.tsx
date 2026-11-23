@@ -119,6 +119,18 @@ it('shows two branded login switches while signed out without a separate guest o
       .getByRole('switch', { name: 'Apple' })
       .queryAll((node) => node.type === 'Path')[0]!.props.fill,
   ).toBe('#102C49');
+  // They draw it 18 x 21 and the Google mark 15 x 15.
+  expect(
+    (['Apple', 'Google'] as const).map((name) => {
+      const { width, height } = screen
+        .getByRole('switch', { name })
+        .queryAll((node) => node.type === 'Svg')[0]!.props;
+      return [width, height];
+    }),
+  ).toEqual([
+    [18, 21],
+    [15, 15],
+  ]);
   for (const text of [
     'Signed in',
     'On this phone',
