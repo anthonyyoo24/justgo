@@ -762,7 +762,7 @@ it.each(['streets', 'park', 'gym', 'cafe', 'bookstore', 'bars'] as const)(
       expect(
         StyleSheet.flatten(screen.getByTestId('challenge-card').props.style)
           .backgroundColor,
-      ).toBe(themes.light.colors.card);
+      ).toBe(themes.dark.colors.card);
     }
   },
 );
