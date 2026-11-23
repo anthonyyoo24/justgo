@@ -29,7 +29,6 @@ export function DeckPreview({
       {active ? (
         <ActiveChallenge
           attempt={active}
-          turn={turn}
           disabled={false}
           finish={async (outcome) => {
             setActive(null);

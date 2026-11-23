@@ -48,12 +48,11 @@ export function ActiveChallengeContent({
   onVisualReady?: () => void;
   toastHostEnabled?: boolean;
 }) {
+  // The card draws no images, so the first layout is the visual.
   const [laidOut, setLaidOut] = useState(false);
-  const [artworkSettled, setArtworkSettled] = useState(false);
-  const [textureSettled, setTextureSettled] = useState(false);
   useEffect(() => {
-    if (laidOut && artworkSettled && textureSettled) onVisualReady?.();
-  }, [laidOut, artworkSettled, textureSettled, onVisualReady]);
+    if (laidOut) onVisualReady?.();
+  }, [laidOut, onVisualReady]);
   const surface = useRef<ViewInstance>(null);
   const { colors } = useTheme();
   const streak = streakForecast(useActivityState().state);
@@ -87,6 +86,7 @@ export function ActiveChallengeContent({
       <ChallengeLayout
         title="Active challenge"
         showSettings={false}
+        fillContent
         {...(!android ? { safeAreaEdges: [] } : {})}
       >
         {!!error && (
@@ -99,18 +99,11 @@ export function ActiveChallengeContent({
         )}
         <ActiveChallenge
           attempt={start}
-          turn={start.turn}
           streak={streak}
           disabled={saving || completed}
           giveUpDisabled={saving || completionStarted || completed}
           savingVisible={savingVisible}
           finish={finish}
-          onArtworkSettled={
-            onVisualReady ? () => setArtworkSettled(true) : undefined
-          }
-          onTextureSettled={
-            onVisualReady ? () => setTextureSettled(true) : undefined
-          }
         />
       </ChallengeLayout>
     </Surface>

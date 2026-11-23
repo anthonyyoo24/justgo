@@ -116,29 +116,6 @@ jest.mock('./deck/VenueTabs', () => ({
   VenueTabs: (props: unknown) => mockVenueTabs(props),
 }));
 jest.mock('./deck/ChallengeDeck', () => ({
-  ChallengeCard: ({
-    onArtworkSettled,
-    onTextureSettled,
-  }: {
-    onArtworkSettled?: () => void;
-    onTextureSettled?: () => void;
-  }) => {
-    const { View } = require('react-native');
-    return (
-      <View>
-        <View
-          testID="mock-artwork"
-          onLoad={onArtworkSettled}
-          onError={onArtworkSettled}
-        />
-        <View
-          testID="mock-texture"
-          onLoad={onTextureSettled}
-          onError={onTextureSettled}
-        />
-      </View>
-    );
-  },
   ChallengeDeck: ({
     onAction,
     disabled,
@@ -334,24 +311,12 @@ function NativeRouteFixture() {
     </View>
   );
 }
-async function settleSurface(
-  owner: Parameters<typeof within>[0],
-  outcome: 'load' | 'error' = 'load',
-) {
-  const content = within(owner);
+async function settleSurface(owner: Parameters<typeof within>[0]) {
   await fireEvent(
-    content.getByTestId('active-challenge-surface', {
+    within(owner).getByTestId('active-challenge-surface', {
       includeHiddenElements: true,
     }),
     'layout',
-  );
-  await fireEvent(
-    content.getByTestId('mock-artwork', { includeHiddenElements: true }),
-    outcome,
-  );
-  await fireEvent(
-    content.getByTestId('mock-texture', { includeHiddenElements: true }),
-    outcome,
   );
 }
 async function prepareNativeAccept(screen: Awaited<ReturnType<typeof render>>) {
@@ -500,7 +465,7 @@ it('updates the active surface when the root safe area changes without restartin
     </SafeAreaInsetsContext.Provider>,
   );
   await accept(screen);
-  const timer = screen.getByText('05:00');
+  const timer = screen.getByText('5:00');
   await screen.rerender(
     <SafeAreaInsetsContext.Provider
       value={{ top: 48, bottom: 20, left: 5, right: 9 }}
@@ -518,7 +483,7 @@ it('updates the active surface when the root safe area changes without restartin
     paddingLeft: 5,
     paddingRight: 9,
   });
-  expect(screen.getByText('05:00')).toBe(timer);
+  expect(screen.getByText('5:00')).toBe(timer);
   expect(mockController.complete).not.toHaveBeenCalled();
 });
 it('keeps Android modal-owned safe areas when its bounds exclude system bars', async () => {
@@ -719,7 +684,7 @@ it('switches Active to Success in the same native route without a navigation tra
   expect(mockController.dismissSuccess).toHaveBeenCalledTimes(1);
   expect(mockRouter.push).toHaveBeenCalledTimes(1);
 });
-it('keeps the prepared cover until both native entry and destination assets are ready, tolerating decorative image failures', async () => {
+it('keeps the prepared cover until both native entry and destination layout are ready', async () => {
   jest.replaceProperty(Platform, 'OS', 'ios');
   const screen = await render(<NativeFlow />);
   await act(async () => await accept(screen));
@@ -729,25 +694,7 @@ it('keeps the prepared cover until both native entry and destination assets are 
   expect(StyleSheet.flatten(cover.props.style).opacity).toBe(0);
   expect(mockRouter.push).not.toHaveBeenCalled();
   expect(screen.queryByRole('button', { name: 'Completed' })).toBeNull();
-  const content = within(cover);
-  await fireEvent(
-    content.getByTestId('active-challenge-surface', {
-      includeHiddenElements: true,
-    }),
-    'layout',
-  );
-  await fireEvent(
-    content.getByTestId('mock-artwork', { includeHiddenElements: true }),
-    'load',
-  );
-  expect(mockRouter.push).not.toHaveBeenCalled();
-  await act(
-    async () =>
-      await fireEvent(
-        content.getByTestId('mock-texture', { includeHiddenElements: true }),
-        'error',
-      ),
-  );
+  await act(async () => await settleSurface(cover));
   expect(mockRouter.push).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('button', { name: 'Completed' })).toBeDisabled();
   mockFocused = false;
@@ -777,7 +724,7 @@ it('keeps the prepared cover until both native entry and destination assets are 
   await armOutcomes();
   expect(screen.getByRole('button', { name: 'Completed' })).toBeEnabled();
 });
-it('does not uncover an entered native destination before its layout and artwork are ready', async () => {
+it('does not uncover an entered native destination before its layout is ready', async () => {
   jest.replaceProperty(Platform, 'OS', 'ios');
   const screen = await render(<NativeFlow />);
   await prepareNativeAccept(screen);

@@ -9,7 +9,13 @@ export function WeekRow({ days, scale }: { days: WeekDay[]; scale: number }) {
   const { colors } = useTheme();
   const ring = 28 * scale;
   return (
-    <View role="list" aria-label="This week" style={styles.row}>
+    <View
+      role="list"
+      aria-label="This week"
+      // Boards A5 and A6 set the row 54px below the header and 35px above
+      // the venue tabs.
+      style={[styles.row, { marginTop: 2.5 * scale, marginBottom: 9 * scale }]}
+    >
       {days.map((day) => (
         <View
           key={day.date}
@@ -26,12 +32,16 @@ export function WeekRow({ days, scale }: { days: WeekDay[]; scale: number }) {
               {
                 width: ring,
                 height: ring,
-                borderWidth: day.today ? 2.5 : 2,
-                borderColor: day.today ? colors.primary : colors.outline,
+                borderWidth: day.today ? 3 : 2.5,
+                borderColor: day.today
+                  ? colors.primary
+                  : day.done
+                    ? colors.ring
+                    : colors.emptyRing,
                 backgroundColor:
                   day.done || day.today ? colors.chip : 'transparent',
                 boxShadow: day.today
-                  ? `0px 0px 12px 1px ${colors.sectionLabel}`
+                  ? `0px 0px 12px 1px ${colors.todayGlow}`
                   : undefined,
               },
             ]}

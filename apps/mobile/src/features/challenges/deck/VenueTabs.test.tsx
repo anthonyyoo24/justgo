@@ -111,9 +111,10 @@ it.each(['light', 'dark'] as const)(
       backgroundColor: theme.primary,
       borderColor: theme.primary,
     });
+    // Boards A5 and A6: a pale face with a tan edge in cream, an outline in navy.
     expect(pill('Cafe')).toMatchObject({
-      backgroundColor: appearance === 'light' ? theme.card : 'transparent',
-      borderColor: theme.outline,
+      backgroundColor: theme.secondary,
+      borderColor: theme.secondaryBorder,
     });
     expect(screen.getByText('Park')).toHaveStyle({ color: theme.onPrimary });
     expect(screen.getByText('Cafe')).toHaveStyle({ color: theme.text });

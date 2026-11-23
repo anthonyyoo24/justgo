@@ -44,45 +44,37 @@ afterEach(() => {
   repositories.length = 0;
 });
 
-it.each(['load', 'error'])(
-  'waits for native layout and both decorative assets before reporting readiness (%s)',
-  async (outcome) => {
-    jest.replaceProperty(Platform, 'OS', 'ios');
-    const ready = jest.fn();
-    const screen = await render(
-      <ActiveChallengeContent
-        start={{
-          card,
-          startedAt: new Date().toISOString(),
-          startTimeZone: 'UTC',
-          turn: 0,
-        }}
-        insets={{ top: 62, bottom: 34, left: 0, right: 0 }}
-        error=""
-        saving={false}
-        completed={false}
-        completionStarted={false}
-        savingVisible={false}
-        finish={jest.fn(async () => {})}
-        onVisualReady={ready}
-      />,
-    );
-    const art = screen.getByTestId('challenge-illustration', {
-      includeHiddenElements: true,
-    });
-    const texture = screen.getByTestId('challenge-paper-texture', {
-      includeHiddenElements: true,
-    });
-    await fireEvent(art, outcome);
-    await fireEvent(texture, outcome);
-    expect(ready).not.toHaveBeenCalled();
-    await fireEvent(screen.getByTestId('active-challenge-surface'), 'layout');
-    expect(ready).toHaveBeenCalledTimes(1);
-    await fireEvent(art, outcome);
-    expect(ready).toHaveBeenCalledTimes(1);
-    await screen.unmount();
-  },
-);
+it('reports readiness once, after native layout', async () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  const ready = jest.fn();
+  const screen = await render(
+    <ActiveChallengeContent
+      start={{
+        card,
+        startedAt: new Date().toISOString(),
+        startTimeZone: 'UTC',
+        turn: 0,
+      }}
+      insets={{ top: 62, bottom: 34, left: 0, right: 0 }}
+      error=""
+      saving={false}
+      completed={false}
+      completionStarted={false}
+      savingVisible={false}
+      finish={jest.fn(async () => {})}
+      onVisualReady={ready}
+    />,
+  );
+  // The AC1 card draws no images, so nothing else holds the reveal.
+  expect(screen.getByTestId('active-challenge-card')).toBeTruthy();
+  expect(ready).not.toHaveBeenCalled();
+  const surface = screen.getByTestId('active-challenge-surface');
+  await fireEvent(surface, 'layout');
+  expect(ready).toHaveBeenCalledTimes(1);
+  await fireEvent(surface, 'layout');
+  expect(ready).toHaveBeenCalledTimes(1);
+  await screen.unmount();
+});
 
 it('shows the streak from saved history on the navy surface', async () => {
   jest.replaceProperty(Platform, 'OS', 'ios');

@@ -11,7 +11,8 @@ export function moveMonth(month: string, offset: number) {
 export function calendarCells(month: string): (string | null)[] {
   const [year, number] = month.split('-').map(Number);
   const first = new Date(Date.UTC(year!, number! - 1, 1));
-  const pad = (first.getUTCDay() + 6) % 7;
+  // Sunday-first, like the deck's week row and boards A5, A6 and P1.
+  const pad = first.getUTCDay();
   const count = new Date(Date.UTC(year!, number, 0)).getUTCDate();
   const cells: (string | null)[] = Array(pad).fill(null);
   for (let day = 1; day <= count; day++)

@@ -7,8 +7,7 @@ import {
 } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { cancelAnimation, withTiming } from 'react-native-reanimated';
-import { ChallengeCard, ChallengeDeck } from './ChallengeDeck';
-import { colors } from '../../../theme/tokens';
+import { ChallengeDeck } from './ChallengeDeck';
 import { themes } from '../../../theme/palettes';
 import { AppearanceContext } from '../../../platform/appearance/appearance';
 type PanEvent = {
@@ -342,6 +341,21 @@ it.each(['light', 'dark'] as const)(
         backgroundColor: theme.card,
         borderColor: theme.cardBorder,
       });
+    // Boards A6 (cream) and A5 (navy) give the front card and the cards
+    // behind it their own shadows.
+    const shadows = {
+      light: [
+        '0px 16px 34px rgba(110, 70, 40, 0.16)',
+        '-3px 5px 12px rgba(110, 70, 40, 0.12)',
+      ],
+      dark: [
+        '0px 18px 40px rgba(5, 18, 30, 0.35)',
+        '-4px 6px 14px rgba(5, 18, 30, 0.28)',
+      ],
+    }[appearance];
+    expect(
+      layers.map((layer) => StyleSheet.flatten(layer.props.style).boxShadow),
+    ).toEqual([shadows[0], shadows[1], shadows[1], shadows[1]]);
     expect(
       StyleSheet.flatten(screen.getByText(cards[0]!.text).props.style).color,
     ).toBe(theme.cardText);
@@ -352,6 +366,10 @@ it.each(['light', 'dark'] as const)(
         ).props.style,
       ).backgroundColor,
     ).toBe(theme.iconChip);
+    // Board A6 fills the accept pill navy with cream text; A5 inverts it.
+    expect([theme.primary, theme.onPrimary]).toEqual(
+      appearance === 'light' ? ['#142F46', '#F9EFE8'] : ['#FCE1CB', '#102C49'],
+    );
     expect(screen.getByText("I'll do it")).toHaveStyle({
       color: theme.onPrimary,
     });
@@ -359,21 +377,41 @@ it.each(['light', 'dark'] as const)(
       screen.getByRole('button', { name: "I'll do it, accept challenge" }),
     ).toHaveStyle({ backgroundColor: theme.primary });
     expect(screen.getByText('Skip')).toHaveStyle({ color: theme.text });
+    // Boards A5 and A6: a pale Skip face in cream, an outline only in navy.
     expect(screen.getByRole('button', { name: 'Skip challenge' })).toHaveStyle({
-      borderColor: theme.outline,
+      backgroundColor: theme.secondary,
+      borderColor: theme.secondaryBorder,
     });
+    expect(
+      StyleSheet.flatten(
+        within(screen.getByTestId('challenge-card')).getByText('CAFE').props
+          .style,
+      ).color,
+    ).toBe(theme.cardLabel);
+    // Board A5 lights the navy deck from behind; A6 draws no light.
+    const glow = screen.getByTestId('challenge-deck-glow', {
+      includeHiddenElements: true,
+    });
+    const gradient = screen.container.queryAll(
+      (node) => node.type === 'RadialGradient',
+    );
+    expect(gradient).toHaveLength(1);
+    expect(
+      screen.container
+        .queryAll((node) => node.type === 'Stop')
+        .map((stop) => stop.props.stopColor),
+    ).toEqual([theme.deckGlow, theme.deckGlow]);
+    expect(
+      screen.container.queryAll(
+        (node) =>
+          node.type === 'Rect' &&
+          node.props.fill === `url(#${gradient[0]!.props.id})`,
+      ),
+    ).toHaveLength(1);
+    expect(glow.props.pointerEvents).toBe('none');
   },
 );
 
-it('uses the same cream surface for the light card as the challenge page', async () => {
-  const screen = await render(
-    <ChallengeCard card={cards[0]!} venue="cafe" label="Cafe" />,
-  );
-  expect(
-    StyleSheet.flatten(screen.getByTestId('challenge-card').props.style)
-      .backgroundColor,
-  ).toBe(colors.cream);
-});
 it('keeps button input exclusive while the same confirmed action is pending', async () => {
   mockReduceMotion = true;
   let finish!: () => void;
@@ -525,11 +563,27 @@ it('keeps the frame and action area stable when short and long challenges advanc
   const stage = StyleSheet.flatten(
     screen.getByTestId('challenge-stage').props.style,
   );
-  const scale = frame.width / 220;
-  expect(frame.height).toBe(273 * scale);
+  const scale = frame.width / (268 / 1.2);
+  // Boards A5 and A6 draw a 268 x 324 card 16px inside a 356px stage and
+  // set the buttons 70px below it, at the 1.2 scale of a 390px screen.
+  expect(scale).toBe(1.2);
+  expect(frame.width).toBeCloseTo(268);
+  expect(frame.height).toBeCloseTo(324);
+  expect(stage.height).toBeCloseTo(356);
   expect((stage.height - frame.height) / 2 + stage.marginBottom).toBeCloseTo(
-    32 * scale + 8,
+    70,
   );
+  // Padding on a button would count toward its flex basis and push the row
+  // off the boards' 142 : 196 split, so the labels carry the inset.
+  const button = (name: string) =>
+    StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
+  expect(button('Skip challenge')).toMatchObject({ flex: 1 });
+  expect(button("I'll do it, accept challenge")).toMatchObject({ flex: 1.4 });
+  for (const name of ['Skip challenge', "I'll do it, accept challenge"])
+    expect(button(name).paddingHorizontal).toBeUndefined();
+  expect(
+    StyleSheet.flatten(screen.getByText('Skip').props.style).paddingHorizontal,
+  ).toBe(12);
   expect(
     StyleSheet.flatten(screen.getByTestId('challenge-action-space').props.style)
       .justifyContent,
@@ -555,97 +609,49 @@ it('keeps the frame and action area stable when short and long challenges advanc
     StyleSheet.flatten(screen.getByText(long.text).props.style).fontSize,
   ).toBe(17.5 * scale);
   expect(screen.getByTestId('challenge-copy-scroll-long')).toBeTruthy();
-  // Accepting the same challenge preserves the frame too.
-  await screen.unmount();
-  const active = await render(<ChallengeCard {...props} card={long} />);
-  expect(
-    StyleSheet.flatten(active.getByTestId('challenge-card').props.style),
-  ).toMatchObject({
-    width: frame.width,
-    height: frame.height,
-  });
 });
 
-it.each([
-  'Comment on the song to someone beside you on the dance floor.',
-  'Ask someone sitting beside you to watch your things while you use the bathroom.',
-])('uses the regular type treatment for catalog copy: %s', async (text) => {
-  const screen = await render(
-    <ChallengeCard card={{ id: 'catalog', text }} venue="cafe" label="Cafe" />,
-  );
-  const frame = StyleSheet.flatten(
-    screen.getByTestId('challenge-card').props.style,
-  );
-  const scale = frame.width / 220;
-  expect(StyleSheet.flatten(screen.getByText(text).props.style)).toMatchObject({
-    fontSize: 20 * scale,
-    lineHeight: 23 * scale,
-    padding: 10 * scale,
-  });
-});
-
-it('reserves room for four lines of regular challenge copy', async () => {
+// The longest catalog prompts wrap to five lines in Baskerville at the card's
+// width (measured in the web drive), so the face must hold five without scrolling.
+it('leaves room for five lines of the longest catalog prompt', async () => {
   const card = {
-    id: 'four-lines',
-    text: 'Ask someone nearby where they like to go when they need a quiet break.',
+    id: 'longest',
+    text: 'Make a friendly comment about the song to someone beside you on the dance floor.',
   };
   const screen = await render(
-    <ChallengeCard card={card} venue="cafe" label="Cafe" />,
+    <ChallengeDeck
+      cards={[card]}
+      venue="bars"
+      label="Bars"
+      turn={0}
+      onAction={async () => {}}
+    />,
   );
-  const frame = StyleSheet.flatten(
-    screen.getByTestId('challenge-card').props.style,
-  );
-  const face = StyleSheet.flatten(
-    screen.getByTestId('challenge-face-four-lines').props.style,
-  );
+  await act(async () => {});
+  const flat = (id: string) =>
+    StyleSheet.flatten(
+      screen.getByTestId(id, { includeHiddenElements: true }).props.style,
+    );
+  const frame = flat('challenge-card');
+  const face = flat('challenge-face-longest');
+  const icon = flat('challenge-icon-longest');
+  const panel = flat('challenge-copy-panel');
+  const label = StyleSheet.flatten(screen.getByText('BARS').props.style);
   const copy = StyleSheet.flatten(screen.getByText(card.text).props.style);
-  const scale = frame.width / 220;
+  const scale = frame.width / (268 / 1.2);
   const available =
     frame.height -
+    2 * Number(frame.borderWidth) -
     Number(face.paddingTop) -
     Number(face.paddingBottom) -
-    3 * Number(face.gap) -
-    (14 + 63 + 27) * scale;
-  const needed = 4 * Number(copy.lineHeight) + 2 * Number(copy.padding);
-
-  expect(copy.fontSize).toBe(20 * scale);
-  expect(available).toBeGreaterThanOrEqual(needed + 4 * scale);
+    2 * Number(face.gap) -
+    Number(label.lineHeight) -
+    Number(icon.height) -
+    2 * Number(panel.paddingVertical);
+  expect(screen.getByText(card.text).props.numberOfLines).toBeUndefined();
+  expect(copy.fontSize).toBe(17.5 * scale);
+  expect(available).toBeGreaterThanOrEqual(5 * Number(copy.lineHeight));
 });
-
-it.each([
-  ['streets', 2.875],
-  ['park', -2.625],
-  ['gym', 1.125],
-  ['cafe', 6.75],
-  ['bookstore', 0.875],
-  ['bars', -0.875],
-] as const)(
-  'centers the drawn %s artwork with the venue and copy',
-  async (venue, offset) => {
-    const screen = await render(
-      <ChallengeCard card={cards[0]!} venue={venue} label={venue} />,
-    );
-    const face = StyleSheet.flatten(
-      screen.getByTestId('challenge-face-1').props.style,
-    );
-    const art = StyleSheet.flatten(
-      screen.getByTestId('challenge-illustration', {
-        includeHiddenElements: true,
-      }).props.style,
-    );
-    const copy = StyleSheet.flatten(
-      screen.getByTestId('challenge-copy-panel').props.style,
-    );
-    const frame = StyleSheet.flatten(
-      screen.getByTestId('challenge-card').props.style,
-    );
-    expect(face.alignItems).toBe('center');
-    expect(copy.maxWidth).toBe('100%');
-    expect(art.transform[0].translateX).toBeCloseTo(
-      offset * (frame.width / 220),
-    );
-  },
-);
 
 it('keeps the face coordinate system when a queued card becomes the front card', async () => {
   const props = {
