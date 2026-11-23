@@ -2,6 +2,7 @@ import {
   daySheetDragHeight,
   daySheetHeights,
   daySheetRelease,
+  entryListTopMargin,
 } from './day-sheet-geometry';
 const measurements = {
   availableHeight: 860,
@@ -84,8 +85,12 @@ it('keeps the released height and never turns any downward distance into dismiss
 it('fits exactly the header and one full measured row, including wrapped or scaled content', () => {
   const normal = daySheetHeights(measurements);
   const wrapped = daySheetHeights({ ...measurements, firstRowHeight: 180 });
-  expect(normal.minimum).toBe(measurements.headerHeight + 12 + 100);
-  expect(wrapped.minimum).toBe(measurements.headerHeight + 12 + 180);
+  expect(normal.minimum).toBe(
+    measurements.headerHeight + entryListTopMargin + 100,
+  );
+  expect(wrapped.minimum).toBe(
+    measurements.headerHeight + entryListTopMargin + 180,
+  );
   expect(daySheetHeights({ ...measurements, firstRowHeight: 0 }).minimum).toBe(
     340,
   );

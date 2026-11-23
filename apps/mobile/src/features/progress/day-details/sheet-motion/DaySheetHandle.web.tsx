@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties } from 'react';
+import { useTheme } from '../../../../platform/appearance/appearance';
 import type { useDaySheetDrag } from './useDaySheetDrag';
 
 type Controls = ReturnType<typeof useDaySheetDrag>;
@@ -13,6 +14,7 @@ type PointerDrag = {
 /** Pointer capture keeps the browser grip attached while layout moves beneath it. */
 export function DaySheetHandle({ controls }: { controls: Controls }) {
   const pointer = useRef<PointerDrag | null>(null);
+  const { colors } = useTheme();
   return (
     <button
       type="button"
@@ -71,7 +73,10 @@ export function DaySheetHandle({ controls }: { controls: Controls }) {
         }
       }}
     >
-      <span aria-hidden style={grabber} />
+      <span
+        aria-hidden
+        style={{ ...grabber, backgroundColor: colors.outline }}
+      />
     </button>
   );
 }
@@ -94,9 +99,8 @@ const touchArea: CSSProperties = {
   cursor: 'ns-resize',
 };
 const grabber: CSSProperties = {
-  width: 52,
-  height: 6,
-  borderRadius: 3,
-  backgroundColor: '#DDDAD6',
+  width: 40,
+  height: 5,
+  borderRadius: 2.5,
   flexShrink: 0,
 };

@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useReduceMotion } from '../../../platform/motion/motion';
+import { useTheme } from '../../../platform/appearance/appearance';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 // One clock keeps the calendar and summary highlights moving together.
@@ -44,12 +45,13 @@ export function ProgressSkeleton({
 }) {
   const [width, setWidth] = useState(0);
   const gradientId = `progress-shine-${useId().replace(/:/g, '')}`;
+  const { colors } = useTheme();
   return (
     <View
       testID={testID}
       aria-hidden
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-      style={[styles.rectangle, style]}
+      style={[styles.rectangle, { backgroundColor: colors.chip }, style]}
     >
       {animation && width > 0 && (
         <Animated.View
@@ -72,9 +74,21 @@ export function ProgressSkeleton({
           <Svg width="100%" height="100%">
             <Defs>
               <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0.35">
-                <Stop offset="0" stopColor="#FFFAF4" stopOpacity="0" />
-                <Stop offset="0.5" stopColor="#FFFAF4" stopOpacity="0.95" />
-                <Stop offset="1" stopColor="#FFFAF4" stopOpacity="0" />
+                <Stop
+                  offset="0"
+                  stopColor={colors.background}
+                  stopOpacity="0"
+                />
+                <Stop
+                  offset="0.5"
+                  stopColor={colors.background}
+                  stopOpacity="0.95"
+                />
+                <Stop
+                  offset="1"
+                  stopColor={colors.background}
+                  stopOpacity="0"
+                />
               </LinearGradient>
             </Defs>
             <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
@@ -88,7 +102,6 @@ export function ProgressSkeleton({
 const styles = StyleSheet.create({
   rectangle: {
     pointerEvents: 'none',
-    backgroundColor: '#E7DCD0',
     borderRadius: 4,
     overflow: 'hidden',
   },

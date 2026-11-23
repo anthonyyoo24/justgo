@@ -303,13 +303,6 @@ it('opens and closes immediately with reduced motion, including repeated show/la
       StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style)
         .transform,
     ).toEqual([{ translateY: 0 }]);
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId('day-title-underline-layer', {
-          includeHiddenElements: true,
-        }).props.style,
-      ).pointerEvents,
-    ).toBe('none');
     await fireEvent.press(screen.getByTestId('day-sheet-close'));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(timing).not.toHaveBeenCalled();

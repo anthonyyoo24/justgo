@@ -7,7 +7,7 @@ The Progress tab shows streaks, total reps and a month calendar. Tapping an acti
 - `progress-totals` shows `Total reps` in test ID `progress-value-reps`.
 - `progress-calendar` marks today with its rep count and moves between months.
 - `progress-day-sheet` lists a day's reps in test ID `day-sheet-entry-list`.
-- `progress-add-reflection` saves a reflection from `Your day reflection`.
+- `progress-add-reflection` saves a reflection from `Edit reflection. Your day reflection`.
 - `progress-edit-reflection` replaces a saved reflection through `Edit reflection`.
 
 ## How to get to it (user POV)
@@ -24,7 +24,7 @@ Preconditions:
 
 - **Totals.** Click tab `Progress`. `progress-value-reps` reads `3`. Capture `01-calendar`.
 - **Day sheet.** Click the button whose name matches `today, 3 reps`. Button `Rep 3. … Add reflection` is visible. Capture `02-day-sheet`.
-- **Add reflection.** Click it, fill label `Your day reflection`, click `Save reflection`. The synthetic text is visible in the sheet and `localJournalEntries` has one entry. Capture `03-reflection-saved`.
+- **Add reflection.** Click it, fill label `Edit reflection. Your day reflection`, click `Save reflection`. The synthetic text is visible in the sheet and `localJournalEntries` has one entry. Capture `03-reflection-saved`.
 - **Proof.** `justgo.attempts` still has three rows for the account.
 
 ## Gotchas

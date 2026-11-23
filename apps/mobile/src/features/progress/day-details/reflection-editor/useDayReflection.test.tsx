@@ -79,20 +79,20 @@ it('keeps typing and dirty-close state inside the editor without rendering its s
   await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
   ownerRender.mockClear();
   await fireEvent.changeText(
-    screen.getByLabelText('Your day reflection'),
+    screen.getByLabelText('Edit reflection. Your day reflection'),
     'Disposable draft',
   );
-  expect(screen.getByLabelText('Your day reflection').props.value).toBe(
-    'Disposable draft',
-  );
+  expect(
+    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+  ).toBe('Disposable draft');
   await fireEvent.press(screen.getByRole('button', { name: 'Leave' }));
   expect(screen.getByText('Leave your reflection?')).toBeTruthy();
   expect(ownerRender).not.toHaveBeenCalled();
   expect(leave).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
-  expect(screen.getByLabelText('Your day reflection').props.value).toBe(
-    'Disposable draft',
-  );
+  expect(
+    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+  ).toBe('Disposable draft');
   expect(ownerRender).not.toHaveBeenCalled();
   await screen.unmount();
 });
@@ -114,7 +114,9 @@ it.each(['android', 'web'] as const)(
           onKeepEditing={() => {}}
         />,
       );
-      const input = screen.getByLabelText('Your day reflection');
+      const input = screen.getByLabelText(
+        'Edit reflection. Your day reflection',
+      );
       expect(input.props.placeholder).toBe('What stood out to you?');
       expect(input.props.placeholderTextColor).toBe('#6B809B');
       expect(
@@ -190,9 +192,10 @@ it.each(['', 'Existing synthetic QA reflection.'])(
     const screen = await render(<Fixture />);
     await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
     if (initialText) {
-      expect(screen.getByLabelText('Your day reflection').props.value).toBe(
-        initialText,
-      );
+      expect(
+        screen.getByLabelText('Edit reflection. Your day reflection').props
+          .value,
+      ).toBe(initialText);
       expect(
         screen.queryByTestId('reflection-editor-measurement', {
           includeHiddenElements: true,
@@ -200,16 +203,21 @@ it.each(['', 'Existing synthetic QA reflection.'])(
       ).toBeNull();
       // An early tap/clear must keep this mounted input through the reveal.
       await fireEvent.changeText(
-        screen.getByLabelText('Your day reflection'),
+        screen.getByLabelText('Edit reflection. Your day reflection'),
         '',
       );
-      expect(screen.getByLabelText('Your day reflection').props.value).toBe('');
+      expect(
+        screen.getByLabelText('Edit reflection. Your day reflection').props
+          .value,
+      ).toBe('');
       await fireEvent.changeText(
-        screen.getByLabelText('Your day reflection'),
+        screen.getByLabelText('Edit reflection. Your day reflection'),
         initialText,
       );
     } else {
-      expect(screen.queryByLabelText('Your day reflection')).toBeNull();
+      expect(
+        screen.queryByLabelText('Edit reflection. Your day reflection'),
+      ).toBeNull();
       expect(
         screen.getByTestId('reflection-editor-measurement', {
           includeHiddenElements: true,
@@ -219,9 +227,9 @@ it.each(['', 'Existing synthetic QA reflection.'])(
     await fireEvent.press(
       screen.getByRole('button', { name: 'Reveal completed' }),
     );
-    expect(screen.getByLabelText('Your day reflection').props.value).toBe(
-      initialText,
-    );
+    expect(
+      screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+    ).toBe(initialText);
     if (!initialText) {
       // Keep the same Text hint through native input mounting: UILabel's
       // placeholder baseline differs from the lightweight Text preview.
@@ -232,14 +240,24 @@ it.each(['', 'Existing synthetic QA reflection.'])(
       expect(hint().props.pointerEvents).toBe('none');
       expect(hint().props['aria-hidden']).toBe(true);
       expect(screen.queryByText('What stood out to you?')).toBeNull();
+      // The field's name starts with the box's visible label (WCAG label in name).
+      const boxLabel = screen.getByText('Edit reflection', {
+        includeHiddenElements: true,
+      });
+      expect(boxLabel.props['aria-hidden']).toBe(true);
       expect(
-        screen.getByLabelText('Your day reflection').props.placeholder,
+        screen.getByLabelText(/^Edit reflection\. /).props.accessibilityLabel,
+      ).toBe('Edit reflection. Your day reflection');
+      expect(
+        screen.getByLabelText('Edit reflection. Your day reflection').props
+          .placeholder,
       ).toBe('What stood out to you?');
       expect(
-        screen.getByLabelText('Your day reflection').props.placeholderTextColor,
+        screen.getByLabelText('Edit reflection. Your day reflection').props
+          .placeholderTextColor,
       ).toBe('transparent');
       await fireEvent.changeText(
-        screen.getByLabelText('Your day reflection'),
+        screen.getByLabelText('Edit reflection. Your day reflection'),
         'Synthetic typed reflection.',
       );
       expect(
@@ -247,11 +265,12 @@ it.each(['', 'Existing synthetic QA reflection.'])(
           includeHiddenElements: true,
         }),
       ).toBeNull();
-      expect(screen.getByLabelText('Your day reflection').props.value).toBe(
-        'Synthetic typed reflection.',
-      );
+      expect(
+        screen.getByLabelText('Edit reflection. Your day reflection').props
+          .value,
+      ).toBe('Synthetic typed reflection.');
       await fireEvent.changeText(
-        screen.getByLabelText('Your day reflection'),
+        screen.getByLabelText('Edit reflection. Your day reflection'),
         '',
       );
       expect(hint()).toBeTruthy();
@@ -270,7 +289,9 @@ it.each(['', 'Existing synthetic QA reflection.'])(
     await fireEvent.press(
       screen.getByRole('button', { name: 'Cancel reflection' }),
     );
-    expect(screen.queryByLabelText('Your day reflection')).toBeNull();
+    expect(
+      screen.queryByLabelText('Edit reflection. Your day reflection'),
+    ).toBeNull();
     await screen.unmount();
   },
 );
@@ -360,22 +381,24 @@ it('bounds long writing to leave room for measured actions and errors as the vie
     </DayReflectionViewport.Provider>
   );
   const screen = await render(renderEditor(400));
-  const input = () => screen.getByLabelText('Your day reflection');
+  const input = () =>
+    screen.getByLabelText('Edit reflection. Your day reflection');
   expect(StyleSheet.flatten(input().props.style)).toMatchObject({
-    minHeight: 76,
+    minHeight: 84,
     maxHeight: 160,
   });
-  await screen.rerender(renderEditor(200));
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(108);
+  // The edit box's ring, border, padding and label take 55 points of chrome.
+  await screen.rerender(renderEditor(300));
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(153);
   await fireEvent(screen.getByTestId('day-reflection-actions'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 86 } },
   });
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(78);
-  expect(78 + 86 + 36).toBe(200);
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(123);
+  expect(123 + 86 + 55 + 36).toBe(300);
   await screen.rerender(renderEditor(180));
   expect(StyleSheet.flatten(input().props.style)).toMatchObject({
-    minHeight: 58,
-    maxHeight: 58,
+    minHeight: 49,
+    maxHeight: 49,
   });
   expect(input().props.scrollEnabled).toBe(true);
   expect(input().props.value).toBe(state.text);
