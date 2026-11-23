@@ -587,6 +587,17 @@ test('a PR behind main with no verdict, or one that conflicts with main, is not 
     failedAuto.stderr,
     /newest verdict is FAIL.*Nothing was updated/,
   );
+  const shown = verdict(base, heads.first);
+  shown.body += '\nFailure shown: `jest` on the head shows a crash';
+  const shownAuto = run(
+    ['1', '--head', heads.first, '--auto'],
+    [pull(1, 'first', { comments: [shown] })],
+  );
+  assert.equal(shownAuto.status, 1);
+  assert.match(
+    shownAuto.stderr,
+    /newest verdict is PASS with a `Failure shown:` line.*Nothing was updated/,
+  );
   moveMain('shared.txt', 'eins\ntwo\nthree\n');
   const conflicted = run(
     ['1', '--head', heads.first],

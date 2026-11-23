@@ -8,11 +8,11 @@ const verdictLine =
 const verdictMention = /verifier[\s*_]+verdicts?|\bverdicts?[ \t*_]*:/i;
 // Every verdict also says whether the change is sensitive, on a line of its own.
 const sensitiveLine = /^[ \t]*\**Sensitive:\**[ \t]*\**(yes|no)\**[ \t]*$/gim;
-// Only a shown defect blocks. A FAIL also names the check that broke on the
-// head and what it printed, on a line of its own.
+// Only a shown defect blocks, and a shown defect always blocks. A FAIL names
+// it on a line of its own, and a PASS or PASS+NOTES carries no such line.
 const failureLine = /^[ \t]*\**Failure shown:[ \t*]*[^\s*]/im;
 export const verdictFormat =
-  'Verifier verdict: PASS|PASS+NOTES|FAIL on base `<base-sha>`, head `<head-sha>`, followed by a line `Sensitive: yes` or `Sensitive: no`, and for a FAIL a line `Failure shown: <the command or test that broke on the head, and what it printed>`';
+  'Verifier verdict: PASS|PASS+NOTES|FAIL on base `<base-sha>`, head `<head-sha>`, followed by a line `Sensitive: yes` or `Sensitive: no`, and for a FAIL a line `Failure shown: <the check, drive step or board comparison on the head, and what it showed>`';
 const verdictPatch = fileURLToPath(
   new URL('./verdict-patch.mjs', import.meta.url),
 );
@@ -28,12 +28,15 @@ export function newestVerdict(comments) {
     const flag = [...body.matchAll(sensitiveLine)].at(-1);
     if (match && flag) {
       const [, verdict, base, head] = match;
+      const failureShown = failureLine.test(body);
       return {
         verdict,
         base,
         head,
         sensitive: flag[1].toLowerCase() === 'yes',
-        ...(verdict === 'FAIL' && { failureShown: failureLine.test(body) }),
+        failureShown,
+        // Whatever its word, a verdict that shows a defect blocks like a FAIL.
+        blocks: verdict === 'FAIL' || failureShown,
         url: comment.html_url,
       };
     }
@@ -60,7 +63,12 @@ export function verdictStatus(comments, pr, check) {
   if (found.verdict === 'FAIL' && !found.failureShown)
     return {
       ok: false,
-      message: `${named} It has no \`Failure shown:\` line, so it shows no defect. Only a shown defect blocks a PR. Post a fresh verdict on head ${pr.head}: a FAIL with a line \`Failure shown: <the command or test that broke on the head, and what it printed>\`, or PASS+NOTES with each note filed as an issue or left for a follow-up PR. ${rerun}`,
+      message: `${named} It has no \`Failure shown:\` line, so it shows no defect. Only a shown defect blocks a PR. Post a fresh verdict on head ${pr.head}: a FAIL with a line \`Failure shown: <the check, drive step or board comparison on the head, and what it showed>\`, or PASS+NOTES, with any defect that \`main\` already had on a \`Follow-up:\` line. ${rerun}`,
+    };
+  if (found.verdict !== 'FAIL' && found.failureShown)
+    return {
+      ok: false,
+      message: `${named} It shows a defect on a \`Failure shown:\` line, and a shown defect blocks the PR until it is fixed. Post a fresh verdict on head ${pr.head}: a FAIL, or, when \`main\` already had the defect, PASS+NOTES with it on a \`Follow-up:\` line. ${rerun}`,
     };
   if (found.verdict === 'FAIL')
     return {
