@@ -579,3 +579,16 @@ it('announces a resolved storage failure again when it returns', async () => {
   );
   expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
 });
+it('announces a storage failure that resolves and returns inside one batched render (#416)', async () => {
+  mockRepository.store.setState({ hydrationError: 'unreadable' });
+  const screen = await render(<SavingNotice />);
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Close saved entries warning' }),
+  );
+  expect(screen.queryByTestId('saving-notice-overlay')).toBeNull();
+  await act(() => {
+    mockRepository.store.setState({ hydrationError: null });
+    mockRepository.store.setState({ hydrationError: 'unreadable' });
+  });
+  expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
+});
