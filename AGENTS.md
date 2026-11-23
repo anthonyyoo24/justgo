@@ -158,10 +158,12 @@ these rules:
   - `blocked`: the fix needs a physical phone, a provider setting or a deploy.
 - A run with a decision trail records each filed bug in a row whose phase is
   `bug`, whose evidence is the issue URL and whose result is the issue's label. A
-  bug that gets no label takes the result `skip: <reason>`. A later `bug` row
+  bug the run fixes without an issue takes the result `fixed: <PR URL>`. Only a
+  finding that turns out not to be a bug takes `skip: <reason>`, never one that
+  only seems minor or hard to reach. A later `bug` row
   replaces an earlier one that names the same issue, or that has the same
-  evidence text when it names none. The latest row for each bug needs a label or a
-  skip reason before the run ends.
+  evidence text when it names none. The latest row for each bug needs a label, a
+  fixing PR or a skip reason before the run ends.
 - Agents in interactive sessions fix `agent-fix` issues. The nightly claude.ai
   cloud routine, with a builder and a separate verifier for each fix, has been
   paused since 2026-11-10, so filing an issue does not queue a fix.
@@ -299,8 +301,8 @@ highest level that works and updates this list.
   - Enforced by (test): Cases in `apps/mobile/src/app-support/providers/activity-runtime.managed.test.ts`. One fails for each await removed from `AccountRepository.withDataMigration` (accepted completions, accepted reflections) or from the `settled()` calls in `mergeGuestData` (source iCloud, source cloud, target cloud and target iCloud coordinators). In `apps/mobile/src/app-support/identity/auth/managed-controller.test.ts`, `brings a signed-out account collection into whichever account signs in next (#492)` fails when another account's sign-in opens its own journal instead, `keeps an interrupted account collection adoption bound to its first verified owner until it finishes` when a different owner takes over a pending copy, and `selects the adopting account before retiring the previous account collection and resumes retirement after restart` when the source outlives a restart after its copy.
 - A runtime built before hydration finishes reads the current snapshot when it connects, just before or just after it subscribes. Hydration or accepted input that lands between construction and connection still reaches it. Today that covers the app runtime from `createAppRuntime()`, which connects identity to the activity runtime and client, the reflection controller, the `useAccountDeletionDialog` focus effect and `ChallengeController.changeAccount()`.
   - Enforced by (test): The `connects to identity that hydrated after runtime construction` case in `apps/mobile/src/app-support/providers/AppProvider.test.tsx` fails when the runtime's `subscribe()` skips its first `sync()`, skips the client update in it or drops the identity subscription. The `reconciles saved local writing when hydration finishes before subscription` case in `apps/mobile/src/features/reflections/controller.test.ts` fails when `ReflectionController.connect()` skips its first `refresh()`. The `reconciles a deletion restored between construction and subscription, then unsubscribes` case in `apps/mobile/src/app-support/identity/deletion/DeleteAccountScreen.test.tsx` fails when the deletion dialog skips its `reconcile()` after subscribing, and 8 cases under `apps/mobile/src/features/challenges` fail when `changeAccount()` skips the `read()` after saved preferences load. Only review catches a new runtime with this lifecycle that has no such case.
-- Prove a user-facing change on the running app. Interactive checks use the built-in browser pane, not an outside Chrome window.
-  - Enforced by (skill): [`verify-justgo`](.claude/skills/verify-justgo/SKILL.md) drives and its doctor
+- Prove a user-facing change on the running app. Interactive checks use the built-in browser pane, not an outside Chrome window. A screen that a design board draws is compared with the board side by side in each theme, and every difference is fixed before the task ends.
+  - Enforced by (skill): [`verify-justgo`](.claude/skills/verify-justgo/SKILL.md) drives and its doctor, and its "Compare with the design board" steps
 - Use current Expo and library APIs.
   - Enforced by (lint, type, CI, test, written): `@typescript-eslint/no-deprecated` in `pnpm run lint`, `pnpm run typecheck` against the installed packages, Expo Doctor in `pnpm run check`, the CI `dependencies` job and the daily `dependency-health.yml`, and the saved journeys. `eslint-suppressions.json` lists the deprecated calls that predate the rule, and lint fails on a new call or a stale entry. The Expo docs bullet in the [repository map](#repository-map-and-common-commands) covers the judgment calls.
 - Diagnostics carry no private text.
@@ -343,8 +345,8 @@ highest level that works and updates this list.
   - Enforced by (test, written): `scripts/quality/merge-pr.mjs` checks with `git merge-tree` and `verdict-patch.mjs`, fails closed when `gh`, git or the network fails, and pins each step to its head, with cases in `merge-pr.test.mjs`. A raw merge outside the script is caught only in review, and branch protection still holds it until `checks`, `description` and `verdict` pass.
 - After a `PASS`, agents push nothing more to that PR but docs, tests and merges from `main`. A push that cannot wait disarms auto-merge first.
   - Enforced by (CI, written): A code push after a `PASS` cannot merge on that verdict, because the required `verdict` job fails when the newest verdict no longer covers the head (its rule below) and `merge:pr` pins every merge to the head a verdict covers. Pushing to an armed PR and waiting for the fresh verdict is caught only in review.
-- Review rounds end. A `FAIL` must show a failure on a `Failure shown:` line, or it is a note and the verdict is `PASS+NOTES`. No verifier starts on an open PR whose `PASS` or `PASS+NOTES` still covers its head, or that already has 3 `FAIL` verdicts that show a failure. Anthony can ask for another round.
-  - Enforced by (CI, test, written): `scripts/quality/verdict-status.mjs` in the required `verdict` job rejects a `FAIL` with no `Failure shown:` line and says to post `PASS+NOTES`, with cases in `verdict-status.test.mjs`. Starting a verifier on a covered PR or past 3 shown `FAIL` verdicts, whether a shown failure is a real defect, and whether an `Another round:` line quotes Anthony are caught only in review.
+- Review rounds end, and shown defects get fixed. A `FAIL` must show a defect on a `Failure shown:` line: a check that broke on the head, a bug reproduced on the head, or a difference from the design board the change implements. Anything else is a note and the verdict is `PASS+NOTES`. A `PASS` or `PASS+NOTES` shows no defect, and a defect `main` already had goes on a `Follow-up:` line that the owner fixes in a follow-up PR. No verifier starts on an open PR whose `PASS` or `PASS+NOTES` still covers its head, or that already has 3 `FAIL` verdicts that show a failure. Anthony can ask for another round.
+  - Enforced by (CI, test, written): `scripts/quality/verdict-status.mjs` in the required `verdict` job rejects a `FAIL` with no `Failure shown:` line and says to post `PASS+NOTES`, and rejects a `PASS` or `PASS+NOTES` that has one, with cases in `verdict-status.test.mjs`. The brief from `scripts/quality/verify-batch.mjs --brief` gives every verifier the defect and `Follow-up:` rules, with cases in `verify-batch.test.mjs`. A defect left in a note, a `Follow-up:` line nobody fixes, starting a verifier on a covered PR or past 3 shown `FAIL` verdicts, whether a shown failure is a real defect, and whether an `Another round:` line quotes Anthony are caught only in review.
 - Small non-sensitive PRs share one Sonnet verifier, at most 4 PRs a batch, with a verdict comment on each PR.
   - Enforced by (test, written): `scripts/quality/verify-batch.mjs` lists the batches, with cases in `scripts/quality/verify-batch.test.mjs`. Starting one verifier per batch is a judgment call.
 - Agents follow the [effort](#agent-effort) and [merge](#git-and-autonomy) rules.
@@ -445,13 +447,21 @@ Agents work in pstack's Autopilot-full model, with these JustGO limits.
   probes only what the change touches. It writes no fuzzer or broad sweep
   unless a concrete failure needs one, and any probe that runs generated shell
   text runs it with stub commands, never real programs such as `say` or `open`.
-- **Review rounds end.** Only a shown defect blocks a PR: a `FAIL` names, on a
-  `Failure shown:` line, the command or test that broke on the head and what it
-  printed. A risk, a wording gap or a missing case with no failure shown is a
-  note, so the verdict is `PASS+NOTES`. Notes never start another round. The
-  PR merges, and its notes stay in the verdict comment. File an issue only for
-  a note that is a bug, under the bug rules in [Where facts live](#where-facts-live),
-  or a deferred device, hosted or staging gate. A PR gets at most
+- **Review rounds end, and shown defects get fixed.** Only a shown defect
+  blocks a PR, and a shown defect always does. A `FAIL` names it on a
+  `Failure shown:` line: a command or test that broke on the head, a bug the
+  verifier reproduced on the head with a drive, test or probe, or a difference
+  between the head's screen and the design board the change implements. A
+  risk, an inference, an untested surface, a wording gap or a missing case is a
+  note, so the verdict is `PASS+NOTES`. Notes never start another round, and
+  the PR merges with its notes in the verdict comment. The owner fixes a `FAIL`
+  in the same PR. A defect that `main` already had goes on a `Follow-up:` line
+  instead, and the PR merges. Its owner or the coordinator then fixes it in a
+  follow-up PR in the same run, and does not end the run with it only noted.
+  A follow-up that needs a product decision, a physical phone, a provider
+  setting or a deploy gets an issue under the bug rules in
+  [Where facts live](#where-facts-live) instead, and so does a deferred device,
+  hosted or staging gate. A PR gets at most
   two fix rounds. After a third `FAIL`, stop and bring it to Anthony with what
   still fails. Another round past these limits runs only when Anthony asks, and
   its brief carries a line `Another round: <his words>`.
@@ -503,8 +513,11 @@ Agents work in pstack's Autopilot-full model, with these JustGO limits.
   ```text
   Verifier verdict: FAIL on base `<base-sha>`, head `<head-sha>`
   Sensitive: no
-  Failure shown: `<command or test>` on the head prints `<what broke>`
+  Failure shown: `<check, drive step or board comparison>` on the head shows `<what broke>`
   ```
+
+  A `PASS` or `PASS+NOTES` has no `Failure shown:` line. It lists a defect
+  that `main` already had on a line `Follow-up: <the defect and how it was seen>`.
 
   Write `Sensitive: yes` when the change touches a path in
   [`sensitive-paths`](#agent-effort), or affects sign-in, account data,
@@ -514,7 +527,7 @@ Agents work in pstack's Autopilot-full model, with these JustGO limits.
   fails when there is none, when that comment lacks either line (a heading
   such as `## Verdict: PASS`, prose, or a verdict with no `Sensitive` line is
   unreadable), on `FAIL` (and says to post `PASS+NOTES` when the `FAIL` has
-  no `Failure shown:` line), or when
+  no `Failure shown:` line), on a `PASS` or `PASS+NOTES` that has one, or when
   that verdict no longer covers the PR head. So every PR shows `verdict` red
   until a readable `PASS` or `PASS+NOTES` covers its head. Posting
   a fresh verdict reruns it. If that rerun does not start, run
