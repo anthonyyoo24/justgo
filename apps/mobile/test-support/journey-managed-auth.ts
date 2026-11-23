@@ -38,7 +38,25 @@ export type ProviderFixtureControl = {
    * can link an identity that already has its own account. Null links a new one.
    */
   selectLinkIdentity(subjectHandle: string | null): void;
+  /**
+   * Makes the next sign-in or link leave for `/auth/callback` with this query,
+   * as a web provider redirect does, instead of returning a session. The next
+   * startup reads the callback like the managed adapter: a cancel keeps the
+   * session the fixture held before the redirect, and any other error fails.
+   */
+  redirectNextSignIn(query: string): void;
 };
+/** The page location a one-time provider redirect leaves from and returns to. */
+export type FixtureLocation = {
+  href(): string;
+  assign(url: string): void;
+  replace(path: string): void;
+};
+const callbackParameters = new Set([
+  'error',
+  'error_code',
+  'error_description',
+]);
 declare global {
   var justgoProviderFixture: ProviderFixtureControl | undefined;
 }
@@ -52,6 +70,7 @@ export function createJourneyManagedAuth(options: {
   storage: FixtureStorage;
   fetcher?: typeof fetch;
   now?: () => number;
+  location?: FixtureLocation;
 }): { auth: ManagedAuth; control: ProviderFixtureControl } {
   let api: URL;
   try {
@@ -87,6 +106,35 @@ export function createJourneyManagedAuth(options: {
   let disposed = false;
   let generation = 0;
   let saved: z.infer<typeof storedSchema> | null = null;
+  let redirect: string | null = null;
+  // Like a web provider sheet, a redirect leaves the page and returns nothing.
+  const leave = () => {
+    if (redirect === null || !options.location) return false;
+    const target = new URL('/auth/callback', options.origin);
+    target.search = redirect;
+    redirect = null;
+    generation++;
+    options.location.assign(target.href);
+    return true;
+  };
+  // Mirrors managed-auth.ts: Auth relays a provider cancel with no error_code,
+  // and the SDK still holds the session it had before the redirect.
+  const readCallback = () => {
+    if (!options.location) return;
+    const callback = new URL(options.location.href());
+    if (
+      callback.pathname !== '/auth/callback' ||
+      !(callback.searchParams.has('code') || callback.searchParams.has('error'))
+    )
+      return;
+    options.location.replace('/auth/callback');
+    const error = callback.searchParams.get('error');
+    if (
+      callback.searchParams.has('error_code') ||
+      (error !== 'access_denied' && error !== 'user_cancelled_authorize')
+    )
+      throw new ProviderAuthError('AUTH');
+  };
   const check = (expected = generation) => {
     if (disposed || expected !== generation)
       throw new ProviderAuthError('CANCELLED');
@@ -204,10 +252,21 @@ export function createJourneyManagedAuth(options: {
         else options.storage.setItem(linkIdentityKey, subjectHandle);
       });
     },
+    redirectNextSignIn(query) {
+      check();
+      const parameters = new URLSearchParams(query);
+      if (
+        !options.location ||
+        ![...parameters.keys()].every((key) => callbackParameters.has(key))
+      )
+        throw new ProviderAuthError('CONFIGURATION');
+      redirect = parameters.toString();
+    },
   };
   const auth: ManagedAuth = {
     initialize: async () => {
       check();
+      readCallback();
       const value = load();
       return value && Date.parse(value.session.expiresAt) > now()
         ? value.session
@@ -223,6 +282,7 @@ export function createJourneyManagedAuth(options: {
     signIn: async (provider) => {
       if (!providerSchema.safeParse(provider).success)
         throw new ProviderAuthError('CONFIGURATION');
+      if (leave()) return 'redirecting';
       // A provider sign-in from an anonymous guest happens only after Auth
       // refused to link the identity, so it reaches the subject that owns it.
       const anonymous = load()?.session.linkedProviders.length === 0;
@@ -238,6 +298,7 @@ export function createJourneyManagedAuth(options: {
       return retain(envelope, provider, expected);
     },
     linkIdentity: async (provider) => {
+      if (leave()) return 'redirecting';
       const expected = generation;
       const current = load();
       if (!current) throw new ProviderAuthError('AUTH');
@@ -347,6 +408,11 @@ export function createManagedAuth(): ManagedAuth {
     fixtureEnabled: process.env.EXPO_PUBLIC_JUSTGO_JOURNEY_FIXTURE === '1',
     production: process.env.NODE_ENV === 'production',
     storage,
+    location: {
+      href: () => window.location.href,
+      assign: (url) => window.location.assign(url),
+      replace: (path) => window.history.replaceState(null, '', path),
+    },
   });
   globalThis.justgoProviderFixture = control;
   return {
