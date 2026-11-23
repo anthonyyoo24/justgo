@@ -20,7 +20,7 @@ import Svg, {
 import { useTheme } from '../../../platform/appearance/appearance';
 import { MotionContext } from '../../../platform/motion/motion';
 import { fontFamilies, layout, radii } from '../../../theme/tokens';
-import { useDeckProgress } from '../deck/useDeckProgress';
+import type { WeekDay } from '../deck/week';
 import { CelebrationButton } from './CelebrationButton';
 import {
   badge,
@@ -45,13 +45,16 @@ import { StatCards } from './StatCards';
  * confetti bursts from the badge, the copy rises, the streak and this week's
  * cards pop in and count up, and Continue rises into place. It plays once
  * when `playing` turns on, and the rays hold their pose when it ends. With
- * reduced motion it shows the final frame, with no confetti.
+ * reduced motion it shows the final frame, with no confetti. `progress` is
+ * the deck's streak and week, which the screen reads from saved activity.
  */
 export function SuccessView({
+  progress,
   onContinue,
   insets,
   playing = true,
 }: {
+  progress: { streak: number; week: WeekDay[] | null };
   onContinue: () => void;
   insets?: EdgeInsets;
   playing?: boolean;
@@ -69,7 +72,7 @@ export function SuccessView({
   );
   const [finished, setFinished] = useState(false);
   const burst = playing && !reduceMotion && !finished;
-  const { streak, week } = useDeckProgress();
+  const { streak, week } = progress;
   const thisWeek = week ? week.filter((day) => day.done).length : null;
 
   useEffect(() => {
