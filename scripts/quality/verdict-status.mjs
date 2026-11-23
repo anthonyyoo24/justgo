@@ -28,12 +28,15 @@ export function newestVerdict(comments) {
     const flag = [...body.matchAll(sensitiveLine)].at(-1);
     if (match && flag) {
       const [, verdict, base, head] = match;
+      const failureShown = failureLine.test(body);
       return {
         verdict,
         base,
         head,
         sensitive: flag[1].toLowerCase() === 'yes',
-        failureShown: failureLine.test(body),
+        failureShown,
+        // Whatever its word, a verdict that shows a defect blocks like a FAIL.
+        blocks: verdict === 'FAIL' || failureShown,
         url: comment.html_url,
       };
     }

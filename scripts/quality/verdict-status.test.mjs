@@ -61,6 +61,7 @@ test('the canonical verdict line is parsed and free-form verdicts are unreadable
     head: '1b1eca3',
     sensitive: false,
     failureShown: false,
+    blocks: false,
     url: recorded.pr141Fresh.html_url,
   });
   for (const free of [

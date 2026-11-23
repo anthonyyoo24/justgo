@@ -51,6 +51,15 @@ test('a PR needs a verdict until a PASS covers its head', () => {
     needsVerdict(pull(1, [['a.ts', 1]], { comments: [verdict('FAIL')] })),
     true,
   );
+  for (const kind of ['PASS', 'PASS+NOTES']) {
+    const shown = verdict(kind);
+    shown.body += '\nFailure shown: `jest` on the head shows a crash';
+    assert.equal(
+      needsVerdict(pull(1, [['a.ts', 1]], { comments: [shown] })),
+      true,
+      kind,
+    );
+  }
   // A passed check covers a carried verdict after a merge from main.
   assert.equal(
     needsVerdict(

@@ -192,12 +192,14 @@ export function plan(options, cwd) {
         `merge-pr: #${options.number} is behind main and conflicts with it. ` +
         'Rebase it onto origin/main, get a verdict that covers the new head, then retry.',
     };
-  // A FAIL stops both kinds: --auto would otherwise update and arm a PR that
-  // a verifier rejected.
-  if (newestVerdictOf(pull.comments)?.verdict === 'FAIL')
+  // A FAIL, or any verdict that shows a defect, stops both kinds: --auto would
+  // otherwise update and arm a PR that a verifier rejected.
+  const newest = newestVerdictOf(pull.comments);
+  if (newest?.blocks)
     return {
       refuse:
-        `merge-pr: #${options.number} is behind main and its newest verdict is FAIL. ` +
+        `merge-pr: #${options.number} is behind main and its newest verdict is ${newest.verdict}` +
+        `${newest.verdict === 'FAIL' ? '' : ' with a `Failure shown:` line'}. ` +
         'Nothing was updated. Fix the findings, get a fresh verdict, then retry.',
     };
   const verdict = agreementOf(pull.comments);

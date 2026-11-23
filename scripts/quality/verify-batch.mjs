@@ -113,7 +113,7 @@ export function needsVerdict(pull) {
   );
   if (check?.conclusion === 'SUCCESS') return false;
   const found = newestVerdictOf(pull.comments);
-  if (!found || found.unreadable || found.verdict === 'FAIL') return true;
+  if (!found || found.unreadable || found.blocks) return true;
   if (pull.headRefOid.startsWith(found.head)) return false;
   return !check || check.status === 'COMPLETED';
 }

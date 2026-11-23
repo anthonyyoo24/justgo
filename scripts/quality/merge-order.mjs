@@ -66,7 +66,7 @@ export function newestVerdictOf(comments) {
 export function agreementOf(comments) {
   const shaped = shapedComments(comments);
   const found = newestVerdict(shaped);
-  if (!found || found.unreadable || found.verdict === 'FAIL') return undefined;
+  if (!found || found.unreadable || found.blocks) return undefined;
   const at = shaped.find(
     (comment) => comment.html_url === found.url,
   )?.created_at;

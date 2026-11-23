@@ -45,8 +45,8 @@ When a change builds or restyles a screen that a design board draws, compare the
 1. Open the board and the head's screen side by side in the built-in browser pane at the same 390 px width, in every theme the board draws.
 2. Walk the board from top to bottom. List each element that is missing or extra, out of order, a different size or spacing, color, weight or copy, or in a different state such as selected or disabled. Read colors and sizes from the board's HTML and the app's computed styles, not from screenshots alone.
 3. A plan decision that departs from the board, such as changed copy, is not a difference. Where the board is silent, keep the current behavior and say so.
-4. The author fixes every difference and compares again. A verifier reports each one on a `Failure shown:` line. Record matches or differs per screen and theme in the PR's Verification section.
-5. Web does not prove native rendering. Compare on the iOS Simulator too when the plan asks for it, and otherwise file a `gate` issue for it.
+4. The author fixes every difference and compares again. A verifier reports each one the change brings on a `Failure shown:` line, and one `main` already had on a `Follow-up:` line. Record matches or differs per screen and theme in the PR's Verification section.
+5. Web does not prove native rendering. Compare on the iOS Simulator too when the plan asks for it. Otherwise the author files a `gate` issue for it, and a verifier names the gap in a note.
 
 ## Evidence
 
