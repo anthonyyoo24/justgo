@@ -1,3 +1,6 @@
+jest.mock('../deck/useDeckProgress', () => ({
+  useDeckProgress: () => mockProgress,
+}));
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Animated, StyleSheet } from 'react-native';
@@ -7,10 +10,17 @@ import {
   type MotionPreferences,
 } from '../../../platform/motion/motion';
 import { themes, type Appearance } from '../../../theme/palettes';
+import type { WeekDay } from '../deck/week';
 import { successMotionEnd } from './motion';
+import { statArt } from './palette';
 import { SuccessView } from './SuccessView';
 
 const hidden = { includeHiddenElements: true };
+const day = (done: boolean) => ({ done }) as WeekDay;
+let mockProgress: { streak: number; week: WeekDay[] | null } = {
+  streak: 3,
+  week: [true, true, false, true, true, false, false].map(day),
+};
 
 function motion(reduceMotion: boolean): MotionPreferences {
   return {
@@ -42,7 +52,10 @@ function inTheme(appearance: Appearance, view: ReactElement) {
 const opacityOf = (element: { props: { style?: unknown } }) =>
   StyleSheet.flatten(element.props.style as never).opacity;
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
 
 it('celebrates with one Continue button that calls back', async () => {
   const onContinue = jest.fn();
@@ -105,9 +118,13 @@ it('holds the first frame until it plays, then runs the timeline once with confe
   expect(screen.queryByTestId('success-confetti', hidden)).toBeNull();
   expect(runs).toHaveLength(0);
 
+  const loop = jest.spyOn(Animated, 'loop');
   await screen.rerender(view(true));
   const show = runs.find((run) => run.toValue === successMotionEnd);
   expect(show?.start).toHaveBeenCalledTimes(1);
+  // The rays turn on the same clock, so they stop with it instead of looping.
+  expect(runs).toHaveLength(1);
+  expect(loop).not.toHaveBeenCalled();
   expect(screen.getByTestId('success-confetti', hidden)).toBeTruthy();
   // Continue stays reachable while it rises into place.
   expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
@@ -139,12 +156,85 @@ it.each<Appearance>(['light', 'dark'])(
       screen.getByText(
         'You followed through on your challenge.\nTake a moment to enjoy it.',
       ),
-    ).toHaveStyle({ color: colors.mutedText });
+    ).toHaveStyle({ color: colors.supportingText });
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveStyle({
       backgroundColor: colors.primary,
     });
     expect(screen.getByText('Continue')).toHaveStyle({
       color: colors.onPrimary,
+    });
+  },
+);
+
+it('shows the streak and this week as cards the screen reader can read', async () => {
+  const screen = await render(<SuccessView onContinue={() => {}} />);
+  expect(screen.getByLabelText('Streak, 3 days')).toBeTruthy();
+  expect(screen.getByLabelText('This week, 4 of 7')).toBeTruthy();
+  expect(screen.getByText('3 days')).toBeTruthy();
+  expect(screen.getByText('4 of 7')).toBeTruthy();
+});
+
+it('says 1 day for a new streak', async () => {
+  mockProgress = { streak: 1, week: [true, false].map(day) };
+  const screen = await render(<SuccessView onContinue={() => {}} />);
+  expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
+  expect(screen.getByLabelText('This week, 1 of 7')).toBeTruthy();
+  mockProgress = {
+    streak: 3,
+    week: [true, true, false, true, true, false, false].map(day),
+  };
+});
+
+it('keeps the card row empty while saved activity loads', async () => {
+  mockProgress = { streak: 0, week: null };
+  const screen = await render(<SuccessView onContinue={() => {}} />);
+  expect(screen.getByTestId('success-stats')).toBeTruthy();
+  expect(screen.queryByTestId('success-stat-streak')).toBeNull();
+  mockProgress = {
+    streak: 3,
+    week: [true, true, false, true, true, false, false].map(day),
+  };
+});
+
+it('pops the cards in and counts their values up while it plays', async () => {
+  jest.useFakeTimers();
+  jest.spyOn(Animated, 'timing').mockImplementation(
+    () =>
+      ({
+        start: jest.fn(),
+        stop: jest.fn(),
+        reset: jest.fn(),
+        _isUsingNativeDriver: () => false,
+      }) as unknown as Animated.CompositeAnimation,
+  );
+  const screen = await render(
+    <MotionContext.Provider value={motion(false)}>
+      <SuccessView onContinue={() => {}} />
+    </MotionContext.Provider>,
+  );
+  expect(opacityOf(screen.getByTestId('success-stat-streak'))).toBe(0);
+  expect(screen.getByText('1 day')).toBeTruthy();
+  expect(screen.getByText('1 of 7')).toBeTruthy();
+  await act(async () => jest.advanceTimersByTime(successMotionEnd + 100));
+  expect(screen.getByText('3 days')).toBeTruthy();
+  expect(screen.getByText('4 of 7')).toBeTruthy();
+});
+
+it.each<Appearance>(['light', 'dark'])(
+  'draws the cards in the board colors in %s',
+  async (appearance) => {
+    const art = statArt[appearance];
+    const screen = await render(
+      inTheme(appearance, <SuccessView onContinue={() => {}} />),
+    );
+    expect(screen.getByTestId('success-stat-streak')).toHaveStyle({
+      backgroundColor: art.streak,
+    });
+    expect(screen.getByTestId('success-stat-week')).toHaveStyle({
+      backgroundColor: art.week,
+    });
+    expect(screen.getByText('3 days')).toHaveStyle({
+      color: art.value ?? art.streak,
     });
   },
 );

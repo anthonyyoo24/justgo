@@ -17,17 +17,18 @@ import Svg, {
   RadialGradient,
   Stop,
 } from 'react-native-svg';
-import { PrimaryButton } from '../../../components/PrimaryButton';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { MotionContext } from '../../../platform/motion/motion';
 import { fontFamilies, layout, radii } from '../../../theme/tokens';
+import { useDeckProgress } from '../deck/useDeckProgress';
+import { CelebrationButton } from './CelebrationButton';
 import {
   badge,
   confetti,
   frame,
-  rayLoop,
-  rayPulse,
   rays,
+  raysPulse,
+  raysTurn,
   riseDistance,
   starPath,
   successMotionEnd,
@@ -37,12 +38,14 @@ import {
 } from './motion';
 import { successArt, type SuccessArt } from './palette';
 import { along, degrees, Ground, sampled, useNativeDriver } from './scene';
+import { StatCards } from './StatCards';
 
 /**
  * The Success celebration: rays open behind a hexagon badge, the check draws,
- * confetti bursts from the badge and the copy and Continue rise into place.
- * It plays once when `playing` turns on. With reduced motion it shows the final
- * frame, with no confetti and no turning rays.
+ * confetti bursts from the badge, the copy rises, the streak and this week's
+ * cards pop in and count up, and Continue rises into place. It plays once
+ * when `playing` turns on, and the rays hold their pose when it ends. With
+ * reduced motion it shows the final frame, with no confetti.
  */
 export function SuccessView({
   onContinue,
@@ -64,14 +67,14 @@ export function SuccessView({
   const [clock] = useState(
     () => new Animated.Value(reduceMotion ? successMotionEnd : 0),
   );
-  const [spin] = useState(() => new Animated.Value(0));
   const [finished, setFinished] = useState(false);
   const burst = playing && !reduceMotion && !finished;
+  const { streak, week } = useDeckProgress();
+  const thisWeek = week ? week.filter((day) => day.done).length : null;
 
   useEffect(() => {
     if (reduceMotion) {
       clock.setValue(successMotionEnd);
-      spin.setValue(0);
       return;
     }
     if (!playing) return;
@@ -82,23 +85,11 @@ export function SuccessView({
       easing: Easing.linear,
       useNativeDriver,
     });
-    const turn = Animated.loop(
-      Animated.timing(spin, {
-        toValue: 1,
-        duration: rayLoop.duration,
-        easing: Easing.linear,
-        useNativeDriver,
-      }),
-    );
     show.start(({ finished: done }) => {
       if (done) setFinished(true);
     });
-    turn.start();
-    return () => {
-      show.stop();
-      turn.stop();
-    };
-  }, [clock, playing, reduceMotion, spin]);
+    return () => show.stop();
+  }, [clock, playing, reduceMotion]);
 
   const Surface = insets ? View : SafeAreaView;
   const rise = (track: Track, distance: number) => ({
@@ -137,12 +128,12 @@ export function SuccessView({
       />
       <View style={styles.frame}>
         <Anchor scale={scale}>
-          <Rays art={art} clock={clock} spin={spin} scale={scale} />
+          <Rays art={art} clock={clock} scale={scale} />
         </Anchor>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View
             testID="success-content"
-            style={[styles.content, { paddingHorizontal: 28 * scale }]}
+            style={[styles.content, { paddingHorizontal: 20 * scale }]}
           >
             <View
               style={[styles.art, { height: frame.artHeight * scale }]}
@@ -153,7 +144,11 @@ export function SuccessView({
             </View>
             <Animated.View
               testID="success-title"
-              style={[styles.copy, rise(timeline.title, riseDistance.title)]}
+              style={[
+                styles.copy,
+                { paddingHorizontal: 4 * scale },
+                rise(timeline.title, riseDistance.title),
+              ]}
             >
               <Text
                 accessibilityRole="header"
@@ -161,9 +156,9 @@ export function SuccessView({
                   styles.heading,
                   {
                     color: colors.text,
-                    fontSize: 34 * scale,
-                    lineHeight: 40 * textScale,
-                    letterSpacing: -0.85 * scale,
+                    fontSize: 31 * scale,
+                    lineHeight: 34.1 * textScale,
+                    letterSpacing: -0.6 * scale,
                   },
                 ]}
               >
@@ -174,7 +169,7 @@ export function SuccessView({
               testID="success-message"
               style={[
                 styles.copy,
-                { marginTop: 10 * scale },
+                { marginTop: 10 * scale, paddingHorizontal: 4 * scale },
                 rise(timeline.message, riseDistance.message),
               ]}
             >
@@ -182,9 +177,9 @@ export function SuccessView({
                 style={[
                   styles.message,
                   {
-                    color: colors.mutedText,
-                    fontSize: 15 * scale,
-                    lineHeight: 22 * textScale,
+                    color: colors.supportingText,
+                    fontSize: 14.5 * scale,
+                    lineHeight: 21 * textScale,
                   },
                 ]}
               >
@@ -193,20 +188,26 @@ export function SuccessView({
                 }
               </Text>
             </Animated.View>
+            <View style={[styles.stats, { marginTop: 28 * scale }]}>
+              <StatCards
+                streak={streak}
+                thisWeek={thisWeek}
+                clock={clock}
+                running={playing && !reduceMotion}
+                scale={scale}
+                textScale={textScale}
+              />
+            </View>
             <View style={styles.spacer} />
             <Animated.View
               testID="success-action"
               style={[
                 styles.action,
-                { paddingBottom: 12 * scale },
+                { paddingBottom: 6 * scale },
                 rise(timeline.action, riseDistance.action),
               ]}
             >
-              <View
-                style={[styles.lip, { backgroundColor: colors.primaryLip }]}
-              >
-                <PrimaryButton label="Continue" onPress={onContinue} />
-              </View>
+              <CelebrationButton label="Continue" onPress={onContinue} />
             </Animated.View>
           </View>
         </ScrollView>
@@ -237,16 +238,15 @@ function Anchor({ scale, children }: { scale: number; children: ReactNode }) {
 function Rays({
   art,
   clock,
-  spin,
   scale,
 }: {
   art: SuccessArt;
   clock: Animated.Value;
-  spin: Animated.Value;
   scale: number;
 }) {
   const size = 640 * scale;
-  const pulse = sampled(spin, rayPulse, 0, 1, rayLoop.pulses * 8);
+  // The breath has a period near 2.6 s, so it needs more samples than a rise.
+  const pulse = sampled(clock, raysPulse.at, 0, successMotionEnd, 64);
   return (
     <Animated.View
       testID="success-rays"
@@ -259,12 +259,7 @@ function Rays({
         opacity: along(clock, timeline.raysOpacity),
         transform: [
           { scale: Animated.multiply(along(clock, timeline.raysScale), pulse) },
-          {
-            rotate: spin.interpolate({
-              inputRange: [0, 1],
-              outputRange: ['0deg', '360deg'],
-            }),
-          },
+          { rotate: degrees(along(clock, raysTurn)) },
         ],
       }}
     >
@@ -494,7 +489,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     textAlign: 'center',
   },
+  stats: { width: '100%' },
   spacer: { flexGrow: 1, minHeight: 24 },
   action: { width: '100%' },
-  lip: { borderRadius: radii.pill, paddingBottom: 4 },
 });
