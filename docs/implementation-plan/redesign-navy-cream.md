@@ -92,15 +92,15 @@ a drive can pick it with the Light / Dark row in Settings.
 
 ## Status
 
-| Step | PR      | State  |
-| ---- | ------- | ------ |
-| 1    | #618    | Merged |
-| 2    | #619    | Merged |
-| 3    | #623    | Open   |
-| 4    | #622    | Open   |
-| 5    | #620    | Merged |
-| 6    | #621    | Merged |
-| 7    | #625    | Merged |
-| 8    | #624    | Merged |
-| 9    | #626    | Open   |
-| 10   | this PR | Open   |
+| Step | PR   | State  |
+| ---- | ---- | ------ |
+| 1    | #618 | Merged |
+| 2    | #619 | Merged |
+| 3    | #623 | Open   |
+| 4    | #622 | Open   |
+| 5    | #620 | Merged |
+| 6    | #621 | Merged |
+| 7    | #625 | Merged |
+| 8    | #624 | Merged |
+| 9    | #626 | Open   |
+| 10   | #627 | Open   |
