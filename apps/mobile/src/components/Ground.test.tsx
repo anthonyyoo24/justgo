@@ -45,27 +45,24 @@ function gradientOf(screen: Awaited<ReturnType<typeof draw>>, testID: string) {
 }
 
 it.each([
-  ['light', ['#F9EFE8', '#F9EFE8', '#F8F0E9'], '#FCE1CB', 0.64],
-  [
-    'dark',
-    ['#1A3B5B', '#142F46', '#0B2133'],
-    'rgba(252, 225, 203, 0.30)',
-    0.62,
-  ],
+  ['light', ['#F9EFE8', '#F9EFE8', '#F8F0E9'], 1, 0.64],
+  // Board A5 lights the navy top at 30% of #FCE1CB. iOS draws the alpha only
+  // from `stopOpacity`, so the stop carries it there.
+  ['dark', ['#1A3B5B', '#142F46', '#0B2133'], 0.3, 0.62],
 ] as const)(
   'paints the %s board ground: stops at 0, 42% and 100%, and a glow that fades at its reach',
-  async (appearance, gradient, glow, reach) => {
+  async (appearance, gradient, glowAlpha, reach) => {
     const screen = await draw(appearance);
     const linear = gradientOf(screen, 'screen-ground-fill');
     expect(linear.stops).toEqual([
-      [0, gradient[0], undefined],
-      [0.42, gradient[1], undefined],
-      [1, gradient[2], undefined],
+      [0, gradient[0], 1],
+      [0.42, gradient[1], 1],
+      [1, gradient[2], 1],
     ]);
     const radial = gradientOf(screen, 'screen-ground-glow');
     expect(radial.stops).toEqual([
-      [0, glow, 1],
-      [reach, glow, 0],
+      [0, '#FCE1CB', glowAlpha],
+      [reach, '#FCE1CB', 0],
     ]);
     // `radial-gradient(120% 55% at 50% -8%)` over a 55 x 120 box stretched to
     // the screen: a circle of radius 66 is 120% of the width and 55% of the
@@ -111,9 +108,8 @@ it.each([
     const stops = screen.container
       .queryAll((node) => node.props.id === id)[0]!
       .queryAll((node) => node.type === 'Stop')
-      .map((stop) => stop.props.stopColor as string);
-    expect(stops.map((color) => Number(/([\d.]+)\)$/.exec(color)![1]))).toEqual(
-      [...alphas, 0],
-    );
+      .map((stop) => stop.props.stopOpacity as number);
+    // The fade's alpha lives in `stopOpacity`, the one alpha iOS draws.
+    expect(stops).toEqual([...alphas, 0]);
   },
 );

@@ -29,6 +29,7 @@ import {
 import { colors as palette, fontFamilies, layout } from '../../../theme/tokens';
 import { ProgressSkeleton, useProgressShimmer } from './ProgressSkeleton';
 import { calendarCells, dayLabel, monthLabel } from '../calendar-dates';
+import { stopPaint } from '../../../theme/stop-paint';
 export type ProgressCalendarProps = {
   month: string;
   journalDates?: string[] | undefined;
@@ -399,8 +400,8 @@ function Flame() {
     >
       <Defs>
         <LinearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#F2A882" />
-          <Stop offset="1" stopColor="#D9714F" />
+          <Stop offset="0" {...stopPaint('#F2A882')} />
+          <Stop offset="1" {...stopPaint('#D9714F')} />
         </LinearGradient>
       </Defs>
       <Path
@@ -543,7 +544,7 @@ function TodayFill() {
             <Stop
               key={stop.offset}
               offset={stop.offset}
-              stopColor={stop.color}
+              {...stopPaint(stop.color)}
             />
           ))}
         </RadialGradient>

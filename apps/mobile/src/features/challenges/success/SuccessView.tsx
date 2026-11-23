@@ -37,6 +37,7 @@ import {
 } from './motion';
 import { successArt, type SuccessArt } from './palette';
 import { along, degrees, Ground, sampled, useNativeDriver } from './scene';
+import { stopPaint } from '../../../theme/stop-paint';
 
 /**
  * The Success celebration: rays open behind a hexagon badge, the check draws,
@@ -259,8 +260,8 @@ function Rays({
             r={rays.fadeRadius}
             gradientUnits="userSpaceOnUse"
           >
-            <Stop offset="0" stopColor={art.ray} stopOpacity={art.rayOpacity} />
-            <Stop offset="1" stopColor={art.ray} stopOpacity="0" />
+            <Stop offset="0" {...stopPaint(art.ray, art.rayOpacity)} />
+            <Stop offset="1" {...stopPaint(art.ray, 0)} />
           </RadialGradient>
           <RadialGradient
             id="success-ray-glow"
@@ -269,12 +270,8 @@ function Rays({
             r={rays.glowRadius}
             gradientUnits="userSpaceOnUse"
           >
-            <Stop
-              offset="0"
-              stopColor={art.ray}
-              stopOpacity={art.glowOpacity}
-            />
-            <Stop offset="1" stopColor={art.ray} stopOpacity="0" />
+            <Stop offset="0" {...stopPaint(art.ray, art.glowOpacity)} />
+            <Stop offset="1" {...stopPaint(art.ray, 0)} />
           </RadialGradient>
         </Defs>
         <Path d={rays.path} fill="url(#success-ray-fade)" />
@@ -322,8 +319,8 @@ function Badge({
       >
         <Defs>
           <LinearGradient id="success-badge-face" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={art.badgeTop} />
-            <Stop offset="1" stopColor={art.badgeBottom} />
+            <Stop offset="0" {...stopPaint(art.badgeTop)} />
+            <Stop offset="1" {...stopPaint(art.badgeBottom)} />
           </LinearGradient>
         </Defs>
         <Path d={badge.rim} fill={art.badgeRim} />

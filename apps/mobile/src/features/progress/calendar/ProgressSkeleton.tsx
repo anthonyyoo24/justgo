@@ -11,6 +11,7 @@ import {
 import { useReduceMotion } from '../../../platform/motion/motion';
 import { useTheme } from '../../../platform/appearance/appearance';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { stopPaint } from '../../../theme/stop-paint';
 
 // One clock keeps the calendar and summary highlights moving together.
 export function useProgressShimmer(loading: boolean) {
@@ -74,21 +75,9 @@ export function ProgressSkeleton({
           <Svg width="100%" height="100%">
             <Defs>
               <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0.35">
-                <Stop
-                  offset="0"
-                  stopColor={colors.background}
-                  stopOpacity="0"
-                />
-                <Stop
-                  offset="0.5"
-                  stopColor={colors.background}
-                  stopOpacity="0.95"
-                />
-                <Stop
-                  offset="1"
-                  stopColor={colors.background}
-                  stopOpacity="0"
-                />
+                <Stop offset="0" {...stopPaint(colors.background, 0)} />
+                <Stop offset="0.5" {...stopPaint(colors.background, 0.95)} />
+                <Stop offset="1" {...stopPaint(colors.background, 0)} />
               </LinearGradient>
             </Defs>
             <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />

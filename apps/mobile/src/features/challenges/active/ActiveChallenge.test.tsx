@@ -18,6 +18,7 @@ import {
 import { themes, type Appearance } from '../../../theme/palettes';
 import { ActiveChallenge, outcomeArmDelayMs } from './ActiveChallenge';
 import { glowBreathMs } from './TimerRing';
+import { stopPaint } from '../../../theme/stop-paint';
 jest.mock('expo-router', () => ({ Link: () => null }));
 jest.mock('../../../app-support/providers/AppProvider', () => ({}));
 jest.mock('react-native-svg', () =>
@@ -401,9 +402,16 @@ it.each([
         (node) => node.type === 'RadialGradient' && node.props.id === discId,
       )[0]!
       .queryAll((node) => node.type === 'Stop');
-    expect(stops.map((stop) => stop.props.stopColor)).toEqual(
-      Array(3).fill(colors.timerRingDisc),
-    );
+    expect(
+      stops.map((stop) => ({
+        stopColor: stop.props.stopColor,
+        stopOpacity: stop.props.stopOpacity,
+      })),
+    ).toEqual([
+      stopPaint(colors.timerRingDisc),
+      stopPaint(colors.timerRingDisc, 0.58),
+      stopPaint(colors.timerRingDisc, 0),
+    ]);
     // AC1C rings the timer with a 380pt halo on its 236pt ring; AC1 has none.
     const halo = screen.queryByTestId('active-timer-halo', decorative);
     if (appearance === 'dark') {
@@ -425,12 +433,16 @@ it.each([
           (node) => node.type === 'RadialGradient' && node.props.id === haloId,
         )[0]!
         .queryAll((node) => node.type === 'Stop')
-        .map((stop) => [stop.props.offset, stop.props.stopColor]),
+        .map((stop) => [
+          stop.props.offset,
+          stop.props.stopColor,
+          stop.props.stopOpacity,
+        ]),
     ).toEqual([
-      [0.52, 'rgba(255, 252, 248, 0)'],
-      [0.64, 'rgba(244, 164, 108, 0.18)'],
-      [0.78, 'rgba(252, 225, 203, 0.26)'],
-      [1, 'rgba(252, 225, 203, 0)'],
+      [0.52, '#FFFCF8', 0],
+      [0.64, '#F4A46C', 0.18],
+      [0.78, '#FCE1CB', 0.26],
+      [1, '#FCE1CB', 0],
     ]);
   },
 );

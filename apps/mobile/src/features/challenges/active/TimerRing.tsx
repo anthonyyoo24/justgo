@@ -12,6 +12,7 @@ import Svg, {
 import { MotionContext } from '../../../platform/motion/motion';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { useSvgId } from '../success/scene';
+import { stopPaint } from '../../../theme/stop-paint';
 
 // Board AC1 draws a 236pt ring of radius 113 with a 10pt stroke.
 const box = 236;
@@ -100,7 +101,7 @@ export function TimerRing({
                 <Stop
                   key={stop.offset}
                   offset={stop.offset}
-                  stopColor={stop.color}
+                  {...stopPaint(stop.color)}
                 />
               ))}
             </RadialGradient>
@@ -185,13 +186,9 @@ export function TimerRing({
       >
         <Defs>
           <RadialGradient id={discId} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={colors.timerRingDisc} />
-            <Stop
-              offset="0.6"
-              stopColor={colors.timerRingDisc}
-              stopOpacity={0.58}
-            />
-            <Stop offset="1" stopColor={colors.timerRingDisc} stopOpacity={0} />
+            <Stop offset="0" {...stopPaint(colors.timerRingDisc)} />
+            <Stop offset="0.6" {...stopPaint(colors.timerRingDisc, 0.58)} />
+            <Stop offset="1" {...stopPaint(colors.timerRingDisc, 0)} />
           </RadialGradient>
         </Defs>
         <Circle

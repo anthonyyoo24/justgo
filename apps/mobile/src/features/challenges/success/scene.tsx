@@ -8,6 +8,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import type { Track } from './motion';
+import { stopPaint } from '../../../theme/stop-paint';
 
 /** Shared by the Success and streak scenes. */
 export const useNativeDriver = Platform.OS !== 'web';
@@ -94,13 +95,13 @@ export function Ground({
     >
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={gradient[0]} />
-          <Stop offset="0.5" stopColor={gradient[1]} />
-          <Stop offset="1" stopColor={gradient[2]} />
+          <Stop offset="0" {...stopPaint(gradient[0])} />
+          <Stop offset="0.5" {...stopPaint(gradient[1])} />
+          <Stop offset="1" {...stopPaint(gradient[2])} />
         </LinearGradient>
         <RadialGradient id={`${id}-glow`} cx="50%" cy="-8%" rx="120%" ry="55%">
-          <Stop offset="0" stopColor={glow} stopOpacity="1" />
-          <Stop offset="1" stopColor={glow} stopOpacity="0" />
+          <Stop offset="0" {...stopPaint(glow)} />
+          <Stop offset="1" {...stopPaint(glow, 0)} />
         </RadialGradient>
       </Defs>
       <Rect width="100%" height="100%" fill={`url(#${id})`} />

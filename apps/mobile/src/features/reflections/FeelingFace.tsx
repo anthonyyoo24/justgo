@@ -10,6 +10,7 @@ import type { FeelingCode } from '@justgo/contracts';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../platform/appearance/appearance';
 import { colors } from '../../theme/tokens';
+import { stopPaint } from '../../theme/stop-paint';
 
 // The ring sits outside the face, a 3pt gap then a 2.5pt line, so choosing a
 // face never moves the row. It is an SVG stroke because web snaps a 2.5pt
@@ -104,8 +105,8 @@ export function FeelingFace({
       <Svg width={size} height={size} aria-hidden>
         <Defs>
           <RadialGradient id={gradient} cx="50%" cy="40%" rx="60%" ry="60%">
-            <Stop offset="0" stopColor={face.center} />
-            <Stop offset="1" stopColor={face.edge} />
+            <Stop offset="0" {...stopPaint(face.center)} />
+            <Stop offset="1" {...stopPaint(face.edge)} />
           </RadialGradient>
         </Defs>
         <Circle

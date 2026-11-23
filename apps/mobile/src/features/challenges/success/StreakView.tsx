@@ -44,6 +44,7 @@ import {
   useSvgId,
 } from './scene';
 import { StreakWeek } from './StreakWeek';
+import { stopPaint } from '../../../theme/stop-paint';
 
 /** The flame grows about the middle of its base. */
 const flameOrigin = '50% 96%';
@@ -250,13 +251,13 @@ function FlameStage({
         >
           <Defs>
             <LinearGradient id={flameId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={art.top} />
-              <Stop offset="0.5" stopColor={art.mid} />
-              <Stop offset="1" stopColor={art.bottom} />
+              <Stop offset="0" {...stopPaint(art.top)} />
+              <Stop offset="0.5" {...stopPaint(art.mid)} />
+              <Stop offset="1" {...stopPaint(art.bottom)} />
             </LinearGradient>
             <LinearGradient id={coreId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={art.bottom} />
-              <Stop offset="1" stopColor={art.core} />
+              <Stop offset="0" {...stopPaint(art.bottom)} />
+              <Stop offset="1" {...stopPaint(art.core)} />
             </LinearGradient>
           </Defs>
           <Path
