@@ -6,6 +6,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { Screen } from '../../components/Screen';
 import { ScaledText as Text } from '../../components/typography/ScaledText';
 import { useTheme } from '../../platform/appearance/appearance';
+import { SavedAppearance } from '../../platform/appearance/AppearancePreferencesProvider';
 import { typography } from '../../theme/tokens';
 
 /**
@@ -14,11 +15,18 @@ import { typography } from '../../theme/tokens';
  * is not shown because it can contain user-entered text.
  */
 export function RouteErrorScreen({ error, retry }: ErrorBoundaryProps) {
-  // Outside the providers this reads the default theme, as `Screen` does.
-  const { colors } = useTheme();
   useEffect(() => {
     errorReporter.capture(error);
   }, [error]);
+  return (
+    <SavedAppearance>
+      <RouteError retry={retry} />
+    </SavedAppearance>
+  );
+}
+
+function RouteError({ retry }: Pick<ErrorBoundaryProps, 'retry'>) {
+  const { colors } = useTheme();
   return (
     <Screen title="Something went wrong">
       <Text
