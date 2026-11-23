@@ -1,5 +1,8 @@
 import { test, expect } from '../../../../e2e/support/fixtures';
-import { signInFixture } from '../../../../e2e/support/managed-account';
+import {
+  continueToReflection,
+  signInFixture,
+} from '../../../../e2e/support/managed-account';
 import { localJournalEntries } from '../../../../e2e/support/journal';
 import { capture, writeProof } from './evidence';
 
@@ -32,7 +35,7 @@ test('challenge-complete: a signed-in fixture completes a card, saves a reflecti
   await expect(page.getByText('That’s a win!', { exact: true })).toBeVisible();
   await capture(page, 'challenge', '03-success');
 
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await continueToReflection(page);
   await page.getByLabel('Your reflection', { exact: true }).fill(reflection);
   await expect(
     page.getByRole('button', { name: 'Save Reflection', exact: true }),

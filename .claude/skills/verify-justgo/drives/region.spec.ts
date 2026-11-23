@@ -1,5 +1,8 @@
 import { test, expect } from '../../../../e2e/support/fixtures';
-import { signInFixture } from '../../../../e2e/support/managed-account';
+import {
+  continueToReflection,
+  signInFixture,
+} from '../../../../e2e/support/managed-account';
 import { capture, writeProof } from './evidence';
 
 type Seen = { method: string; path: string; region: string | undefined };
@@ -41,7 +44,7 @@ test('region-pin: every API request from sign-in to a saved reflection carries x
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
   await expect(page.getByText('That’s a win!', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await continueToReflection(page);
   await page
     .getByLabel('Your reflection', { exact: true })
     .fill('Synthetic region reflection.');
