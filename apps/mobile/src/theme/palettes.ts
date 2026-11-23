@@ -52,6 +52,21 @@ export type ThemeColors = {
   ringGlow: string;
   ringLabel: string;
 
+  /** A see-through surface on the ground, such as the Progress month summary. */
+  panel: string;
+  panelBorder: string;
+  /** The ring around an active day. */
+  ring: string;
+  /** The glow around today and behind the current streak. */
+  glow: string;
+  /** Days that have not happened yet. */
+  faintText: string;
+  /** A text box drawn on the ground, such as the reflection writing box. */
+  field: string;
+  fieldBorder: string;
+  /** The glow around a chosen choice, such as the reflection face ring. */
+  selectionGlow: string;
+
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
   scrim: string;
@@ -110,6 +125,15 @@ const cream: ThemeColors = {
   ringGlow: 'rgba(241, 164, 113, 0.5)',
   ringLabel: '#4A5E72',
 
+  panel: '#FFFCF8',
+  panelBorder: '#E6D2C1',
+  ring: 'rgba(20, 47, 70, 0.34)',
+  glow: 'rgba(241, 164, 113, 0.6)',
+  faintText: '#98A3AE',
+  field: '#FFFCF8',
+  fieldBorder: '#E6D2C1',
+  selectionGlow: 'transparent',
+
   dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
 };
@@ -156,6 +180,15 @@ const navy: ThemeColors = {
   ringTrack: 'rgba(249, 239, 232, 0.12)',
   ringGlow: 'rgba(252, 225, 203, 0.45)',
   ringLabel: colors.peach,
+
+  panel: 'rgba(249, 239, 232, 0.06)',
+  panelBorder: 'rgba(249, 239, 232, 0.14)',
+  ring: 'rgba(252, 225, 203, 0.42)',
+  glow: 'rgba(252, 225, 203, 0.42)',
+  faintText: 'rgba(249, 239, 232, 0.26)',
+  field: 'rgba(249, 239, 232, 0.06)',
+  fieldBorder: 'rgba(249, 239, 232, 0.16)',
+  selectionGlow: 'rgba(252, 225, 203, 0.35)',
 
   dialog: '#FFFCF8',
   scrim: 'rgba(2, 10, 18, 0.62)',
