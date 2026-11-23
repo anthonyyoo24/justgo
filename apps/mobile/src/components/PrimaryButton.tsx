@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { ScaledText as Text } from './typography/ScaledText';
-import { colors, layout, radii, spacing, typography } from '../theme/tokens';
+import { useTheme } from '../platform/appearance/appearance';
+import { layout, radii, spacing, typography } from '../theme/tokens';
 
 export function PrimaryButton({
   label,
@@ -13,6 +14,7 @@ export function PrimaryButton({
   busy?: boolean;
   disabled?: boolean;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -20,18 +22,25 @@ export function PrimaryButton({
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: colors.primary },
+        pressed && styles.pressed,
+      ]}
     >
       {busy ? (
         <ActivityIndicator
-          color={colors.white}
+          color={colors.onPrimary}
           size="small"
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel={`${label} in progress`}
         />
       ) : (
-        <Text maxFontSizeMultiplier={2} style={styles.label}>
+        <Text
+          maxFontSizeMultiplier={2}
+          style={[styles.label, { color: colors.onPrimary }]}
+        >
           {label}
         </Text>
       )}
@@ -41,7 +50,6 @@ export function PrimaryButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: layout.buttonHeight,
-    backgroundColor: colors.ink,
     borderRadius: radii.pill,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xl,
@@ -53,7 +61,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   label: {
     ...typography.label,
-    color: colors.white,
     textAlign: 'center',
     flexShrink: 1,
   },

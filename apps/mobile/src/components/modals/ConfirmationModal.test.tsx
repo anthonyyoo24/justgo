@@ -2,6 +2,8 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 import { ConfirmationModal } from './ConfirmationModal';
 import { colors } from '../../theme/tokens';
+import { themes } from '../../theme/palettes';
+import { AppearanceContext } from '../../platform/appearance/appearance';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
 
 const originalWindow = Dimensions.get('window');
@@ -53,8 +55,11 @@ it('retains modal isolation, device safe areas and accessible destructive action
     'accessibilityViewIsModal',
     true,
   );
+  expect(screen.getByRole('button', { name: props.confirmLabel })).toHaveStyle({
+    backgroundColor: '#B3261E',
+  });
   expect(screen.getByText(props.confirmLabel)).toHaveStyle({
-    color: '#B3261E',
+    color: colors.white,
   });
   await fireEvent.press(
     screen.getByRole('button', { name: props.confirmLabel }),
@@ -95,7 +100,10 @@ it('uses the normal action color for logout, including its loading indicator', a
   const screen = await render(
     <ConfirmationModal {...props} destructive={false} confirmLabel="Log out" />,
   );
-  expect(screen.getByText('Log out')).toHaveStyle({ color: colors.ink });
+  expect(screen.getByRole('button', { name: 'Log out' })).toHaveStyle({
+    backgroundColor: colors.ink,
+  });
+  expect(screen.getByText('Log out')).toHaveStyle({ color: colors.white });
   await screen.rerender(
     <ConfirmationModal
       {...props}
@@ -107,6 +115,48 @@ it('uses the normal action color for logout, including its loading indicator', a
   );
   expect(screen.getByRole('progressbar', { name: 'Logging out' })).toHaveProp(
     'color',
-    colors.ink,
+    colors.white,
   );
+});
+
+it('draws a white card with Cancel before a red Delete, left-aligned, in navy', async () => {
+  const navy = themes.dark.colors;
+  const screen = await render(
+    <AppearanceContext.Provider
+      value={{
+        ...themes.dark,
+        loading: false,
+        saving: false,
+        error: null,
+        setAppearance: async () => {},
+      }}
+    >
+      <ConfirmationModal {...props} />
+    </AppearanceContext.Provider>,
+  );
+  const dialog = screen.getByLabelText(props.title);
+  expect(dialog).toHaveStyle({ backgroundColor: navy.dialog });
+  expect(dialog.parent!.props.style).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ backgroundColor: navy.scrim }),
+    ]),
+  );
+  expect(screen.getByText(props.title)).toHaveStyle({ color: navy.cardText });
+  expect(screen.getByText(props.title)).not.toHaveStyle({
+    textAlign: 'center',
+  });
+  expect(screen.getByText(props.message)).toHaveStyle({
+    color: navy.cardMutedText,
+  });
+  expect(
+    screen
+      .getAllByRole('button')
+      .map((button) => button.props.accessibilityLabel),
+  ).toEqual(['Cancel', props.confirmLabel]);
+  expect(screen.getByRole('button', { name: props.confirmLabel })).toHaveStyle({
+    backgroundColor: navy.danger,
+  });
+  expect(screen.getByText(props.confirmLabel)).toHaveStyle({
+    color: navy.dialog,
+  });
 });

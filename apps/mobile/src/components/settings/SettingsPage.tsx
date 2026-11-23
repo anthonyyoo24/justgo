@@ -8,13 +8,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  colors,
-  fontFamilies,
-  layout,
-  spacing,
-  typography,
-} from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
+import { fontFamilies, layout, spacing, typography } from '../../theme/tokens';
 import { SettingsIcon } from './SettingsIcon';
 import { ScaledText } from '../typography/ScaledText';
 
@@ -29,10 +24,11 @@ export function SettingsPage({
   onBack?: (() => void) | undefined;
 }>) {
   const router = useRouter();
+  const { colors } = useTheme();
   const { fontScale, width } = useWindowDimensions();
   const expanded = fontScale > 1.3;
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
       <View style={[styles.column, styles.headerContainer]}>
         <View style={[styles.header, expanded && styles.expandedHeader]}>
           <Pressable
@@ -44,7 +40,11 @@ export function SettingsPage({
               (() =>
                 router.canGoBack() ? router.back() : router.replace(backHref))
             }
-            style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.back,
+              { backgroundColor: colors.card },
+              pressed && styles.pressed,
+            ]}
           >
             <SettingsIcon name="back" />
           </Pressable>
@@ -53,6 +53,7 @@ export function SettingsPage({
             maxFontSizeMultiplier={2}
             style={[
               styles.title,
+              { color: colors.text },
               expanded && styles.expandedTitle,
               expanded && width < 360 && styles.narrowTitle,
             ]}
@@ -75,7 +76,7 @@ export function SettingsPage({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.successCanvas },
+  safe: { flex: 1 },
   scrollViewport: { flex: 1 },
   scroll: { flexGrow: 1, alignItems: 'center' },
   column: {
@@ -108,7 +109,6 @@ const styles = StyleSheet.create({
     width: layout.minTouchTarget,
     height: layout.minTouchTarget,
     borderRadius: layout.minTouchTarget / 2,
-    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -118,7 +118,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.display,
     fontWeight: '700',
     letterSpacing: -0.5,
-    color: colors.ink,
     flex: 1,
     textAlign: 'center',
   },

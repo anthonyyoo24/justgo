@@ -1,7 +1,8 @@
 import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, layout, spacing, typography } from '../theme/tokens';
+import { useTheme } from '../platform/appearance/appearance';
+import { layout, spacing, typography } from '../theme/tokens';
 export function Screen({
   title,
   children,
@@ -12,9 +13,10 @@ export function Screen({
   accessory?: React.ReactNode;
   insetTop?: boolean;
 }>) {
+  const { colors } = useTheme();
   return (
     <SafeAreaView
-      style={styles.safe}
+      style={[styles.safe, { backgroundColor: colors.background }]}
       edges={insetTop ? ['top', 'left', 'right'] : ['left', 'right']}
     >
       <ScrollView
@@ -23,7 +25,10 @@ export function Screen({
       >
         <View style={styles.content}>
           <View style={styles.header}>
-            <Text accessibilityRole="header" style={styles.heading}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.heading, { color: colors.text }]}
+            >
               {title}
             </Text>
             {accessory}
@@ -35,7 +40,7 @@ export function Screen({
   );
 }
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper },
+  safe: { flex: 1 },
   scroll: { flexGrow: 1, alignItems: 'center' },
   content: {
     flexGrow: 1,
@@ -51,5 +56,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
-  heading: { ...typography.heading, color: colors.ink, flexShrink: 1 },
+  heading: { ...typography.heading, flexShrink: 1 },
 });

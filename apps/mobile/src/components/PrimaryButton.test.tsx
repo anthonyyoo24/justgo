@@ -1,5 +1,7 @@
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { PrimaryButton } from './PrimaryButton';
+import { themes } from '../theme/palettes';
+import { AppearanceContext } from '../platform/appearance/appearance';
 
 it('replaces visible text with one spinner while preserving the button name and blocking duplicate presses', async () => {
   const onPress = jest.fn();
@@ -45,4 +47,25 @@ it('retains the label without a spinner when disabled for a reason other than lo
     screen.getByRole('button', { name: 'Recover with key' }),
   );
   expect(onPress).not.toHaveBeenCalled();
+});
+
+it('fills with the navy primary role and labels with onPrimary', async () => {
+  const navy = themes.dark.colors;
+  const screen = await render(
+    <AppearanceContext.Provider
+      value={{
+        ...themes.dark,
+        loading: false,
+        saving: false,
+        error: null,
+        setAppearance: async () => {},
+      }}
+    >
+      <PrimaryButton label="Continue" onPress={() => {}} />
+    </AppearanceContext.Provider>,
+  );
+  expect(screen.getByRole('button', { name: 'Continue' })).toHaveStyle({
+    backgroundColor: navy.primary,
+  });
+  expect(screen.getByText('Continue')).toHaveStyle({ color: navy.onPrimary });
 });

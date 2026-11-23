@@ -44,6 +44,8 @@ export type ThemeColors = {
   tabInactive: string;
   chip: string;
 
+  /** The confirmation dialog card, whiter than `card` in navy. */
+  dialog: string;
   scrim: string;
 };
 
@@ -73,7 +75,7 @@ const cream: ThemeColors = {
   cardShadow: 'rgba(110, 70, 40, 0.12)',
   cardText: colors.ink,
   cardMutedText: '#6B809B',
-  divider: '#EADCCF',
+  divider: colors.border,
   iconChip: colors.peach,
   danger: '#B3261E',
   dangerSoft: '#F6DAD3',
@@ -82,9 +84,9 @@ const cream: ThemeColors = {
   primaryLip: colors.navyBorder,
   onPrimary: colors.white,
   outline: colors.border,
-  toggleOn: colors.navy,
-  toggleOff: '#E0D2C5',
-  toggleKnob: '#FFFCF8',
+  toggleOn: colors.ink,
+  toggleOff: colors.border,
+  toggleKnob: colors.white,
   segmentTrack: '#F1E2D6',
   segmentInactive: '#5A6B7C',
 
@@ -94,6 +96,7 @@ const cream: ThemeColors = {
   tabInactive: colors.border,
   chip: colors.peach,
 
+  dialog: colors.white,
   scrim: 'rgba(0, 0, 0, 0.4)',
 };
 
@@ -134,6 +137,7 @@ const navy: ThemeColors = {
   tabInactive: 'rgba(249, 239, 232, 0.5)',
   chip: 'rgba(252, 225, 203, 0.14)',
 
+  dialog: '#FFFCF8',
   scrim: 'rgba(2, 10, 18, 0.62)',
 };
 

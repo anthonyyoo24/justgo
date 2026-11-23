@@ -3,8 +3,10 @@ jest.mock('react-native-svg', () =>
 );
 import { act, render } from '@testing-library/react-native';
 import { Text, StyleSheet, Dimensions } from 'react-native';
-import { SettingsRowContent } from './SettingsRows';
+import { SettingsGroup, SettingsRowContent } from './SettingsRows';
 import { colors } from '../../theme/tokens';
+import { themes } from '../../theme/palettes';
+import { AppearanceContext } from '../../platform/appearance/appearance';
 
 const originalWindow = Dimensions.get('window');
 async function changeWindow(width: number, fontScale: number) {
@@ -132,4 +134,39 @@ it('lets enlarged signed-in subtext wrap naturally while preserving the existing
   const logo = screen.container.queryAll((node) => node.type === 'Svg')[0]!;
   expect(logo.props.width).toBe(20);
   expect(logo.props.height).toBe(20);
+});
+
+it('draws the group card, rows and divider from the navy roles', async () => {
+  const navy = themes.dark.colors;
+  const screen = await render(
+    <AppearanceContext.Provider
+      value={{
+        ...themes.dark,
+        loading: false,
+        saving: false,
+        error: null,
+        setAppearance: async () => {},
+      }}
+    >
+      <SettingsGroup title="Account">
+        <SettingsRowContent icon="account" label="Profile" status="Signed in" />
+        <SettingsRowContent icon="delete" label="Delete data" destructive />
+      </SettingsGroup>
+    </AppearanceContext.Provider>,
+  );
+  expect(screen.getByRole('header', { name: 'Account' })).toHaveStyle({
+    color: navy.text,
+  });
+  expect(screen.getByText('Profile')).toHaveStyle({ color: navy.cardText });
+  expect(screen.getByText('Signed in')).toHaveStyle({ color: navy.cardText });
+  expect(screen.getByText('Delete data')).toHaveStyle({ color: navy.danger });
+  const styled = (color: string, key: 'backgroundColor' | 'borderColor') =>
+    screen.container.queryAll(
+      (node) =>
+        node.type === 'View' &&
+        StyleSheet.flatten(node.props.style)?.[key] === color,
+    );
+  expect(styled(navy.card, 'backgroundColor')).toHaveLength(1);
+  expect(styled(navy.cardBorder, 'borderColor')).toHaveLength(1);
+  expect(styled(navy.divider, 'backgroundColor')).toHaveLength(1);
 });

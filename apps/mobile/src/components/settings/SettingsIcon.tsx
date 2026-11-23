@@ -1,6 +1,6 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { ProviderLogo } from '../auth/ProviderLogo';
-import { colors } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
 
 export type SettingsIconName =
   | 'back'
@@ -34,11 +34,13 @@ export type SettingsIconName =
 // They are decorative; each row supplies its own accessible name.
 export function SettingsIcon({
   name,
-  color = colors.ink,
+  color: requested,
 }: {
   name: SettingsIconName;
   color?: string;
 }) {
+  const fallback = useTheme().colors.cardText;
+  const color = requested ?? fallback;
   if (name === 'apple' || name === 'google')
     return <ProviderLogo provider={name} />;
   const paths: Record<Exclude<SettingsIconName, 'apple' | 'google'>, string> = {

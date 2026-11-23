@@ -1,26 +1,27 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router/js-tabs';
-import { colors } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
 import { NavigationIcon } from '../../components/NavigationIcon';
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         animation: 'none',
-        tabBarActiveTintColor: colors.white,
-        tabBarInactiveTintColor: colors.border,
+        tabBarActiveTintColor: colors.tabActive,
+        tabBarInactiveTintColor: colors.tabInactive,
         tabBarShowLabel: false,
         tabBarIconStyle: { marginTop: 5 + Math.min(insets.bottom, 5) },
         tabBarStyle: {
-          backgroundColor: colors.navy,
-          borderTopColor: colors.navyBorder,
+          backgroundColor: colors.tabBar,
+          borderTopColor: colors.tabBarBorder,
           height: 52 + Math.min(insets.bottom, 12),
           paddingTop: 0,
           paddingBottom: Math.min(insets.bottom, 8),
         },
-        sceneStyle: { backgroundColor: colors.cream },
+        sceneStyle: { backgroundColor: colors.background },
       }}
     >
       <Tabs.Screen

@@ -12,7 +12,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScaledText as Text } from '../typography/ScaledText';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
-import { colors, fontFamilies, layout, spacing } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
+import { fontFamilies, layout, radii, spacing } from '../../theme/tokens';
 
 type ConfirmationProps = {
   title: string;
@@ -30,6 +31,7 @@ type ConfirmationProps = {
 export function ConfirmationModal(props: ConfirmationProps) {
   // Read the existing window's insets before presenting the native modal.
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   return (
     <Modal
       transparent
@@ -44,6 +46,7 @@ export function ConfirmationModal(props: ConfirmationProps) {
         style={[
           styles.scrim,
           {
+            backgroundColor: colors.scrim,
             paddingTop: Math.max(spacing.xl, insets.top),
             paddingBottom: Math.max(spacing.xl, insets.bottom),
           },
@@ -69,7 +72,11 @@ function ConfirmationContent({
 }: ConfirmationProps) {
   const surface = useRef<ViewInstance>(null);
   const stacked = useWindowDimensions().fontScale > 1.3;
+  const { colors } = useTheme();
   useModalIsolation(surface);
+  const confirm = destructive
+    ? { fill: colors.danger, label: colors.dialog }
+    : { fill: colors.primary, label: colors.onPrimary };
   return (
     <View
       ref={surface}
@@ -80,18 +87,23 @@ function ConfirmationContent({
       onAccessibilityEscape={() => {
         if (!busy) onCancel();
       }}
-      style={styles.dialog}
+      style={[styles.dialog, { backgroundColor: colors.dialog }]}
     >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.copy}>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.cardText }]}
+        >
           {title}
         </Text>
-        <Text style={styles.message}>{message}</Text>
+        <Text style={[styles.message, { color: colors.cardMutedText }]}>
+          {message}
+        </Text>
         {error && (
           <Text
             accessibilityRole="alert"
             accessibilityLiveRegion="assertive"
-            style={[styles.message, styles.destructive]}
+            style={[styles.message, { color: colors.danger }]}
           >
             {error}
           </Text>
@@ -106,11 +118,15 @@ function ConfirmationContent({
           onPress={onCancel}
           style={({ pressed }) => [
             styles.action,
+            { borderColor: colors.cardBorder },
             stacked && styles.stackedAction,
             pressed && styles.pressed,
           ]}
         >
-          <Text maxFontSizeMultiplier={2} style={styles.actionLabel}>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={[styles.actionLabel, { color: colors.cardText }]}
+          >
             Cancel
           </Text>
         </Pressable>
@@ -123,14 +139,14 @@ function ConfirmationContent({
           onPress={onConfirm}
           style={({ pressed }) => [
             styles.action,
+            { backgroundColor: confirm.fill, borderColor: confirm.fill },
             stacked && styles.stackedAction,
-            stacked ? styles.stackedConfirm : styles.confirm,
             pressed && styles.pressed,
           ]}
         >
           {busy ? (
             <ActivityIndicator
-              color={destructive ? '#B3261E' : colors.ink}
+              color={confirm.label}
               accessible
               accessibilityRole="progressbar"
               accessibilityLabel={progressLabel}
@@ -138,7 +154,7 @@ function ConfirmationContent({
           ) : (
             <Text
               maxFontSizeMultiplier={2}
-              style={[styles.actionLabel, destructive && styles.destructive]}
+              style={[styles.actionLabel, { color: confirm.label }]}
             >
               {confirmLabel}
             </Text>
@@ -155,37 +171,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
   },
   dialog: {
     width: '100%',
-    maxWidth: 320,
+    maxWidth: 330,
     maxHeight: '100%',
-    borderRadius: 14,
+    borderRadius: 26,
     overflow: 'hidden',
-    backgroundColor: colors.white,
+    paddingBottom: spacing.xl,
   },
   scroll: { flexShrink: 1 },
-  copy: { padding: spacing.xl, gap: spacing.sm },
+  copy: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    gap: spacing.md,
+  },
   title: {
-    fontFamily: fontFamilies.semibold,
-    fontSize: 17,
-    lineHeight: 23,
-    color: colors.ink,
-    textAlign: 'center',
+    fontFamily: fontFamilies.display,
+    fontWeight: '700',
+    fontSize: 23,
+    lineHeight: 28,
   },
   message: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.ink,
-    textAlign: 'center',
+    fontFamily: fontFamilies.medium,
+    fontSize: 14,
+    lineHeight: 20,
   },
   actions: {
     flexDirection: 'row',
     flexShrink: 0,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
   },
   stackedActions: { flexDirection: 'column' },
   action: {
@@ -193,25 +210,18 @@ const styles = StyleSheet.create({
     minHeight: layout.buttonHeight,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
   },
   stackedAction: { flex: 0, width: '100%' },
-  confirm: {
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: colors.border,
-  },
-  stackedConfirm: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
   actionLabel: {
-    fontFamily: fontFamilies.semibold,
-    fontSize: 17,
-    lineHeight: 23,
-    color: colors.ink,
+    fontFamily: fontFamilies.bold,
+    fontSize: 15,
+    lineHeight: 20,
     textAlign: 'center',
     flexShrink: 1,
   },
-  destructive: { color: '#B3261E' },
-  pressed: { backgroundColor: colors.successCanvas },
+  pressed: { opacity: 0.85 },
 });

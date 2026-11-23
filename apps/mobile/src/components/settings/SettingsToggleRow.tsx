@@ -8,7 +8,7 @@ import {
   View,
   type KeyDownEvent,
 } from 'react-native';
-import { colors } from '../../theme/tokens';
+import { useTheme } from '../../platform/appearance/appearance';
 import type { SettingsIconName } from './SettingsIcon';
 import { SettingsRowContent } from './SettingsRows';
 
@@ -34,6 +34,7 @@ export function SettingsToggleRow({
   reduceMotion: boolean;
   onValueChange: (value: boolean) => void;
 }) {
+  const { colors } = useTheme();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
   const previousValue = useRef(value);
   useEffect(() => {
@@ -89,17 +90,25 @@ export function SettingsToggleRow({
         accessory={
           <View
             pointerEvents="none"
-            style={[styles.track, disabled && !busy && styles.disabled]}
+            style={[
+              styles.track,
+              { backgroundColor: colors.toggleOff },
+              disabled && !busy && styles.disabled,
+            ]}
           >
             <Animated.View
               testID="settings-toggle-fill"
-              style={[styles.fill, { opacity: progress }]}
+              style={[
+                styles.fill,
+                { backgroundColor: colors.toggleOn, opacity: progress },
+              ]}
             />
             <Animated.View
               testID="settings-toggle-thumb"
               style={[
                 styles.thumb,
                 {
+                  backgroundColor: colors.toggleKnob,
                   transform: [
                     {
                       translateX: progress.interpolate({
@@ -124,18 +133,15 @@ const styles = StyleSheet.create({
     height: 31,
     borderRadius: 16,
     padding: 2,
-    backgroundColor: colors.border,
   },
   fill: {
     ...StyleSheet.absoluteFill,
     borderRadius: 16,
-    backgroundColor: colors.ink,
   },
   thumb: {
     width: 27,
     height: 27,
     borderRadius: 14,
-    backgroundColor: colors.white,
   },
   disabled: { opacity: 0.5 },
 });
