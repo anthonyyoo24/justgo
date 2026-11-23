@@ -1,9 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScaledText as Text } from '../../components/typography/ScaledText';
 import { useActivityState } from '../providers/AppProvider';
 import { colors, radii, spacing, typography } from '../../theme/tokens';
+import type { JournalState } from '../../data/activity/model';
 import { actionableOperations } from './presentation';
 import { SavingDetailsModal } from './SavingDetailsModal';
 
@@ -12,9 +13,17 @@ type NoticeOptions = {
   navigationEnabled?: boolean;
   toastChannel?: string;
 };
+type Repository = NonNullable<
+  ReturnType<typeof useActivityState>['repository']
+>;
 // Every notice host shares one dismissal per repository, so a sheet does not
-// bring back a notice the user closed on the screen beneath it.
-const dismissedIssues = new WeakMap<object, string>();
+// bring back a notice the user closed on the screen beneath it. The dismissal
+// watches the store itself, so a failure that resolves and returns inside one
+// batched render is still announced again.
+const dismissedIssues = new WeakMap<
+  Repository,
+  { issueKey: string; stop: () => void }
+>();
 const dismissalListeners = new Set<() => void>();
 function subscribeDismissals(listener: () => void) {
   dismissalListeners.add(listener);
@@ -22,11 +31,31 @@ function subscribeDismissals(listener: () => void) {
     dismissalListeners.delete(listener);
   };
 }
-function setDismissedIssue(repository: object, issueKey: string | null) {
-  if (dismissedIssues.get(repository) === (issueKey ?? undefined)) return;
-  if (issueKey === null) dismissedIssues.delete(repository);
-  else dismissedIssues.set(repository, issueKey);
+function notifyDismissals() {
   for (const listener of dismissalListeners) listener();
+}
+function isResolved(state: JournalState) {
+  return (
+    state.hydrationError !== 'unreadable' &&
+    !state.warning?.visible &&
+    !actionableOperations(state).length
+  );
+}
+function forgetDismissal(repository: Repository) {
+  const dismissal = dismissedIssues.get(repository);
+  if (!dismissal) return;
+  dismissal.stop();
+  dismissedIssues.delete(repository);
+  notifyDismissals();
+}
+function dismissIssue(repository: Repository, issueKey: string) {
+  dismissedIssues.get(repository)?.stop();
+  const stop = repository.store.subscribe((state) => {
+    // Forget a resolved episode, so a later failure can be announced again.
+    if (isResolved(state)) forgetDismissal(repository);
+  });
+  dismissedIssues.set(repository, { issueKey, stop });
+  notifyDismissals();
 }
 
 export function SavingNotice(options: NoticeOptions = {}) {
@@ -34,12 +63,7 @@ export function SavingNotice(options: NoticeOptions = {}) {
   const operations = state ? actionableOperations(state) : [];
   const unreadable = state?.hydrationError === 'unreadable';
   const warning = !!state?.warning?.visible;
-  const resolved = !unreadable && !warning && !operations.length;
-  useEffect(() => {
-    // Forget a resolved episode, so a later failure can be announced again.
-    if (repository && resolved) setDismissedIssue(repository, null);
-  }, [repository, resolved]);
-  if (!state || !repository || resolved) return null;
+  if (!state || !repository || isResolved(state)) return null;
   const episode = `${unreadable ? 'storage' : ''}:${state.warning?.episode ?? ''}:${operations.map((operation) => `${operation.id}:${operation.state}:${operation.code}`).join(',')}`;
   return (
     <NoticeEpisode
@@ -60,7 +84,7 @@ function NoticeEpisode({
   navigationEnabled = true,
   toastChannel = 'activity',
 }: NoticeOptions & {
-  repository: NonNullable<ReturnType<typeof useActivityState>['repository']>;
+  repository: Repository;
   issueKey: string;
   unreadable: boolean;
   warning: boolean;
@@ -70,8 +94,9 @@ function NoticeEpisode({
     null,
   );
   const hidden =
-    useSyncExternalStore(subscribeDismissals, () =>
-      dismissedIssues.get(repository),
+    useSyncExternalStore(
+      subscribeDismissals,
+      () => dismissedIssues.get(repository)?.issueKey,
     ) === issueKey;
   const expanded = expandedFor === repository;
   const copy =
@@ -114,7 +139,7 @@ function NoticeEpisode({
               accessibilityRole="button"
               accessibilityLabel={copy.close}
               onPress={() => {
-                setDismissedIssue(repository, issueKey);
+                dismissIssue(repository, issueKey);
                 if (warning) repository.dismissWarning();
               }}
               style={styles.close}
