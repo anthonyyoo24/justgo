@@ -1,20 +1,24 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useDeckProgress } from '../deck/useDeckProgress';
-import { MissingCompletion, useOwnedAttempt } from './owned-attempt';
+import {
+  CompletionLoading,
+  MissingCompletion,
+  useOwnedAttempt,
+} from './owned-attempt';
 import { SuccessView } from './SuccessView';
 import { useSuccessContinue } from './useSuccessContinue';
 
 export function SuccessScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId?: string }>();
-  const attempt = useOwnedAttempt(attemptId);
+  const owned = useOwnedAttempt(attemptId);
   const continueFromSuccess = useSuccessContinue();
-  const progress = useDeckProgress();
-  if (attempt)
-    return (
-      <SuccessView
-        progress={progress}
-        onContinue={() => continueFromSuccess(attempt.id)}
-      />
-    );
-  return <MissingCompletion />;
+  switch (owned.status) {
+    case 'loading':
+      return <CompletionLoading testID="success-loading" />;
+    case 'missing':
+      return <MissingCompletion />;
+    case 'found':
+      return (
+        <SuccessView onContinue={() => continueFromSuccess(owned.attempt.id)} />
+      );
+  }
 }

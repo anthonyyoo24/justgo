@@ -35,8 +35,10 @@ jest.mock('expo-router', () => ({
 jest.mock('../../../app-support/providers/AppProvider', () => ({
   useRuntime: () => mockRuntime,
   useIdentity: () => ({ account: mockAccount, collectionId: null }),
-  useJournal: () => ({ accountId: mockOwner, getAttempt: mockGetAttempt }),
-  useActivityState: () => ({ state: mockJournal }),
+  useActivityState: () => ({
+    repository: { accountId: mockOwner, getAttempt: mockGetAttempt },
+    state: mockJournal && { ...mockJournal, ready: true },
+  }),
 }));
 beforeEach(() => {
   mockId = uuid(1);

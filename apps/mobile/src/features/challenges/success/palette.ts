@@ -56,36 +56,6 @@ export const successArt: Record<Appearance, SuccessArt> = {
 };
 
 /**
- * The Success stat cards from the motion board. Each card is drawn in its own
- * color with a label on top and a body below. In navy the value takes the
- * card color, and in cream it is ink.
- */
-export type StatArt = {
-  streak: string;
-  week: string;
-  label: string;
-  body: string;
-  value: string | null;
-};
-
-export const statArt: Record<Appearance, StatArt> = {
-  light: {
-    streak: '#F2BF9D',
-    week: '#92CDAF',
-    label: colors.ink,
-    body: colors.white,
-    value: colors.ink,
-  },
-  dark: {
-    streak: colors.peach,
-    week: '#92CDAF',
-    label: colors.ink,
-    body: colors.navyBorder,
-    value: null,
-  },
-};
-
-/**
  * The streak flame's gradient stops from the motion board, top to bottom,
  * then its light core. Sparks are the burst's colors: the first for the
  * light streaks, the rest for the small shapes. Embers drift off the flame.

@@ -17,7 +17,6 @@ import { useRuntime } from '../../../app-support/providers/AppProvider';
 import { useDelayedBusy } from '../../../lib/useDelayedBusy';
 import { ActiveChallengeContent } from './ActiveChallengeContent';
 import { useChallengeActivity } from './ChallengeActivityProvider';
-import { useDeckProgress } from '../deck/useDeckProgress';
 import { SuccessView } from '../success/SuccessView';
 import { useSuccessContinue } from '../success/useSuccessContinue';
 
@@ -49,7 +48,6 @@ export function ChallengeFlowScreen() {
   );
   const router = useRouter();
   const continueFromSuccess = useSuccessContinue();
-  const progress = useDeckProgress();
   const focused = useIsFocused();
   const savingVisible = useDelayedBusy(state.saving && focused);
   useEffect(() => {
@@ -72,7 +70,6 @@ export function ChallengeFlowScreen() {
         importantForAccessibility={completed ? 'auto' : 'no-hide-descendants'}
       >
         <SuccessView
-          progress={progress}
           insets={insets}
           playing={completed}
           onContinue={() => {

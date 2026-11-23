@@ -6,8 +6,12 @@
  */
 export const successMotionEnd = 3200;
 
-/** The board's frame size and the badge center inside the art area. */
-export const frame = { width: 390, artHeight: 272, badgeY: 120 } as const;
+/**
+ * The board's frame width, and the badge center inside the art area. The art
+ * starts just above the badge's rim and keeps the board's 152 points from the
+ * badge center to the title.
+ */
+export const frame = { width: 390, artHeight: 212, badgeY: 60 } as const;
 
 const clamp = (value: number, min = 0, max = 1) =>
   Math.min(max, Math.max(min, value));
@@ -63,28 +67,6 @@ export const raysPulse = track(
   successMotionEnd,
   (t) => 1 + 0.06 * Math.sin(t / 420),
 );
-
-/** The board's stat cards pop in 180 ms apart, and each value counts up as its card lands. */
-const cardAt = (index: number) => 820 + index * 180;
-const cardIn = (index: number) => (t: number) => segment(t, cardAt(index), 440);
-export const statCard = (index: number) => ({
-  opacity: track(cardAt(index), 440, (t) => clamp(cardIn(index)(t) * 3)),
-  translateY: track(
-    cardAt(index),
-    440,
-    (t) => (1 - outCubic(cardIn(index)(t))) * 18,
-  ),
-  scale: track(cardAt(index), 440, (t) => {
-    const p = cardIn(index)(t);
-    return p <= 0 ? 0.6 : lerp(0.6, 1, outBack(p, 2.2));
-  }),
-});
-/** How far a card's value has counted, from 0 to 1. */
-export const statCount = (index: number, t: number) =>
-  outCubic(segment(t, cardAt(index) + 100, 620));
-/** The value a card shows partway through its count, never below 1 on the way up. */
-export const countedTo = (value: number, p: number) =>
-  p >= 1 ? value : Math.min(value, Math.max(1, Math.round(value * p)));
 
 // Badge geometry, centered on (0, 0).
 const hexagon = (radius: number, dy = 0) =>
