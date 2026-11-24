@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,6 +35,12 @@ test('denies a while or until loop that sleeps', () => {
     '(while ! kill -0 1; do sleep 1; done)',
     'if a; then while b; do sleep 1; done; fi',
     'while ! grep -q Ready log; do\n  /bin/sleep 0.5\ndone',
+    'time while true; do sleep 1; done',
+    'time -p until x; do sleep 1; done',
+    'until sleep 1 && test -e f; do :; done',
+    'while true; do echo done; sleep 1; done',
+    'for i in 1 2; do while x; do sleep 1; done; done',
+    'while x; do { sleep 1; }; done',
   ])
     assert.equal(blocks(command), true, command);
 });
@@ -51,6 +57,9 @@ test('allows bounded loops, input loops and loops that never sleep', () => {
     'sleep 1 && while true; do echo; done',
     'echo "while you wait, sleep"',
     'git commit -m "until sleep"',
+    'i=0; while [ $i -lt 3 ]; do i=$((i+1)); done; sleep 5',
+    'while x; do echo; done\nsleep 1',
+    'git log --until yesterday; sleep 1',
   ])
     assert.equal(blocks(command), false, command);
 });
@@ -61,6 +70,9 @@ test('the hook reads long text in linear time', () => {
     'sleep 1; '.repeat(20_000),
     `while ${'a '.repeat(100_000)}`,
     `${'while read x; '.repeat(20_000)}sleep 1`,
+    `while${'\n'.repeat(50_000)}sleep`,
+    `${'do '.repeat(50_000)}sleep`,
+    `${'! '.repeat(50_000)}while x; do sleep 1; done`,
   ]) {
     const start = performance.now();
     blocks(text);
@@ -180,4 +192,41 @@ test('wait-for exits 0 on success and 2 on bad arguments', () => {
   assert.match(ok.stderr, /ready after 0s and 1 tries/);
   const bad = spawnSync('node', [script, 'true'], { encoding: 'utf8' });
   assert.equal(bad.status, 2);
+});
+
+test('wait-for does not wait on output a background child holds open', () => {
+  const start = Date.now();
+  const result = spawnSync(
+    'node',
+    [script, '--timeout', '20s', '--', 'echo up; (sleep 30 &) ; true'],
+    { encoding: 'utf8' },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, 'up\n');
+  assert.ok(Date.now() - start < 5000);
+});
+
+test('a signal stops wait-for and the try it is running', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wait-for-'));
+  const pidFile = join(dir, 'pid');
+  const child = spawn(
+    'node',
+    [script, '--timeout', '1m', '--', `sh -c 'echo $$ > ${pidFile}; sleep 60'`],
+    { stdio: 'ignore' },
+  );
+  const pid = await waitFor({
+    command: `cat '${pidFile}'`,
+    timeout: 10_000,
+    every: 100,
+  });
+  assert.equal(pid.ok, true);
+  const exited = new Promise((resolve) => child.on('exit', resolve));
+  child.kill('SIGTERM');
+  assert.equal(await exited, 143);
+  const gone = await waitFor({
+    command: `! kill -0 ${pid.output.trim()} 2>/dev/null`,
+    timeout: 5_000,
+    every: 100,
+  });
+  assert.equal(gone.ok, true, 'the try outlived wait-for');
 });
