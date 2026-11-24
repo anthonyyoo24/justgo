@@ -156,6 +156,9 @@ it('names the place of the latest completion, opener or logged approach', async 
   await repo.complete(on(2, '2026-10-04'), card);
   expect(lastVenue(repo.store.getState())).toBe('park');
   await repo.complete({ ...loggedInput(3), venue: 'cafe' });
-  await repo.complete({ ...input(4), startedAt: `${today}T15:00:00.000Z` }, card);
+  await repo.complete(
+    { ...input(4), startedAt: `${today}T15:00:00.000Z` },
+    card,
+  );
   expect(lastVenue(repo.store.getState())).toBe(card.venue);
 });
