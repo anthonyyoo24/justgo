@@ -179,6 +179,7 @@ export const catalogEnvelopeSchema = z
     version: z.literal(1),
     accountId: z.uuid(),
     catalog: catalogSchema,
+    savedAt: z.number().int().nonnegative().optional(),
   })
   .strict();
 export const periodSchema = z

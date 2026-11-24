@@ -68,6 +68,7 @@ export class AccountRepository {
   private accountGeneration = 0;
   private hydration: Promise<void> | null = null;
   private catalogWrites: Promise<void> = Promise.resolve();
+  private catalogSavedAt: number | null = null;
 
   private episode = 0;
   private readonly localJournal: LocalJournalRepository;
@@ -212,8 +213,10 @@ export class AccountRepository {
       const raw = await this.options.storage.getItem(`${this.key}:catalog`);
       if (raw) {
         const parsed = catalogEnvelopeSchema.parse(JSON.parse(raw));
-        if (parsed.accountId === this.accountId)
+        if (parsed.accountId === this.accountId) {
+          this.catalogSavedAt = parsed.savedAt ?? null;
           this.store.setState({ catalog: parsed.catalog });
+        }
       }
     } catch {
       /* Disposable download can be refreshed without touching the journal. */
@@ -302,6 +305,8 @@ export class AccountRepository {
     await this.hydrate();
     this.checkActiveAccount();
     const parsed = catalogSchema.parse(catalog);
+    const savedAt = this.clock.now();
+    this.catalogSavedAt = savedAt;
     this.store.setState({ catalog: parsed });
     const write = async () => {
       try {
@@ -311,6 +316,7 @@ export class AccountRepository {
             version: 1,
             accountId: this.accountId,
             catalog: parsed,
+            savedAt,
           }),
         );
       } catch {
@@ -319,6 +325,13 @@ export class AccountRepository {
     };
     this.catalogWrites = this.catalogWrites.then(write);
     await this.catalogWrites;
+  }
+  /** A saved catalog refreshes at most once a day; none refreshes now. */
+  catalogNeedsRefresh(): boolean {
+    if (this.catalogSavedAt === null || !this.store.getState().catalog)
+      return true;
+    const age = this.clock.now() - this.catalogSavedAt;
+    return age < 0 || age >= 24 * 60 * 60 * 1000;
   }
   getAttempt(id: string): Attempt | undefined {
     const state = this.store.getState();
@@ -756,6 +769,7 @@ export class AccountRepository {
     await this.localJournal.deleteOwned();
     await this.persistence.stopWrites();
     await this.catalogWrites;
+    this.catalogSavedAt = null;
     await this.deckPreferences.stop();
     const keys = this.options.storage.getAllKeys;
     if (!keys) throw new ApiError('STORAGE');

@@ -30,7 +30,12 @@ function setup(
   repositories.push(repository);
   const controller = new ChallengeController(
     { request: jest.fn() },
-    { repository: () => repository, random, id: () => uuid(1) },
+    {
+      repository: () => repository,
+      random,
+      id: () => uuid(1),
+      bundled: { ...catalog, retired: [] },
+    },
   );
   controllers.push(controller);
   controller.changeAccount(accountId);
