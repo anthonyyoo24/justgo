@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 // prints that try's output and exits 0. At the deadline it kills the running
 // try, prints the last output and exits 124, as `timeout` does. The deadline
 // defaults to 20 minutes and may not pass 2 hours. Write the condition with
-// `!` to wait for something to stop, such as `! kill -0 <pid>`.
+// `!` to wait for something to stop, such as `! kill -0 <pid>`. Stopping this
+// script with a signal stops the running try and its children too.
 
 export const defaults = { timeout: 20 * 60_000, every: 10_000 };
 export const maxTimeout = 2 * 60 * 60_000;
@@ -48,34 +49,55 @@ export function parseArgs(argv) {
   return { ...options, command };
 }
 
+// The process groups of the tries still running, so a signal that stops this
+// script stops them too.
+const running = new Set();
+
+const killGroup = (child) => {
+  try {
+    process.kill(-child.pid, 'SIGKILL');
+  } catch {
+    child.kill('SIGKILL');
+  }
+};
+
 function attempt(command, budget) {
   return new Promise((resolve) => {
     const child = spawn('/bin/sh', ['-c', command], {
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: true,
     });
+    running.add(child);
     let output = '';
     const keep = (chunk) => {
       output = (output + chunk).slice(-8192);
     };
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);
-    const timer = setTimeout(() => {
-      // The try runs in its own process group, so its children die with it.
-      try {
-        process.kill(-child.pid, 'SIGKILL');
-      } catch {
-        child.kill('SIGKILL');
-      }
-    }, budget);
+    let settled = false;
+    let drain;
+    const finish = (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(drain);
+      running.delete(child);
+      // A background process the check started can hold its output open
+      // long after the check exits, so stop listening rather than wait.
+      child.stdout.destroy();
+      child.stderr.destroy();
+      resolve({ code, output });
+    };
+    // The try runs in its own process group, so its children die with it.
+    const timer = setTimeout(() => killGroup(child), budget);
     child.on('error', (error) => {
-      clearTimeout(timer);
-      resolve({ code: 127, output: String(error) });
+      output = String(error);
+      finish(127);
     });
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      resolve({ code: code ?? timedOut, output });
+    child.on('exit', (code) => {
+      drain = setTimeout(() => finish(code ?? timedOut), 200);
     });
+    child.on('close', (code) => finish(code ?? timedOut));
   });
 }
 
@@ -100,6 +122,15 @@ export async function waitFor({ command, timeout, every }, now = Date.now) {
 }
 
 async function main() {
+  for (const [signal, code] of [
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+    ['SIGHUP', 129],
+  ])
+    process.on(signal, () => {
+      for (const child of running) killGroup(child);
+      process.exit(code);
+    });
   let options;
   try {
     options = parseArgs(process.argv.slice(2));
