@@ -10,7 +10,12 @@ const mockPush = jest.fn();
 const mockBeginEntry = jest.fn();
 const mockCancelEntry = jest.fn();
 let mockFocused = true;
-const mockHandoff = { destination: null, error: '', retry: jest.fn() };
+const mockHandoff = {
+  destination: null,
+  error: '',
+  retryLabel: undefined as string | undefined,
+  retry: jest.fn(),
+};
 jest.mock('../account/useSignInHandoff', () => ({
   useSignInHandoff: () => mockHandoff,
 }));
@@ -43,6 +48,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockFocused = true;
   mockHandoff.error = '';
+  mockHandoff.retryLabel = undefined;
 });
 afterEach(() => {
   for (const controller of controllers) controller.dispose();
@@ -342,6 +348,18 @@ it.each(['apple', 'google'] as const)(
     );
     expect(mockHandoff.retry).toHaveBeenCalledTimes(1);
     expect(signIn).not.toHaveBeenCalled();
+
+    // A saved-entries failure is on this phone, so it blames no connection.
+    mockHandoff.error =
+      'Your saved entries on this phone couldn’t load. Try again.';
+    mockHandoff.retryLabel = 'Try again';
+    await screen.rerender(<WelcomeScreen controller={s.controller} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(mockHandoff.error);
+    expect(
+      screen.queryByRole('button', { name: 'Retry connection' }),
+    ).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockHandoff.retry).toHaveBeenCalledTimes(2);
   },
 );
 

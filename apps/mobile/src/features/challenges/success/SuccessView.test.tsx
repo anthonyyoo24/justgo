@@ -1,3 +1,6 @@
+jest.mock('react-native-svg', () =>
+  jest.requireActual('../../../../test-support/svg'),
+);
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Animated, StyleSheet } from 'react-native';
@@ -53,7 +56,7 @@ it('celebrates with one Continue button that calls back', async () => {
   expect(screen.getByRole('header', { name: 'That’s a win!' })).toBeTruthy();
   expect(
     screen.getByText(
-      'You followed through on your challenge.\nTake a moment to enjoy it.',
+      'You followed through on your opener.\nTake a moment to enjoy it.',
     ),
   ).toBeTruthy();
   expect(screen.getAllByRole('button')).toHaveLength(1);
@@ -144,7 +147,7 @@ it.each<Appearance>(['light', 'dark'])(
     });
     expect(
       screen.getByText(
-        'You followed through on your challenge.\nTake a moment to enjoy it.',
+        'You followed through on your opener.\nTake a moment to enjoy it.',
       ),
     ).toHaveStyle({ color: colors.supportingText });
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveStyle({
@@ -176,5 +179,37 @@ it.each<Appearance>(['light', 'dark'])(
     expect(StyleSheet.flatten(ground.props.style)).toEqual(
       StyleSheet.flatten(StyleSheet.absoluteFill),
     );
+  },
+);
+
+it.each([
+  // Motion boards gMSr/gMSg (navy) and gMSCr/gMSCg (cream): the rays keep half
+  // their alpha at 55% and the halo disc keeps 46% of its alpha at its edge.
+  ['dark', 0.33, 0.2],
+  ['light', 0.5, 0.28],
+] as const)(
+  'paints the %s rays and halo with the motion board stops',
+  async (appearance, rayAlpha, glowAlpha) => {
+    const screen = await render(
+      inTheme(appearance, <SuccessView onContinue={() => {}} />),
+    );
+    const stopsOf = (id: string) =>
+      screen.container
+        .queryAll((node) => node.props.id === id)[0]!
+        .queryAll((node) => node.type === 'Stop')
+        .map((stop) => [
+          Number(stop.props.offset),
+          Math.round((stop.props.stopOpacity as number) * 1000) / 1000,
+        ]);
+    expect(stopsOf('success-ray-fade')).toEqual([
+      [0, rayAlpha],
+      [0.55, Math.round(rayAlpha * 500) / 1000],
+      [1, 0],
+    ]);
+    expect(stopsOf('success-ray-glow')).toEqual([
+      [0, glowAlpha],
+      [0.93, Math.round(glowAlpha * 500) / 1000],
+      [1, Math.round(glowAlpha * 460) / 1000],
+    ]);
   },
 );

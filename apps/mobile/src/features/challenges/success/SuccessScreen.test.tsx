@@ -3,6 +3,7 @@ import { SuccessScreen } from './SuccessScreen';
 import type { Attempt } from '@justgo/contracts';
 import {
   attempt,
+  loggedAttempt,
   today,
   uuid,
   owner as mockOwner,
@@ -70,6 +71,16 @@ it('celebrates a local completion and continues without an HTTP lookup', async (
   });
   expect(mockRuntime.challenges.dismissSuccess).not.toHaveBeenCalled();
 });
+it('names the place of a logged approach, which has no opener', async () => {
+  mockGetAttempt.mockReturnValue({ ...loggedAttempt(), venue: 'bookstore' });
+  const screen = await render(<SuccessScreen />);
+  expect(
+    screen.getByText(
+      'You did an approach at a bookstore.\nTake a moment to enjoy it.',
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText(/opener/)).toBeNull();
+});
 it('opens the streak after the first completion of the day, and Reflection after a later one', async () => {
   mockJournal = journal(attempt());
   const screen = await render(<SuccessScreen />);
@@ -114,7 +125,7 @@ it('handles a route with no completion ID', async () => {
   mockId = undefined;
   const screen = await render(<SuccessScreen />);
   expect(
-    screen.getByText('Complete a challenge to see its result here.'),
+    screen.getByText('Complete an opener to see its result here.'),
   ).toBeTruthy();
 });
 it('shows nothing until saved activity loads, then the completion', async () => {
@@ -122,7 +133,7 @@ it('shows nothing until saved activity loads, then the completion', async () => 
   mockGetAttempt.mockReturnValue(undefined);
   const screen = await render(<SuccessScreen />);
   expect(screen.getByTestId('success-loading')).toBeTruthy();
-  expect(screen.queryByText('Your completed challenge')).toBeNull();
+  expect(screen.queryByText('Your completed opener')).toBeNull();
   expect(screen.queryByText('That’s a win!')).toBeNull();
   mockReady = true;
   mockGetAttempt.mockReturnValue(attempt());

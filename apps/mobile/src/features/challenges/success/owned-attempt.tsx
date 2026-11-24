@@ -51,8 +51,8 @@ export function MissingCompletion() {
   const { challenges } = useRuntime();
   const router = useRouter();
   return (
-    <Screen title="Your completed challenge">
-      <Text>Complete a challenge to see its result here.</Text>
+    <Screen title="Your completed opener">
+      <Text>Complete an opener to see its result here.</Text>
       <PrimaryButton
         label="Back to Home"
         onPress={() => {
