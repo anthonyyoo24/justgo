@@ -26,8 +26,10 @@ export function ActiveChallengeCard({
       testID="active-challenge-card"
       style={[
         styles.card,
-        // The boards inset the prompt 10pt inside the outcome buttons.
-        { marginHorizontal: 13.2 * board, minHeight: 250 * board },
+        // The boards draw the prompt 30 from each edge of a 390 frame. The
+        // layout centers a 384 column there and pads it 14 * 1.2, so the
+        // band starts 3 + 16.8 + 10.2 = 30 in, 10 inside the outcome buttons.
+        { marginHorizontal: 10.2 * board, minHeight: 250 * board },
       ]}
     >
       <View

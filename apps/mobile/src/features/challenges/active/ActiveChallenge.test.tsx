@@ -169,11 +169,17 @@ it('opens the gaps to board AC1N on a tall screen and keeps the minimums', async
   expect(gap('card')).toMatchObject({ minHeight: 12, maxHeight: 20 });
   expect(gap('outcomes')).toMatchObject({ minHeight: 34, maxHeight: 130 });
   expect(screen.queryByTestId('active-gap-streak')).toBeNull();
-  // Board AC1N sets the prompt band 30 from each edge of its 390 frame, 13.2
-  // inside the 16.8 content padding, so the prompt wraps at 330.
+  // Board AC1N sets the prompt band 30 from each edge of its 390 frame. The
+  // layout's 384 column leaves 3 on each side there and pads 16.8 more, so
+  // the band's margin is what remains and the prompt wraps at 330.
   expect(
     StyleSheet.flatten(screen.getByTestId('active-challenge-card').props.style),
-  ).toMatchObject({ marginHorizontal: 13.2, minHeight: 250 });
+  ).toMatchObject({ minHeight: 250 });
+  const band = StyleSheet.flatten(
+    screen.getByTestId('active-challenge-card').props.style,
+  ).marginHorizontal as number;
+  expect((390 - 384) / 2 + 14 * 1.2 + band).toBeCloseTo(30);
+  expect(390 - 2 * ((390 - 384) / 2 + 14 * 1.2 + band)).toBeCloseTo(330);
   // Growth in proportion to each gap's range opens them all together.
   for (const name of ['ring', 'card', 'outcomes'])
     expect(gap(name).flexGrow).toBe(gap(name).maxHeight - gap(name).minHeight);
