@@ -67,7 +67,7 @@ test('Progress matches Challenge and keeps its smaller absolute close icon from 
     localStorage.setItem('justgo:appearance:v1', 'light'),
   );
   const current = await account(page);
-  await expect(page.getByTestId('challenge-screen-surface')).toHaveCSS(
+  await expect(page.getByTestId('openers-screen')).toHaveCSS(
     'background-color',
     'rgb(249, 239, 232)',
   );
