@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type {
   CompletionAttempt,
   CompletionRestorePage,
+  CompletionRestoreResponse,
   ManagedSessionResponse,
   JournalSyncVersion,
 } from '@justgo/contracts';
@@ -286,7 +287,11 @@ describe('durable account activity budgets', () => {
 
     const one = await completion(),
       two = await completion();
-    const invalid = { ...two, challengeId: 'nonexistent-challenge' };
+    const invalid = {
+      ...two,
+      startedAt: '2099-01-01T12:00:00.000Z',
+      activityDate: '2099-01-01',
+    };
     const rejected = await send('/completion-restores', {
       expectedEpoch: 0,
       attempts: [one, invalid],
@@ -920,8 +925,11 @@ describe('stable completion restoration', () => {
         (await restore(a.token, [{ ...entry, ...changed }])).statusCode,
       ).toBe(409);
     const valid = await completion(),
-      unknown = await completion({ challengeId: 'unknown' });
-    expect((await restore(a.token, [valid, unknown])).statusCode).toBe(400);
+      future = await completion({
+        startedAt: '2099-01-01T12:00:00.000Z',
+        activityDate: '2099-01-01',
+      });
+    expect((await restore(a.token, [valid, future])).statusCode).toBe(400);
     expect(
       (
         await admin.query(
@@ -955,6 +963,89 @@ describe('stable completion restoration', () => {
         })
       ).statusCode,
     ).toBe(400);
+  });
+});
+describe('logged approaches with no opener', () => {
+  it('saves an approach with no opener or an opener the server catalog lacks, and still rejects a bad venue, time or length', async () => {
+    const a = await signIn();
+    const logged = await completion({
+      instruction: 'Asked about the book she was reading',
+    });
+    delete logged.challengeId;
+    const bundled = await completion({ challengeId: 'bundled-only-opener' });
+    const saved = await restore(a.token, [logged, bundled]);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json<CompletionRestoreResponse>().attempts).toEqual([
+      logged,
+      bundled,
+    ]);
+    const rows = await admin.query(
+      'select id,challenge_id,instruction_snapshot from justgo.attempts where user_id=$1 order by challenge_id nulls first',
+      [a.session.userId],
+    );
+    expect(rows.rows).toEqual([
+      {
+        id: logged.id,
+        challenge_id: null,
+        instruction_snapshot: logged.instruction,
+      },
+      {
+        id: bundled.id,
+        challenge_id: 'bundled-only-opener',
+        instruction_snapshot: bundled.instruction,
+      },
+    ]);
+    expect((await restore(a.token, [logged])).json().identical).toBe(1);
+    expect(
+      (await restore(a.token, [{ ...logged, instruction: 'Other words' }]))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (await restore(a.token, [{ ...logged, challengeId: 'added-later' }]))
+        .statusCode,
+    ).toBe(409);
+    const page = (
+      await request(a.token, '/completion-restores')
+    ).json<CompletionRestorePage>();
+    expect(page.attempts).toContainEqual(logged);
+    expect(
+      page.attempts.find((row) => row.id === logged.id),
+    ).not.toHaveProperty('challengeId');
+
+    const fresh = { ...logged, id: randomUUID() };
+    const freshBundled = { ...bundled, id: randomUUID() };
+    const journal = await save(a.token, [
+      version(fresh.id, { context: fresh }),
+      version(freshBundled.id, { context: freshBundled }),
+    ]);
+    expect(journal.statusCode).toBe(200);
+    expect(journal.json().saved).toBe(2);
+
+    for (const bad of [
+      { venue: 'moon' },
+      { startedAt: '2099-01-01T12:00:00.000Z', activityDate: '2099-01-01' },
+      { activityDate: '2026-09-17' },
+      { instruction: '   ' },
+      { instruction: 'x'.repeat(10001) },
+    ])
+      expect(
+        (
+          await request(a.token, '/completion-restores', 'POST', {
+            expectedEpoch: 0,
+            attempts: [{ ...logged, id: randomUUID(), ...bad }],
+          })
+        ).statusCode,
+      ).toBe(400);
+    const blank = { ...logged, id: randomUUID(), instruction: ' ' };
+    expect(
+      (await save(a.token, [version(blank.id, { context: blank })])).statusCode,
+    ).toBe(400);
+    await expect(
+      admin.query(
+        `insert into justgo.attempts(user_id,id,venue_id,level_id,started_at,activity_date,start_time_zone,instruction_snapshot) values ($1,$2,'gym','level-1',now(),'2026-09-18','UTC',' ')`,
+        [a.session.userId, randomUUID()],
+      ),
+    ).rejects.toThrow(/attempt_logged_approach_instruction/);
   });
 });
 describe('signed-in immutable journal versions and deletion', () => {
