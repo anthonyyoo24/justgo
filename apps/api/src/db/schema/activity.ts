@@ -10,7 +10,7 @@ import {
   jsonb,
 } from 'drizzle-orm/pg-core';
 import type { Reflection, CompletionAttempt } from '@justgo/contracts';
-import { challenges, levels, venues } from './catalog.ts';
+import { levels, venues } from './catalog.ts';
 import { users } from './identity.ts';
 import { appSchema, ownerPolicies, time } from './shared.ts';
 
@@ -25,9 +25,9 @@ export const attempts = appSchema
       venueId: text('venue_id')
         .notNull()
         .references(() => venues.id),
-      challengeId: text('challenge_id')
-        .notNull()
-        .references(() => challenges.id),
+      // A logged approach has no opener, and the app's bundled catalog can name
+      // openers the server never stored, so this is not a catalog reference.
+      challengeId: text('challenge_id'),
       levelId: text('level_id')
         .notNull()
         .references(() => levels.id),
@@ -56,6 +56,10 @@ export const attempts = appSchema
       check(
         'attempt_time_zone_attribution',
         sql`(${t.startTimeZone} is not null and ${t.legacyDisplayTimeZone} is null) or (${t.startTimeZone} is null and ${t.legacyDisplayTimeZone} is not null)`,
+      ),
+      check(
+        'attempt_logged_approach_instruction',
+        sql`${t.challengeId} is not null or (${t.instructionSnapshot} is not null and btrim(${t.instructionSnapshot}) <> '')`,
       ),
       check(
         'attempt_reflection_content',

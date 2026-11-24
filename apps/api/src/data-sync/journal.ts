@@ -120,14 +120,6 @@ export class JournalSyncService {
         ).rows[0];
         if (previous && !sameHistoricalContext(previous.context, context))
           throw new ApiError('CONFLICT', 409);
-        if (!completion) {
-          const card = (
-            await tx.execute(
-              sql`select c.id from justgo.challenges c where c.id=${context.challengeId} and c.level_id=${context.levelId} and exists(select 1 from justgo.venue_cards v where v.challenge_id=c.id and v.venue_id=${context.venue})`,
-            )
-          ).rows[0];
-          if (!card) throw new ApiError('INVALID_REQUEST', 400);
-        }
         for (const parent of version.parents) {
           if (
             !(

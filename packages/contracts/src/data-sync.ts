@@ -65,8 +65,7 @@ export function isValidHistoricalContext(
   }
 }
 export const restoredCompletionSchema = completionAttemptSchema
-  .extend({
-    instruction: z.string().min(1).max(10000),
+  .safeExtend({
     startedAt: z.iso.datetime().refine((date) => !date.startsWith('0000-')),
   })
   .strict()

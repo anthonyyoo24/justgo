@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   activityDateSchema,
   isValidHistoricalContext,
+  LOGGED_APPROACH_NEEDS_INSTRUCTION,
+  opensWithChallengeOrWords,
   FEELING_SCALE_VERSION,
   normalizeReflectionText,
   reflectionSchema,
@@ -15,7 +17,7 @@ export const localJournalEntrySchema = z
   .object({
     accountId: z.uuid(),
     id: z.uuid(),
-    challengeId: z.string().min(1).max(80),
+    challengeId: z.string().min(1).max(80).optional(),
     venue: venueSchema,
     levelId: z.literal('level-1'),
     instruction: z.string().min(1).max(10000),
@@ -30,6 +32,7 @@ export const localJournalEntrySchema = z
     })),
   })
   .strict()
+  .refine(opensWithChallengeOrWords, LOGGED_APPROACH_NEEDS_INSTRUCTION)
   .refine(
     isValidHistoricalContext,
     'Journal date does not match its historical display context',
