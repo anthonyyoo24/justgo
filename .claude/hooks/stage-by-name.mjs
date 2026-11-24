@@ -7,32 +7,53 @@ import { gitCommands } from './git-commands.mjs';
 // stage all of them, so a commit can carry another session's work or junk.
 // This PreToolUse hook denies a Bash call that stages everything, and asks
 // for the changed files by name. `git add -u`, which stages only tracked
-// files, stays allowed. The hook never blocks on its own failure, because
+// files, and a dry run stay allowed. The hook never blocks on its own failure, because
 // every Bash call runs it.
 
 // The whole-tree pathspecs: the folder itself, the repository root and a glob
-// of everything.
-const everything = new Set(['.', './', ':/', ':/.', ':', '*', ':/*']);
+// of everything. A path made only of `.` and `..` steps, such as `..` or
+// `../..`, stages a folder above this one, so it counts too.
+const everything = new Set([':/', ':/.', ':', '*', ':/*']);
+const upward = /^\.\.?(?:\/\.\.?)*\/?$/;
+
+// Git accepts any unambiguous prefix of a long option, so `--al` is `--all`.
+const abbreviates = (word, option, shortest) =>
+  word.length >= shortest && option.startsWith(word);
 
 function stagesEverything(args) {
   let options = true;
+  let all = false;
+  let dryRun = false;
+  let update = false;
+  let tree = false;
   for (const word of args) {
     if (options && word === '--') {
       options = false;
       continue;
     }
     if (options && word.startsWith('--')) {
-      if (word === '--all' || word === '--no-ignore-removal') return true;
+      if (
+        abbreviates(word, '--all', 3) ||
+        abbreviates(word, '--no-ignore-removal', '--no-ignore-r'.length)
+      )
+        all = true;
+      if (abbreviates(word, '--dry-run', 3)) dryRun = true;
+      if (abbreviates(word, '--update', 3)) update = true;
       continue;
     }
     // Short flags combine, as in `-Av`.
     if (options && /^-[a-zA-Z]+$/.test(word)) {
-      if (word.includes('A')) return true;
+      if (word.includes('A')) all = true;
+      if (word.includes('n')) dryRun = true;
+      if (word.includes('u')) update = true;
       continue;
     }
-    if (everything.has(word)) return true;
+    if (everything.has(word) || upward.test(word)) tree = true;
   }
-  return false;
+  // A dry run stages nothing, and `-u` stages only tracked files, wherever
+  // it looks.
+  if (dryRun) return false;
+  return all || (tree && !update);
 }
 
 export function blocks(command) {
