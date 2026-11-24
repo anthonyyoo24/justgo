@@ -4,8 +4,10 @@ import { completeChallenge, signInFixture } from './support/managed-account';
 import { localJournalEntries } from './support/journal';
 import { openSettingsLink } from './support/screens';
 
-const deletionCopy =
-  'Your account, progress and journal on this phone, in JustGO’s cloud and in associated iCloud copies will be permanently deleted. Downloaded files you saved elsewhere remain under your control.\n\nDeleting your account does not cancel an App Store subscription. Manage subscriptions separately in your device’s Settings.';
+const deletionCopy = [
+  'Your account, progress and journal on this phone, in JustGO’s cloud and in associated iCloud copies will be permanently deleted. Downloaded files you saved elsewhere remain under your control.',
+  'Deleting your account does not cancel an App Store subscription. Manage subscriptions separately in your device’s Settings.',
+] as const;
 
 test('managed account deletion preserves confirmation focus, survives a lost acknowledgement and clears only the deleted owner', async ({
   page,
@@ -51,9 +53,18 @@ test('managed account deletion preserves confirmation focus, survives a lost ack
   await expect(
     page.getByRole('button', { name: 'Continue to deletion', exact: true }),
   ).toHaveCount(0);
-  await expect(
-    confirmation.getByText(deletionCopy, { exact: true }),
-  ).toBeVisible();
+  const warning = confirmation.getByText(deletionCopy[0], { exact: true });
+  const subscriptionNote = confirmation.getByText(deletionCopy[1], {
+    exact: true,
+  });
+  await expect(warning).toBeVisible();
+  await expect(subscriptionNote).toBeVisible();
+  // Boards U1D and U1DC space the two paragraphs by 10.
+  const [warningBox, noteBox] = await Promise.all([
+    warning.boundingBox(),
+    subscriptionNote.boundingBox(),
+  ]);
+  expect(noteBox!.y - (warningBox!.y + warningBox!.height)).toBeCloseTo(10, 0);
   const cancel = confirmation.getByRole('button', {
     name: 'Cancel',
     exact: true,
@@ -160,7 +171,7 @@ test('managed account deletion preserves confirmation focus, survives a lost ack
     );
     await expect(async () => {
       const [copy, error] = await Promise.all([
-        confirmation.getByText(deletionCopy, { exact: true }).boundingBox(),
+        subscriptionNote.boundingBox(),
         confirmation.getByRole('alert').boundingBox(),
       ]);
       if (!copy || !error)
