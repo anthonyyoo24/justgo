@@ -49,6 +49,11 @@ each fact lives, the rules and what enforces them, and the owner's permissions.
 ### Choosing checks
 
 Classify the behavior and boundary that changed, not the directory.
+`node scripts/quality/pick-checks.mjs` reads the branch's changed files
+(committed since `origin/main`, plus uncommitted and untracked) and prints
+the commands this table asks for, such as Jest `--findRelatedTests` and
+`vitest related` for the changed files. It runs nothing. Treat its list as the
+least to run, and add what the behavior needs.
 
 | Change                                       | Checks                                                                                                                                                                                                               |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
