@@ -272,7 +272,7 @@ test('a failed private commit keeps the editor input and retries locally without
   ).toEqual([{ reflection_text: null, reflection_revision: 0 }]);
 });
 
-test('first-download failure has a recovery action and later refresh failure leaves the downloaded deck usable', async ({
+test('a failed first download opens the shipped openers and a later failed refresh leaves the deck usable', async ({
   page,
   fixtureDatabase,
 }) => {
@@ -284,36 +284,26 @@ test('first-download failure has a recovery action and later refresh failure lea
     )
       authorizations++;
   });
-  let unavailable = true;
-  await page.route(`${journeyApiUrl}/v1/challenges`, async (route) => {
-    if (unavailable)
-      await route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          code: 'UNAVAILABLE',
-          requestId: 'catalog-fixture',
-        }),
-      });
-    else await route.continue();
-  });
-  const account = await openAccount(page, false);
-  await expect(page).toHaveURL(/\/account\/sign-in\?provider=apple$/);
-  await expect(page.getByRole('alert')).toHaveText(
-    'Your challenges couldn’t load. Check your connection and try again.',
+  await page.route(`${journeyApiUrl}/v1/challenges`, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        code: 'UNAVAILABLE',
+        requestId: 'catalog-fixture',
+      }),
+    }),
   );
-  const retry = page.getByRole('button', { name: 'Try again', exact: true });
-  await expect(retry).toBeEnabled();
-  unavailable = false;
-  await retry.click();
+  const account = await openAccount(page, false);
   await expect(
     page.getByRole('button', {
       name: "I'll do it, accept challenge",
       exact: true,
     }),
   ).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
   expect(authorizations).toBe(1);
-  unavailable = true;
   await page.getByRole('tab', { name: 'Progress', exact: true }).click();
   await page.getByRole('tab', { name: 'Home', exact: true }).click();
   await expect(

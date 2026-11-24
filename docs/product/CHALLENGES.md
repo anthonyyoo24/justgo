@@ -7,6 +7,24 @@ subtext null. This doc keeps the product rules, the subtext drafts and the overl
 index. Its challenge text mirrors the seed for review, and the seed wins a
 conflict.
 
+Screens say "Opener" and "Openers". Code, the API and the database keep
+"challenge".
+
+The app ships the migrated catalog in
+`apps/mobile/src/features/challenges/catalog/bundled-catalog.json`, so openers
+show with no network and no loading or error state. After a migration that
+changes the catalog, migrate the loopback `justgo_test` and run
+`pnpm --filter @justgo/api exec tsx --env-file=.env scripts/opener-catalog.ts`.
+The challenges case in `pnpm run test:db` fails while the bundle differs from
+the migrations. The app uses its saved copy, or the bundle when none is saved,
+and quietly refreshes from `GET /v1/challenges` at most once a day. A failed
+refresh keeps what it had.
+
+Openers are retired, never deleted. A migration sets `active` to false on the
+challenge or its venue card and keeps the row, because saved history names the
+challenge. The deck hides a retired opener, and the bundle's `retired` list
+still resolves it for history.
+
 ## Scope and behavior
 
 - **Difficulty:** Level 1, the easiest version. Each challenge starts an interaction with a small greeting, comment, or question. Continuing the conversation is optional.

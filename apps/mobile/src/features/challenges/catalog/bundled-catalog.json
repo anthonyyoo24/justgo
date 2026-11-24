@@ -1,0 +1,1055 @@
+{
+  "cards": [
+    {
+      "id": "BC-01",
+      "challengeId": "bc-01",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 1,
+      "text": "Introduce yourself to someone nearby.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-02",
+      "challengeId": "bc-02",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 2,
+      "text": "Ask someone nearby what drink they ordered.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-03",
+      "challengeId": "bc-03",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 3,
+      "text": "Ask the bartender to recommend a drink.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-04",
+      "challengeId": "bc-04",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 4,
+      "text": "Give someone nearby a genuine compliment.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-05",
+      "challengeId": "bc-05",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 5,
+      "text": "Ask someone in the entrance line whether it’s been moving.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-06",
+      "challengeId": "bc-06",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 6,
+      "text": "Ask someone near you on the dance floor if they know the song.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-07",
+      "challengeId": "bc-07",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 7,
+      "text": "Raise your drink and say cheers to someone nearby.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-08",
+      "challengeId": "bc-08",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 8,
+      "text": "Ask someone nearby if they’re celebrating anything tonight.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-09",
+      "challengeId": "bc-09",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 9,
+      "text": "Ask someone near the bar what drink they’re going to order.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-10",
+      "challengeId": "bc-10",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 10,
+      "text": "Comment on the song to someone beside you on the dance floor.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-11",
+      "challengeId": "mv-01",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 11,
+      "text": "Tell someone they look beautiful.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-12",
+      "challengeId": "mv-02",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 12,
+      "text": "Tell someone they look cute.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-13",
+      "challengeId": "mv-03",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 13,
+      "text": "Tell someone they have a really interesting look.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-14",
+      "challengeId": "mv-04",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 14,
+      "text": "Tell someone they have great energy.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-15",
+      "challengeId": "mv-05",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 15,
+      "text": "Make eye contact with someone and smile.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-16",
+      "challengeId": "mv-06",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 16,
+      "text": "Give someone a fist bump.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-17",
+      "challengeId": "mv-07",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 17,
+      "text": "Give someone a high five.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-18",
+      "challengeId": "mv-08",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 18,
+      "text": "Tell someone you have a very important question, then improvise a silly one.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BC-19",
+      "challengeId": "mv-09",
+      "levelId": "level-1",
+      "venue": "bars",
+      "position": 19,
+      "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-01",
+      "challengeId": "bk-01",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 1,
+      "text": "Smile and ask a staff member how their day is going.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-02",
+      "challengeId": "bk-02",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 2,
+      "text": "Ask someone for a book recommendation.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-03",
+      "challengeId": "bk-03",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 3,
+      "text": "Ask a staff member to help you find a book.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-04",
+      "challengeId": "bk-04",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 4,
+      "text": "Ask a staff member what they’re currently reading.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-05",
+      "challengeId": "bk-05",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 5,
+      "text": "Ask someone beside you whether they’ve read a book you’re considering.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-06",
+      "challengeId": "bk-06",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 6,
+      "text": "Ask someone nearby to help you choose between two books.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-07",
+      "challengeId": "bk-07",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 7,
+      "text": "Ask someone browsing an unfamiliar genre where you should start.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-08",
+      "challengeId": "bk-08",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 8,
+      "text": "Ask a staff member to help you find a section you want to explore.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-09",
+      "challengeId": "bk-09",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 9,
+      "text": "Ask someone reading nearby what book they’re reading.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-10",
+      "challengeId": "bk-10",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 10,
+      "text": "Ask someone browsing beside you what kind of books they enjoy.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-11",
+      "challengeId": "mv-01",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 11,
+      "text": "Tell someone they look beautiful.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-12",
+      "challengeId": "mv-02",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 12,
+      "text": "Tell someone they look cute.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-13",
+      "challengeId": "mv-03",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 13,
+      "text": "Tell someone they have a really interesting look.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-14",
+      "challengeId": "mv-04",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 14,
+      "text": "Tell someone they have great energy.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-15",
+      "challengeId": "mv-05",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 15,
+      "text": "Make eye contact with someone and smile.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-16",
+      "challengeId": "mv-08",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 16,
+      "text": "Tell someone you have a very important question, then improvise a silly one.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "BK-17",
+      "challengeId": "mv-09",
+      "levelId": "level-1",
+      "venue": "bookstore",
+      "position": 17,
+      "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-01",
+      "challengeId": "cf-01",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 1,
+      "text": "Smile and ask the barista how it’s going.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-02",
+      "challengeId": "cf-02",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 2,
+      "text": "Ask the barista to recommend a drink.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-03",
+      "challengeId": "cf-03",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 3,
+      "text": "Ask someone in line what they’re going to order.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-04",
+      "challengeId": "cf-04",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 4,
+      "text": "Ask someone at the pickup counter what drink they got.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-05",
+      "challengeId": "cf-05",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 5,
+      "text": "Ask someone sitting beside you to watch your things while you use the bathroom.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-06",
+      "challengeId": "cf-06",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 6,
+      "text": "Give someone a genuine compliment as you’re leaving.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-07",
+      "challengeId": "cf-07",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 7,
+      "text": "Ask someone sitting nearby what they’re working on.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-08",
+      "challengeId": "cf-08",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 8,
+      "text": "Ask someone in line whether they’ve tried an item on the menu.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-09",
+      "challengeId": "cf-09",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 9,
+      "text": "Ask the barista which pastry they’d pick.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-10",
+      "challengeId": "cf-10",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 10,
+      "text": "Ask someone sitting beside you if they know the Wi-Fi password.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-11",
+      "challengeId": "mv-01",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 11,
+      "text": "Tell someone they look beautiful.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-12",
+      "challengeId": "mv-02",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 12,
+      "text": "Tell someone they look cute.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-13",
+      "challengeId": "mv-03",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 13,
+      "text": "Tell someone they have a really interesting look.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-14",
+      "challengeId": "mv-04",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 14,
+      "text": "Tell someone they have great energy.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-15",
+      "challengeId": "mv-05",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 15,
+      "text": "Make eye contact with someone and smile.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-16",
+      "challengeId": "mv-08",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 16,
+      "text": "Tell someone you have a very important question, then improvise a silly one.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CF-17",
+      "challengeId": "mv-09",
+      "levelId": "level-1",
+      "venue": "cafe",
+      "position": 17,
+      "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-01",
+      "challengeId": "gy-01",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 1,
+      "text": "Smile and ask someone at the front desk how it’s going.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-02",
+      "challengeId": "gy-02",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 2,
+      "text": "Ask someone whether they’re using a piece of equipment you need.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-03",
+      "challengeId": "gy-03",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 3,
+      "text": "Ask someone how many sets they have left.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-04",
+      "challengeId": "gy-04",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 4,
+      "text": "Ask someone how to use a machine you’re unfamiliar with.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-05",
+      "challengeId": "gy-05",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 5,
+      "text": "Ask someone what an exercise they’re doing is called.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-06",
+      "challengeId": "gy-06",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 6,
+      "text": "Ask someone where to find a piece of equipment.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-07",
+      "challengeId": "gy-07",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 7,
+      "text": "Ask someone whether they’ve tried one of the gym’s classes.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-08",
+      "challengeId": "gy-08",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 8,
+      "text": "Ask someone at the front desk when the gym is least busy.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-09",
+      "challengeId": "gy-09",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 9,
+      "text": "Introduce yourself to someone you recognize between sets.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-10",
+      "challengeId": "gy-10",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 10,
+      "text": "Ask someone nearby how their workout is going.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-11",
+      "challengeId": "gy-11",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 11,
+      "text": "Ask someone if you can take turns using their machine.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-12",
+      "challengeId": "mv-04",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 12,
+      "text": "Tell someone they have great energy.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-13",
+      "challengeId": "mv-05",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 13,
+      "text": "Make eye contact with someone and smile.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-14",
+      "challengeId": "mv-06",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 14,
+      "text": "Give someone a fist bump.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "GY-15",
+      "challengeId": "mv-07",
+      "levelId": "level-1",
+      "venue": "gym",
+      "position": 15,
+      "text": "Give someone a high five.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-01",
+      "challengeId": "pk-01",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 1,
+      "text": "Say hello to someone passing on the path.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-02",
+      "challengeId": "st-05",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 2,
+      "text": "Make a friendly comment about the weather to someone nearby.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-03",
+      "challengeId": "st-06",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 3,
+      "text": "Tell someone their dog is cute.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-04",
+      "challengeId": "pk-04",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 4,
+      "text": "Ask someone on a bench whether you can sit beside them.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-05",
+      "challengeId": "st-09",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 5,
+      "text": "Ask someone where they got an item they’re wearing or carrying.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-06",
+      "challengeId": "pk-06",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 6,
+      "text": "Ask someone sitting nearby how their day is going.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-07",
+      "challengeId": "pk-07",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 7,
+      "text": "Ask someone to recommend a nearby coffee place.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-08",
+      "challengeId": "pk-08",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 8,
+      "text": "Give someone a compliment on something they’re wearing.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-09",
+      "challengeId": "pk-09",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 9,
+      "text": "Ask a dog owner what kind of dog they have.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-10",
+      "challengeId": "pk-10",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 10,
+      "text": "Ask someone where the nearest washroom is.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-11",
+      "challengeId": "mv-01",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 11,
+      "text": "Tell someone they look beautiful.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-12",
+      "challengeId": "mv-02",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 12,
+      "text": "Tell someone they look cute.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-13",
+      "challengeId": "mv-03",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 13,
+      "text": "Tell someone they have a really interesting look.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-14",
+      "challengeId": "mv-04",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 14,
+      "text": "Tell someone they have great energy.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-15",
+      "challengeId": "mv-05",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 15,
+      "text": "Make eye contact with someone and smile.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-16",
+      "challengeId": "mv-06",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 16,
+      "text": "Give someone a fist bump.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-17",
+      "challengeId": "mv-07",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 17,
+      "text": "Give someone a high five.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-18",
+      "challengeId": "mv-08",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 18,
+      "text": "Tell someone you have a very important question, then improvise a silly one.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "PK-19",
+      "challengeId": "mv-09",
+      "levelId": "level-1",
+      "venue": "park",
+      "position": 19,
+      "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-01",
+      "challengeId": "st-01",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 1,
+      "text": "Say hello to someone you pass.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-02",
+      "challengeId": "st-02",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 2,
+      "text": "Give someone a compliment on their outfit.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-03",
+      "challengeId": "st-03",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 3,
+      "text": "Ask someone for directions to a place you want to visit.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-04",
+      "challengeId": "st-04",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 4,
+      "text": "Ask someone to recommend a coffee place nearby.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-05",
+      "challengeId": "st-05",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 5,
+      "text": "Make a friendly comment about the weather to someone nearby.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-06",
+      "challengeId": "st-06",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 6,
+      "text": "Tell someone their dog is cute.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-07",
+      "challengeId": "st-07",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 7,
+      "text": "Ask someone where they’d recommend getting lunch.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-08",
+      "challengeId": "st-08",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 8,
+      "text": "Ask someone where the nearest convenience store is.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-09",
+      "challengeId": "st-09",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 9,
+      "text": "Ask someone where they got an item they’re wearing or carrying.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-10",
+      "challengeId": "st-10",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 10,
+      "text": "Give someone a compliment on their shoes.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-11",
+      "challengeId": "mv-01",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 11,
+      "text": "Tell someone they look beautiful.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-12",
+      "challengeId": "mv-02",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 12,
+      "text": "Tell someone they look cute.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-13",
+      "challengeId": "mv-03",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 13,
+      "text": "Tell someone they have a really interesting look.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-14",
+      "challengeId": "mv-04",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 14,
+      "text": "Tell someone they have great energy.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-15",
+      "challengeId": "mv-05",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 15,
+      "text": "Make eye contact with someone and smile.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-16",
+      "challengeId": "mv-06",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 16,
+      "text": "Give someone a fist bump.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-17",
+      "challengeId": "mv-08",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 17,
+      "text": "Tell someone you have a very important question, then improvise a silly one.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "ST-18",
+      "challengeId": "mv-09",
+      "levelId": "level-1",
+      "venue": "streets",
+      "position": 18,
+      "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
+      "subtext": null,
+      "durationSeconds": 300
+    }
+  ],
+  "retired": []
+}
