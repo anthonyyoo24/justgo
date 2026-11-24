@@ -65,3 +65,36 @@ it.each(['light', 'dark'] as const)(
     ]);
   },
 );
+
+// The floating tab bar covers the bottom 94 points of a tab screen.
+it.each([
+  { fillContent: false, paddingBottom: 16 + 94 },
+  { fillContent: true, paddingBottom: 94 },
+])(
+  'keeps content clear of the tab bar with fillContent $fillContent',
+  async ({ fillContent, paddingBottom }) => {
+    const screen = await render(
+      <ChallengeLayout
+        title="Find a challenge"
+        fillContent={fillContent}
+        bottomSpace={94}
+      >
+        <Text>Card area</Text>
+      </ChallengeLayout>,
+    );
+    expect(screen.getByTestId('challenge-screen-content')).toHaveStyle({
+      paddingBottom,
+    });
+  },
+);
+
+it('adds no bottom space by default', async () => {
+  const screen = await render(
+    <ChallengeLayout title="Find a challenge" fillContent>
+      <Text>Card area</Text>
+    </ChallengeLayout>,
+  );
+  expect(screen.getByTestId('challenge-screen-content')).toHaveStyle({
+    paddingBottom: 0,
+  });
+});

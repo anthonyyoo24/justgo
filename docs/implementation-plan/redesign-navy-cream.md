@@ -109,3 +109,42 @@ a drive can pick it with the Light / Dark row in Settings.
 | 8    | #624 | Merged |
 | 9    | #626 | Merged |
 | 10   | #627 | Merged |
+
+## Final screens (2026-11-24)
+
+The final-screens rows of the same canvas (navy at the top, cream below) replace
+the deck, the tab bar, the active view and the venue tabs, and add a way to log
+an approach with no opener. A local copy of these boards sits in the main
+checkout at `.local/redesign/final-boards/` (not tracked).
+
+| Board                          | Screen                                  | Code owner (`apps/mobile/src/`)         |
+| ------------------------------ | --------------------------------------- | --------------------------------------- |
+| W1S1LF / W1S1LFC               | Openers page, one opener at a time      | `features/challenges/`                  |
+| W1S1L-VP2 / VP2C               | Venue picker sheet                      | `features/challenges/deck/`             |
+| W1S1LF nav                     | Floating Openers and Progress pill, "+" | `app/(tabs)/_layout.tsx`, `components/` |
+| Flow-O2-Sheet-phso / phsoC     | Log an approach sheet                   | `features/approaches/` (planned)        |
+| AC1NNT / AC1NCNT               | Active opener                           | `features/challenges/active/`           |
+| P1B-S6FNT / S6FCNT             | Progress, joined streak days            | `features/progress/calendar/`           |
+| D2VB1 / D2VB1C, D2E / D2EC     | Day sheet with venue badge, edit state  | `features/progress/day-details/`        |
+| R1NT / R3NT                    | Reflection                              | `features/reflections/`                 |
+| S1, U1, U1D, V1, Motion boards | Recheck against the final rows          | the owners in the table above           |
+
+Decisions Anthony made on 2026-11-24:
+
+- A logged approach has no opener. `challengeId` is optional, and the attempt's
+  `instruction` holds the "How did you open?" text, which is required. The
+  server no longer checks that an opener id is in the catalog.
+- The opener catalog ships in the app, so the Openers page never shows a spinner
+  or an error. The app refreshes it quietly at most once a day.
+- The log sheet offers the six existing venues only, not Campus or Somewhere
+  else. The Openers page shows the streak fire, not the "9/30" ring, and there
+  are no multi-day programs.
+- The streak page shows once a day after the first finish, day 1 included, and a
+  logged approach counts the same way as an opener.
+- Screens say "Opener" and "Openers". Code and the database keep "challenge".
+- The Privacy Policy does not change.
+
+The work lands as small PRs: the optional opener in data, the bundled catalog,
+the shared navigation, the Openers page with the venue sheet, the log sheet, and
+one each for Active, Progress, the day sheet, Reflection and the recheck. UI PRs
+merge only after Anthony walks through one combined preview on his iPhone.

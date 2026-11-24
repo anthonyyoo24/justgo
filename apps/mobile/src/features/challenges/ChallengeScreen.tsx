@@ -1,17 +1,11 @@
-import {
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useIsFocused, useRouter } from 'expo-router';
-import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDelayedBusy } from '../../lib/useDelayedBusy';
 import { venues } from '@justgo/contracts';
 import { Ground } from '../../components/Ground';
+import { useFloatingTabBarSpace } from '../../components/FloatingTabBar';
 import { useTheme } from '../../platform/appearance/appearance';
 import {
   useIdentity,
@@ -107,8 +101,7 @@ function ChallengeFlow() {
   const deckIdentity = `${owner}:${venue.id}`;
   const progress = useDeckProgress();
   const { colors } = useTheme();
-  // A tab screen keeps the bar's space clear at its bottom; elsewhere it is 0.
-  const tabBarSpace = useContext(BottomTabBarHeightContext) ?? 0;
+  const tabBarSpace = useFloatingTabBarSpace();
   const busy = preparation.active || !!active || state.saving || !focused;
   return (
     <>
@@ -119,6 +112,7 @@ function ChallengeFlow() {
       >
         <Ground bloom="openers" />
         <View
+          testID="openers-page"
           style={[styles.page, { paddingBottom: openersBottom + tabBarSpace }]}
         >
           <OpenersHeader

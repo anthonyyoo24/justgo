@@ -225,6 +225,13 @@
       "when": 1795239323124,
       "tag": "0031_billing_renewal_state",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795554453150,
+      "tag": "0032_attempt_optional_opener",
+      "breakpoints": true
     }
   ]
 }

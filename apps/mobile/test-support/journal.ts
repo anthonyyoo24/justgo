@@ -32,6 +32,26 @@ export const attempt = (n = 1): Attempt => ({
   activityDate: today,
   reflection: null,
 });
+export const loggedWords = 'Asked where the poetry shelf was.';
+/** A logged approach names no opener and keeps the person's own words. */
+export const loggedInput = (n = 1, words = loggedWords): CreateAttempt => ({
+  id: uuid(n),
+  instruction: words,
+  venue: card.venue,
+  startedAt: `${today}T14:00:00.000Z`,
+  startTimeZone: zone,
+});
+export const loggedAttempt = (n = 1, words = loggedWords): Attempt => ({
+  id: uuid(n),
+  venue: card.venue,
+  levelId: 'level-1',
+  instruction: words,
+  startedAt: `${today}T14:00:00.000Z`,
+  startTimeZone: zone,
+  displayTimeZone: zone,
+  activityDate: today,
+  reflection: null,
+});
 // No journal or completion fixture names the bookstore venue, so it is the
 // selected venue's sentinel. challenge-catalog.ts builds bookstore cards, so a
 // deck check must not serialize catalog cards into the payload it matches.
