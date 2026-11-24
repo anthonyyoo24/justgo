@@ -12,7 +12,7 @@ export type SuccessArt = {
   glowOpacity: number;
   badgeTop: string;
   badgeBottom: string;
-  badgeRim: string;
+  badgeOutline: string;
   check: string;
   confetti: readonly [string, string, string, string, string, string];
 };
@@ -20,7 +20,7 @@ export type SuccessArt = {
 const badge = {
   badgeTop: colors.peach,
   badgeBottom: '#F2BF9D',
-  badgeRim: 'rgba(255, 252, 248, 0.7)',
+  badgeOutline: 'rgba(255, 252, 248, 0.7)',
   check: colors.ink,
 } as const;
 

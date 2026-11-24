@@ -82,8 +82,12 @@ const closedPath = (points: string[]) => `M${points.join('L')}Z`;
 export const badge = {
   shadow: closedPath(hexagon(48, 4.8)),
   face: closedPath(hexagon(48)),
-  rim: closedPath(hexagon(54.2)),
+  outline: closedPath(hexagon(54.2)),
+  /** A wide round-joined stroke gives the face and its shadow soft corners. */
+  edgeWidth: 16.8,
+  outlineWidth: 2.4,
   check: 'M-18 1.2l12 12 25.2-27.6',
+  checkWidth: 8.4,
   /** The check runs left to right, so a wipe across it draws it. */
   checkBox: { left: -22.2, top: -18.6, width: 45.6, height: 36 },
   size: 140,
