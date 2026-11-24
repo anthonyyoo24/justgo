@@ -75,6 +75,17 @@ test('builder evidence is never reused, and the newest verifier entry wins', () 
     'apps/a.tsx',
   ]);
   assert.equal(file.screens[0].reuse, true, 'a file path matches exactly');
+  for (const path of [
+    'apps/mobile/src/features/settings',
+    'apps/mobile/src/features/settings/',
+  ])
+    assert.equal(
+      plan([screen('verifier', 's', 'a', [path])], () => [
+        'apps/mobile/src/features/settings/A.tsx',
+      ]).screens[0].reuse,
+      false,
+      `${path} covers the files in the folder`,
+    );
 });
 
 function repo() {
@@ -137,6 +148,12 @@ test('save refuses bad input and uncommitted code', () => {
   assert.throws(() => save({ ...base, screen: 'a b' }), /one word/);
   assert.throws(() => save({ ...base, paths: [] }), /--paths/);
   assert.throws(() => save({ ...base, images: [] }), /screenshots/);
+  assert.throws(() => save({ ...base, screen: '..' }), /one word/);
+  assert.throws(
+    () => save({ ...base, images: ['a/x.png', 'b/x.png'] }),
+    /share a file name/,
+  );
+  assert.throws(() => save({ ...base }), /no such screenshot/);
   const { dir, commit } = repo();
   commit('one');
   writeFileSync(join(dir, 'one'), 'changed');

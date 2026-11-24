@@ -42,8 +42,11 @@ export const sharedUi = [
   'pnpm-lock.yaml',
 ];
 
-const under = (file, path) =>
-  path.endsWith('/') ? file.startsWith(path) : file === path;
+// A path names a file or a folder, with or without its trailing slash.
+const under = (file, path) => {
+  const bare = path.replace(/\/+$/, '');
+  return file === bare || file.startsWith(`${bare}/`);
+};
 
 // For each screen, the newest verifier entry decides. It is reused when no
 // changed file touches its paths or the shared UI, and driven again otherwise.
@@ -87,11 +90,16 @@ export function readEntries(root, pr) {
 export function save({ root, pr, by, screen, paths, images, head }) {
   if (!['builder', 'verifier'].includes(by))
     throw new Error('--by is builder or verifier');
-  if (!/^[\w.-]+$/.test(screen))
+  if (!/^\w[\w.-]*$/.test(screen))
     throw new Error('--screen is one word, such as settings-data');
   if (paths.length === 0)
     throw new Error('--paths names the files or folders the screen uses');
   if (images.length === 0) throw new Error('name the screenshots to save');
+  const names = images.map((image) => basename(image));
+  if (new Set(names).size !== names.length)
+    throw new Error('two screenshots share a file name; rename one');
+  const missing = images.find((image) => !existsSync(image));
+  if (missing) throw new Error(`no such screenshot: ${missing}`);
   const folder = join(root, `pr-${pr}`, head.slice(0, 12), by, screen);
   mkdirSync(folder, { recursive: true });
   const saved = images.map((image) => {
