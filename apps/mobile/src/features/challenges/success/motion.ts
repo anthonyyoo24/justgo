@@ -4,7 +4,11 @@
  * frame, relative to the badge center. The view samples each track into an
  * `Animated` interpolation, so the native driver can run it.
  */
-export const successMotionEnd = 3200;
+/**
+ * The motion boards loop over 5.6 s and fade the screen out from 91.07%
+ * (5.1 s) to replay, so the screen's own clock runs to 5.1 s, then holds.
+ */
+export const successMotionEnd = 5100;
 
 /**
  * The board's frame width, and the badge center inside the art area. The art
@@ -58,8 +62,8 @@ export const timeline = {
 export const riseDistance = { title: 14, message: 14, action: 22 } as const;
 
 /**
- * The rays turn slowly and breathe while the timeline runs, then hold the
- * pose they reach at its end, as the board's clock stops there.
+ * The rays turn slowly and breathe until the boards start their replay fade,
+ * then hold the pose they reach there.
  */
 export const raysTurn = track(0, successMotionEnd, (t) => t * 0.007);
 export const raysPulse = track(
@@ -206,8 +210,14 @@ const keyed = (t: number) => {
   return v0;
 };
 
-/** The board's streak scene ends once Continue and its note have risen in. */
-export const streakMotionEnd = 4400;
+/**
+ * The motion boards loop over 6.4 s and fade the screen out from 92.19%
+ * (5.9 s) to replay. The flame idles until then, so the screen's own clock
+ * runs to 5.9 s, then holds.
+ */
+export const streakMotionEnd = 5900;
+/** The boards let the idling flame shed embers until 4.4 s. */
+const emberEnd = 4400;
 
 export const streakTimeline = {
   flameOpacity: track(0, 130, (t) => lerp(0.4, 1, segment(t, 0, 130))),
@@ -239,8 +249,8 @@ export const corePath = (cx = 0, cy = 0, sl = 0, sr = 0) =>
 /**
  * The flame's shape at `t`. It idles from 650 ms: the tip swings from a right
  * lean to a hook, the flame squats and springs back and each lick flickers.
- * The board's clock simply stops at the end, so here the idle eases back to
- * the rest pose over the last 400 ms, which is also the reduced-motion frame.
+ * The boards replay instead of ending, so here the idle eases back to the
+ * rest pose over the last 400 ms, which is also the reduced-motion frame.
  */
 export function flameShape(t: number) {
   const sway =
@@ -398,7 +408,7 @@ export type Ember = {
 export const embers: readonly Ember[] = (() => {
   const r = random(19);
   const out: Ember[] = [];
-  for (let t0 = 820; t0 < streakMotionEnd; t0 += 190 + r() * 170) {
+  for (let t0 = 820; t0 < emberEnd; t0 += 190 + r() * 170) {
     const edge = r();
     const side = r() < 0.5 ? -1 : 1;
     const top = edge < 0.25;
