@@ -18,6 +18,7 @@ import { MotionPreferencesProvider } from '../platform/motion/MotionPreferencesP
 import { HapticsPreferencesProvider } from '../platform/haptics/HapticsPreferencesProvider';
 import { AppearancePreferencesProvider } from '../platform/appearance/AppearancePreferencesProvider';
 import { useTheme } from '../platform/appearance/appearance';
+import { displayFontFamilies } from '../platform/fonts/display-font';
 import { welcomeBackgroundColor } from '../app-support/identity/welcome/welcome-artwork';
 import {
   WelcomeTransition,
@@ -43,13 +44,17 @@ export const unstable_settings = { anchor: 'access' };
 export default function RootLayout() {
   // Embedded iOS fonts use their PostScript names. Register the established
   // theme aliases here as well, preserving native and web text styling.
-  const [loaded, error] = useFonts({
+  const [interLoaded, interError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
     Inter_800ExtraBold,
   });
+  // Web loads Libre Baskerville for display text. Native loads nothing here.
+  const [displayLoaded, displayError] = useFonts(displayFontFamilies);
+  const loaded = interLoaded && displayLoaded;
+  const error = interError ?? displayError;
   if (error)
     return (
       <StartupSurface ready>

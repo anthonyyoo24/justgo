@@ -53,7 +53,7 @@ it('celebrates with one Continue button that calls back', async () => {
   expect(screen.getByRole('header', { name: 'That’s a win!' })).toBeTruthy();
   expect(
     screen.getByText(
-      'You followed through on your challenge.\nTake a moment to enjoy it.',
+      'You followed through on your opener.\nTake a moment to enjoy it.',
     ),
   ).toBeTruthy();
   expect(screen.getAllByRole('button')).toHaveLength(1);
@@ -144,7 +144,7 @@ it.each<Appearance>(['light', 'dark'])(
     });
     expect(
       screen.getByText(
-        'You followed through on your challenge.\nTake a moment to enjoy it.',
+        'You followed through on your opener.\nTake a moment to enjoy it.',
       ),
     ).toHaveStyle({ color: colors.supportingText });
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveStyle({

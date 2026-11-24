@@ -4,6 +4,7 @@
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/inter": "0.4.2",
+    "@expo-google-fonts/libre-baskerville": "0.4.2",
     "@gorhom/bottom-sheet": "5.2.14",
     "@justgo/contracts": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",

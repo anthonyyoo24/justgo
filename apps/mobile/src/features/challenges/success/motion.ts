@@ -51,7 +51,7 @@ export const timeline = {
   check: track(560, 320, (t) => outCubic(segment(t, 560, 320))),
   title: track(320, 420, rise(320)),
   message: track(430, 420, rise(430)),
-  action: track(1400, 420, rise(1400)),
+  action: track(820, 420, rise(820)),
 } as const;
 
 /** How far each piece rises into place, in frame points. */

@@ -16,11 +16,17 @@ import { ScaledText } from '../typography/ScaledText';
 
 export function SettingsPage({
   title,
+  titleHidden = false,
   backHref = '/access',
   onBack,
   children,
 }: PropsWithChildren<{
   title: string;
+  /**
+   * Keeps the title for screen readers only, as the no-title boards (S1NT,
+   * U1NT, V1NT) draw it. The content then sits 12pt higher.
+   */
+  titleHidden?: boolean;
   backHref?: Href;
   onBack?: (() => void) | undefined;
 }>) {
@@ -30,7 +36,7 @@ export function SettingsPage({
   const expanded = fontScale > 1.3;
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <Ground />
+      <Ground glow="settings" />
       <View style={[styles.column, styles.headerContainer]}>
         <View style={[styles.header, expanded && styles.expandedHeader]}>
           <Pressable
@@ -49,12 +55,16 @@ export function SettingsPage({
           <ScaledText
             accessibilityRole="header"
             maxFontSizeMultiplier={2}
-            style={[
-              styles.title,
-              { color: colors.text },
-              expanded && styles.expandedTitle,
-              expanded && width < 360 && styles.narrowTitle,
-            ]}
+            style={
+              titleHidden
+                ? styles.hiddenTitle
+                : [
+                    styles.title,
+                    { color: colors.text },
+                    expanded && styles.expandedTitle,
+                    expanded && width < 360 && styles.narrowTitle,
+                  ]
+            }
           >
             {title}
           </ScaledText>
@@ -67,7 +77,16 @@ export function SettingsPage({
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
-        <View style={[styles.column, styles.content]}>{children}</View>
+        <View
+          testID="settings-page-content"
+          style={[
+            styles.column,
+            styles.content,
+            titleHidden && styles.contentWithoutTitle,
+          ]}
+        >
+          {children}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -75,7 +94,8 @@ export function SettingsPage({
 
 // Board S1 draws a bare 24pt back arrow 20pt from the edge and a 21pt title
 // centered on it 8pt below the status bar. The arrow keeps a 44pt touch target
-// that overhangs its row, and the first group label sits 22pt under the row.
+// that overhangs its row, and the first group label sits 22pt under the row,
+// or 10pt under it where the no-title boards hide the title.
 const backOverhang = (layout.minTouchTarget - 24) / 2;
 
 const styles = StyleSheet.create({
@@ -96,6 +116,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
     gap: spacing.md,
   },
+  contentWithoutTitle: { paddingTop: 10 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -139,5 +160,13 @@ const styles = StyleSheet.create({
     lineHeight: 30,
   },
   narrowTitle: { fontSize: 20, lineHeight: 27 },
+  // Drawn nowhere but still read as the screen's heading.
+  hiddenTitle: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+    color: 'transparent',
+  },
   pressed: { opacity: 0.65 },
 });

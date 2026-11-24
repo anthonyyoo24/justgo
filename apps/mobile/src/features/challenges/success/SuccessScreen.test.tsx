@@ -114,7 +114,7 @@ it('handles a route with no completion ID', async () => {
   mockId = undefined;
   const screen = await render(<SuccessScreen />);
   expect(
-    screen.getByText('Complete a challenge to see its result here.'),
+    screen.getByText('Complete an opener to see its result here.'),
   ).toBeTruthy();
 });
 it('shows nothing until saved activity loads, then the completion', async () => {
@@ -122,7 +122,7 @@ it('shows nothing until saved activity loads, then the completion', async () => 
   mockGetAttempt.mockReturnValue(undefined);
   const screen = await render(<SuccessScreen />);
   expect(screen.getByTestId('success-loading')).toBeTruthy();
-  expect(screen.queryByText('Your completed challenge')).toBeNull();
+  expect(screen.queryByText('Your completed opener')).toBeNull();
   expect(screen.queryByText('That’s a win!')).toBeNull();
   mockReady = true;
   mockGetAttempt.mockReturnValue(attempt());

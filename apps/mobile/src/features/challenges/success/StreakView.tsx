@@ -185,8 +185,8 @@ export function StreakView({
               ]}
             >
               {days === 1
-                ? 'You started a streak.\nFinish a challenge each day to keep it going.'
-                : 'You are keeping your streak alive.\nFinish a challenge each day to keep it going.'}
+                ? 'You started a streak.\nFinish an opener each day to keep it going.'
+                : 'You are keeping your streak alive.\nFinish an opener each day to keep it going.'}
             </Text>
           </Animated.View>
         </View>

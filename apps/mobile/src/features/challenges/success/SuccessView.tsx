@@ -179,7 +179,7 @@ export function SuccessView({
                 ]}
               >
                 {
-                  'You followed through on your challenge.\nTake a moment to enjoy it.'
+                  'You followed through on your opener.\nTake a moment to enjoy it.'
                 }
               </Text>
             </Animated.View>
