@@ -102,6 +102,16 @@ these rules:
   explain the difference. Do not keep the passing run. When a change makes the
   code under test match `main`, a pass proves nothing unless the run shows which
   code it served, or it first failed at the same level.
+- A verifier saves each screen it drives with
+  `node scripts/quality/evidence.mjs save --by verifier`, which records the head
+  in the main checkout's ignored `.local/evidence/`. A fresh verifier on a later
+  fix round runs `evidence.mjs reuse --pr <n>` and may skip a screen only when
+  every file changed since that head is a test or Markdown outside
+  `docs/legal/`, as `git diff --stat <saved-head> <head>` shows. The legal pages
+  are built from `docs/legal/`, so a change there, like any other change, drives
+  every screen again. A builder may save with `--by builder` to show which screens it
+  claims, but its screenshots are never reused, so each verdict rests on what a
+  verifier saw.
 - Keep the Playwright journeys, the web adapters and the fixture safeguards until a
   native drive proves the same app, API and database cases and passes hosted CI.
 - When behavior depends on storage, transport, time or randomness, control it
@@ -347,7 +357,7 @@ highest level that works and updates this list.
 - Agents stage the files they changed by name, never everything in the folder. Sessions can share a folder, so `git add -A`, `git add --all` and `git add .` can stage another session's work or a stray file. Run `git status --short` first. A folder you own and `git add -u` for tracked files stay allowed. No tracked file is empty: a zero-byte file is a stray placeholder or a redirect that wrote nothing, so give a file that must exist a line saying why.
   - Enforced by (hook, test): The `PreToolUse` (`Bash`) hook `.claude/hooks/stage-by-name.mjs` denies `git add` with `-A`, `--all`, `--no-ignore-removal` or a prefix git accepts for one (`--al`), or with a whole-tree or upward pathspec such as `.`, `..`, `:/` or `*`, quoted or not, unless it is a dry run (`-n`) or `-u`, reading git through the same `gitCommands()`, with cases in `scripts/quality/stage-by-name-hook.test.mjs`. It never blocks on its own failure. `scripts/quality/empty-files.test.mjs` in `pnpm run test:architecture` fails on any empty tracked file. A stray file staged by name, or a whole tree staged by a script, an alias or a quoted `sh -c` string, is caught only in review.
 - Every wait has a deadline. Wait for a condition with `node scripts/quality/wait-for.mjs --timeout <20m> --every <15s> -- '<check>'`, which exits 0 once the check succeeds and 124 at the deadline (at most 2 hours), not a hand-written `until` or `while` loop that sleeps. Such a loop runs forever when its check never comes true and outlives the session that started it in the background. A `for` loop with a fixed count, a `while read` loop over its input and a Monitor command, which Monitor kills at its own timeout, stay allowed.
-  - Enforced by (hook, test): The `PreToolUse` (`Bash`) hook `.claude/hooks/bounded-waits.mjs` denies a Bash call whose `while` or `until` loop has a `sleep` after it, with cases for the hook and the helper in `scripts/quality/bounded-waits.test.mjs`. It reads the command with `shellText()`, so a loop inside a script, a quoted `sh -c` string or a heredoc, and a loop that waits without `sleep`, are caught only in review. It never blocks on its own failure.
+  - Enforced by (hook, test): The `PreToolUse` (`Bash`) hook `.claude/hooks/bounded-waits.mjs` denies a Bash call with a `sleep` anywhere after a `while` or `until` loop that does not read its input, `time` loops included, with cases for the hook and the helper in `scripts/quality/bounded-waits.test.mjs`. It reads the command with `shellText()`, so a loop inside a script, a quoted `sh -c` string or a heredoc, and a loop that waits without `sleep`, are caught only in review. It never blocks on its own failure. `wait-for.mjs` kills its running check when a signal stops it and does not wait on output that a background child of the check holds open.
 - When a chat starts or ends in the main checkout, a detached process removes each worktree under `.claude/worktrees/` that nobody needs: unlocked, with no changes or untracked files, no unique ignored files outside `.local/` (such as a key), its HEAD on a remote branch or its PR (the branch's, or the one a `ver-<n>` or `adv-<n>` name gives) merged or closed, no open PR on its branch or HEAD, no process inside, and no file outside `node_modules` changed for 2 hours. Before each removal, `refs/archive/worktrees/<name>` keeps its HEAD and its `.local/` is copied to `.local/archived-worktrees/<name>/`. It then moves the worktree to `.local/worktree-trash/` with `git worktree move` and removes it there, so the next sweep deletes what a removal killed or timed out partway left in that folder, unless `git status`, run through git's record of that worktree, shows more than deleted files. An untracked path counts as deleted when the main checkout ignores it, since a removal can delete a `.gitignore` before the files it ignores. It keeps a leftover git has no record of, a box that holds a file when its worktree folder is gone, and a box it cannot delete. A worktree git refuses to remove, or one changed since its check, moves back, or is locked in the trash when it cannot. When GitHub cannot be read, it keeps everything. It never forces a removal, never deletes a branch, and logs each removal with its commit to `.local/worktree-sweep.log`.
   - Enforced by (hook, test): The `SessionStart` (`startup`) and `SessionEnd` hooks start `.claude/hooks/sweep-worktrees.mjs --detach`, with cases against temporary repositories in `scripts/quality/sweep-worktrees-hook.test.mjs`. `--dry-run` lists what it would remove.
 - Changes reach `main` only through a PR that passes `checks`, `description` and `verdict`.
@@ -654,6 +664,12 @@ Agents work in pstack's Autopilot-full model, with these JustGO limits.
   judgment. Its brief gives the exact steps and the links Anthony needs, and
   asks for a short report back with no secret values. That session ends when
   the walkthrough does.
+- A coordinator gives each UI builder one screen, or one flow that stays on one
+  screen, never a whole phase of screens. Each drive and design-board comparison
+  adds screenshots that the builder rereads on every later turn, so a builder
+  with several screens compacts partway through and loses what it compared.
+  Screens that share a component get the component first, in its own PR, and
+  then one builder per screen.
 - The sensitive areas are sign-in and identity, account data and
   deletion, database migrations, release and backup scripts, and privacy:
   secret storage, the code that carries account data or writing,
