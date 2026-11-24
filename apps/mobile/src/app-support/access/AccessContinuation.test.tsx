@@ -223,7 +223,7 @@ it('discards the former owner’s editor when the active account changes', async
   });
   expect(
     await screen.findByText(
-      'Open a completed challenge to add or edit its reflection.',
+      'Open a completed opener or approach to add or edit its reflection.',
     ),
   ).toBeTruthy();
   expect(mockReflectionUnmounted).toHaveBeenCalled();
@@ -275,7 +275,7 @@ it.each([null, uuid(99), uuid(2)])(
     await openReflection(attemptId ?? '');
     expect(
       await screen.findByText(
-        'Open a completed challenge to add or edit its reflection.',
+        'Open a completed opener or approach to add or edit its reflection.',
       ),
     ).toBeTruthy();
     expect(screen.queryByLabelText('Your reflection')).toBeNull();

@@ -456,7 +456,7 @@ const navy: ThemeColors = {
       ],
     },
     reflection: {
-      top: 60,
+      top: 32,
       height: 380,
       stops: [
         { offset: 0, color: 'rgba(252, 225, 203, 0.18)' },
