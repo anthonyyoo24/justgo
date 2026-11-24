@@ -58,6 +58,42 @@ describe('completed attempt resource contracts', () => {
       attemptSchema.safeParse({ ...attempt, startTimeZone: null }).success,
     ).toBe(true);
   });
+  it('accepts a logged approach with no opener when its opening words are not blank', () => {
+    const withoutOpener: Partial<typeof create> = { ...create };
+    delete withoutOpener.challengeId;
+    const logged = { ...withoutOpener, instruction: 'Asked about her book' };
+    expect(createAttemptSchema.parse(logged)).toEqual(logged);
+    for (const instruction of [undefined, '', '   ', 'x'.repeat(10001)])
+      expect(
+        createAttemptSchema.safeParse({ ...withoutOpener, instruction })
+          .success,
+      ).toBe(false);
+    expect(
+      createAttemptSchema.safeParse({ ...create, instruction: 'Both' }).success,
+    ).toBe(false);
+    const loggedAttempt: Partial<typeof attempt> = {
+      ...attempt,
+      instruction: logged.instruction,
+    };
+    delete loggedAttempt.challengeId;
+    const completion = { ...loggedAttempt };
+    delete completion.reflection;
+    expect(attemptSchema.parse(loggedAttempt)).toEqual(loggedAttempt);
+    expect(completionAttemptSchema.parse(completion)).toEqual(completion);
+    for (const instruction of ['', ' \t\n', 'x'.repeat(10001)]) {
+      expect(
+        attemptSchema.safeParse({ ...loggedAttempt, instruction }).success,
+      ).toBe(false);
+      expect(
+        completionAttemptSchema.safeParse({ ...completion, instruction })
+          .success,
+      ).toBe(false);
+    }
+    expect(
+      attemptSchema.safeParse({ ...attempt, instruction: 'x'.repeat(10000) })
+        .success,
+    ).toBe(true);
+  });
   it('keeps reflection values strict, nonempty and bounded without inventing feelings', () => {
     for (const reflection of [
       { feeling: 'a_little_better', text: null, revision: 1 },
