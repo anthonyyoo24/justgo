@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Venue } from '@justgo/contracts';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
-import { VenueIcon } from '../deck/VenueIcon';
+import { VenueIcon } from '../../../components/VenueIcon';
 
 /**
  * The accepted challenge from boards AC1 and AC1C: the venue chip and name

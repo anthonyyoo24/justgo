@@ -12,7 +12,7 @@ The Progress tab shows streaks, total reps and a month calendar. Tapping an acti
 
 ## How to get to it (user POV)
 
-- Tab `Progress` from Home.
+- Tab `Progress` from Openers.
 - `/progress` directly.
 
 ## Driving it with Playwright

@@ -10,6 +10,13 @@ import {
 import { seedManagedHistory as seed } from './support/managed-data';
 async function progress(page: Page, count: number) {
   await page.getByRole('tab', { name: 'Progress', exact: true }).click();
+  // The floating tab bar marks the open tab for screen readers on web.
+  await expect(
+    page.getByRole('tab', { name: 'Progress', exact: true, selected: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('tab', { name: 'Openers', exact: true, selected: false }),
+  ).toBeVisible();
   await expect(page.getByTestId('progress-value-reps')).toHaveText(
     String(count),
   );
@@ -133,7 +140,7 @@ test('10 + 1 stays 11 through acknowledgement, refresh and restart, with inline 
   await seed(page, current, 10);
   await page.reload();
   await progress(page, 10);
-  await page.getByRole('tab', { name: 'Home', exact: true }).click();
+  await page.getByRole('tab', { name: 'Openers', exact: true }).click();
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;

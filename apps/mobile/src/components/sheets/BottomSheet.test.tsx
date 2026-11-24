@@ -1,0 +1,284 @@
+import { act, fireEvent, render } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import {
+  Animated,
+  Dimensions,
+  Easing,
+  Text as NativeText,
+  StyleSheet,
+} from 'react-native';
+import { BottomSheet } from './BottomSheet';
+import { AppearanceContext } from '../../platform/appearance/appearance';
+import { themes, type Appearance } from '../../theme/palettes';
+import { stopPaint } from '../../theme/stop-paint';
+import { fontFamilies } from '../../theme/tokens';
+
+jest.mock('react-native-svg', () =>
+  jest.requireActual('../../../test-support/svg'),
+);
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 47, bottom: 0, left: 0, right: 0 }),
+}));
+let mockReduceMotion = true;
+jest.mock('../../platform/motion/motion', () => ({
+  useReduceMotion: () => mockReduceMotion,
+}));
+afterEach(() => {
+  mockReduceMotion = true;
+});
+
+const originalWindow = Dimensions.get('window');
+beforeEach(async () => {
+  await act(() =>
+    Dimensions.set({ window: { ...originalWindow, fontScale: 1 } }),
+  );
+});
+afterEach(
+  async () => await act(() => Dimensions.set({ window: originalWindow })),
+);
+
+const hidden = { includeHiddenElements: true };
+const style = (node: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(node.props.style as never) ?? {};
+
+const inTheme = (appearance: Appearance, ui: ReactElement) => (
+  <AppearanceContext.Provider
+    value={{
+      ...themes[appearance],
+      loading: false,
+      saving: false,
+      error: null,
+      setAppearance: async () => {},
+    }}
+  >
+    {ui}
+  </AppearanceContext.Provider>
+);
+
+const placeSheet = (onClose = jest.fn()) => (
+  <BottomSheet
+    title="Where are you?"
+    subtitle="Pick a place and the openers change to fit it."
+    accessibilityLabel="Choose a place"
+    onClose={onClose}
+  >
+    <NativeText>Chips</NativeText>
+  </BottomSheet>
+);
+
+// Boards W1S1L-VP2 (navy) and W1S1L-VP2C (cream) draw the sheet.
+it.each([
+  {
+    appearance: 'dark',
+    scrim: 'rgba(4, 14, 24, 0.58)',
+    fill: ['#183856', '#11293F'],
+    edge: 'rgba(249, 239, 232, 0.14)',
+    shadow: '0px -18px 40px rgba(2, 10, 18, 0.45)',
+    glow: ['rgba(252, 225, 203, 0.2)', 'rgba(252, 225, 203, 0)'],
+    grabber: 'rgba(249, 239, 232, 0.28)',
+    title: '#F9EFE8',
+    subtitle: 'rgba(249, 239, 232, 0.72)',
+  },
+  {
+    appearance: 'light',
+    scrim: 'rgba(16, 44, 73, 0.4)',
+    fill: ['#FBF4EE', '#F7EDE4'],
+    edge: 'rgba(16, 44, 73, 0.1)',
+    shadow: '0px -18px 40px rgba(16, 44, 73, 0.18)',
+    glow: [
+      'rgba(241, 164, 113, 0.46)',
+      'rgba(246, 192, 152, 0.26)',
+      'rgba(252, 225, 203, 0)',
+    ],
+    grabber: 'rgba(16, 44, 73, 0.2)',
+    title: '#102C49',
+    subtitle: '#40546A',
+  },
+] as const)(
+  'draws the $appearance board sheet from its theme roles',
+  async ({ appearance, ...expected }) => {
+    const screen = await render(inTheme(appearance, placeSheet()));
+    expect(
+      style(screen.getByTestId('bottom-sheet-scrim', hidden)),
+    ).toMatchObject({
+      backgroundColor: expected.scrim,
+    });
+    const panel = screen.getByTestId('bottom-sheet');
+    expect(panel).toHaveProp('role', 'dialog');
+    expect(panel).toHaveProp('accessibilityLabel', 'Choose a place');
+    expect(panel).toHaveProp('aria-modal', true);
+    expect(panel).toHaveProp('accessibilityViewIsModal', true);
+    expect(style(panel)).toMatchObject({
+      backgroundColor: expected.fill[1],
+      boxShadow: expected.shadow,
+      borderTopLeftRadius: 32,
+      borderTopRightRadius: 32,
+    });
+    const stops = screen
+      .getByTestId('bottom-sheet-material', hidden)
+      .queryAll((node) => node.type === 'Stop')
+      .map((node) => ({
+        stopColor: node.props.stopColor,
+        stopOpacity: node.props.stopOpacity,
+      }));
+    expect(stops).toEqual(
+      [...expected.fill, ...expected.glow].map((color) => stopPaint(color)),
+    );
+    expect(style(screen.getByTestId('bottom-sheet-glow', hidden))).toEqual({
+      position: 'absolute',
+      top: -90,
+      left: -40,
+      right: -40,
+      height: 260,
+    });
+    expect(
+      style(screen.getByTestId('bottom-sheet-edge', hidden)),
+    ).toMatchObject({ borderColor: expected.edge, borderTopWidth: 1 });
+    expect(style(screen.getByTestId('bottom-sheet-grabber', hidden))).toEqual({
+      alignSelf: 'center',
+      marginTop: 10,
+      width: 40,
+      height: 5,
+      borderRadius: 9,
+      backgroundColor: expected.grabber,
+    });
+    expect(screen.getByRole('header', { name: 'Where are you?' })).toHaveStyle({
+      color: expected.title,
+      fontFamily: fontFamilies.display,
+      fontSize: 22,
+      textAlign: 'center',
+    });
+    expect(
+      screen.getByText('Pick a place and the openers change to fit it.'),
+    ).toHaveStyle({
+      color: expected.subtitle,
+      fontFamily: fontFamilies.medium,
+      fontSize: 13.5,
+      marginTop: 8,
+    });
+    expect(screen.getByText('Chips')).toBeTruthy();
+    // The boards pad the content 18 24 34 below the grabber.
+    expect(style(screen.getByTestId('bottom-sheet-content'))).toMatchObject({
+      paddingTop: 18,
+      paddingHorizontal: 24,
+      paddingBottom: 34,
+    });
+  },
+);
+
+it('closes on a scrim tap, the accessibility escape and a hardware back', async () => {
+  const onClose = jest.fn();
+  const screen = await render(inTheme('dark', placeSheet(onClose)));
+  await fireEvent.press(screen.getByTestId('bottom-sheet-scrim', hidden));
+  expect(onClose).toHaveBeenCalledTimes(1);
+
+  const escape = jest.fn();
+  const again = await render(inTheme('dark', placeSheet(escape)));
+  await fireEvent(again.getByTestId('bottom-sheet'), 'accessibilityEscape');
+  expect(escape).toHaveBeenCalledTimes(1);
+
+  const back = jest.fn();
+  const third = await render(inTheme('light', placeSheet(back)));
+  await act(() =>
+    third.container
+      .queryAll((node) => node.type === 'Modal')[0]!
+      .props.onRequestClose(),
+  );
+  expect(back).toHaveBeenCalledTimes(1);
+});
+
+it('hands its content a close that slides the sheet away first', async () => {
+  const onClose = jest.fn();
+  const screen = await render(
+    inTheme(
+      'dark',
+      <BottomSheet title="Log an approach" onClose={onClose}>
+        {({ close }) => (
+          <NativeText accessibilityRole="button" onPress={close}>
+            Log it
+          </NativeText>
+        )}
+      </BottomSheet>,
+    ),
+  );
+  expect(screen.getByTestId('bottom-sheet')).toHaveProp(
+    'accessibilityLabel',
+    'Log an approach',
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Log it' }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('slides in over 280 ms and out over 220 ms, hiding the scrim as it leaves', async () => {
+  mockReduceMotion = false;
+  let finish: ((result: { finished: boolean }) => void) | undefined;
+  const timing = jest.spyOn(Animated, 'timing').mockReturnValue({
+    start: (callback) => {
+      finish = callback;
+    },
+    stop: jest.fn(),
+    reset: jest.fn(),
+  });
+  try {
+    const onClose = jest.fn();
+    const screen = await render(inTheme('dark', placeSheet(onClose)));
+    const offset = () =>
+      (
+        style(screen.getByTestId('bottom-sheet')).transform as {
+          translateY: number;
+        }[]
+      )[0]!.translateY;
+    expect(offset()).toBeGreaterThan(0);
+    await fireEvent(
+      screen.container.queryAll((node) => node.type === 'Modal')[0]!,
+      'show',
+    );
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing.mock.calls[0]![1]).toMatchObject({
+      toValue: 0,
+      duration: 280,
+    });
+    const [, opening] = timing.mock.calls[0]!;
+    expect(opening.easing!(0.5)).toBeCloseTo(Easing.out(Easing.cubic)(0.5));
+    // The scrim shows for the whole slide in.
+    expect(
+      style(screen.getByTestId('bottom-sheet-scrim', hidden)).backgroundColor,
+    ).toBe('rgba(4, 14, 24, 0.58)');
+
+    await fireEvent.press(screen.getByTestId('bottom-sheet-scrim', hidden));
+    expect(timing).toHaveBeenCalledTimes(2);
+    const [, closing] = timing.mock.calls[1]!;
+    expect(closing).toMatchObject({ duration: 220 });
+    expect(closing.toValue).toBeGreaterThan(0);
+    expect(closing.easing!(0.5)).toBeCloseTo(Easing.in(Easing.cubic)(0.5));
+    expect(
+      style(screen.getByTestId('bottom-sheet-scrim', hidden)).backgroundColor,
+    ).toBe('transparent');
+    expect(onClose).not.toHaveBeenCalled();
+    await act(() => finish!({ finished: true }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+  } finally {
+    timing.mockRestore();
+  }
+});
+
+it('opens and closes at once with Reduce Motion on', async () => {
+  const timing = jest.spyOn(Animated, 'timing');
+  try {
+    const onClose = jest.fn();
+    const screen = await render(inTheme('light', placeSheet(onClose)));
+    await fireEvent(
+      screen.container.queryAll((node) => node.type === 'Modal')[0]!,
+      'show',
+    );
+    expect(style(screen.getByTestId('bottom-sheet')).transform).toEqual([
+      { translateY: 0 },
+    ]);
+    await fireEvent.press(screen.getByTestId('bottom-sheet-scrim', hidden));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(timing).not.toHaveBeenCalled();
+  } finally {
+    timing.mockRestore();
+  }
+});
