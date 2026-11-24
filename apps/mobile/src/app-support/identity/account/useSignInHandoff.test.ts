@@ -75,7 +75,7 @@ it('returns owner-authenticated import to Data without waiting for a catalog', a
 });
 
 const openersError =
-  'Your challenges couldn’t load. Check your connection and try again.';
+  'Your openers couldn’t load. Check your connection and try again.';
 const journalError =
   'Your saved entries on this phone couldn’t load. Try again.';
 

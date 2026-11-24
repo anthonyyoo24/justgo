@@ -213,3 +213,48 @@ it.each([
     ]);
   },
 );
+
+it.each<Appearance>(['light', 'dark'])(
+  'draws the %s badge as the motion board does, with a soft-cornered face and a thin outline over it',
+  async (appearance) => {
+    const screen = await render(
+      inTheme(appearance, <SuccessView onContinue={() => {}} />),
+    );
+    const paths = screen
+      .getByTestId('success-badge', hidden)
+      .queryAll((node) => node.type === 'Path')
+      .map(({ props }) => ({
+        fill: props.fill as unknown,
+        stroke: props.stroke as unknown,
+        strokeWidth: props.strokeWidth as unknown,
+        strokeLinejoin: props.strokeLinejoin as unknown,
+      }));
+    // Boards JG-Motion-Success and JG-Motion-SuccessC: shadow, face, outline, check.
+    expect(paths).toEqual([
+      {
+        fill: '#F2BF9D',
+        stroke: '#F2BF9D',
+        strokeWidth: 16.8,
+        strokeLinejoin: 'round',
+      },
+      {
+        fill: 'url(#success-badge-face)',
+        stroke: 'url(#success-badge-face)',
+        strokeWidth: 16.8,
+        strokeLinejoin: 'round',
+      },
+      {
+        fill: 'none',
+        stroke: 'rgba(255, 252, 248, 0.7)',
+        strokeWidth: 2.4,
+        strokeLinejoin: 'round',
+      },
+      {
+        fill: 'none',
+        stroke: '#102C49',
+        strokeWidth: 8.4,
+        strokeLinejoin: 'round',
+      },
+    ]);
+  },
+);

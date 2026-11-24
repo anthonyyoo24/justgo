@@ -333,7 +333,7 @@ it.each(['apple', 'google'] as const)(
     expect(mockPush).not.toHaveBeenCalled();
 
     mockHandoff.error =
-      'Your challenges couldn’t load. Check your connection and try again.';
+      'Your openers couldn’t load. Check your connection and try again.';
     await screen.rerender(<WelcomeScreen controller={s.controller} />);
     expect(screen.getByRole('alert')).toHaveTextContent(mockHandoff.error);
     expect(screen.queryByRole('progressbar')).toBeNull();

@@ -17,7 +17,7 @@ import { fontFamilies, layout, radii, spacing } from '../../theme/tokens';
 
 type ConfirmationProps = {
   title: string;
-  message: string;
+  message: string | readonly string[];
   confirmLabel: string;
   progressLabel: string;
   busy: boolean;
@@ -99,9 +99,14 @@ function ConfirmationContent({
         >
           {title}
         </Text>
-        <Text style={[styles.message, { color: colors.dialogMessage }]}>
-          {message}
-        </Text>
+        {[message].flat().map((paragraph) => (
+          <Text
+            key={paragraph}
+            style={[styles.message, { color: colors.dialogMessage }]}
+          >
+            {paragraph}
+          </Text>
+        ))}
         {error && (
           <Text
             accessibilityRole="alert"

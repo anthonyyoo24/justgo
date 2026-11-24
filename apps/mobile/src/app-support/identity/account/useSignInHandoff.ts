@@ -10,9 +10,7 @@ type HandoffFailure = 'journal' | 'openers';
 /** Each message names what failed: this phone's saved entries or the openers download. */
 const handoffErrors: Record<HandoffFailure, string> = {
   journal: 'Your saved entries on this phone couldn’t load. Try again.',
-  // The saved provider journeys assert this text, so its Opener wording moves with them.
-  openers:
-    'Your challenges couldn’t load. Check your connection and try again.',
+  openers: 'Your openers couldn’t load. Check your connection and try again.',
 };
 
 /** Keep the provider page in place until the signed-in owner’s deck is available. */
