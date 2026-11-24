@@ -10,6 +10,7 @@ import {
   journeyEnvironment,
 } from '../../../../e2e/support/environment';
 import { ownedListener } from './ownership';
+import { instanceState } from './slots';
 
 const root = process.cwd();
 const problems: string[] = [];
@@ -135,7 +136,7 @@ async function get(
   }
 }
 
-const statePath = '.local/verify-justgo/serving.json';
+const statePath = path.join(instanceState(root), 'serving.json');
 const serving = existsSync(statePath)
   ? (JSON.parse(readFileSync(statePath, 'utf8')) as {
       runId: string;
@@ -226,6 +227,7 @@ const services = {
 const busy = services.api.length + services.app.length > 0;
 const report: Record<string, unknown> = {
   checkout,
+  slot: process.env.JUSTGO_VERIFY_SLOT ?? null,
   database: await database(busy || !!serving),
   serving: serving?.runId ?? null,
   ports: services,
