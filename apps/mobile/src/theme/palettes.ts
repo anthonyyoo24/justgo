@@ -45,16 +45,13 @@ export type ThemeColors = {
 
   card: string;
   cardBorder: string;
-  /** Box shadows for the front deck card, the cards behind it and the active card. */
+  /** Box shadows for the front deck card and the cards behind it. */
   cardShadow: string;
   cardBackShadow: string;
-  activeCardShadow: string;
   cardText: string;
   cardMutedText: string;
   /** The venue name on a deck card. */
   cardLabel: string;
-  /** The venue name on the active challenge card. */
-  activeCardLabel: string;
   divider: string;
   iconChip: string;
   danger: string;
@@ -122,6 +119,8 @@ export type ThemeColors = {
    * from its center out. Empty where the board draws none.
    */
   timerRingHalo: readonly GradientStop[];
+  /** The outline of the venue pill above the active opener's prompt. */
+  activeVenueBorder: string;
 
   /** A see-through surface on the ground, such as the Progress month summary. */
   panel: string;
@@ -320,11 +319,9 @@ const cream: ThemeColors = {
   cardBorder: '#E6D2C1',
   cardShadow: '0px 16px 34px rgba(110, 70, 40, 0.16)',
   cardBackShadow: '-3px 5px 12px rgba(110, 70, 40, 0.12)',
-  activeCardShadow: '0px 14px 30px rgba(110, 70, 40, 0.12)',
   cardText: colors.ink,
   cardMutedText: '#6B809B',
   cardLabel: '#6A7B8C',
-  activeCardLabel: '#40546A',
   divider: colors.border,
   iconChip: colors.peach,
   danger: '#B3261E',
@@ -378,6 +375,7 @@ const cream: ThemeColors = {
     { offset: 0.78, color: 'rgba(252, 225, 203, 0.26)' },
     { offset: 1, color: 'rgba(252, 225, 203, 0)' },
   ],
+  activeVenueBorder: 'rgba(16, 44, 73, 0.22)',
 
   panel: '#FFFCF8',
   panelBorder: '#E6D2C1',
@@ -510,7 +508,7 @@ const navy: ThemeColors = {
       ],
     },
     active: {
-      top: 70,
+      top: 42,
       height: 420,
       stops: [
         { offset: 0, color: 'rgba(252, 225, 203, 0.20)' },
@@ -537,11 +535,9 @@ const navy: ThemeColors = {
   cardBorder: '#DDBFA6',
   cardShadow: '0px 18px 40px rgba(5, 18, 30, 0.35)',
   cardBackShadow: '-4px 6px 14px rgba(5, 18, 30, 0.28)',
-  activeCardShadow: '0px 18px 40px rgba(5, 18, 30, 0.35)',
   cardText: colors.ink,
   cardMutedText: '#4A5E72',
   cardLabel: '#40546A',
-  activeCardLabel: '#40546A',
   divider: '#E0D2C5',
   iconChip: colors.peach,
   danger: '#B3261E',
@@ -585,6 +581,7 @@ const navy: ThemeColors = {
   timerRingLabel: colors.peach,
   timerRingDisc: 'transparent',
   timerRingHalo: [],
+  activeVenueBorder: 'rgba(249, 239, 232, 0.26)',
 
   panel: 'rgba(249, 239, 232, 0.06)',
   panelBorder: 'rgba(249, 239, 232, 0.14)',
