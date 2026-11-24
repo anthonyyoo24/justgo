@@ -177,7 +177,7 @@ test('Welcome retains provider failure and retries directly without a second sig
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('Welcome retries failed challenge preparation without repeating provider authorization', async ({
+test('Welcome signs in to the shipped openers when the catalog download fails', async ({
   page,
 }) => {
   let authorizations = 0;
@@ -199,44 +199,13 @@ test('Welcome retries failed challenge preparation without repeating provider au
   await page
     .getByRole('button', { name: 'Sign in with Google', exact: true })
     .click();
-  await expect(page.getByRole('alert')).toHaveText(
-    'Your challenges couldn’t load. Check your connection and try again.',
-  );
-  await expect(page).toHaveURL(/\/welcome$/);
-  const retry = page.getByRole('button', {
-    name: 'Retry connection',
-    exact: true,
-  });
-  await expect(retry).toHaveCount(1);
-  await expect(retry).toBeEnabled();
-  for (const name of ['Sign in with Apple', 'Sign in with Google']) {
-    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
-    await expect(
-      page.getByRole('button', { name, exact: true }),
-    ).toBeDisabled();
-  }
-  const continueButton = page.getByRole('button', {
-    name: 'Continue',
-    exact: true,
-  });
-  await expect(continueButton).toBeDisabled();
-  for (const viewport of [
-    { width: 320, height: 611 },
-    { width: 375, height: 667 },
-    { width: 390, height: 844 },
-  ]) {
-    await page.setViewportSize(viewport);
-    await expect(continueButton).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
-    await expect(retry).toBeInViewport({ ratio: 1 });
-  }
-  await page.unroute(`${journeyApiUrl}/v1/challenges`);
-  await retry.click();
   await expect(
     page.getByRole('button', {
       name: "I'll do it, accept challenge",
       exact: true,
     }),
   ).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
   expect(authorizations).toBe(1);
 });

@@ -455,6 +455,30 @@ it('serializes overlapping optional catalog writes and hydrates only the correct
   const isolated = (await setup(storage)).repo;
   expect(state(isolated).catalog).toBeNull();
 });
+it('keeps the time a catalog was saved across a relaunch and asks for a refresh only once a day', async () => {
+  const { repo, storage } = await setup();
+  expect(repo.catalogNeedsRefresh()).toBe(true);
+  await repo.cacheCatalog({ cards: [card] });
+  expect(repo.catalogNeedsRefresh()).toBe(false);
+  repo.dispose();
+  jest.setSystemTime(Date.now() + 23 * 60 * 60 * 1000);
+  const reopened = (await setup(storage)).repo;
+  expect(reopened.catalogNeedsRefresh()).toBe(false);
+  jest.setSystemTime(Date.now() + 60 * 60 * 1000);
+  expect(reopened.catalogNeedsRefresh()).toBe(true);
+  reopened.dispose();
+  storage.values.set(
+    `justgo:v1:${owner}:catalog`,
+    JSON.stringify({
+      version: 1,
+      accountId: owner,
+      catalog: { cards: [card] },
+    }),
+  );
+  const unsaved = (await setup(storage)).repo;
+  expect(state(unsaved).catalog).toEqual({ cards: [card] });
+  expect(unsaved.catalogNeedsRefresh()).toBe(true);
+});
 it('saves a retried completion to the phone before it reports success (#375)', async () => {
   const { repo, storage } = await setup();
   storage.fail = true;
