@@ -203,6 +203,13 @@ export type ThemeColors = {
     selectedBorder: string;
     selectedText: string;
   };
+  /** A text field in a bottom sheet (phso): fill, border, typed and placeholder text. */
+  sheetField: {
+    fill: string;
+    border: string;
+    text: string;
+    placeholder: string;
+  };
   /**
    * Settings, Account and Data (boards S1, U1, V1): the group label, the card
    * with its border, shadow and row divider, the chip behind each row icon and
@@ -442,6 +449,12 @@ const cream: ThemeColors = {
     selectedBorder: colors.navy,
     selectedText: colors.cream,
   },
+  sheetField: {
+    fill: '#FFFCF8',
+    border: '#E0D2C5',
+    text: colors.ink,
+    placeholder: '#7A8A9B',
+  },
   settings: {
     sectionLabel: '#C8603F',
     card: '#FFFCF8',
@@ -644,6 +657,12 @@ const navy: ThemeColors = {
     selectedFill: colors.peach,
     selectedBorder: colors.peach,
     selectedText: colors.ink,
+  },
+  sheetField: {
+    fill: 'rgba(249, 239, 232, 0.06)',
+    border: 'rgba(249, 239, 232, 0.16)',
+    text: colors.cream,
+    placeholder: '#8FA3B6',
   },
   settings: {
     sectionLabel: colors.peach,

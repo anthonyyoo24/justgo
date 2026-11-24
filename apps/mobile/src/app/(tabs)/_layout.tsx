@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect } from 'react';
+import { useContext, useLayoutEffect, useState } from 'react';
 import {
   BottomTabBarHeightCallbackContext,
   Tabs,
@@ -8,6 +8,7 @@ import {
   FloatingTabBar,
   floatingTabBarSpace,
 } from '../../components/FloatingTabBar';
+import { LogApproachSheet } from '../../features/approaches/LogApproachSheet';
 import { useTheme } from '../../platform/appearance/appearance';
 
 const tabs = {
@@ -17,8 +18,7 @@ const tabs = {
 
 /**
  * The floating pill floats over the screens, so it reports the space it
- * covers. `onLogApproach` is where the log sheet attaches; until it does, the
- * "+" stays hidden.
+ * covers. Its "+" opens the log sheet.
  */
 function TabBar({
   state,
@@ -59,17 +59,24 @@ function TabBar({
 
 export default function TabLayout() {
   const { colors } = useTheme();
+  // The sheet mounts only while it is open, so each opening starts fresh.
+  const [logging, setLogging] = useState(false);
   return (
-    <Tabs
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        animation: 'none',
-        sceneStyle: { backgroundColor: colors.background },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: tabs.index.label }} />
-      <Tabs.Screen name="progress" options={{ title: tabs.progress.label }} />
-    </Tabs>
+    <>
+      <Tabs
+        tabBar={(props) => (
+          <TabBar {...props} onLogApproach={() => setLogging(true)} />
+        )}
+        screenOptions={{
+          headerShown: false,
+          animation: 'none',
+          sceneStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Tabs.Screen name="index" options={{ title: tabs.index.label }} />
+        <Tabs.Screen name="progress" options={{ title: tabs.progress.label }} />
+      </Tabs>
+      {logging && <LogApproachSheet onClose={() => setLogging(false)} />}
+    </>
   );
 }
