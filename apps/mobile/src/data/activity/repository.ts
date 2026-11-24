@@ -421,19 +421,30 @@ export class AccountRepository {
     await this.persist();
     this.kickSync();
   }
-  async complete(input: CreateAttempt, card: ChallengeCard): Promise<Attempt> {
+  /** Pass the opener's card, or none for a logged approach with its own words. */
+  async complete(input: CreateAttempt, card?: ChallengeCard): Promise<Attempt> {
     await this.hydrate();
     this.checkActiveAccount();
     if (this.migrating || this.store.getState().dataDeletionPending)
       throw new ApiError('UNAVAILABLE');
     const parsed = createAttemptSchema.parse(input);
-    card = challengeCardSchema.parse(card);
-    if (card.challengeId !== parsed.challengeId || card.venue !== parsed.venue)
-      return Promise.reject(new ApiError('INVALID_REQUEST'));
+    if (card === undefined) {
+      if (parsed.challengeId !== undefined)
+        return Promise.reject(new ApiError('INVALID_REQUEST'));
+    } else {
+      card = challengeCardSchema.parse(card);
+      if (
+        card.challengeId !== parsed.challengeId ||
+        card.venue !== parsed.venue
+      )
+        return Promise.reject(new ApiError('INVALID_REQUEST'));
+    }
     const prior = this.getAttempt(parsed.id);
     if (prior) {
       if (
         prior.challengeId !== parsed.challengeId ||
+        (parsed.instruction !== undefined &&
+          prior.instruction !== parsed.instruction) ||
         prior.venue !== parsed.venue ||
         prior.startedAt !== parsed.startedAt ||
         prior.startTimeZone !== parsed.startTimeZone

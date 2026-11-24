@@ -1,6 +1,7 @@
 import { journalEntry } from '../activity/private-journal';
 import {
   attempt,
+  loggedAttempt,
   owner,
   otherOwner,
   today,
@@ -45,6 +46,34 @@ it('keeps completion and private payloads separate and normalizes only guest own
   expect(parsed.attempts).toHaveLength(1);
   expect(parsed.versions[0]?.entry.accountId).toBe(otherOwner);
   expect(parsed.versions[0]?.entry.reflection).toEqual(entry.reflection);
+});
+
+it('carries a logged approach with no opener through iCloud and refuses blank opening words', () => {
+  const logged = loggedAttempt(12);
+  const writing = journalEntry(owner, {
+    ...logged,
+    reflection: { feeling: null, text: 'Synthetic journal entry', revision: 1 },
+  });
+  const parsed = parseICloudData(
+    [
+      record(logged.id, completionData('guest', logged)),
+      record(uuid(13), journalData('guest', writing)),
+    ],
+    'guest',
+    otherOwner,
+  );
+  expect(parsed.attempts).toEqual([logged]);
+  expect(parsed.attempts[0]).not.toHaveProperty('challengeId');
+  expect(parsed.versions[0]?.entry).toEqual({
+    ...writing,
+    accountId: otherOwner,
+  });
+  expect(() =>
+    completionData('guest', { ...logged, instruction: '  ' }),
+  ).toThrow();
+  expect(() =>
+    journalData('guest', { ...writing, instruction: '  ' }),
+  ).toThrow();
 });
 
 it('keeps account ownership exact and rejects another collection rather than remapping it', () => {

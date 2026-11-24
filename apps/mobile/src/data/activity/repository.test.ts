@@ -16,6 +16,8 @@ import {
   uuid,
   zone,
   attempt,
+  loggedAttempt,
+  loggedInput,
 } from '../../../test-support/journal';
 
 const repositories: AccountRepository[] = [];
@@ -192,6 +194,34 @@ it('waits for the private journal commit and serializes a newer explicit edit', 
   expect(repo.getAttempt(uuid(1))?.reflection?.text).toBe('Newer fixture');
   expect(disk(storage).records[uuid(1)]?.attempt.reflection).toBeNull();
   expect(disk(storage).records[uuid(1)]?.phoneVersion).toBe(1);
+});
+it('saves a logged approach with no opener card from its own words and keeps them through relaunch', async () => {
+  const { repo, storage } = await setup();
+  const saved = await repo.complete(loggedInput());
+  expect(saved).toEqual(loggedAttempt());
+  expect(saved).not.toHaveProperty('challengeId');
+  await repo.submitReflection(uuid(1), uuid(101), {
+    feeling: 'a_little_better',
+    text: 'Fixture reflection',
+  });
+  await expect(repo.complete(loggedInput())).resolves.toMatchObject({
+    id: uuid(1),
+  });
+  await expect(
+    repo.complete(loggedInput(1, 'Different words')),
+  ).rejects.toMatchObject({ code: 'CONFLICT' });
+  await expect(repo.complete(input(2))).rejects.toMatchObject({
+    code: 'INVALID_REQUEST',
+  });
+  await expect(repo.complete(loggedInput(3, '   '))).rejects.toBeDefined();
+  await expect(repo.complete(loggedInput(4), card)).rejects.toBeDefined();
+  repo.dispose();
+  const reopened = (await setup(storage)).repo;
+  expect(reopened.getAttempt(uuid(1))).toEqual({
+    ...loggedAttempt(),
+    reflection: expect.objectContaining({ text: 'Fixture reflection' }),
+  });
+  expect(state(reopened).journal.operations[0]?.input).toEqual(loggedInput());
 });
 it('keeps immutable submission identities', async () => {
   const { repo } = await setup();
