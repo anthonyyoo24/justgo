@@ -860,7 +860,7 @@ it.each([
   },
 );
 
-it('keeps the venue badge beside the feeling while the rep is being edited', async () => {
+it('hides the venue badge on the rep being edited and keeps its feeling chip, as boards D2E and D2EC do', async () => {
   const screen = await render(
     <ProgressEntryRow
       entry={{ ...savedEntry, venue: 'bars' }}
@@ -877,12 +877,11 @@ it('keeps the venue badge beside the feeling while the rep is being edited', asy
       name: 'Rep 1. Say hello to someone. 9:15 AM. Venue: Bars & Clubs. No feeling yet. Cancel',
     }),
   ).toBeTruthy();
+  const meta = within(screen.getByTestId('entry-metadata-row'));
   expect(
-    within(screen.getByTestId('entry-metadata-row')).getByTestId(
-      'entry-venue',
-      {
-        includeHiddenElements: true,
-      },
-    ),
+    meta.queryByTestId('entry-venue', { includeHiddenElements: true }),
+  ).toBeNull();
+  expect(
+    meta.getByText('No feeling yet', { includeHiddenElements: true }),
   ).toBeTruthy();
 });

@@ -300,7 +300,9 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
             {entry.instruction}
           </Text>
           <View testID="entry-metadata-row" style={styles.entryMeta}>
-            <VenueBadge venue={entry.venue} />
+            {/* Boards D2E and D2EC show the rep being edited with only its
+                feeling chip; the accessible name still carries the venue. */}
+            {!editing && <VenueBadge venue={entry.venue} />}
             <FeelingChip feeling={feeling} />
             {/* While editing, the editor's Cancel pill is the way out (D2E). */}
             {actionable && !editing && (

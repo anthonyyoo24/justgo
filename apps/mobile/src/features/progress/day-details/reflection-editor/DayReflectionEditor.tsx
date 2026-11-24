@@ -394,6 +394,9 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     lineHeight: 20,
+    // Boards D2E and D2EC mark focus with the box's 4 ring alone. This drops
+    // the browser's own focus outline on web and does nothing on native.
+    outlineWidth: 0,
   },
   actions: { marginTop: 12, flexDirection: 'row', gap: 10 },
   cancel: {
