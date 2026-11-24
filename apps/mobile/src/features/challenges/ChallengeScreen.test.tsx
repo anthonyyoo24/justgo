@@ -2,6 +2,7 @@ import { createContext } from 'react';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { themes } from '../../theme/palettes';
 import type { ChallengeSnapshot } from './controller';
 import { attempt, card, today } from '../../../test-support/journal';
@@ -455,6 +456,21 @@ it('keeps navigation mounted behind an opaque full-screen active view and refuse
   expect(mockDeckState).toHaveBeenLastCalledWith(
     expect.objectContaining({ covered: false }),
   );
+});
+it('keeps the deck clear of the floating tab bar but not the full-screen active view', async () => {
+  const screen = await render(
+    <BottomTabBarHeightContext.Provider value={94}>
+      <Flow />
+    </BottomTabBarHeightContext.Provider>,
+  );
+  expect(screen.getByTestId('challenge-screen-content')).toHaveStyle({
+    paddingBottom: 94,
+  });
+  await accept(screen);
+  const modal = screen.container.queryAll((node) => node.type === 'Modal')[0]!;
+  expect(within(modal).getByTestId('challenge-screen-content')).toHaveStyle({
+    paddingBottom: 0,
+  });
 });
 it('updates the active surface when the root safe area changes without restarting the challenge', async () => {
   const screen = await render(

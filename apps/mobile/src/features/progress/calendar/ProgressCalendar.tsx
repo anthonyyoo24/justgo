@@ -30,6 +30,7 @@ import { colors as palette, fontFamilies, layout } from '../../../theme/tokens';
 import { ProgressSkeleton, useProgressShimmer } from './ProgressSkeleton';
 import { calendarCells, dayLabel, monthLabel } from '../calendar-dates';
 import { stopPaint } from '../../../theme/stop-paint';
+import { useFloatingTabBarSpace } from '../../../components/FloatingTabBar';
 export type ProgressCalendarProps = {
   month: string;
   journalDates?: string[] | undefined;
@@ -73,6 +74,7 @@ export function ProgressCalendar({
   const { appearance, colors } = useTheme();
   const styles = stylesFor[appearance];
   const headerScale = challengeScale(width);
+  const tabBarSpace = useFloatingTabBarSpace();
   const cells = useMemo(() => calendarCells(month), [month]);
   const calendarAvailable = data?.days !== undefined;
   const summaryIsLoading = summaryLoading && !waitingForSync;
@@ -91,7 +93,10 @@ export function ProgressCalendar({
 
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
-      <View style={styles.content}>
+      <View
+        testID="progress-calendar-content"
+        style={[styles.content, { paddingBottom: 32 + tabBarSpace }]}
+      >
         <View
           style={[
             styles.header,
@@ -563,7 +568,6 @@ const createStyles = (colors: ThemeColors) =>
       width: '100%',
       maxWidth: layout.maxContentWidth,
       paddingHorizontal: 20,
-      paddingBottom: 32,
     },
     header: { alignSelf: 'center', paddingTop: 4 },
     streak: {

@@ -10,7 +10,7 @@ The Data screen lets a user download all their data as one ZIP and import a prev
 
 ## How to get to it (user POV)
 
-- Home, link `Open Settings`, then the `Data` row.
+- Openers, link `Open Settings`, then the `Data` row.
 - `/data` directly.
 
 ## Driving it with Playwright

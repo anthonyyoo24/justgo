@@ -115,6 +115,8 @@ export const journalSchema = z
           (operation.id !== operation.attemptId ||
             operation.input.id !== operation.attemptId ||
             operation.input.challengeId !== record.attempt.challengeId ||
+            (operation.input.instruction !== undefined &&
+              operation.input.instruction !== record.attempt.instruction) ||
             operation.input.venue !== record.attempt.venue ||
             operation.input.startedAt !== record.attempt.startedAt ||
             operation.input.startTimeZone !== record.attempt.startTimeZone)) ||

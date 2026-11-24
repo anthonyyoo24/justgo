@@ -12,7 +12,13 @@ import {
   JOURNAL_BACKUP_MAX_ENTRIES,
 } from './journal-backup';
 import { journalEntry } from '../activity/private-journal';
-import { attempt, owner, otherOwner } from '../../../test-support/journal';
+import {
+  attempt,
+  loggedAttempt,
+  loggedWords,
+  owner,
+  otherOwner,
+} from '../../../test-support/journal';
 
 const entry = journalEntry(owner, {
   ...attempt(),
@@ -107,6 +113,73 @@ it('keeps orphan writing exportable and visible in CSV without inventing a chall
   expect(strFromU8(unzipSync(result.bytes)['activity.csv']!)).toContain(
     'journal only',
   );
+});
+
+it('round trips a logged approach with no opener and shows its own words in CSV', () => {
+  const logged = journalEntry(owner, {
+    ...loggedAttempt(2),
+    reflection: { feeling: 'a_lot_better', text: 'Fixture', revision: 1 },
+  });
+  expect(logged).not.toHaveProperty('challengeId');
+  const data = snapshot();
+  data.attempts.push(loggedAttempt(2));
+  data.journal.entries.push(logged);
+  const backup = createDataBackup(data);
+  const restored = readDataBackup(backup.bytes, data.owner);
+  expect(restored).toEqual({ ...data, legacyJournalOnly: false });
+  expect(restored.attempts[1]).not.toHaveProperty('challengeId');
+  expect(restored.journal.entries[1]).not.toHaveProperty('challengeId');
+  expect(strFromU8(unzipSync(backup.bytes)['activity.csv']!)).toContain(
+    loggedWords,
+  );
+  const withWords = (instruction: string) =>
+    editArchive((file) => {
+      const journal = file.journal as { entries: Record<string, unknown>[] };
+      const logged: Record<string, unknown> = {
+        ...journal.entries[0],
+        instruction,
+      };
+      delete logged.challengeId;
+      journal.entries[0] = logged;
+      file.attempts = [];
+    });
+  expect(
+    readDataBackup(withWords('Own words'), data.owner).journal.entries[0],
+  ).toMatchObject({ instruction: 'Own words' });
+  expect(() => readDataBackup(withWords('  '), data.owner)).toThrow();
+});
+
+it('imports a backup written before logged approaches, where every record names its opener', () => {
+  const completion = completionAttemptSchema.strip().parse(attempt());
+  const bytes = zipSync(
+    {
+      'data.json': strToU8(
+        JSON.stringify({
+          format: 'justgo-data',
+          formatVersion: 1,
+          owner: { id: owner, kind: 'account' },
+          exportedAt: '2026-10-20T12:00:00.000Z',
+          preferences: { reduceMotion: true, haptics: false },
+          attempts: [completion],
+          journal: { entries: [entry], alternatives: [] },
+        }),
+      ),
+      'journal.json': encodeJournalSnapshot({
+        accountId: owner,
+        createdAt: '2026-10-20T12:00:00.000Z',
+        entries: [entry],
+      }),
+      'activity.csv': strToU8('old'),
+      'README.txt': strToU8('old'),
+    },
+    { level: 0 },
+  );
+  const restored = readDataBackup(bytes, { id: otherOwner, kind: 'guest' });
+  expect(restored.attempts).toEqual([attempt()]);
+  expect(restored.attempts[0]?.challengeId).toBe(attempt().challengeId);
+  expect(restored.journal.entries).toEqual([
+    { ...entry, accountId: otherOwner },
+  ]);
 });
 
 it('accepts server-normalized timestamp precision without losing historical journal context', () => {

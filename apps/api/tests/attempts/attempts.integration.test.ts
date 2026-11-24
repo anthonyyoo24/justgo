@@ -220,6 +220,44 @@ describe('completed attempt resources', () => {
         .statusCode,
     ).toBe(404);
   });
+  it('creates a logged approach with no opener from its own words and replays only the same words', async () => {
+    const a = await account();
+    const start = await input(a.sessionToken);
+    delete start.challengeId;
+    const body = { ...start, instruction: 'Complimented his jacket' };
+    const { attempt } = await create(a.sessionToken, body);
+    expect(attempt).not.toHaveProperty('challengeId');
+    expect(attempt.instruction).toBe(body.instruction);
+    expect(
+      (
+        await admin.query(
+          'select challenge_id,instruction_snapshot from justgo.attempts where user_id=$1 and id=$2',
+          [a.userId, body.id],
+        )
+      ).rows,
+    ).toEqual([{ challenge_id: null, instruction_snapshot: body.instruction }]);
+    expect(
+      (await request(a.sessionToken, '/v1/attempts', 'POST', body)).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await request(a.sessionToken, '/v1/attempts', 'POST', {
+          ...body,
+          instruction: 'Different words',
+        })
+      ).statusCode,
+    ).toBe(409);
+    for (const instruction of ['', '  ', 'x'.repeat(10001)])
+      expect(
+        (
+          await request(a.sessionToken, '/v1/attempts', 'POST', {
+            ...body,
+            id: randomUUID(),
+            instruction,
+          })
+        ).statusCode,
+      ).toBe(400);
+  });
   it('compares full PostgreSQL timestamp precision on create replay', async () => {
     const a = await account(),
       body = await input(a.sessionToken, {
