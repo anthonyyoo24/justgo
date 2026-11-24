@@ -74,7 +74,7 @@ For pane checks, save screenshots under the same run folder and read `read_netwo
   sessionStorage.clear();
   ```
 
-- Before `git worktree remove`, run `bin/verify worktree teardown`. The root `.gitignore` ignores `.local` as a folder or a link, so `git add -A` never stages the link. While the link exists, every `.local` path, such as `.local/journey-results` and `.local/journey-report`, writes into the main checkout's `.local` and replaces that checkout's copy.
+- Before `git worktree remove`, run `bin/verify worktree teardown`. The root `.gitignore` ignores `.local` as a folder or a link, so staging a folder never stages the link. While the link exists, every `.local` path, such as `.local/journey-results` and `.local/journey-report`, writes into the main checkout's `.local` and replaces that checkout's copy.
 - `bin/verify stop` also stops the database when a `bin/verify` command started it (marker `.local/verify-justgo/database-started`). Otherwise it leaves the database running. Never stop a database or kill a process by name.
 - Cleanup never touches `.local/verify-justgo/<run-id>/`. Confirm the evidence is still there before you report.
 
