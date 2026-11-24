@@ -55,6 +55,11 @@ test('denies each command that changes the shared stash', () => {
     'nice -n 5 git stash',
     'xargs git stash',
     'git --no-pager stash',
+    'git --git-dir .git stash',
+    'git --work-tree . stash pop',
+    '\\git stash',
+    '>out git stash',
+    '2>&1 git stash pop',
     'git --git-dir=.git stash drop',
     'git stash store abc',
   ])
