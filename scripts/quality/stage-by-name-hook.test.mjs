@@ -34,6 +34,15 @@ test('denies staging every file in the folder', () => {
     'cd apps && git add -A apps/mobile',
     '\\git add -A',
     '>log git add .',
+    'git add --al',
+    'git add --a',
+    'git add --no-ignore-rem',
+    'git add ..',
+    'git add ../..',
+    'git add ../',
+    'git add -- "*"',
+    'git add "*"',
+    "git add '.'",
   ])
     assert.equal(blocks(command), true, command);
 });
@@ -51,6 +60,13 @@ test('allows staging named files, owned folders and tracked files', () => {
     "echo 'git add .'",
     'cat <<EOF\ngit add -A\nEOF',
     'git status --short',
+    'git add -n .',
+    'git add --dry-run -A',
+    'git add -u .',
+    'git add --update :/',
+    'git add ../sibling/a.ts',
+    'git add ./a.ts',
+    'git add "apps/a b.ts"',
   ])
     assert.equal(blocks(command), false, command);
 });
