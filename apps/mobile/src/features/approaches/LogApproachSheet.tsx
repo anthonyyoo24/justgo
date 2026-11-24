@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { CreateAttempt } from '@justgo/contracts';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -127,6 +127,9 @@ export function LogApproachSheet({ onClose }: { onClose: () => void }) {
             selectionColor={colors.sectionLabel}
             keyboardAppearance={keyboard}
             multiline
+            // A web textarea defaults to two rows. One row keeps the board's
+            // 52 point field. Native sizes a multiline field to its text.
+            rows={Platform.OS === 'web' ? 1 : undefined}
             submitBehavior="blurAndSubmit"
             returnKeyType="done"
             maxLength={approachWordsMaxLength}
