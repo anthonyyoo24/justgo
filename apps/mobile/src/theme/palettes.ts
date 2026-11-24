@@ -177,6 +177,10 @@ export type ThemeColors = {
     editRing: string;
     /** The reflection editor's Cancel pill border. */
     cancelBorder: string;
+    /** A rep's round venue badge: fill, border and icon (D2VB1, D2VB1C). */
+    venueFill: string;
+    venueBorder: string;
+    venueIcon: string;
   };
   /**
    * The shared bottom sheet (boards W1S1L-VP2 and Flow-O2-Sheet-phso, navy and
@@ -417,6 +421,9 @@ const cream: ThemeColors = {
     editBorder: '#C8603F',
     editRing: 'rgba(200, 96, 63, 0.12)',
     cancelBorder: '#E6D2C1',
+    venueFill: colors.peach,
+    venueBorder: '#F2CBAE',
+    venueIcon: colors.ink,
   },
   // Boards W1S1L-VP2C and Flow-O2-Sheet-phsoC.
   bottomSheet: {
@@ -621,6 +628,9 @@ const navy: ThemeColors = {
     editBorder: 'rgba(252, 225, 203, 0.7)',
     editRing: 'rgba(252, 225, 203, 0.1)',
     cancelBorder: 'rgba(249, 239, 232, 0.24)',
+    venueFill: 'rgba(252, 225, 203, 0.14)',
+    venueBorder: 'rgba(252, 225, 203, 0.34)',
+    venueIcon: colors.peach,
   },
   // Boards W1S1L-VP2 and Flow-O2-Sheet-phso.
   bottomSheet: {

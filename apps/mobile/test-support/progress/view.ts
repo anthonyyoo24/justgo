@@ -20,6 +20,7 @@ const entry = (
   startedAt: '2026-09-18T13:15:00.000Z',
   timeZone: 'America/Toronto',
   instruction: 'Say hello to someone',
+  venue: 'streets',
   reflectionStatus: status,
   feeling: null,
   reflectionText: null,
