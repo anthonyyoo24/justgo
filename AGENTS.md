@@ -102,6 +102,16 @@ these rules:
   explain the difference. Do not keep the passing run. When a change makes the
   code under test match `main`, a pass proves nothing unless the run shows which
   code it served, or it first failed at the same level.
+- A verifier saves each screen it drives with
+  `node scripts/quality/evidence.mjs save --by verifier`, which records the head
+  in the main checkout's ignored `.local/evidence/`. A fresh verifier on a later
+  fix round runs `evidence.mjs reuse --pr <n>` and may skip a screen only when
+  every file changed since that head is a test or Markdown outside
+  `docs/legal/`, as `git diff --stat <saved-head> <head>` shows. The legal pages
+  are built from `docs/legal/`, so a change there, like any other change, drives
+  every screen again. A builder may save with `--by builder` to show which screens it
+  claims, but its screenshots are never reused, so each verdict rests on what a
+  verifier saw.
 - Keep the Playwright journeys, the web adapters and the fixture safeguards until a
   native drive proves the same app, API and database cases and passes hosted CI.
 - When behavior depends on storage, transport, time or randomness, control it
