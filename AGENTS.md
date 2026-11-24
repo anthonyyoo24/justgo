@@ -654,6 +654,12 @@ Agents work in pstack's Autopilot-full model, with these JustGO limits.
   judgment. Its brief gives the exact steps and the links Anthony needs, and
   asks for a short report back with no secret values. That session ends when
   the walkthrough does.
+- A coordinator gives each UI builder one screen, or one flow that stays on one
+  screen, never a whole phase of screens. Each drive and design-board comparison
+  adds screenshots that the builder rereads on every later turn, so a builder
+  with several screens compacts partway through and loses what it compared.
+  Screens that share a component get the component first, in its own PR, and
+  then one builder per screen.
 - The sensitive areas are sign-in and identity, account data and
   deletion, database migrations, release and backup scripts, and privacy:
   secret storage, the code that carries account data or writing,
