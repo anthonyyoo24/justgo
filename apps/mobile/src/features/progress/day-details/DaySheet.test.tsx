@@ -117,6 +117,7 @@ it('bounds initial mounting for 41 attempts and updates only the selected row wi
   const entries: ProgressEntry[] = Array.from({ length: 41 }, (_, index) => ({
     attemptId: `attempt-${index}`,
     instruction: `Synthetic challenge ${index}`,
+    venue: 'streets',
     startedAt: '2026-10-10T16:00:00Z',
     timeZone: 'America/Toronto',
     reflectionStatus: 'none',

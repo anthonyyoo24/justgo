@@ -1,8 +1,14 @@
 import { memo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { feelingChoices, type FeelingCode } from '@justgo/contracts';
+import {
+  feelingChoices,
+  venues,
+  type FeelingCode,
+  type Venue,
+} from '@justgo/contracts';
 import type { ProgressEntry } from '../../types';
+import { VenueIcon } from '../../../../components/VenueIcon';
 import { fontFamilies } from '../../../../theme/tokens';
 import { useTheme } from '../../../../platform/appearance/appearance';
 import { FeelingFace } from '../../../reflections/FeelingFace';
@@ -26,6 +32,34 @@ const feelingName = (feeling: FeelingCode | null) => {
   const label = feelingLabel(feeling);
   return label ? `Feeling: ${label}` : noFeeling;
 };
+
+const venueLabel = (venue: Venue) =>
+  venues.find((option) => option.id === venue)?.label ?? venue;
+
+// Board D2VB1 draws the venue as an icon in a round badge with no word, so
+// the row's accessible name carries the venue.
+function VenueBadge({ venue }: { venue: Venue }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      testID="entry-venue"
+      style={[
+        styles.venueBadge,
+        {
+          backgroundColor: colors.groundSheet.venueFill,
+          borderColor: colors.groundSheet.venueBorder,
+        },
+      ]}
+    >
+      <VenueIcon
+        venue={venue}
+        size={16}
+        color={colors.groundSheet.venueIcon}
+        strokeWidth={1.8}
+      />
+    </View>
+  );
+}
 
 function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
   const { colors } = useTheme();
@@ -233,7 +267,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
         }
         accessible
         accessibilityRole={actionable ? 'button' : undefined}
-        accessibilityLabel={`Rep ${index + 1}. ${entry.instruction}. ${time}. ${feelingName(feeling)}${actionable ? `. ${action}` : ''}`}
+        accessibilityLabel={`Rep ${index + 1}. ${entry.instruction}. ${time}. Venue: ${venueLabel(entry.venue)}. ${feelingName(feeling)}${actionable ? `. ${action}` : ''}`}
         accessibilityState={actionable ? { expanded: opened } : undefined}
         onPress={() =>
           (reflection || editing ? onToggle : onEdit)?.(entry.attemptId)
@@ -266,6 +300,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
             {entry.instruction}
           </Text>
           <View testID="entry-metadata-row" style={styles.entryMeta}>
+            <VenueBadge venue={entry.venue} />
             <FeelingChip feeling={feeling} />
             {/* While editing, the editor's Cancel pill is the way out (D2E). */}
             {actionable && !editing && (
@@ -418,6 +453,17 @@ const styles = StyleSheet.create({
     columnGap: 12,
     rowGap: 8,
     marginTop: 10,
+  },
+  // Board D2VB1 pulls the chip 4 closer than the row's 12 gap.
+  venueBadge: {
+    width: chipContentHeight,
+    height: chipContentHeight,
+    borderRadius: chipContentHeight / 2,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -4,
+    flexShrink: 0,
   },
   chip: {
     flexDirection: 'row',
