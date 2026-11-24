@@ -41,6 +41,11 @@ test('denies a while or until loop that sleeps', () => {
     'while true; do echo done; sleep 1; done',
     'for i in 1 2; do while x; do sleep 1; done; done',
     'while x; do { sleep 1; }; done',
+    'while true; do case $(cat s) in ready|done) break;; esac; sleep 1; done',
+    'while true; do\n  case $s in\n    done) break ;;\n  esac\n  sleep 1\ndone',
+    'while true; do case $s in (done) break;; esac; sleep 1; done',
+    'while true; do (( done )); sleep 1; done',
+    'while true; do echo ${done}; sleep 1; done',
   ])
     assert.equal(blocks(command), true, command);
 });
@@ -60,6 +65,7 @@ test('allows bounded loops, input loops and loops that never sleep', () => {
     'i=0; while [ $i -lt 3 ]; do i=$((i+1)); done; sleep 5',
     'while x; do echo; done\nsleep 1',
     'git log --until yesterday; sleep 1',
+    '(while x; do :; done); sleep 1',
   ])
     assert.equal(blocks(command), false, command);
 });
@@ -195,15 +201,26 @@ test('wait-for exits 0 on success and 2 on bad arguments', () => {
 });
 
 test('wait-for does not wait on output a background child holds open', () => {
+  const pidFile = join(mkdtempSync(join(tmpdir(), 'wait-for-')), 'pid');
   const start = Date.now();
   const result = spawnSync(
     'node',
-    [script, '--timeout', '20s', '--', 'echo up; (sleep 30 &) ; true'],
+    [
+      script,
+      '--timeout',
+      '20s',
+      '--',
+      `echo up; (sleep 30 & echo $! > '${pidFile}'); true`,
+    ],
     { encoding: 'utf8' },
   );
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'up\n');
-  assert.ok(Date.now() - start < 5000);
+  try {
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, 'up\n');
+    assert.ok(Date.now() - start < 5000);
+  } finally {
+    process.kill(Number(readFileSync(pidFile, 'utf8')));
+  }
 });
 
 test('a signal stops wait-for and the try it is running', async () => {

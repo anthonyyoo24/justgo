@@ -14,11 +14,16 @@ import { shellText } from './shell-text.mjs';
 
 // The text splits into simple commands at separators. A command may start
 // with keywords (`do`, `then`, `!`, `time` and so on) before its first word.
-const separator = /[;&|\n(){}`]/;
+const separator = /([;&|\n(){}`])/;
 const leader = /[ \t]*(?:(do|then|else|elif|time|-p)(?=[ \t]|$)|!)/y;
-const loopWord = /^[ \t]*(while|until|done)(?=[ \t]|$)/;
+const loopWord = /^[ \t]*(while|until|done|case|esac)(?=[ \t]|$)/;
 const readsInput = /^[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*read\b/;
 const sleeps = /\bsleep\b/;
+// `done` ends a loop only where a command can start after a list separator.
+// After `|`, `(` or `{` it is a `case` pattern, an arithmetic word or a
+// parameter such as `${done}`, and inside a `case` a `done)` is a pattern,
+// so it closes nothing.
+const endsList = new Set([undefined, ';', '&', '\n']);
 
 export function blocks(command) {
   const text = shellText(command);
@@ -27,10 +32,13 @@ export function blocks(command) {
   // still open, and `pending` is the loop whose condition is being read. A
   // `sleep` blocks only inside one of them, so a bounded loop followed by an
   // unrelated `sleep` stays allowed. One pass keeps the time linear.
+  const pieces = text.split(separator);
   const frames = [];
   let open = 0;
   let pending;
-  for (const part of text.split(separator)) {
+  let cases = 0;
+  for (let index = 0; index < pieces.length; index += 2) {
+    const part = pieces[index];
     leader.lastIndex = 0;
     let at = 0;
     for (let match; (match = leader.exec(part)); at = leader.lastIndex)
@@ -41,8 +49,14 @@ export function blocks(command) {
       }
     const rest = part.slice(at);
     const word = loopWord.exec(rest)?.[1];
+    if (word === 'case' || word === 'esac') {
+      cases = Math.max(0, cases + (word === 'case' ? 1 : -1));
+      continue;
+    }
     if (word === 'done') {
-      if (frames.pop()) open -= 1;
+      const pattern = cases > 0 && pieces[index + 1] === ')';
+      if (endsList.has(pieces[index - 1]) && !pattern && frames.pop())
+        open -= 1;
       continue;
     }
     if (word) {
