@@ -42,7 +42,9 @@ export class AttemptService {
           )
         ).rows[0]!.same;
         if (
-          old.challenge_id !== input.challengeId ||
+          (old.challenge_id ?? undefined) !== input.challengeId ||
+          (input.instruction !== undefined &&
+            old.instruction !== input.instruction) ||
           old.venue_id !== input.venue ||
           !sameStart ||
           old.start_time_zone !== input.startTimeZone
@@ -61,19 +63,23 @@ export class AttemptService {
           eligible === 'ineligible' ? 'ATTEMPT_INELIGIBLE' : 'UNAVAILABLE',
           eligible === 'ineligible' ? 403 : 503,
         );
-      // Historical placement membership remains valid after catalog deactivation or wording edits.
-      const card = (
-        await tx.execute<{
-          level_id: string;
-          instruction: string;
-        }>(sql`select c.level_id,c.text as instruction from justgo.challenges c
+      // A logged approach brings its own words. A catalog start takes them from
+      // its placement, which stays valid after catalog deactivation or wording edits.
+      const card =
+        input.instruction !== undefined
+          ? { level_id: 'level-1', instruction: input.instruction }
+          : (
+              await tx.execute<{
+                level_id: string;
+                instruction: string;
+              }>(sql`select c.level_id,c.text as instruction from justgo.challenges c
         where c.id=${input.challengeId} and c.level_id='level-1' and exists(select 1 from justgo.venue_cards v where v.challenge_id=c.id and v.venue_id=${input.venue})`)
-      ).rows[0];
+            ).rows[0];
       if (!card) throw new ApiError('INVALID_REQUEST', 400);
       // Accepted IDs replay above, including after an uncertain acknowledgement.
       await this.identity.rateLimitAccount(tx, session.userId, 'write');
       await tx.execute(sql`insert into justgo.attempts(user_id,id,challenge_id,venue_id,level_id,started_at,start_time_zone,instruction_snapshot,activity_date)
-        values(${session.userId},${input.id},${input.challengeId},${input.venue},${card.level_id},${input.startedAt}::timestamptz,${input.startTimeZone},${card.instruction},
+        values(${session.userId},${input.id},${input.challengeId ?? null},${input.venue},${card.level_id},${input.startedAt}::timestamptz,${input.startTimeZone},${card.instruction},
         to_char(${input.startedAt}::timestamptz at time zone ${input.startTimeZone},'YYYY-MM-DD'))`);
       return {
         attempt: projectCompletion(
