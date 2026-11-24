@@ -61,6 +61,7 @@ export function FloatingTabBar({
               testID={`floating-tab-${tab.key}`}
               accessibilityRole="tab"
               accessibilityLabel={tab.label}
+              aria-selected={tab.selected}
               accessibilityState={{ selected: tab.selected }}
               onPress={tab.onPress}
               onLongPress={tab.onLongPress}
