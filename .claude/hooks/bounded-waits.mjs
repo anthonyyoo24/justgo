@@ -8,25 +8,33 @@ import { shellText } from './shell-text.mjs';
 // denies a Bash call that writes a `while` or `until` loop that sleeps, and
 // points at scripts/quality/wait-for.mjs, which has a deadline. A loop that
 // reads its input (`while read line`) ends with that input and stays allowed,
-// and so does a `for` loop. Monitor commands are not checked: Monitor kills
-// its command at its own timeout. The hook never blocks on its own failure,
-// because every Bash call runs it.
+// and so do a `for` loop and a `sleep` before any loop. Monitor commands are
+// not checked: Monitor kills its command at its own timeout. The hook never
+// blocks on its own failure, because every Bash call runs it.
 
-const loopStart =
-  /(?:^|[;&|\n({`]|\b(?:do|then|else|elif)\b)[\s!]*(?:while|until)\s+([^;\n]*)/g;
-const readsInput = /^(?:[A-Za-z_]\w*=\S*\s+)*read\b/;
+// The text splits into simple commands at separators. A command may start
+// with keywords (`do`, `then`, `!`, `time` and so on) before its first word.
+const separator = /[;&|\n(){}`]/;
+const leader = /^(?:[ \t]*(?:(?:do|then|else|elif|time|-p)(?=[ \t]|$)|!))*/;
+const loopWord = /^[ \t]*(?:while|until)(?=[ \t]|$)/;
+const readsInput = /^[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*read\b/;
+const sleeps = /\bsleep\b/;
 
+// A `sleep` blocks anywhere after a `while` or `until` loop that does not read
+// its input, in its condition, its body or later in the text. The hook does
+// not look for where the loop ends: comments, escapes and `${...}` text can
+// fake a `done` that the shell never sees, so ending the loop early would let
+// a sleeping loop through. A bounded loop followed by `sleep` is denied too,
+// and the reason says how to wait instead. One pass keeps the time linear.
 export function blocks(command) {
   const text = shellText(command);
-  // A loop counts when a `sleep` comes after its start. One pass finds the
-  // last `sleep`, so the time stays linear in the text.
-  let lastSleep = -1;
-  for (const match of text.matchAll(/\bsleep\b/g)) lastSleep = match.index;
-  if (lastSleep === -1) return false;
-  loopStart.lastIndex = 0;
-  for (let match; (match = loopStart.exec(text));) {
-    if (match.index > lastSleep) return false;
-    if (!readsInput.test(match[1])) return true;
+  if (!sleeps.test(text)) return false;
+  let looping = false;
+  for (const part of text.split(separator)) {
+    const rest = part.slice(leader.exec(part)[0].length);
+    const loop = loopWord.exec(rest);
+    if (loop && !readsInput.test(rest.slice(loop[0].length))) looping = true;
+    if (looping && sleeps.test(rest)) return true;
   }
   return false;
 }
