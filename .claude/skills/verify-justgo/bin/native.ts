@@ -8,6 +8,7 @@ import {
   journeyAppUrl,
   journeyEnvironment,
 } from '../../../../e2e/support/environment';
+import { instanceState } from './slots';
 
 // Builds the iOS simulator app and drives it with AXe on a disposable
 // simulator. The app loads JavaScript from the native Metro that
@@ -545,7 +546,7 @@ async function drive(names: string[]) {
   if (!existsSync(appPath))
     throw new Error('No simulator app; run bin/verify native build first');
   const serving = JSON.parse(
-    readFileSync(path.join(root, '.local/verify-justgo/serving.json'), 'utf8'),
+    readFileSync(path.join(instanceState(root), 'serving.json'), 'utf8'),
   ) as { native?: boolean };
   if (!serving.native)
     throw new Error('Run bin/verify serve --native before a native drive');

@@ -6,6 +6,7 @@ import { journeyEnvironment } from '../../../../e2e/support/environment';
 import journeys from '../../../../e2e/playwright.config';
 // @ts-expect-error The journey port helper is untyped Node tooling.
 import { assertJourneyPortsAvailable } from '../../../../scripts/journeys/journey-ports.mjs';
+import { instanceState } from './slots';
 
 type Serving = {
   runId: string;
@@ -15,7 +16,7 @@ type Serving = {
 };
 
 const root = process.cwd();
-const statePath = path.join(root, '.local/verify-justgo/serving.json');
+const statePath = path.join(instanceState(root), 'serving.json');
 
 function readServing(): Serving | undefined {
   return existsSync(statePath)
