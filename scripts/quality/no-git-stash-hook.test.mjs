@@ -45,6 +45,18 @@ test('denies each command that changes the shared stash', () => {
     'echo `git stash`',
     'echo ok\ngit stash pop',
     'git \\\n  stash',
+    // #657's verifier found these passed.
+    'if git stash pop; then echo ok; fi',
+    'for f in a; do git stash; done',
+    'while true; do git stash; done',
+    'sudo git stash',
+    'sudo -u bob git stash pop',
+    'timeout 10 git stash',
+    'nice -n 5 git stash',
+    'xargs git stash',
+    'git --no-pager stash',
+    'git --git-dir=.git stash drop',
+    'git stash store abc',
   ])
     assert.equal(blocks(command), true, command);
 });
@@ -61,6 +73,12 @@ test('allows reading the stash and every other command', () => {
     'git stashed',
     'grep -n "stash" notes.md',
     'git log --grep stash',
+    'git stash create',
+    'git -C stash log',
+    'git -c stash.showPatch=true log',
+    'if [ -d .git ]; then git status; fi',
+    'sudo ls',
+    'FOO=1 BAR=2',
   ])
     assert.equal(blocks(command), false, command);
 });
@@ -101,6 +119,18 @@ test('a broken event never blocks the call', () => {
     '',
   );
   assert.equal(run({ tool_name: 'Bash', tool_input: {} }), '');
+});
+
+test('reads a very long command in linear time', () => {
+  for (const text of [
+    '$'.repeat(50_000),
+    'sudo '.repeat(50_000),
+    'git -C '.repeat(50_000),
+  ]) {
+    const start = performance.now();
+    blocks(text);
+    assert.ok(performance.now() - start < 250, text.slice(0, 12));
+  }
 });
 
 test('settings run the hook before every Bash call', () => {

@@ -8,21 +8,64 @@ import { shellText } from './shell-text.mjs';
 // `git stash show` only read it and stay allowed. The hook never blocks on its
 // own failure, because every Bash call runs it.
 
-const readOnly = new Set(['list', 'show']);
+// `git stash create` only builds a commit object and changes no ref.
+const readOnly = new Set(['list', 'show', 'create']);
 
-// The stash subcommand of each `git ... stash` in the text, or '' for a bare
-// `git stash`. Leading variable assignments, `(`, `{`, `!`, `$(`, `command`,
-// `env` and git's own options, such as `-C <dir>`, come before it.
-export function stashCommands(command) {
-  const found = [];
-  for (const part of shellText(command).split(/&&|\|\||[;|&\n`(]/)) {
-    const match =
-      /^[\s({!$]*(?:(?:command|env|exec|nohup|time)\s+)*(?:[A-Za-z_]\w*=\S*\s+)*(?:\S*\/)?git(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+stash(?=$|[\s)}])\s*([^\s)}]*)/.exec(
-        part,
-      );
-    if (match) found.push(match[1]);
+// Words that may come before `git` in one simple command: shell keywords,
+// commands that run another command, and variable assignments. After one of
+// these, every word up to `git` counts as its option or argument, as in
+// `sudo -u bob git stash` or `timeout 10 git stash`.
+const leaders = new Set([
+  'if',
+  'then',
+  'else',
+  'elif',
+  'do',
+  'while',
+  'until',
+  '!',
+  'command',
+  'env',
+  'exec',
+  'nohup',
+  'time',
+  'nice',
+  'sudo',
+  'timeout',
+  'xargs',
+  'caffeinate',
+]);
+const isGit = (word) => /(?:^|\/)git$/.test(word);
+const isAssignment = (word) => /^[A-Za-z_]\w*=/.test(word);
+
+// The stash subcommand of one simple command, '' for a bare `git stash`, or
+// undefined when it runs no `git stash`. Words are read one at a time, so the
+// time stays linear in the text.
+function stashOf(part) {
+  const words = part
+    .split(/\s+/)
+    .map((word) => word.replace(/^[{!$]+|[)}]+$/g, ''))
+    .filter(Boolean);
+  let at = words.findIndex((word) => !isAssignment(word));
+  if (at === -1) return undefined;
+  if (!isGit(words[at])) {
+    if (!leaders.has(words[at])) return undefined;
+    at = words.findIndex((word, index) => index > at && isGit(word));
+    if (at === -1) return undefined;
   }
-  return found;
+  // git's own options, where -C and -c take the next word as their value.
+  at += 1;
+  while (words[at]?.startsWith('-'))
+    at += words[at] === '-C' || words[at] === '-c' ? 2 : 1;
+  return words[at] === 'stash' ? (words[at + 1] ?? '') : undefined;
+}
+
+// The stash subcommand of each `git ... stash` in the text.
+export function stashCommands(command) {
+  return shellText(command)
+    .split(/&&|\|\||[;|&\n`(]/)
+    .map(stashOf)
+    .filter((sub) => sub !== undefined);
 }
 
 export function blocks(command) {
