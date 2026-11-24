@@ -710,6 +710,24 @@ it('spaces the streak, stats, month, weekdays, grid and summary as board P1B-S6F
   expect(gridTop + 5 * cell.height + summary.marginTop).toBe(552);
   expect(badge).toMatchObject({ top: -4, right: -4 });
 
+  // The board draws a 68pt flame in a 40 by 58 box, 8pt past its right edge,
+  // and pulls the number 4pt back toward it.
+  const flame = screen.getByTestId('progress-metric-icon-streak', {
+    includeHiddenElements: true,
+  });
+  expect(flame.props).toMatchObject({ width: 68, height: 68 });
+  expect(StyleSheet.flatten(flame.props.style)).toMatchObject({
+    flexShrink: 0,
+    marginVertical: -5,
+    marginRight: -8,
+  });
+  expect(style('progress-flame')).toMatchObject({
+    width: 40,
+    height: 58,
+    justifyContent: 'flex-end',
+  });
+  expect(value.left).toBe(-4);
+
   // Board P1 draws the two 34pt month circles 8pt apart.
   const arrows = ['Previous month', 'Next month'].map((name) =>
     StyleSheet.flatten(screen.getByRole('button', { name }).props.style),

@@ -109,7 +109,9 @@ export function ProgressCalendar({
           <View testID="progress-streak" style={styles.streak}>
             <Text style={styles.streakLabel}>Current streak</Text>
             <View style={styles.streakValueRow}>
-              <Flame />
+              <View testID="progress-flame" style={styles.flame}>
+                <Flame />
+              </View>
               {summaryIsLoading ? (
                 <View>
                   <Text
@@ -393,15 +395,19 @@ export function ProgressCalendar({
   );
 }
 type Styles = (typeof stylesFor)[Appearance];
+// Board P1B-S6 lets the 68pt flame reach 8pt past its 40pt box, toward the
+// number. Web flex would otherwise shrink the svg to the box.
+const flameGlyph = { flexShrink: 0, marginVertical: -5, marginRight: -8 };
 function Flame() {
   const gradient = `progress-flame-${useId().replace(/:/g, '')}`;
   return (
     <Svg
-      width={40}
-      height={40}
+      width={68}
+      height={68}
       viewBox="0 0 24 24"
       testID="progress-metric-icon-streak"
       aria-hidden
+      style={flameGlyph}
     >
       <Defs>
         <LinearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
@@ -582,7 +588,15 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 22,
     },
     streakValueRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    flame: {
+      width: 40,
+      height: 58,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+    },
     streakValue: {
+      left: -4,
       fontFamily: fontFamilies.display,
       fontWeight: '700',
       fontSize: 58,
