@@ -23,7 +23,7 @@ import { changedPaths } from './git.mjs';
 //   node scripts/quality/evidence.mjs reuse --pr <n>
 //
 // A screen is reused only when an earlier verifier saved it and every file
-// changed since that head is a test or Markdown, the same as
+// changed since that head is a test or Markdown outside `docs/legal/`, the same as
 // `git diff --stat <saved-head> <head>` listing nothing else. Any other change
 // can move any screen, so it drives every screen again. Builder evidence
 // (`--by builder`) shows which screens the change claims, but it is never
@@ -32,8 +32,9 @@ import { changedPaths } from './git.mjs';
 // Mac shares it. Another Mac has none, and drives everything.
 
 // The changes that keep a screenshot: tests and Markdown, which no screen draws.
+// The legal pages are built from `docs/legal/`, so a change there drives again.
 const testOrDoc = (file) =>
-  /\.md$/.test(file) ||
+  (/\.md$/.test(file) && !file.startsWith('docs/legal/')) ||
   /(^|\/)[^/]+\.(test|spec)\.[cm]?[jt]sx?$/.test(file) ||
   /(^|\/)(tests|__tests__)\//.test(file);
 
@@ -167,7 +168,7 @@ function main() {
   for (const screen of screens)
     console.info(
       screen.reuse
-        ? `reuse ${screen.screen}: only tests and Markdown changed since ${screen.head.slice(0, 12)}\n  ${screen.images.join('\n  ')}`
+        ? `reuse ${screen.screen}: only tests and non-legal Markdown changed since ${screen.head.slice(0, 12)}\n  ${screen.images.join('\n  ')}`
         : `drive ${screen.screen} again: ${screen.because.join(', ')}`,
     );
   for (const screen of claimed)

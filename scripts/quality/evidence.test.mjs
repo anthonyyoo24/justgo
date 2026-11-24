@@ -45,6 +45,12 @@ test('reuses a verifier screen only when tests and Markdown alone changed', () =
       changed.filter((file) => !file.endsWith('.md')),
     );
   }
+  // The legal pages are built from this Markdown, so it drives again.
+  assert.deepEqual(reuse(['docs/legal/PRIVACY_POLICY_DRAFT.md', 'docs/a.md']), {
+    ...entries[0],
+    reuse: false,
+    because: ['docs/legal/PRIVACY_POLICY_DRAFT.md'],
+  });
   assert.equal(plan(entries, () => undefined).screens[0].reuse, false);
 });
 
