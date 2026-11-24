@@ -1,28 +1,13 @@
 import { fireEvent, render, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet } from 'react-native';
-import { AccountRepository } from '../../../data/activity/repository';
 import {
   AppearanceContext,
   type AppearancePreferences,
 } from '../../../platform/appearance/appearance';
 import { themes } from '../../../theme/palettes';
-import {
-  MemoryStorage,
-  card,
-  input,
-  owner,
-  today,
-  zone,
-} from '../../../../test-support/journal';
+import { card, zone } from '../../../../test-support/journal';
 import { ActiveChallengeContent } from './ActiveChallengeContent';
-
-let mockActivityState: ReturnType<
-  AccountRepository['store']['getState']
-> | null = null;
-jest.mock('../../../app-support/providers/AppProvider', () => ({
-  useActivityState: () => ({ repository: null, state: mockActivityState }),
-}));
 
 jest.mock('react-native-gesture-handler', () => ({ Gesture: {} }));
 jest.mock('react-native-reanimated', () => ({
@@ -36,12 +21,8 @@ jest.mock('expo-router', () => ({
 jest.mock('../../../app-support/saving/SavingFeedback', () => ({
   SavingSheetSurface: () => null,
 }));
-const repositories: AccountRepository[] = [];
 afterEach(() => {
   jest.restoreAllMocks();
-  mockActivityState = null;
-  repositories.forEach((r) => r.dispose());
-  repositories.length = 0;
 });
 
 it('reports readiness once, after native layout', async () => {
@@ -65,7 +46,7 @@ it('reports readiness once, after native layout', async () => {
       onVisualReady={ready}
     />,
   );
-  // The AC1 card draws no images, so nothing else holds the reveal.
+  // The AC1N prompt band draws no images, so nothing else holds the reveal.
   expect(screen.getByTestId('active-challenge-card')).toBeTruthy();
   expect(ready).not.toHaveBeenCalled();
   const surface = screen.getByTestId('active-challenge-surface');
@@ -76,22 +57,8 @@ it('reports readiness once, after native layout', async () => {
   await screen.unmount();
 });
 
-it('shows the streak from saved history on the navy surface', async () => {
+it('draws board AC1N on the navy surface with a heading only screen readers get', async () => {
   jest.replaceProperty(Platform, 'OS', 'ios');
-  const repo = new AccountRepository({
-    accountId: owner,
-    storage: new MemoryStorage(),
-    today,
-    timeZone: zone,
-  });
-  repositories.push(repo);
-  repo.setEnvironment({ active: true, online: false });
-  await repo.hydrate();
-  await repo.complete(
-    { ...input(1), startedAt: '2026-10-04T14:00:00.000Z' },
-    card,
-  );
-  mockActivityState = repo.store.getState();
   const navy: AppearancePreferences = {
     ...themes.dark,
     loading: false,
@@ -123,15 +90,23 @@ it('shows the streak from saved history on the navy surface', async () => {
       ),
     },
   );
-  expect(
-    screen.getByText('Finish it to make your streak 2 days.'),
-  ).toBeTruthy();
+  // Board AC1N keeps its title for screen readers and draws no streak line.
+  const heading = screen.getByRole('header', { name: 'Active opener' });
+  expect(StyleSheet.flatten(heading.props.style)).toMatchObject({
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+  });
+  expect(screen.queryByText(/challenge/i)).toBeNull();
+  expect(screen.queryByText(/streak/i)).toBeNull();
+  expect(screen.queryByLabelText('Settings')).toBeNull();
   const surface = screen.getByTestId('active-challenge-surface');
   expect(StyleSheet.flatten(surface.props.style).backgroundColor).toBe(
     themes.dark.colors.background,
   );
-  // The surface paints the ground and AC1's bloom under its inset padding, so
-  // the challenge layout inside it stays see-through.
+  // The surface paints the ground and AC1N's bloom under its inset padding,
+  // so the opener layout inside it stays see-through.
   expect(
     StyleSheet.flatten(
       screen.getByTestId('challenge-screen-surface').props.style,
@@ -141,10 +116,11 @@ it('shows the streak from saved history on the navy surface', async () => {
   expect(within(surface).getAllByTestId('screen-ground', hidden)).toHaveLength(
     1,
   );
+  // AC1N's bloom starts 8 below the status bar's top edge, 42 in its frame.
   expect(
     StyleSheet.flatten(
       within(surface).getByTestId('screen-ground-bloom', hidden).props.style,
     ),
-  ).toMatchObject({ top: 70, height: 420 });
+  ).toMatchObject({ top: 42, height: 420 });
   await screen.unmount();
 });

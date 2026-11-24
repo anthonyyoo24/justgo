@@ -17,7 +17,6 @@ import {
 } from '../../../platform/motion/motion';
 import { themes, type Appearance } from '../../../theme/palettes';
 import { ActiveChallenge, outcomeArmDelayMs } from './ActiveChallenge';
-import { glowBreathMs } from './TimerRing';
 import { stopPaint } from '../../../theme/stop-paint';
 jest.mock('expo-router', () => ({ Link: () => null }));
 jest.mock('../../../app-support/providers/AppProvider', () => ({}));
@@ -152,11 +151,10 @@ it('replaces completion contents with a spinner only when delayed feedback is vi
   expect(screen.getByText('Completed')).toBeTruthy();
   expect(screen.queryByTestId('completion-submit-spinner')).toBeNull();
 });
-it('opens the gaps to board AC1 on a tall screen and keeps the old minimums', async () => {
+it('opens the gaps to board AC1N on a tall screen and keeps the minimums', async () => {
   const screen = await render(
     <ActiveChallenge
       attempt={attempt}
-      streak={{ days: 2, grows: true }}
       disabled={false}
       finish={async () => {}}
     />,
@@ -164,22 +162,22 @@ it('opens the gaps to board AC1 on a tall screen and keeps the old minimums', as
   // The test window is wider than 384, so board sizes apply unscaled.
   const gap = (name: string) =>
     StyleSheet.flatten(screen.getByTestId(`active-gap-${name}`).props.style);
-  // Board AC1 draws the ring 30 below the 34pt header row, 12 below the
-  // content's top edge.
-  expect(gap('ring')).toMatchObject({ minHeight: 0, maxHeight: 12 });
-  expect(gap('card')).toMatchObject({ minHeight: 20, maxHeight: 42 });
-  expect(gap('streak')).toMatchObject({ minHeight: 20, maxHeight: 26 });
-  expect(gap('outcomes')).toMatchObject({ minHeight: 34, maxHeight: 71 });
-  // The card sits 4px inside the outcome buttons on each side.
+  // Board AC1NNT draws the ring 44 below the status bar, the content's top
+  // edge plus 4, then the prompt band 20 below it and the outcomes 130 below
+  // that band.
+  expect(gap('ring')).toMatchObject({ minHeight: 0, maxHeight: 40 });
+  expect(gap('card')).toMatchObject({ minHeight: 12, maxHeight: 20 });
+  expect(gap('outcomes')).toMatchObject({ minHeight: 34, maxHeight: 130 });
+  expect(screen.queryByTestId('active-gap-streak')).toBeNull();
+  // The prompt band sits 10px inside the outcome buttons on each side.
   expect(
-    StyleSheet.flatten(screen.getByTestId('active-challenge-card').props.style)
-      .marginHorizontal,
-  ).toBe(4);
+    StyleSheet.flatten(screen.getByTestId('active-challenge-card').props.style),
+  ).toMatchObject({ marginHorizontal: 10, minHeight: 250 });
   // Growth in proportion to each gap's range opens them all together.
-  for (const name of ['ring', 'card', 'streak', 'outcomes'])
+  for (const name of ['ring', 'card', 'outcomes'])
     expect(gap(name).flexGrow).toBe(gap(name).maxHeight - gap(name).minHeight);
 });
-it('splits the outcome row 142 : 196 at the default text size, as board AC1 does', async () => {
+it('splits the outcome row 1 : 1.4 at the default text size, as board AC1N does', async () => {
   const dimensions = jest
     .spyOn(
       require('react-native') as typeof import('react-native'),
@@ -190,7 +188,6 @@ it('splits the outcome row 142 : 196 at the default text size, as board AC1 does
     const screen = await render(
       <ActiveChallenge
         attempt={attempt}
-        streak={null}
         disabled={false}
         finish={async () => {}}
       />,
@@ -201,12 +198,12 @@ it('splits the outcome row 142 : 196 at the default text size, as board AC1 does
           StyleSheet.flatten(screen.getByRole('button', { name }).props.style)
             .flex,
       ),
-    ).toEqual([142, 196]);
+    ).toEqual([1, 1.4]);
   } finally {
     dimensions.mockRestore();
   }
 });
-it('prints the time as minutes and two-digit seconds, as board AC1 does', async () => {
+it('prints the time as minutes and two-digit seconds, as board AC1N does', async () => {
   jest.setSystemTime(new Date('2026-09-24T20:00:28Z'));
   const screen = await render(
     <ActiveChallenge
@@ -219,7 +216,7 @@ it('prints the time as minutes and two-digit seconds, as board AC1 does', async 
   expect(screen.getByLabelText('4 minutes 32 seconds remaining')).toBeTruthy();
 });
 
-it('shows the whole of a long prompt in the active card', async () => {
+it('shows the whole of a long prompt under the venue pill', async () => {
   const text =
     'Make a friendly comment about the song to someone beside you on the dance floor.';
   const screen = await render(
@@ -230,11 +227,11 @@ it('shows the whole of a long prompt in the active card', async () => {
     />,
   );
   expect(screen.getByText(text).props.numberOfLines).toBeUndefined();
-  expect(screen.getByText('GYM')).toBeTruthy();
+  expect(screen.getByText('Gym')).toBeTruthy();
   const card = StyleSheet.flatten(
     screen.getByTestId('active-challenge-card').props.style,
   );
-  // A minimum, not a fixed height, so a longer prompt grows the card.
+  // A minimum, not a fixed height, so a longer prompt grows the band.
   expect(card.height).toBeUndefined();
   expect(card.minHeight).toBeGreaterThan(0);
 });
@@ -298,7 +295,6 @@ it.each([
     const screen = await render(
       <ActiveChallenge
         attempt={attempt}
-        streak={{ days: 6, grows: true }}
         disabled={false}
         finish={async () => {}}
       />,
@@ -312,7 +308,7 @@ it.each([
     expect(
       screen.getByTestId('active-timer-track', decorative).props.stroke,
     ).toBe(colors.timerRingTrack);
-    // Boards AC1 and AC1C light the whole ring with soft drop-shadows, not a
+    // Boards AC1N and AC1NC light the whole ring with soft drop-shadows, not a
     // wide band behind the arc.
     const shadow = screen.getByTestId('active-timer-shadow', decorative);
     const filterId = /^url\(#(.+)\)$/.exec(shadow.props.filter)![1];
@@ -342,9 +338,6 @@ it.each([
     const color = (text: string) =>
       StyleSheet.flatten(screen.getByText(text).props.style).color;
     expect(color('Time remaining')).toBe(colors.timerRingLabel);
-    expect(color('Finish it to make your streak 6 days.')).toBe(
-      colors.supportingText,
-    );
     expect(color('Give up')).toBe(colors.text);
     expect(color('Completed')).toBe(colors.onPrimary);
     expect(
@@ -366,7 +359,7 @@ it.each([
       minHeight: 54,
       gap: 8,
     });
-    // Boards AC1 and AC1C draw an 18pt cross and a 20pt check on a 24 grid.
+    // Boards AC1N and AC1NC draw an 18pt cross and a 20pt check on a 24 grid.
     const icon = (testID: string) => {
       const { width, height, viewBox } = screen.getByTestId(testID, {
         includeHiddenElements: true,
@@ -375,26 +368,37 @@ it.each([
     };
     expect(icon('active-give-up-icon')).toEqual([18, 18, '0 0 24 24']);
     expect(icon('active-completed-icon')).toEqual([20, 20, '0 0 24 24']);
+    // Boards AC1N and AC1NC set the prompt on the ground, under an outlined
+    // venue pill, with no card behind either.
+    const band = StyleSheet.flatten(
+      screen.getByTestId('active-challenge-card').props.style,
+    );
+    expect(band.backgroundColor).toBeUndefined();
+    expect(band.borderWidth).toBeUndefined();
     expect(
       StyleSheet.flatten(
-        screen.getByTestId('active-challenge-card').props.style,
+        screen.getByTestId('active-challenge-venue').props.style,
       ),
     ).toMatchObject({
-      backgroundColor: colors.card,
-      borderColor: colors.cardBorder,
-      // Boards AC1 (navy) and AC1C (cream) give the active card its shadow.
-      boxShadow:
+      height: 36,
+      borderWidth: 1.5,
+      borderRadius: 999,
+      borderColor:
         appearance === 'dark'
-          ? '0px 18px 40px rgba(5, 18, 30, 0.35)'
-          : '0px 14px 30px rgba(110, 70, 40, 0.12)',
+          ? 'rgba(249, 239, 232, 0.26)'
+          : 'rgba(16, 44, 73, 0.22)',
     });
+    expect(color('Gym')).toBe(colors.text);
     expect(
       StyleSheet.flatten(
-        screen.getByTestId('active-challenge-panel').props.style,
-      ).backgroundColor,
-    ).toBe(colors.iconChip);
-    expect(color('GYM')).toBe(colors.activeCardLabel);
-    expect(color('Say hello to someone between sets.')).toBe(colors.cardText);
+        screen.getByText('Say hello to someone between sets.').props.style,
+      ),
+    ).toMatchObject({
+      color: colors.text,
+      fontWeight: '400',
+      fontSize: 27,
+      letterSpacing: -0.3,
+    });
     const disc = screen.getByTestId('active-timer-disc', decorative);
     const discId = /^url\(#(.+)\)$/.exec(disc.props.fill)![1];
     const stops = screen.container
@@ -412,7 +416,7 @@ it.each([
       stopPaint(colors.timerRingDisc, 0.58),
       stopPaint(colors.timerRingDisc, 0),
     ]);
-    // AC1C rings the timer with a 380pt halo on its 236pt ring; AC1 has none.
+    // AC1NC rings the timer with a 380pt halo on its 236pt ring; AC1N has none.
     const halo = screen.queryByTestId('active-timer-halo', decorative);
     if (appearance === 'dark') {
       expect(halo).toBeNull();
@@ -475,77 +479,40 @@ it('gives each ring its own gradient ids', async () => {
     expect(ids).toContain(/^url\(#(.+)\)$/.exec(node.props.filter)![1]);
 });
 
-it('says how finishing changes the streak and hides the line while history loads', async () => {
-  const props = {
-    attempt,
-    disabled: false,
-    finish: async () => {},
-  };
-  const screen = await render(
-    <ActiveChallenge {...props} streak={{ days: 1, grows: true }} />,
-  );
-  expect(screen.getByText('Finish it to make your streak 1 day.')).toBeTruthy();
-  await screen.rerender(
-    <ActiveChallenge {...props} streak={{ days: 4, grows: false }} />,
-  );
-  expect(screen.getByText('Your streak is 4 days.')).toBeTruthy();
-  await screen.rerender(<ActiveChallenge {...props} streak={null} />);
-  expect(screen.queryByText(/streak/)).toBeNull();
-});
-
-it('breathes the ring glow when motion is allowed and stops it on unmount', async () => {
-  const loop = jest.spyOn(Animated, 'loop');
-  try {
-    const screen = await render(
-      <ActiveChallenge
-        attempt={attempt}
-        disabled={false}
-        finish={async () => {}}
-      />,
-      { wrapper: providers('dark', false) },
-    );
-    expect(loop).toHaveBeenCalledTimes(1);
-    const breathing = loop.mock.results[0]!
-      .value as Animated.CompositeAnimation;
-    const stop = jest.spyOn(breathing, 'stop');
-    await act(() => jest.advanceTimersByTime(glowBreathMs));
-    await screen.unmount();
-    expect(stop).toHaveBeenCalledTimes(1);
-    // Stopping flushes one last animation frame, then nothing reschedules.
-    await act(() => jest.advanceTimersByTime(16));
-    expect(jest.getTimerCount()).toBe(0);
-  } finally {
-    loop.mockRestore();
-  }
-});
-
 it.each([
-  ['with reduced motion on', true],
-  ['with no motion preference', undefined],
-] as const)('holds the ring glow still %s', async (_, reduceMotion) => {
-  const loop = jest.spyOn(Animated, 'loop');
-  try {
-    const screen = await render(
-      <ActiveChallenge
-        attempt={attempt}
-        disabled={false}
-        finish={async () => {}}
-      />,
-      reduceMotion === undefined
-        ? undefined
-        : { wrapper: providers('dark', reduceMotion) },
-    );
-    await act(() => jest.advanceTimersByTime(glowBreathMs));
-    expect(loop).not.toHaveBeenCalled();
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId('active-timer-glow', decorative).props.style,
-      ).opacity,
-    ).toBe(1);
-  } finally {
-    loop.mockRestore();
-  }
-});
+  ['motion allowed', false],
+  ['reduced motion on', true],
+  ['no motion preference', undefined],
+] as const)(
+  'holds the ring glow still, as boards AC1N and AC1NC draw it, with %s',
+  async (_, reduceMotion) => {
+    const loop = jest.spyOn(Animated, 'loop');
+    const timing = jest.spyOn(Animated, 'timing');
+    try {
+      const screen = await render(
+        <ActiveChallenge
+          attempt={attempt}
+          disabled={false}
+          finish={async () => {}}
+        />,
+        reduceMotion === undefined
+          ? undefined
+          : { wrapper: providers('dark', reduceMotion) },
+      );
+      await act(() => jest.advanceTimersByTime(2600));
+      expect(loop).not.toHaveBeenCalled();
+      expect(timing).not.toHaveBeenCalled();
+      expect(
+        StyleSheet.flatten(
+          screen.getByTestId('active-timer-glow', decorative).props.style,
+        ).opacity ?? 1,
+      ).toBe(1);
+    } finally {
+      loop.mockRestore();
+      timing.mockRestore();
+    }
+  },
+);
 
 it('updates once per second, recomputes on foreground and cleans up clock/listener ownership', async () => {
   jest.setSystemTime(new Date(attempt.startedAt));
