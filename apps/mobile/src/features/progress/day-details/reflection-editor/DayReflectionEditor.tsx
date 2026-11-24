@@ -395,7 +395,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     // Boards D2E and D2EC mark focus with the box's 4 ring alone. This drops
-    // the browser's own focus outline on web and does nothing on native.
+    // the browser's own focus outline on web and does nothing on native. The
+    // style must be set too: Chrome draws its `auto` focus ring at any width.
+    outlineStyle: 'solid',
     outlineWidth: 0,
   },
   actions: { marginTop: 12, flexDirection: 'row', gap: 10 },
