@@ -318,6 +318,8 @@ export function OpenerStage({
             </Pressable>
             <Text
               testID="opener-text"
+              // Journeys read which opener is showing from its id.
+              nativeID={`opener-${card.id}`}
               selectable={false}
               accessible
               accessibilityLabel={card.text}

@@ -53,7 +53,7 @@ test('Settings keeps its title and Back button fixed while scrolling to the last
   await back.click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();

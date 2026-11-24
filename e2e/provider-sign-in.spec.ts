@@ -120,7 +120,7 @@ for (const provider of ['apple', 'google'] as const) {
       prepare();
       await expect(
         page.getByRole('button', {
-          name: "I'll do it, accept challenge",
+          name: 'Double tap to accept',
           exact: true,
         }),
       ).toBeVisible();
@@ -170,7 +170,7 @@ test('Welcome retains provider failure and retries directly without a second sig
   await google.click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
@@ -234,7 +234,7 @@ test('Welcome retries failed challenge preparation without repeating provider au
   await retry.click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();

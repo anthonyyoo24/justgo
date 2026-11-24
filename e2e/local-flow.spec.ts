@@ -9,13 +9,13 @@ import {
   completeChallenge,
   continueToReflection,
 } from './support/managed-account';
-import { openSettingsLink } from './support/screens';
+import { choosePlace, openSettingsLink, placePill } from './support/screens';
 const openAccount = (page: Page, catalogReady = true) =>
   signInFixture(page, { catalogReady });
 
 async function complete(page: Page) {
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
   await expect(page.getByText('That’s a win!', { exact: true })).toBeVisible();
@@ -41,12 +41,12 @@ test('the actual local flow browses/start/give-up without mutations and saves co
       mutations.push(r.url());
   });
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   await page.getByRole('button', { name: 'Give up', exact: true }).click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
@@ -76,7 +76,7 @@ test('the actual local flow browses/start/give-up without mutations and saves co
     .click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
@@ -120,7 +120,7 @@ test('slow phone writes prevent duplicate activation, expose delayed feedback an
   const account = await openAccount(page);
   await fault(page, 'blocked');
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   // dispatchEvent skips the enabled check, so wait out the outcome arm delay
   // (#562) before the two rapid clicks.
@@ -244,7 +244,7 @@ test('a failed private commit keeps the editor input and retries locally without
     .click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
@@ -308,7 +308,7 @@ test('first-download failure has a recovery action and later refresh failure lea
   await retry.click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
@@ -318,7 +318,7 @@ test('first-download failure has a recovery action and later refresh failure lea
   await page.getByRole('tab', { name: 'Openers', exact: true }).click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeEnabled();
@@ -337,14 +337,12 @@ test('active challenges hide all page navigation and reset after reload while th
   fixtureDatabase,
 }) => {
   const account = await openAccount(page);
-  await page.getByRole('tab', { name: 'Gym', exact: true }).click();
+  await choosePlace(page, 'Streets', 'Gym');
   await page.getByRole('tab', { name: 'Progress', exact: true }).click();
   await page.getByRole('tab', { name: 'Openers', exact: true }).click();
-  await expect(
-    page.getByRole('tab', { name: 'Gym', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
+  await expect(placePill(page, 'Gym')).toBeVisible();
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   await expect(
     page.getByRole('heading', { name: 'Active challenge', exact: true }),
@@ -357,26 +355,22 @@ test('active challenges hide all page navigation and reset after reload while th
   ).toBeVisible();
   await page.getByRole('button', { name: 'Give up', exact: true }).click();
   await expect(openSettingsLink(page)).toBeVisible();
-  await expect(
-    page.getByRole('tab', { name: 'Gym', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
+  await expect(placePill(page, 'Gym')).toBeVisible();
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   await page.reload();
   await page.goto('/');
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Completed', exact: true }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole('tab', { name: 'Gym', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
+  await expect(placePill(page, 'Gym')).toBeVisible();
   expect(
     (
       await fixtureDatabase.query(
