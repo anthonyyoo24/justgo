@@ -34,10 +34,11 @@ jest.mock('expo-router', () => {
     Redirect: () => <Text>Protected</Text>,
   };
 });
-it('switches between isolated Home and Progress screens with accessible selected tabs', async () => {
+it('switches between isolated Openers and Progress screens with accessible selected tabs', async () => {
   const screen = await render(<ScreenPreview />);
   expect(
-    screen.getByRole('tab', { name: 'Home' }).props.accessibilityState.selected,
+    screen.getByRole('tab', { name: 'Openers' }).props.accessibilityState
+      .selected,
   ).toBe(true);
   await fireEvent.press(screen.getByRole('tab', { name: 'Progress' }));
   expect(screen.getByText('Progress')).toBeTruthy();
@@ -46,7 +47,7 @@ it('switches between isolated Home and Progress screens with accessible selected
       .selected,
   ).toBe(true);
   expect(screen.queryByText('Find a challenge')).toBeNull();
-  await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Openers' }));
   expect(screen.getByText('Find a challenge')).toBeTruthy();
 });
 

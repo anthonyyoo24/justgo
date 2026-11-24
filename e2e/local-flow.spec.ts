@@ -315,7 +315,7 @@ test('first-download failure has a recovery action and later refresh failure lea
   expect(authorizations).toBe(1);
   unavailable = true;
   await page.getByRole('tab', { name: 'Progress', exact: true }).click();
-  await page.getByRole('tab', { name: 'Home', exact: true }).click();
+  await page.getByRole('tab', { name: 'Openers', exact: true }).click();
   await expect(
     page.getByRole('button', {
       name: "I'll do it, accept challenge",
@@ -339,7 +339,7 @@ test('active challenges hide all page navigation and reset after reload while th
   const account = await openAccount(page);
   await page.getByRole('tab', { name: 'Gym', exact: true }).click();
   await page.getByRole('tab', { name: 'Progress', exact: true }).click();
-  await page.getByRole('tab', { name: 'Home', exact: true }).click();
+  await page.getByRole('tab', { name: 'Openers', exact: true }).click();
   await expect(
     page.getByRole('tab', { name: 'Gym', exact: true }),
   ).toHaveAttribute('aria-selected', 'true');

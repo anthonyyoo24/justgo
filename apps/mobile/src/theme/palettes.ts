@@ -73,11 +73,20 @@ export type ThemeColors = {
   segmentSelectedText: string;
 
   tabBar: string;
-  tabBarBorder: string;
   tabActive: string;
-  tabInactive: string;
-  /** The check cut out of the active Challenges tab icon. */
-  tabCutout: string;
+  /**
+   * The floating tab pill and its "+" button (W1S1LF, W1S1LFC): the pill's
+   * track, the selected item's fill and content, an unselected item's content,
+   * and the round button's fill and icon.
+   */
+  tabPill: {
+    track: string;
+    selectedFill: string;
+    selected: string;
+    unselected: string;
+    action: string;
+    onAction: string;
+  };
   chip: string;
   /** Text on a `chip` pill, such as Reflection's Optional tag. */
   chipText: string;
@@ -334,12 +343,16 @@ const cream: ThemeColors = {
   segmentInactive: '#5A6B7C',
   segmentSelectedText: colors.cream,
 
-  // Board A6 keeps the navy tab bar, with no top border.
   tabBar: colors.navy,
-  tabBarBorder: colors.navy,
   tabActive: colors.cream,
-  tabInactive: 'rgba(249, 239, 232, 0.5)',
-  tabCutout: colors.navy,
+  tabPill: {
+    track: 'rgba(16, 44, 73, 0.08)',
+    selectedFill: 'rgba(16, 44, 73, 0.13)',
+    selected: colors.ink,
+    unselected: '#4F6176',
+    action: colors.navy,
+    onAction: colors.cream,
+  },
   chip: colors.peach,
   chipText: colors.ink,
   feelingShadow: '0px 2px 6px rgba(110, 70, 40, 0.1)',
@@ -546,10 +559,15 @@ const navy: ThemeColors = {
   segmentSelectedText: colors.cream,
 
   tabBar: '#0B2133',
-  tabBarBorder: '#0B2133',
   tabActive: colors.cream,
-  tabInactive: 'rgba(249, 239, 232, 0.5)',
-  tabCutout: '#0B2133',
+  tabPill: {
+    track: 'rgba(249, 239, 232, 0.09)',
+    selectedFill: 'rgba(249, 239, 232, 0.17)',
+    selected: colors.cream,
+    unselected: 'rgba(249, 239, 232, 0.58)',
+    action: colors.peach,
+    onAction: colors.ink,
+  },
   chip: 'rgba(252, 225, 203, 0.14)',
   chipText: colors.peach,
   feelingShadow: null,
