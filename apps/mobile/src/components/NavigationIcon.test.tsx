@@ -9,34 +9,24 @@ const parts = (screen: Awaited<ReturnType<typeof render>>) =>
     .queryAll((node) => node.type === 'Path' || node.type === 'Rect')
     .map(({ props }) => [props.fill, props.stroke, props.strokeWidth]);
 
-// Boards A5 and A6 draw the selected Challenges card filled with its check cut
-// out in the bar color; P1 draws the unselected card as an outline.
-it('fills the selected Challenges card and cuts its check out in the bar color', async () => {
+// W1S1LF draws the Openers bubble as a 24 point outline at a 1.8 stroke.
+it('outlines the Openers speech bubble at 24 points', async () => {
   const screen = await render(
-    <NavigationIcon name="home" color="#F9EFE8" cutout="#0B2133" active />,
+    <NavigationIcon name="openers" color="#F9EFE8" />,
   );
-  expect(screen.root).toHaveProp('width', 28);
-  expect(screen.root).toHaveProp('height', 28);
-  expect(parts(screen)).toEqual([
-    ['none', '#F9EFE8', 1.9],
-    ['#F9EFE8', 'none', 1.7],
-    ['none', '#0B2133', 2],
-  ]);
-  await screen.rerender(
-    <NavigationIcon name="home" color="#8A9AAA" cutout="#0B2133" />,
-  );
-  expect(parts(screen)).toEqual([
-    ['none', '#8A9AAA', 1.7],
-    ['none', '#8A9AAA', 1.7],
-    ['none', '#8A9AAA', 1.7],
-  ]);
+  expect(screen.root).toHaveProp('width', 24);
+  expect(screen.root).toHaveProp('height', 24);
+  expect(
+    screen.container.queryAll((node) => node.type === 'Path')[0]!.props.d,
+  ).toBe('M7.9 20A9 9 0 1 0 4 16.1L2 22Z');
+  expect(parts(screen)).toEqual([['none', '#F9EFE8', 1.8]]);
 });
 
-it('outlines the Progress bars at 28 points in both states, as boards A5 and P1 do', async () => {
+it('outlines the three Progress bars at 24 points', async () => {
   const screen = await render(
-    <NavigationIcon name="progress" color="#FCE1CB" cutout="#0B2133" active />,
+    <NavigationIcon name="progress" color="#4F6176" />,
   );
-  expect(screen.root).toHaveProp('width', 28);
+  expect(screen.root).toHaveProp('width', 24);
   expect(
     screen.container
       .queryAll((node) => node.type === 'Rect')
@@ -46,4 +36,7 @@ it('outlines the Progress bars at 28 points in both states, as boards A5 and P1 
     [10, 9, 11, 'none'],
     [16, 4, 16, 'none'],
   ]);
+  expect(parts(screen)).toEqual(
+    Array.from({ length: 3 }, () => ['none', '#4F6176', 1.8]),
+  );
 });

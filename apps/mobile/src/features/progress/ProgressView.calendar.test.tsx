@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { AppearanceContext } from '../../platform/appearance/appearance';
 import { themes, type Appearance } from '../../theme/palettes';
 import { ProgressView } from './ProgressView';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../test-support/svg'),
@@ -893,3 +894,36 @@ it('keeps the Progress heading for screen readers without drawing a title', asyn
   });
   expect(screen.queryByText(/challenge/i)).toBeNull();
 });
+
+// The floating tab bar covers the bottom 94 points of the Progress tab.
+it.each([
+  { space: undefined, paddingBottom: 32 },
+  { space: 94, paddingBottom: 32 + 94 },
+])(
+  'ends the calendar $paddingBottom above the bottom edge',
+  async ({ space, paddingBottom }) => {
+    const view = (
+      <ProgressView
+        month="2026-09"
+        data={month}
+        selectedDate={null}
+        {...callbacks()}
+      />
+    );
+    const screen = await render(
+      inTheme(
+        'dark',
+        space === undefined ? (
+          view
+        ) : (
+          <BottomTabBarHeightContext.Provider value={space}>
+            {view}
+          </BottomTabBarHeightContext.Provider>
+        ),
+      ),
+    );
+    expect(screen.getByTestId('progress-calendar-content')).toHaveStyle({
+      paddingBottom,
+    });
+  },
+);

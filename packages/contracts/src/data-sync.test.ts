@@ -153,6 +153,42 @@ describe('managed account and data boundaries', () => {
       }).success,
     ).toBe(false);
   });
+  it('restores and syncs a logged approach with no opener only when its opening words are not blank', () => {
+    const words: Partial<typeof completion> = {
+      ...completion,
+      instruction: 'Asked about her book',
+    };
+    delete words.challengeId;
+    const logged = restoredCompletionSchema.parse(words);
+    expect(logged).toEqual(words);
+    expect(logged).not.toHaveProperty('challengeId');
+    expect(
+      journalSyncRequestSchema.safeParse({
+        expectedEpoch: 0,
+        versions: [{ ...version, context: logged }],
+      }).success,
+    ).toBe(true);
+    for (const instruction of ['', ' \n\t ', 'x'.repeat(10001)])
+      expect(
+        restoredCompletionSchema.safeParse({ ...logged, instruction }).success,
+      ).toBe(false);
+    expect(
+      restoredCompletionSchema.safeParse({
+        ...logged,
+        instruction: 'x'.repeat(10000),
+      }).success,
+    ).toBe(true);
+    expect(
+      journalSyncRequestSchema.safeParse({
+        expectedEpoch: 0,
+        versions: [{ ...version, context: { ...logged, instruction: ' ' } }],
+      }).success,
+    ).toBe(false);
+    expect(sameHistoricalContext(logged, { ...logged })).toBe(true);
+    expect(
+      sameHistoricalContext(logged, restoredCompletionSchema.parse(completion)),
+    ).toBe(false);
+  });
   it('retains immutable version identity and rejects invalid parent/content/scale shapes', () => {
     expect(
       journalSyncRequestSchema.safeParse({

@@ -27,6 +27,7 @@ import { colors as palette, fontFamilies, layout } from '../../../theme/tokens';
 import { ProgressSkeleton, useProgressShimmer } from './ProgressSkeleton';
 import { calendarCells, dayLabel, monthLabel } from '../calendar-dates';
 import { stopPaint } from '../../../theme/stop-paint';
+import { useFloatingTabBarSpace } from '../../../components/FloatingTabBar';
 import { DAY, StreakBand } from './StreakBand';
 import { streakBands } from './streak-bands';
 export type ProgressCalendarProps = {
@@ -73,6 +74,7 @@ export function ProgressCalendar({
 }: ProgressCalendarProps) {
   const { appearance, colors } = useTheme();
   const styles = stylesFor[appearance];
+  const tabBarSpace = useFloatingTabBarSpace();
   const cells = useMemo(() => calendarCells(month), [month]);
   const calendarAvailable = data?.days !== undefined;
   const summaryIsLoading = summaryLoading && !waitingForSync;
@@ -95,7 +97,10 @@ export function ProgressCalendar({
 
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
-      <View style={styles.content}>
+      <View
+        testID="progress-calendar-content"
+        style={[styles.content, { paddingBottom: 32 + tabBarSpace }]}
+      >
         <View style={styles.hiddenHeading}>
           <Text accessibilityRole="header">Progress</Text>
         </View>
@@ -573,7 +578,6 @@ const createStyles = (colors: ThemeColors) =>
       width: '100%',
       maxWidth: layout.maxContentWidth,
       paddingHorizontal: 20,
-      paddingBottom: 32,
     },
     // Board P1B-S6FNT keeps the title for screen readers only.
     hiddenHeading: {
