@@ -283,7 +283,7 @@ highest level that works and updates this list.
 - New code goes with the owner of its responsibility.
   - Enforced by (written): [Placement and move rules](#placement-and-move-rules)
 - Do not disable a lint rule inline, weaken the lint config, silence an unexpected warning or remove an assertion to make a check pass.
-  - Enforced by (test, written): `scripts/quality/lint-rules.test.mjs` and `scripts/quality/import-boundaries.test.mjs` fail when a rule they cover is turned off: the promise, exhaustive-switch, throw, type-assertion, redundant-union, deprecated-API, git-output, React and Testing Library rules and `justgo/import-boundaries`. Inline suppressions (8 in 4 files today), silenced warnings and removed assertions are caught only in review.
+  - Enforced by (test, written): `scripts/quality/lint-rules.test.mjs` and `scripts/quality/import-boundaries.test.mjs` fail when a rule they cover is turned off: the promise, exhaustive-switch, throw, type-assertion, redundant-union, deprecated-API, git-output, React and Testing Library rules and `justgo/import-boundaries`. Inline suppressions (none today), silenced warnings and removed assertions are caught only in review.
 - Local links and `.md` file mentions in tracked Markdown, backticked or plain, point at files that exist. A line that says "git history" may name a deleted file, and a line marked "(planned)" may name a file the plan will create.
   - Enforced by (test): `scripts/quality/doc-links.test.mjs`, with `outsideRepoPrefixes` for pstack and `.local/` paths that name no tracked folder
 - CI keeps its job shape, SHA pins and prerequisites, and no job relies on ignored `.env` files.

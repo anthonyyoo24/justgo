@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test';
 import { z } from 'zod';
 import { test, expect } from './support/fixtures';
 import { continueToReflection, signInFixture } from './support/managed-account';
+import { choosePlace, placePill } from './support/screens';
 
 const savedDeckSchema = z.object({
   version: z.literal(1),
@@ -48,16 +49,22 @@ async function recover(page: Page, subjectHandle: string) {
 }
 
 async function frontCard(page: Page) {
-  const front = page.getByTestId('challenge-card');
-  await expect(front).toBeVisible();
-  const face = front.getByTestId(/^challenge-face-/);
-  await expect(face).toHaveCount(1);
-  const id = await face.getAttribute('data-testid');
-  const label = await front.getAttribute('aria-label');
-  expect(id).not.toBeNull();
-  expect(label).not.toBeNull();
-  return { id: id!.slice('challenge-face-'.length), label: label! };
+  const front = page.getByTestId('opener-text');
+  await expect(front).toHaveCount(1);
+  const nativeId = await front.getAttribute('id');
+  expect(nativeId).toMatch(/^opener-/);
+  return nativeId!.slice('opener-'.length);
 }
+
+const showing = (page: Page, id: string) =>
+  expect(page.getByTestId('opener-text')).toHaveAttribute('id', `opener-${id}`);
+const notShowing = async (page: Page, id: string) => {
+  await expect(page.getByTestId('opener-text')).toHaveCount(1);
+  await expect(page.getByTestId('opener-text')).not.toHaveAttribute(
+    'id',
+    `opener-${id}`,
+  );
+};
 
 async function savedDeck(page: Page, accountId: string) {
   const raw = await page.evaluate(
@@ -90,35 +97,25 @@ test('saved venue decks resume their rotated front cards after reload and stay o
   fixtureDatabase,
 }) => {
   const account = await createAccount(page);
-  await expect(
-    page.getByRole('tab', { name: 'Streets', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
+  await expect(placePill(page, 'Streets')).toBeVisible();
   const initialStreets = await frontCard(page);
   await page
-    .getByRole('button', { name: 'Skip challenge', exact: true })
+    .getByRole('button', { name: 'Swipe up to skip', exact: true })
     .click();
-  await expect(page.getByTestId('challenge-card')).toBeVisible();
-  await expect(page.getByTestId('challenge-card')).not.toHaveAttribute(
-    'aria-label',
-    initialStreets.label,
-  );
+  await notShowing(page, initialStreets);
   const streets = await frontCard(page);
-  await expectSavedFront(page, account.userId, 'streets', streets.id);
+  await expectSavedFront(page, account.userId, 'streets', streets);
 
-  await page.getByRole('tab', { name: 'Gym', exact: true }).click();
+  await choosePlace(page, 'Streets', 'Gym');
   const initialGym = await frontCard(page);
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   await page.getByRole('button', { name: 'Give up', exact: true }).click();
-  await expect(page.getByTestId('challenge-card')).toBeVisible();
-  await expect(page.getByTestId('challenge-card')).not.toHaveAttribute(
-    'aria-label',
-    initialGym.label,
-  );
+  await notShowing(page, initialGym);
   const afterGiveUp = await frontCard(page);
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
   await continueToReflection(page);
@@ -126,58 +123,36 @@ test('saved venue decks resume their rotated front cards after reload and stay o
     page.getByRole('button', { name: 'Close reflection', exact: true }),
   ).toHaveCount(0);
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await expect(page.getByTestId('challenge-card')).toBeVisible();
-  await expect(page.getByTestId('challenge-card')).not.toHaveAttribute(
-    'aria-label',
-    afterGiveUp.label,
-  );
+  await notShowing(page, afterGiveUp);
   const gym = await frontCard(page);
-  await expectSavedFront(page, account.userId, 'gym', gym.id);
+  await expectSavedFront(page, account.userId, 'gym', gym);
   const saved = await savedDeck(page, account.userId);
-  expect(saved?.orders.streets?.[0]).toBe(streets.id);
+  expect(saved?.orders.streets?.[0]).toBe(streets);
 
   await recover(page, account.subjectHandle);
-  await expect(
-    page.getByRole('tab', { name: 'Gym', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByTestId('challenge-card')).toHaveAttribute(
-    'aria-label',
-    gym.label,
-  );
+  await expect(placePill(page, 'Gym')).toBeVisible();
+  await showing(page, gym);
   expect(await savedDeck(page, account.userId)).toEqual(saved);
-  await page.getByRole('tab', { name: 'Streets', exact: true }).click();
-  await expect(page.getByTestId('challenge-card')).toHaveAttribute(
-    'aria-label',
-    streets.label,
-  );
-  await expectSavedFront(page, account.userId, 'streets', streets.id);
-  await page.getByRole('tab', { name: 'Gym', exact: true }).click();
-  await expectSavedFront(page, account.userId, 'gym', gym.id);
+  await choosePlace(page, 'Gym', 'Streets');
+  await showing(page, streets);
+  await expectSavedFront(page, account.userId, 'streets', streets);
+  await choosePlace(page, 'Streets', 'Gym');
+  await expectSavedFront(page, account.userId, 'gym', gym);
 
   await page.reload();
   // One person owns the phone, so the next account takes its journal and deck.
   const other = await createAccount(page);
   expect(other.userId).not.toBe(account.userId);
-  await expect(
-    page.getByRole('tab', { name: 'Gym', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByTestId('challenge-card')).toHaveAttribute(
-    'aria-label',
-    gym.label,
-  );
+  await expect(placePill(page, 'Gym')).toBeVisible();
+  await showing(page, gym);
   await expect
     .poll(() => savedDeck(page, other.userId))
     .toEqual({ ...saved, accountId: other.userId });
   expect(await savedDeck(page, account.userId)).toBeNull();
 
   await recover(page, account.subjectHandle);
-  await expect(
-    page.getByRole('tab', { name: 'Gym', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByTestId('challenge-card')).toHaveAttribute(
-    'aria-label',
-    gym.label,
-  );
+  await expect(placePill(page, 'Gym')).toBeVisible();
+  await showing(page, gym);
   await expect.poll(() => savedDeck(page, account.userId)).toEqual(saved);
   expect(await savedDeck(page, other.userId)).toBeNull();
   for (const userId of [account.userId, other.userId])

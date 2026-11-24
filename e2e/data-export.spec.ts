@@ -39,7 +39,7 @@ test('Download includes every history page, journal version and preferences in o
   await page.reload();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
