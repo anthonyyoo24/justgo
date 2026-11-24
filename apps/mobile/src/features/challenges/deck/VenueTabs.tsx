@@ -12,7 +12,7 @@ import { venues, type Venue } from '@justgo/contracts';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
 import { challengeScale } from '../challenge-design';
-import { VenueIcon } from './VenueIcon';
+import { VenueIcon } from '../../../components/VenueIcon';
 
 export function selectedPillOffset(
   pill: { x: number; width: number },
