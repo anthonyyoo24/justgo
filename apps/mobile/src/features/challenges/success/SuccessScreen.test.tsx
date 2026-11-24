@@ -3,6 +3,7 @@ import { SuccessScreen } from './SuccessScreen';
 import type { Attempt } from '@justgo/contracts';
 import {
   attempt,
+  loggedAttempt,
   today,
   uuid,
   owner as mockOwner,
@@ -69,6 +70,16 @@ it('celebrates a local completion and continues without an HTTP lookup', async (
     params: { attemptId: uuid(1) },
   });
   expect(mockRuntime.challenges.dismissSuccess).not.toHaveBeenCalled();
+});
+it('names the place of a logged approach, which has no opener', async () => {
+  mockGetAttempt.mockReturnValue({ ...loggedAttempt(), venue: 'bookstore' });
+  const screen = await render(<SuccessScreen />);
+  expect(
+    screen.getByText(
+      'You did an approach at a bookstore.\nTake a moment to enjoy it.',
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText(/opener/)).toBeNull();
 });
 it('opens the streak after the first completion of the day, and Reflection after a later one', async () => {
   mockJournal = journal(attempt());

@@ -36,6 +36,7 @@ import {
   type Confetti,
   type Track,
 } from './motion';
+import { successMessage } from './copy';
 import { successArt, type SuccessArt } from './palette';
 import { along, degrees, sampled, useNativeDriver } from './scene';
 import { stopPaint } from '../../../theme/stop-paint';
@@ -49,10 +50,13 @@ import { stopPaint } from '../../../theme/stop-paint';
  */
 export function SuccessView({
   onContinue,
+  message = successMessage(),
   insets,
   playing = true,
 }: {
   onContinue: () => void;
+  /** The line under the title. It names the place for a logged approach. */
+  message?: string;
   insets?: EdgeInsets;
   playing?: boolean;
 }) {
@@ -178,9 +182,7 @@ export function SuccessView({
                   },
                 ]}
               >
-                {
-                  'You followed through on your opener.\nTake a moment to enjoy it.'
-                }
+                {message}
               </Text>
             </Animated.View>
             {burst ? (
