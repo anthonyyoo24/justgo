@@ -46,6 +46,14 @@ test('denies a while or until loop that sleeps', () => {
     'while true; do case $s in (done) break;; esac; sleep 1; done',
     'while true; do (( done )); sleep 1; done',
     'while true; do echo ${done}; sleep 1; done',
+    'while true; do case x in a) :;;\ndone|b) :;;\nesac; sleep 1; done',
+    'while true; do # poll; done when ready\nsleep 1; done',
+    'while true; do # wait; done\nsleep 1\ndone',
+    'while true; do echo \\; done; sleep 1; done',
+    'while true; do echo \\& done; sleep 1; done',
+    'while true; do echo ${x:-a; done}; sleep 1; done',
+    'i=0; while [ $i -lt 3 ]; do i=$((i+1)); done; sleep 5',
+    '(while x; do :; done); sleep 1',
   ])
     assert.equal(blocks(command), true, command);
 });
@@ -62,10 +70,7 @@ test('allows bounded loops, input loops and loops that never sleep', () => {
     'sleep 1 && while true; do echo; done',
     'echo "while you wait, sleep"',
     'git commit -m "until sleep"',
-    'i=0; while [ $i -lt 3 ]; do i=$((i+1)); done; sleep 5',
-    'while x; do echo; done\nsleep 1',
     'git log --until yesterday; sleep 1',
-    '(while x; do :; done); sleep 1',
   ])
     assert.equal(blocks(command), false, command);
 });

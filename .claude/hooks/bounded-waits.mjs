@@ -8,64 +8,33 @@ import { shellText } from './shell-text.mjs';
 // denies a Bash call that writes a `while` or `until` loop that sleeps, and
 // points at scripts/quality/wait-for.mjs, which has a deadline. A loop that
 // reads its input (`while read line`) ends with that input and stays allowed,
-// and so do a `for` loop and a `sleep` outside any loop. Monitor commands are
+// and so do a `for` loop and a `sleep` before any loop. Monitor commands are
 // not checked: Monitor kills its command at its own timeout. The hook never
 // blocks on its own failure, because every Bash call runs it.
 
 // The text splits into simple commands at separators. A command may start
 // with keywords (`do`, `then`, `!`, `time` and so on) before its first word.
-const separator = /([;&|\n(){}`])/;
-const leader = /[ \t]*(?:(do|then|else|elif|time|-p)(?=[ \t]|$)|!)/y;
-const loopWord = /^[ \t]*(while|until|done|case|esac)(?=[ \t]|$)/;
+const separator = /[;&|\n(){}`]/;
+const leader = /^(?:[ \t]*(?:(?:do|then|else|elif|time|-p)(?=[ \t]|$)|!))*/;
+const loopWord = /^[ \t]*(?:while|until)(?=[ \t]|$)/;
 const readsInput = /^[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*read\b/;
 const sleeps = /\bsleep\b/;
-// `done` ends a loop only where a command can start after a list separator.
-// After `|`, `(` or `{` it is a `case` pattern, an arithmetic word or a
-// parameter such as `${done}`, and inside a `case` a `done)` is a pattern,
-// so it closes nothing.
-const endsList = new Set([undefined, ';', '&', '\n']);
 
+// A `sleep` blocks anywhere after a `while` or `until` loop that does not read
+// its input, in its condition, its body or later in the text. The hook does
+// not look for where the loop ends: comments, escapes and `${...}` text can
+// fake a `done` that the shell never sees, so ending the loop early would let
+// a sleeping loop through. A bounded loop followed by `sleep` is denied too,
+// and the reason says how to wait instead. One pass keeps the time linear.
 export function blocks(command) {
   const text = shellText(command);
   if (!sleeps.test(text)) return false;
-  // `open` counts the bodies of loops that do not read their input which are
-  // still open, and `pending` is the loop whose condition is being read. A
-  // `sleep` blocks only inside one of them, so a bounded loop followed by an
-  // unrelated `sleep` stays allowed. One pass keeps the time linear.
-  const pieces = text.split(separator);
-  const frames = [];
-  let open = 0;
-  let pending;
-  let cases = 0;
-  for (let index = 0; index < pieces.length; index += 2) {
-    const part = pieces[index];
-    leader.lastIndex = 0;
-    let at = 0;
-    for (let match; (match = leader.exec(part)); at = leader.lastIndex)
-      if (match[1] === 'do') {
-        frames.push(pending === true);
-        if (pending === true) open += 1;
-        pending = undefined;
-      }
-    const rest = part.slice(at);
-    const word = loopWord.exec(rest)?.[1];
-    if (word === 'case' || word === 'esac') {
-      cases = Math.max(0, cases + (word === 'case' ? 1 : -1));
-      continue;
-    }
-    if (word === 'done') {
-      const pattern = cases > 0 && pieces[index + 1] === ')';
-      if (endsList.has(pieces[index - 1]) && !pattern && frames.pop())
-        open -= 1;
-      continue;
-    }
-    if (word) {
-      const condition = rest.slice(rest.indexOf(word) + word.length);
-      pending = !readsInput.test(condition);
-      if (pending && sleeps.test(condition)) return true;
-      continue;
-    }
-    if ((open > 0 || pending === true) && sleeps.test(rest)) return true;
+  let looping = false;
+  for (const part of text.split(separator)) {
+    const rest = part.slice(leader.exec(part)[0].length);
+    const loop = loopWord.exec(rest);
+    if (loop && !readsInput.test(rest.slice(loop[0].length))) looping = true;
+    if (looping && sleeps.test(rest)) return true;
   }
   return false;
 }
