@@ -40,7 +40,7 @@ export function AcceptancePreparationCover({
     preparing && !state.loading
       ? (!state.queues[state.selected] && state.error) ||
         (timedOutAttempt === attempt
-          ? 'Your challenges are taking longer to prepare. Please try again.'
+          ? 'Your openers are taking longer to prepare. Please try again.'
           : '')
       : '';
 
@@ -62,7 +62,7 @@ export function AcceptancePreparationCover({
           insets={insets}
           busy={!error}
           error={linkError || error}
-          busyLabel="Preparing your challenges"
+          busyLabel="Preparing your openers"
           actionLabel={error ? 'Try again' : 'Continue'}
           onContinue={() => {
             clearLinkError();
