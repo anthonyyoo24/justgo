@@ -85,6 +85,42 @@ test('contracts, tsconfig, ESLint and journey support ask for the root typecheck
   );
 });
 
+test('the root typecheck replaces the workspace typechecks it covers', () => {
+  const picked = commands([
+    'packages/contracts/src/access.ts',
+    'apps/mobile/src/lib/a.ts',
+    'apps/api/src/a.ts',
+  ]);
+  assert.ok(picked.includes('pnpm run build:contracts && pnpm run typecheck'));
+  assert.ok(
+    !picked.some(
+      (command) =>
+        command.endsWith('run typecheck') && command.includes('--filter'),
+    ),
+  );
+});
+
+test('code with Markdown also asks for the doc links', () => {
+  assert.ok(
+    commands(['apps/api/src/a.ts', 'docs/a.md']).includes(
+      'node --test scripts/quality/doc-links.test.mjs',
+    ),
+  );
+});
+
+test('printed paths are quoted for the shell', () => {
+  const [prettier] = commands(["docs/it's a.md", 'docs/b.md']);
+  assert.equal(
+    prettier,
+    "pnpm exec prettier --check --ignore-unknown 'docs/it'\\''s a.md' docs/b.md",
+  );
+  assert.ok(
+    commands(['apps/mobile/src/app/(tabs)/index.tsx'])[0].endsWith(
+      "'src/app/(tabs)/index.tsx'",
+    ),
+  );
+});
+
 test('dependencies and native files ask for the full check', () => {
   for (const file of [
     'pnpm-lock.yaml',
