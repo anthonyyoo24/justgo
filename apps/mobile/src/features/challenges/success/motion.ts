@@ -95,7 +95,26 @@ export const rays = (() => {
     const a1 = ((i * 20 + 3.4) * Math.PI) / 180;
     path += `M0,0L${(320 * Math.cos(a0)).toFixed(1)},${(320 * Math.sin(a0)).toFixed(1)}L${(320 * Math.cos(a1)).toFixed(1)},${(320 * Math.sin(a1)).toFixed(1)}Z`;
   }
-  return { path, glowRadius: 118, fadeRadius: 200 };
+  return {
+    path,
+    glowRadius: 118,
+    fadeRadius: 200,
+    /**
+     * Offset and share of the theme alpha for each stop, from the motion
+     * boards' gMSr and gMSg. The rays keep half their alpha at 55%. The halo
+     * disc keeps 46% at its edge, so it reads as a soft disc, not a fade.
+     */
+    fadeStops: [
+      [0, 1],
+      [0.55, 0.5],
+      [1, 0],
+    ],
+    glowStops: [
+      [0, 1],
+      [0.93, 0.5],
+      [1, 0.46],
+    ],
+  } as const;
 })();
 
 export type ConfettiKind = 'square' | 'dot' | 'star';

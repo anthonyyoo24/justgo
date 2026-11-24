@@ -259,8 +259,13 @@ function Rays({
             r={rays.fadeRadius}
             gradientUnits="userSpaceOnUse"
           >
-            <Stop offset="0" {...stopPaint(art.ray, art.rayOpacity)} />
-            <Stop offset="1" {...stopPaint(art.ray, 0)} />
+            {rays.fadeStops.map(([offset, share]) => (
+              <Stop
+                key={offset}
+                offset={offset}
+                {...stopPaint(art.ray, art.rayOpacity * share)}
+              />
+            ))}
           </RadialGradient>
           <RadialGradient
             id="success-ray-glow"
@@ -269,8 +274,13 @@ function Rays({
             r={rays.glowRadius}
             gradientUnits="userSpaceOnUse"
           >
-            <Stop offset="0" {...stopPaint(art.ray, art.glowOpacity)} />
-            <Stop offset="1" {...stopPaint(art.ray, 0)} />
+            {rays.glowStops.map(([offset, share]) => (
+              <Stop
+                key={offset}
+                offset={offset}
+                {...stopPaint(art.ray, art.glowOpacity * share)}
+              />
+            ))}
           </RadialGradient>
         </Defs>
         <Path d={rays.path} fill="url(#success-ray-fade)" />
