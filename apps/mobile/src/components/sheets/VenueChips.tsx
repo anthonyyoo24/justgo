@@ -71,6 +71,8 @@ export function VenueChips({
             testID={`${testID}-${venue.id}`}
             accessibilityRole="radio"
             accessibilityState={{ checked }}
+            // React Native Web ignores accessibilityState, so web needs both.
+            aria-checked={checked}
             accessibilityLabel={venue.label}
             hitSlop={{ top: slop, bottom: slop }}
             onPress={() => onSelect(venue.id)}
