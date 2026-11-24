@@ -195,16 +195,17 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     gap: 10,
   },
+  // The boards set the title at 23/1.2 and the message at 14/1.45.
   title: {
     fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 23,
-    lineHeight: 28,
+    lineHeight: 27.6,
   },
   message: {
     fontFamily: fontFamilies.medium,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 20.3,
   },
   actions: {
     flexDirection: 'row',
