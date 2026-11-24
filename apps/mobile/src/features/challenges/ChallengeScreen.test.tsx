@@ -14,10 +14,11 @@ import { ChallengeFlowScreen } from './active/ChallengeFlowScreen';
 import { outcomeArmDelayMs } from './active/ActiveChallenge';
 
 const mockMounted = jest.fn();
-const mockVenueTabs = jest.fn<null, [unknown]>(() => null);
+const mockVenueSheet = jest.fn();
 const mockDeckState = jest.fn();
 const mockScreen = jest.fn<null, [unknown]>(() => null);
 const mockRouter = {
+  navigate: jest.fn(),
   push: jest.fn(),
   replace: jest.fn(),
   dismissTo: jest.fn(),
@@ -112,17 +113,42 @@ jest.mock('react-native-screens', () => ({
     return <View testID="window-overlay">{children}</View>;
   },
 }));
-jest.mock('./deck/VenueTabs', () => ({
-  VenueTabs: (props: unknown) => mockVenueTabs(props),
+jest.mock('./deck/VenueSheet', () => ({
+  VenueSheet: (props: {
+    selected: string;
+    onSelect: (venue: string) => void;
+    onClose: () => void;
+  }) => {
+    const { Pressable, Text, View } = require('react-native');
+    mockVenueSheet(props);
+    return (
+      <View testID="mock-venue-sheet">
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityLabel="Gym"
+          onPress={() => {
+            props.onSelect('gym');
+            props.onClose();
+          }}
+        >
+          <Text>Gym</Text>
+        </Pressable>
+      </View>
+    );
+  },
 }));
-jest.mock('./deck/ChallengeDeck', () => ({
-  ChallengeDeck: ({
+jest.mock('./deck/OpenerStage', () => ({
+  OpenerStage: ({
     onAction,
+    onChangePlace,
+    label,
     disabled,
     covered,
     onVisualReady,
   }: {
     onAction: (direction: -1 | 1) => Promise<void>;
+    onChangePlace: () => void;
+    label: string;
     disabled: boolean;
     covered?: boolean;
     onVisualReady?: () => void;
@@ -137,7 +163,14 @@ jest.mock('./deck/ChallengeDeck', () => ({
       <View testID="mock-deck" onLayout={onVisualReady}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="I'll do it, accept challenge"
+          accessibilityLabel={`Place: ${label}. Change place`}
+          onPress={onChangePlace}
+        >
+          <Text>{label}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Double tap to accept"
           disabled={disabled}
           onPress={() => void onAction(1)}
         >
@@ -177,42 +210,43 @@ function Flow() {
   );
 }
 
-it('shows a labelled spinner until the challenge deck loads', async () => {
-  const loaded = mockSnapshot;
-  mockSnapshot = { ...loaded, queues: {}, loading: true };
+it('shows the opener page with no loading or error state of its own', async () => {
+  mockSnapshot = { ...mockSnapshot, loading: true, error: 'Download failed' };
   const screen = await render(<Flow />);
-  expect(screen.getByLabelText('Loading challenges')).toBeVisible();
-  expect(screen.queryByText('Finding your challenges…')).toBeNull();
-  expect(screen.queryByText('Your challenges couldn’t load.')).toBeNull();
-  expect(screen.queryByTestId('mock-deck')).toBeNull();
-
-  mockSnapshot = loaded;
-  await screen.rerender(<Flow />);
-  expect(screen.queryByLabelText('Loading challenges')).toBeNull();
   expect(screen.getByTestId('mock-deck')).toBeVisible();
-});
-
-it('keeps the existing deck visible during a catalog refresh', async () => {
-  mockSnapshot = { ...mockSnapshot, loading: true };
-  const screen = await render(<Flow />);
+  expect(screen.queryByLabelText('Loading challenges')).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: 'Refresh challenges' }),
+  ).toBeNull();
+  // An empty queue still shows the page rather than a spinner.
+  mockSnapshot = { ...mockSnapshot, queues: {}, loading: true, error: '' };
+  await screen.rerender(<Flow />);
   expect(screen.getByTestId('mock-deck')).toBeVisible();
   expect(screen.queryByLabelText('Loading challenges')).toBeNull();
 });
 
-it('replaces the spinner with catalog recovery after a failed load', async () => {
-  mockSnapshot = { ...mockSnapshot, queues: {}, loading: true };
+it('opens the place sheet from the pill, saves the pick and closes', async () => {
   const screen = await render(<Flow />);
-  expect(screen.getByLabelText('Loading challenges')).toBeVisible();
-
-  mockSnapshot = { ...mockSnapshot, loading: false, error: 'Download failed' };
-  await screen.rerender(<Flow />);
-  expect(screen.queryByLabelText('Loading challenges')).toBeNull();
-  expect(screen.getByRole('alert')).toHaveTextContent('Download failed');
-  expect(screen.queryByText('Your challenges couldn’t load.')).toBeNull();
+  expect(screen.queryByTestId('mock-venue-sheet')).toBeNull();
   await fireEvent.press(
-    screen.getByRole('button', { name: 'Refresh challenges' }),
+    screen.getByRole('button', { name: 'Place: Cafe. Change place' }),
   );
-  expect(mockController.refresh).toHaveBeenCalledTimes(2);
+  expect(mockVenueSheet).toHaveBeenLastCalledWith(
+    expect.objectContaining({ selected: 'cafe' }),
+  );
+  await fireEvent.press(screen.getByRole('radio', { name: 'Gym' }));
+  expect(mockController.select).toHaveBeenCalledWith('gym');
+  expect(screen.queryByTestId('mock-venue-sheet')).toBeNull();
+});
+
+it('keeps the place sheet closed while an opener is busy', async () => {
+  mockPreparation = { active: true, attempt: 1, markReady: mockMarkReady };
+  const screen = await render(<Flow />);
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Place: Cafe. Change place' }),
+  );
+  expect(screen.queryByTestId('mock-venue-sheet')).toBeNull();
 });
 
 it('starts its catalog read when the matching repository becomes available after identity', async () => {
@@ -250,9 +284,9 @@ it.each(['ios', 'web'] as const)(
     const screen = await render(<Flow />);
     const deck = screen.getByTestId('mock-deck');
     expect(
-      screen.getByRole('button', { name: "I'll do it, accept challenge" }),
+      screen.getByRole('button', { name: 'Double tap to accept' }),
     ).toBeDisabled();
-    expect(mockVenueTabs).toHaveBeenLastCalledWith(
+    expect(mockDeckState).toHaveBeenLastCalledWith(
       expect.objectContaining({ disabled: true }),
     );
     expect(mockMarkReady).not.toHaveBeenCalled();
@@ -263,9 +297,9 @@ it.each(['ios', 'web'] as const)(
     expect(screen.getByTestId('mock-deck')).toBe(deck);
     expect(mockMounted).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByRole('button', { name: "I'll do it, accept challenge" }),
+      screen.getByRole('button', { name: 'Double tap to accept' }),
     ).toBeEnabled();
-    expect(mockVenueTabs).toHaveBeenLastCalledWith(
+    expect(mockDeckState).toHaveBeenLastCalledWith(
       expect.objectContaining({ disabled: false }),
     );
     expect(screen.getByTestId('mock-deck').props.onLayout).toBeUndefined();
@@ -343,7 +377,7 @@ async function enterNativeRoute(screen: Awaited<ReturnType<typeof render>>) {
 }
 async function accept(screen: Awaited<ReturnType<typeof render>>) {
   await fireEvent.press(
-    screen.getByRole('button', { name: "I'll do it, accept challenge" }),
+    screen.getByRole('button', { name: 'Double tap to accept' }),
   );
   await armOutcomes();
 }
@@ -354,7 +388,7 @@ async function armOutcomes() {
   );
 }
 
-it('shows the current streak and this week from local activity', async () => {
+it('shows the current streak from local activity and opens Progress from it', async () => {
   const went = (n: number, activityDate: string) => ({
     attempt: { ...attempt(n), activityDate },
   });
@@ -369,28 +403,15 @@ it('shows the current streak and this week from local activity', async () => {
     },
   };
   const screen = await render(<Flow />);
-  expect(screen.getByLabelText('Current streak, 2 days')).toBeTruthy();
-  expect(screen.getByRole('header', { name: 'Find a challenge' })).toBeTruthy();
-  const week = screen.getByLabelText('This week');
-  expect(
-    within(week)
-      .getAllByRole('listitem')
-      .map((day) => day.props.accessibilityLabel as string),
-  ).toEqual([
-    'SUN 4, went out',
-    'MON 5, today, went out',
-    'TUE 6',
-    'WED 7',
-    'THU 8',
-    'FRI 9',
-    'SAT 10',
-  ]);
+  expect(screen.getByRole('header', { name: 'Find an opener' })).toBeTruthy();
+  expect(screen.queryByLabelText('This week')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: '2-day streak' }));
+  expect(mockRouter.navigate).toHaveBeenCalledWith('/progress');
 });
 
-it('leaves out the week row until local activity is readable', async () => {
+it('shows a zero streak until local activity is readable', async () => {
   const screen = await render(<Flow />);
-  expect(screen.getByLabelText('Current streak, 0 days')).toBeTruthy();
-  expect(screen.queryByLabelText('This week')).toBeNull();
+  expect(screen.getByRole('button', { name: '0-day streak' })).toBeTruthy();
 });
 
 it('keeps the deck mounted through queue updates, with Settings available while browsing', async () => {
@@ -598,15 +619,6 @@ it('clears unfinished activity between guest and signed-out account collections'
   expect(mockController.complete).not.toHaveBeenCalled();
   expect(mockMounted).toHaveBeenCalledTimes(2);
 });
-it('exposes catalog recovery only when no active challenge exists', async () => {
-  mockSnapshot = { ...mockSnapshot, queues: {}, error: 'Download failed' };
-  const screen = await render(<Flow />);
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Refresh challenges' }),
-  );
-  expect(mockController.refresh).toHaveBeenCalled();
-});
-
 it('switches Active to Success in the same native route without a navigation transition', async () => {
   jest.replaceProperty(Platform, 'OS', 'ios');
   // The finished attempt is the day's first completion, so Continue opens the streak.

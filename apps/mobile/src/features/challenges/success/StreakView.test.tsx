@@ -15,7 +15,7 @@ import {
 import { themes, type Appearance } from '../../../theme/palettes';
 import { flame, streakMotionEnd } from './motion';
 import { flameArt, weekArt } from './palette';
-import { DeckHeader } from '../deck/DeckHeader';
+import { OpenersHeader } from '../deck/OpenersHeader';
 import { challengeWeek } from '../deck/week';
 import { StreakView } from './StreakView';
 
@@ -239,12 +239,12 @@ it.each<Appearance>(['light', 'dark'])(
   },
 );
 
-it('gives every gradient its own id beside the deck header and a second streak', async () => {
-  // Web keeps the deck in the DOM under the streak screen, so a shared id
-  // would paint the flame with the deck chip's gradient.
+it('gives every gradient its own id beside the Openers header and a second streak', async () => {
+  // Web keeps the Openers page in the DOM under the streak screen, so a shared id
+  // would paint one flame with the other's gradient.
   const screen = await render(
     <>
-      <DeckHeader title="Gym" streak={1} scale={1} />
+      <OpenersHeader streak={1} onStreak={() => {}} />
       <StreakView days={1} week={week} onContinue={() => {}} />
       <StreakView days={2} week={week} onContinue={() => {}} />
     </>,

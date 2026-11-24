@@ -33,7 +33,10 @@ export type ThemeColors = {
   /** Where that glow fades out, as a share of its radius (62% navy, 64% cream). */
   backgroundGlowReach: number;
   /** Each screen's bloom over the ground, or `null` where its board draws none. */
-  groundBloom: Record<'progress' | 'active' | 'reflection', GroundBloom | null>;
+  groundBloom: Record<
+    'progress' | 'active' | 'reflection' | 'openers',
+    GroundBloom | null
+  >;
   text: string;
   mutedText: string;
   sectionLabel: string;
@@ -45,14 +48,10 @@ export type ThemeColors = {
 
   card: string;
   cardBorder: string;
-  /** Box shadows for the front deck card, the cards behind it and the active card. */
-  cardShadow: string;
-  cardBackShadow: string;
+  /** The active card's box shadow. */
   activeCardShadow: string;
   cardText: string;
   cardMutedText: string;
-  /** The venue name on a deck card. */
-  cardLabel: string;
   /** The venue name on the active challenge card. */
   activeCardLabel: string;
   divider: string;
@@ -88,14 +87,6 @@ export type ThemeColors = {
   /** A quiet pill beside the primary one, such as Skip, Give up or an unselected tab. */
   secondary: string;
   secondaryBorder: string;
-  /** An unselected venue tab's outline, a shade quieter than Skip's in navy (A5). */
-  venueBorder: string;
-  /** A day ring with nothing in it, such as a past day with no challenge. */
-  emptyRing: string;
-  /** The glow around today in the deck's week row. */
-  todayGlow: string;
-  /** The soft light behind the deck's cards, drawn only in navy (board A5). */
-  deckGlow: string;
 
   /** The active challenge's countdown ring: arc, track, light and caption. */
   timerRing: string;
@@ -195,6 +186,12 @@ export type ThemeColors = {
     selectedBorder: string;
     selectedText: string;
   };
+  /**
+   * The Openers page (W1S1LF, W1S1LFC): the round Settings button's fill, the
+   * place pill's outline, and the muted color of the skip hint and the pill's
+   * chevron.
+   */
+  openers: { control: string; pillBorder: string; hint: string };
   /**
    * Settings, Account and Data (boards S1, U1, V1): the group label, the card
    * with its border, shadow and row divider, the chip behind each row icon and
@@ -299,6 +296,16 @@ const cream: ThemeColors = {
         { offset: 1, color: 'rgba(252, 225, 203, 0)' },
       ],
     },
+    // W1S1LFC blooms behind the opener as AC1C does behind the timer.
+    openers: {
+      top: -40,
+      height: 540,
+      stops: [
+        { offset: 0, color: 'rgba(241, 164, 113, 0.50)' },
+        { offset: 0.64, color: 'rgba(246, 192, 152, 0.33)' },
+        { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+      ],
+    },
   },
   text: colors.ink,
   mutedText: '#6A7B8C',
@@ -309,12 +316,9 @@ const cream: ThemeColors = {
 
   card: '#FFFCF8',
   cardBorder: '#E6D2C1',
-  cardShadow: '0px 16px 34px rgba(110, 70, 40, 0.16)',
-  cardBackShadow: '-3px 5px 12px rgba(110, 70, 40, 0.12)',
   activeCardShadow: '0px 14px 30px rgba(110, 70, 40, 0.12)',
   cardText: colors.ink,
   cardMutedText: '#6B809B',
-  cardLabel: '#6A7B8C',
   activeCardLabel: '#40546A',
   divider: colors.border,
   iconChip: colors.peach,
@@ -346,10 +350,6 @@ const cream: ThemeColors = {
   supportingText: '#4A5E72',
   secondary: '#FFFCF8',
   secondaryBorder: '#E0D2C5',
-  venueBorder: '#E0D2C5',
-  emptyRing: '#E0D2C5',
-  todayGlow: 'rgba(233, 140, 106, 0.45)',
-  deckGlow: 'rgba(252, 225, 203, 0)',
 
   timerRing: colors.navy,
   timerRingTrack: '#EAD9C9',
@@ -430,6 +430,11 @@ const cream: ThemeColors = {
     selectedFill: colors.navy,
     selectedBorder: colors.navy,
     selectedText: colors.cream,
+  },
+  openers: {
+    control: 'rgba(16, 44, 73, 0.07)',
+    pillBorder: 'rgba(16, 44, 73, 0.22)',
+    hint: '#4F6176',
   },
   settings: {
     sectionLabel: '#C8603F',
@@ -512,6 +517,8 @@ const navy: ThemeColors = {
         { offset: 1, color: 'rgba(252, 225, 203, 0)' },
       ],
     },
+    // W1S1LF draws no bloom.
+    openers: null,
   },
   text: colors.cream,
   mutedText: 'rgba(249, 239, 232, 0.58)',
@@ -522,12 +529,9 @@ const navy: ThemeColors = {
 
   card: colors.cream,
   cardBorder: '#DDBFA6',
-  cardShadow: '0px 18px 40px rgba(5, 18, 30, 0.35)',
-  cardBackShadow: '-4px 6px 14px rgba(5, 18, 30, 0.28)',
   activeCardShadow: '0px 18px 40px rgba(5, 18, 30, 0.35)',
   cardText: colors.ink,
   cardMutedText: '#4A5E72',
-  cardLabel: '#40546A',
   activeCardLabel: '#40546A',
   divider: '#E0D2C5',
   iconChip: colors.peach,
@@ -556,10 +560,6 @@ const navy: ThemeColors = {
   supportingText: 'rgba(249, 239, 232, 0.72)',
   secondary: 'transparent',
   secondaryBorder: 'rgba(249, 239, 232, 0.24)',
-  venueBorder: 'rgba(249, 239, 232, 0.22)',
-  emptyRing: 'rgba(249, 239, 232, 0.18)',
-  todayGlow: 'rgba(252, 225, 203, 0.42)',
-  deckGlow: 'rgba(252, 225, 203, 0.16)',
 
   timerRing: colors.peach,
   timerRingTrack: 'rgba(249, 239, 232, 0.12)',
@@ -629,6 +629,11 @@ const navy: ThemeColors = {
     selectedFill: colors.peach,
     selectedBorder: colors.peach,
     selectedText: colors.ink,
+  },
+  openers: {
+    control: 'rgba(249, 239, 232, 0.10)',
+    pillBorder: 'rgba(249, 239, 232, 0.26)',
+    hint: 'rgba(249, 239, 232, 0.66)',
   },
   settings: {
     sectionLabel: colors.peach,
