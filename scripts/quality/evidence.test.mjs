@@ -14,78 +14,55 @@ import {
 } from './evidence.mjs';
 
 const script = fileURLToPath(new URL('./evidence.mjs', import.meta.url));
-const screen = (by, name, head, paths) => ({
+const screen = (by, name, head) => ({
   by,
   screen: name,
   head,
-  paths,
   images: [`${name}.png`],
 });
 
-test('reuses a verifier screen only when nothing it uses changed', () => {
-  const entries = [
-    screen('verifier', 'settings', 'a', ['apps/mobile/src/features/settings/']),
-    screen('verifier', 'progress', 'a', ['apps/mobile/src/features/progress/']),
-  ];
-  const { screens } = plan(entries, () => [
-    'apps/mobile/src/features/progress/DayList.tsx',
-    'docs/a.md',
-  ]);
-  assert.deepEqual(
-    screens.map(({ screen: name, reuse }) => [name, reuse]),
-    [
-      ['settings', true],
-      ['progress', false],
-    ],
-  );
-  assert.deepEqual(screens[1].because, [
-    'apps/mobile/src/features/progress/DayList.tsx',
-  ]);
-});
-
-test('a shared UI change or a rewritten head drives every screen again', () => {
-  const entries = [
-    screen('verifier', 'settings', 'a', ['apps/mobile/src/features/settings/']),
-  ];
+test('reuses a verifier screen only when tests and Markdown alone changed', () => {
+  const entries = [screen('verifier', 'settings', 'a')];
+  const reuse = (changed) => plan(entries, () => changed).screens[0];
   for (const changed of [
-    ['apps/mobile/src/theme/colors.ts'],
-    ['apps/mobile/src/components/Button.tsx'],
-    ['pnpm-lock.yaml'],
+    [],
+    ['docs/a.md'],
+    ['apps/mobile/src/features/settings/SettingsScreen.test.tsx'],
+    ['apps/api/tests/http/a.ts', 'e2e/a.spec.ts'],
   ])
-    assert.equal(plan(entries, () => changed).screens[0].reuse, false);
+    assert.equal(reuse(changed).reuse, true, changed.join(' '));
+  for (const changed of [
+    ['apps/mobile/src/features/progress/DayList.tsx'],
+    ['apps/mobile/src/theme/colors.ts'],
+    ['eslint.config.mjs'],
+    ['pnpm-lock.yaml'],
+    ['docs/a.md', 'apps/api/src/a.ts'],
+  ]) {
+    const result = reuse(changed);
+    assert.equal(result.reuse, false, changed.join(' '));
+    assert.deepEqual(
+      result.because,
+      changed.filter((file) => !file.endsWith('.md')),
+    );
+  }
   assert.equal(plan(entries, () => undefined).screens[0].reuse, false);
 });
 
 test('builder evidence is never reused, and the newest verifier entry wins', () => {
   const { screens, claimed } = plan(
     [
-      screen('builder', 'welcome', 'b', ['apps/mobile/src/app-support/']),
-      screen('verifier', 'settings', 'a', ['x/']),
-      screen('verifier', 'settings', 'c', ['y/']),
-      screen('builder', 'settings', 'c', ['y/']),
+      screen('builder', 'welcome', 'b'),
+      screen('verifier', 'settings', 'a'),
+      screen('verifier', 'settings', 'c'),
+      screen('builder', 'settings', 'c'),
     ],
-    () => [],
+    (head) => (head === 'b' ? [] : ['docs/a.md']),
   );
   assert.deepEqual(claimed, ['welcome']);
   assert.deepEqual(
     screens.map(({ head }) => head),
     ['c'],
   );
-  const file = plan([screen('verifier', 's', 'a', ['apps/a.ts'])], () => [
-    'apps/a.tsx',
-  ]);
-  assert.equal(file.screens[0].reuse, true, 'a file path matches exactly');
-  for (const path of [
-    'apps/mobile/src/features/settings',
-    'apps/mobile/src/features/settings/',
-  ])
-    assert.equal(
-      plan([screen('verifier', 's', 'a', [path])], () => [
-        'apps/mobile/src/features/settings/A.tsx',
-      ]).screens[0].reuse,
-      false,
-      `${path} covers the files in the folder`,
-    );
 });
 
 function repo() {
@@ -116,13 +93,12 @@ test('save keeps screenshots by head and reuse reads them back', () => {
     pr: 7,
     by: 'verifier',
     screen: 'settings',
-    paths: ['one-'],
     images: [image],
     head: first,
   });
   assert.match(saved, new RegExp(`pr-7/${first.slice(0, 12)}/verifier/`));
-  const second = commit('two');
-  assert.deepEqual(changedSince(dir, second)(first), ['two']);
+  const second = commit('two.md');
+  assert.deepEqual(changedSince(dir, second)(first), ['two.md']);
   assert.equal(changedSince(dir, first)(second), undefined);
   assert.equal(readEntries(root, 7).length, 1);
   const result = spawnSync(
@@ -132,6 +108,13 @@ test('save keeps screenshots by head and reuse reads them back', () => {
   );
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^reuse settings/);
+  const third = commit('three.ts');
+  const again = spawnSync(
+    'node',
+    [script, 'reuse', '--pr', '7', '--head', third],
+    { cwd: dir, encoding: 'utf8' },
+  );
+  assert.match(again.stdout, /^drive settings again: three\.ts/);
 });
 
 test('save refuses bad input and uncommitted code', () => {
@@ -140,13 +123,11 @@ test('save refuses bad input and uncommitted code', () => {
     pr: 1,
     by: 'verifier',
     screen: 's',
-    paths: ['a/'],
     images: ['x.png'],
     head: 'abc',
   };
   assert.throws(() => save({ ...base, by: 'someone' }), /builder or verifier/);
   assert.throws(() => save({ ...base, screen: 'a b' }), /one word/);
-  assert.throws(() => save({ ...base, paths: [] }), /--paths/);
   assert.throws(() => save({ ...base, images: [] }), /screenshots/);
   assert.throws(() => save({ ...base, screen: '..' }), /one word/);
   assert.throws(
@@ -159,19 +140,7 @@ test('save refuses bad input and uncommitted code', () => {
   writeFileSync(join(dir, 'one'), 'changed');
   const result = spawnSync(
     'node',
-    [
-      script,
-      'save',
-      '--pr',
-      '1',
-      '--by',
-      'verifier',
-      '--screen',
-      's',
-      '--paths',
-      'a/',
-      'x.png',
-    ],
+    [script, 'save', '--pr', '1', '--by', 'verifier', '--screen', 's', 'x.png'],
     { cwd: dir, encoding: 'utf8' },
   );
   assert.equal(result.status, 2);

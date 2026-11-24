@@ -13,43 +13,32 @@ import { fileURLToPath } from 'node:url';
 import { changedPaths } from './git.mjs';
 
 // Drive evidence that later rounds can reuse. A verifier saves each screen it
-// drove with the head it ran on and the paths the screen depends on:
+// drove with the head it ran on:
 //
 //   node scripts/quality/evidence.mjs save --pr <n> --by verifier \
-//     --screen settings --paths apps/mobile/src/features/settings/ <images...>
+//     --screen settings <images...>
 //
 // A fresh verifier on a later fix round asks which screens it must drive again:
 //
 //   node scripts/quality/evidence.mjs reuse --pr <n>
 //
-// A screen is reused only when an earlier verifier saved it and no changed file
-// since that head sits under its paths or under the shared UI below. Builder
-// evidence (`--by builder`) shows which screens the change claims, but it is
-// never reused, because a verdict rests on what a verifier saw itself.
-// Evidence lives in the main checkout's ignored `.local/evidence/`, so every
-// worktree on this Mac shares it. Another Mac has none, and drives everything.
+// A screen is reused only when an earlier verifier saved it and every file
+// changed since that head is a test or Markdown, the same as
+// `git diff --stat <saved-head> <head>` listing nothing else. Any other change
+// can move any screen, so it drives every screen again. Builder evidence
+// (`--by builder`) shows which screens the change claims, but it is never
+// reused, because a verdict rests on what a verifier saw itself. Evidence lives
+// in the main checkout's ignored `.local/evidence/`, so every worktree on this
+// Mac shares it. Another Mac has none, and drives everything.
 
-// A change here can move any screen, so it invalidates all saved evidence.
-export const sharedUi = [
-  'apps/mobile/src/components/',
-  'apps/mobile/src/theme/',
-  'apps/mobile/src/platform/',
-  'apps/mobile/src/app/_layout.tsx',
-  'apps/mobile/src/app-support/providers/',
-  'apps/mobile/assets/',
-  'apps/mobile/app.config.ts',
-  'apps/mobile/package.json',
-  'pnpm-lock.yaml',
-];
+// The changes that keep a screenshot: tests and Markdown, which no screen draws.
+const testOrDoc = (file) =>
+  /\.md$/.test(file) ||
+  /(^|\/)[^/]+\.(test|spec)\.[cm]?[jt]sx?$/.test(file) ||
+  /(^|\/)(tests|__tests__)\//.test(file);
 
-// A path names a file or a folder, with or without its trailing slash.
-const under = (file, path) => {
-  const bare = path.replace(/\/+$/, '');
-  return file === bare || file.startsWith(`${bare}/`);
-};
-
-// For each screen, the newest verifier entry decides. It is reused when no
-// changed file touches its paths or the shared UI, and driven again otherwise.
+// For each screen, the newest verifier entry decides. It is reused when only
+// tests and Markdown changed since its head, and driven again otherwise.
 export function plan(entries, changedFor) {
   const latest = new Map();
   for (const entry of entries)
@@ -61,9 +50,7 @@ export function plan(entries, changedFor) {
     const changed = changedFor(entry.head);
     if (changed === undefined)
       return { ...entry, reuse: false, because: ['its head is not on the PR'] };
-    const because = changed.filter((file) =>
-      [...entry.paths, ...sharedUi].some((path) => under(file, path)),
-    );
+    const because = changed.filter((file) => !testOrDoc(file));
     return { ...entry, reuse: because.length === 0, because };
   });
   return { screens, claimed };
@@ -87,13 +74,11 @@ export function readEntries(root, pr) {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
 }
 
-export function save({ root, pr, by, screen, paths, images, head }) {
+export function save({ root, pr, by, screen, images, head }) {
   if (!['builder', 'verifier'].includes(by))
     throw new Error('--by is builder or verifier');
   if (!/^\w[\w.-]*$/.test(screen))
     throw new Error('--screen is one word, such as settings-data');
-  if (paths.length === 0)
-    throw new Error('--paths names the files or folders the screen uses');
   if (images.length === 0) throw new Error('name the screenshots to save');
   const names = images.map((image) => basename(image));
   if (new Set(names).size !== names.length)
@@ -112,7 +97,6 @@ export function save({ root, pr, by, screen, paths, images, head }) {
     head,
     by,
     screen,
-    paths,
     images: saved,
     savedAt: new Date().toISOString(),
   });
@@ -134,15 +118,13 @@ export function changedSince(cwd, prHead) {
 }
 
 function options(argv) {
-  const found = { paths: [], images: [] };
+  const found = { images: [] };
   for (let at = 0; at < argv.length; at += 1) {
     const word = argv[at];
     if (word === '--pr') found.pr = Number(argv[(at += 1)]);
     else if (word === '--by') found.by = argv[(at += 1)];
     else if (word === '--screen') found.screen = argv[(at += 1)];
     else if (word === '--head') found.head = argv[(at += 1)];
-    else if (word === '--paths')
-      found.paths.push(...argv[(at += 1)].split(',').filter(Boolean));
     else if (word.startsWith('--')) throw new Error(`unknown option: ${word}`);
     else found.images.push(resolve(word));
   }
@@ -185,7 +167,7 @@ function main() {
   for (const screen of screens)
     console.info(
       screen.reuse
-        ? `reuse ${screen.screen}: nothing it uses changed since ${screen.head.slice(0, 12)}\n  ${screen.images.join('\n  ')}`
+        ? `reuse ${screen.screen}: only tests and Markdown changed since ${screen.head.slice(0, 12)}\n  ${screen.images.join('\n  ')}`
         : `drive ${screen.screen} again: ${screen.because.join(', ')}`,
     );
   for (const screen of claimed)
