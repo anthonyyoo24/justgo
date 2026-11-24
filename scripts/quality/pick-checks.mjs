@@ -45,6 +45,11 @@ const crossesDatabase = (file) =>
 const isTooling = (file) =>
   /^(scripts|\.claude\/hooks|sites\/legal)\//.test(file) && isCode(file);
 
+// Paths go into printed shell commands, so quote any with a space, a glob or
+// another character the shell reads.
+const quote = (file) =>
+  /^[\w./@:+=,-]+$/.test(file) ? file : `'${file.replaceAll("'", "'\\''")}'`;
+const shellWords = (files) => files.map(quote).join(' ');
 const relative = (prefix, files) =>
   files.map((file) => file.slice(prefix.length));
 
@@ -57,7 +62,7 @@ export function pickChecks(files, { testsFor = () => [] } = {}) {
   };
   if (files.length === 0) return checks;
   // Migrations and images have no Prettier parser, so skip them, not fail.
-  const prettier = `pnpm exec prettier --check --ignore-unknown ${files.join(' ')}`;
+  const prettier = `pnpm exec prettier --check --ignore-unknown ${shellWords(files)}`;
   if (files.every(isDoc)) {
     add(prettier, 'documentation only');
     add('node --test scripts/quality/doc-links.test.mjs', 'documentation only');
@@ -69,7 +74,9 @@ export function pickChecks(files, { testsFor = () => [] } = {}) {
       'pnpm run check',
       'dependencies, Expo or native: also the native build and device acceptance the change affects',
     );
-  if (files.some(isShared))
+  // The root typecheck covers every workspace, so it replaces theirs.
+  const rootTypecheck = files.some(isShared);
+  if (rootTypecheck)
     add(
       'pnpm run build:contracts && pnpm run typecheck',
       'contracts, tsconfig, ESLint or e2e/support',
@@ -78,23 +85,25 @@ export function pickChecks(files, { testsFor = () => [] } = {}) {
   const mobile = files.filter((file) => isMobile(file) && isCode(file));
   if (mobile.length > 0) {
     add(
-      `pnpm --filter @justgo/mobile exec jest --findRelatedTests ${relative('apps/mobile/', mobile).join(' ')}`,
+      `pnpm --filter @justgo/mobile exec jest --findRelatedTests ${shellWords(relative('apps/mobile/', mobile))}`,
       'mobile tests for the changed files and their consumers',
     );
-    add('pnpm --filter @justgo/mobile run typecheck', 'mobile typecheck');
+    if (!rootTypecheck)
+      add('pnpm --filter @justgo/mobile run typecheck', 'mobile typecheck');
   }
   const api = files.filter((file) => isApi(file) && isCode(file));
   if (api.length > 0) {
     add(
-      `pnpm --filter @justgo/api exec vitest related --run --exclude '**/*.integration.test.ts' ${relative('apps/api/', api).join(' ')}`,
+      `pnpm --filter @justgo/api exec vitest related --run --exclude '**/*.integration.test.ts' ${shellWords(relative('apps/api/', api))}`,
       'API unit tests for the changed files and their consumers',
     );
-    add('pnpm --filter @justgo/api run typecheck', 'API typecheck');
+    if (!rootTypecheck)
+      add('pnpm --filter @justgo/api run typecheck', 'API typecheck');
   }
   const contracts = files.filter((file) => isContracts(file) && isCode(file));
   if (contracts.length > 0)
     add(
-      `pnpm --filter @justgo/contracts exec vitest related --run ${relative('packages/contracts/', contracts).join(' ')}`,
+      `pnpm --filter @justgo/contracts exec vitest related --run ${shellWords(relative('packages/contracts/', contracts))}`,
       'contract tests for the changed files and their consumers',
     );
   if (files.some(crossesDatabase))
@@ -114,7 +123,7 @@ export function pickChecks(files, { testsFor = () => [] } = {}) {
     ];
     add(
       tests.length > 0
-        ? `node --test ${tests.join(' ')}`
+        ? `node --test ${shellWords(tests)}`
         : 'pnpm run test:architecture',
       tests.length > 0
         ? 'tests for the changed tooling'
@@ -124,7 +133,7 @@ export function pickChecks(files, { testsFor = () => [] } = {}) {
 
   const specs = files.filter((file) => /^e2e\/[^/]+\.spec\.ts$/.test(file));
   if (specs.length > 0)
-    add(`pnpm run test:journey ${specs.join(' ')}`, 'changed saved journeys');
+    add(`pnpm run test:journey ${shellWords(specs)}`, 'changed saved journeys');
   if (files.some(isUserFacing))
     add(
       'drive the changed screens with verify-justgo, and run the saved journeys that open them',
@@ -132,6 +141,8 @@ export function pickChecks(files, { testsFor = () => [] } = {}) {
     );
 
   if (files.some(isCode)) add('pnpm run lint', 'lint and dependency direction');
+  if (files.some(isDoc))
+    add('node --test scripts/quality/doc-links.test.mjs', 'changed Markdown');
   add(prettier, 'changed-file formatting');
   return checks;
 }
