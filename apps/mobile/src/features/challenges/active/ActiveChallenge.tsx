@@ -80,7 +80,11 @@ export function ActiveChallenge({
             {
               color: colors.text,
               fontSize: 54 * board,
+              // Board AC1N sets the time at line height 1. The taller line
+              // keeps native glyphs unclipped, and the margins give the
+              // layout back the board's 54pt box.
               lineHeight: 60 * board,
+              marginVertical: -3 * board,
             },
           ]}
           accessibilityLabel={
@@ -119,8 +123,9 @@ export function ActiveChallenge({
           style={[
             styles.outcomeTarget,
             {
-              // Board AC1N splits the row 1 : 1.4.
-              flex: fontScale > 1.4 ? undefined : 1,
+              // Board AC1N writes flex 1 : 1.4, which its browser lays out
+              // at 142 : 196 because the Give up border keeps its 3pt.
+              flex: fontScale > 1.4 ? undefined : 142,
               width: fontScale > 1.4 ? '100%' : undefined,
             },
           ]}
@@ -166,7 +171,7 @@ export function ActiveChallenge({
           style={[
             styles.outcomeTarget,
             {
-              flex: fontScale > 1.4 ? undefined : 1.4,
+              flex: fontScale > 1.4 ? undefined : 196,
               width: fontScale > 1.4 ? '100%' : undefined,
             },
           ]}
@@ -248,7 +253,9 @@ const styles = StyleSheet.create({
     letterSpacing: 1.8,
     textTransform: 'uppercase',
     textAlign: 'center',
-    marginTop: 10,
+    // The board's 11pt line box, 10 below the time, from a 14pt line.
+    marginTop: 8.5,
+    marginBottom: -1.5,
     maxWidth: '80%',
   },
   outcomes: {

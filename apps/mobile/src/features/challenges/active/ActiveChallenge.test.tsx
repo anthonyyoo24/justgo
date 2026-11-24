@@ -169,15 +169,36 @@ it('opens the gaps to board AC1N on a tall screen and keeps the minimums', async
   expect(gap('card')).toMatchObject({ minHeight: 12, maxHeight: 20 });
   expect(gap('outcomes')).toMatchObject({ minHeight: 34, maxHeight: 130 });
   expect(screen.queryByTestId('active-gap-streak')).toBeNull();
-  // The prompt band sits 10px inside the outcome buttons on each side.
+  // Board AC1N sets the prompt band 30 from each edge of its 390 frame, 13.2
+  // inside the 16.8 content padding, so the prompt wraps at 330.
   expect(
     StyleSheet.flatten(screen.getByTestId('active-challenge-card').props.style),
-  ).toMatchObject({ marginHorizontal: 10, minHeight: 250 });
+  ).toMatchObject({ marginHorizontal: 13.2, minHeight: 250 });
   // Growth in proportion to each gap's range opens them all together.
   for (const name of ['ring', 'card', 'outcomes'])
     expect(gap(name).flexGrow).toBe(gap(name).maxHeight - gap(name).minHeight);
 });
-it('splits the outcome row 1 : 1.4 at the default text size, as board AC1N does', async () => {
+it('gives the time and its caption board AC1N\'s 54 and 11 point line boxes, 10 apart', async () => {
+  const screen = await render(
+    <ActiveChallenge
+      attempt={attempt}
+      disabled={false}
+      finish={async () => {}}
+    />,
+  );
+  const time = StyleSheet.flatten(screen.getByText(/^\d+:\d\d$/).props.style);
+  expect(time.lineHeight + 2 * time.marginVertical).toBe(54);
+  const caption = StyleSheet.flatten(
+    screen.getByText(/^Time/).props.style,
+  );
+  // The caption takes the board's 10 gap and 11pt box, with its text centered
+  // where the board's is, 15.5 below the time.
+  expect(caption.marginTop + caption.lineHeight + caption.marginBottom).toBe(
+    21,
+  );
+  expect(caption.marginTop + caption.lineHeight / 2).toBe(15.5);
+});
+it('splits the outcome row 142 : 196 at the default text size, as board AC1N lays it out', async () => {
   const dimensions = jest
     .spyOn(
       require('react-native') as typeof import('react-native'),
@@ -198,7 +219,7 @@ it('splits the outcome row 1 : 1.4 at the default text size, as board AC1N does'
           StyleSheet.flatten(screen.getByRole('button', { name }).props.style)
             .flex,
       ),
-    ).toEqual([1, 1.4]);
+    ).toEqual([142, 196]);
   } finally {
     dimensions.mockRestore();
   }

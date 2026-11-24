@@ -27,7 +27,7 @@ export function ActiveChallengeCard({
       style={[
         styles.card,
         // The boards inset the prompt 10pt inside the outcome buttons.
-        { marginHorizontal: 10 * board, minHeight: 250 * board },
+        { marginHorizontal: 13.2 * board, minHeight: 250 * board },
       ]}
     >
       <View
