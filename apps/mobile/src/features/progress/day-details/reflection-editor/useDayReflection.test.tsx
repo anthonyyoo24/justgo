@@ -437,6 +437,7 @@ it('marks focus with the edit box ring alone, with no browser outline on the fie
   await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
   const field = screen.getByLabelText('Edit reflection. Your day reflection');
   expect(StyleSheet.flatten(field.props.style)).toMatchObject({
+    outlineStyle: 'solid',
     outlineWidth: 0,
     fontSize: 14,
   });
