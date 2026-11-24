@@ -81,7 +81,11 @@ export function OpenersHeader({
         <Pressable
           accessibilityRole="link"
           accessibilityLabel="Open Settings"
-          style={[styles.settings, { backgroundColor: colors.openers.control }]}
+          // Link's asChild Slot refuses a style array on web, so pass one object.
+          style={{
+            ...styles.settings,
+            backgroundColor: colors.openers.control,
+          }}
         >
           <Svg
             testID="settings-gear"

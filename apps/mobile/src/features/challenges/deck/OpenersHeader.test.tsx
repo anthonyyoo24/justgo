@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { OpenersHeader } from './OpenersHeader';
 import { AppearanceContext } from '../../../platform/appearance/appearance';
@@ -10,11 +10,13 @@ jest.mock('react-native-svg', () =>
   jest.requireActual('../../../../test-support/svg'),
 );
 const mockHrefs: string[] = [];
+const mockLinkStyles: unknown[] = [];
 jest.mock('expo-router', () => {
   const { cloneElement } = require('react');
   return {
-    Link: ({ href, children }: { href: string; children: ReactNode }) => {
+    Link: ({ href, children }: { href: string; children: ReactElement }) => {
       mockHrefs.push(href);
+      mockLinkStyles.push((children.props as { style?: unknown }).style);
       return cloneElement(children, { href });
     },
   };
@@ -43,6 +45,8 @@ it('names the streak, the hidden heading and the Settings link', async () => {
   expect(screen.getByRole('header', { name: 'Find an opener' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Open Settings' })).toBeTruthy();
   expect(mockHrefs.at(-1)).toBe('/settings');
+  // Link's asChild Slot throws on a style array on web.
+  expect(Array.isArray(mockLinkStyles.at(-1))).toBe(false);
   // The heading is clipped, not faded, so VoiceOver still reaches it.
   const heading = StyleSheet.flatten(
     screen.getByText('Find an opener').props.style,
