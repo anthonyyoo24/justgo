@@ -699,9 +699,17 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
     borderColor: 'rgba(249, 239, 232, 0.14)',
     borderWidth: 1,
     borderRadius: 999,
-    height: 32,
+    paddingVertical: 4,
   });
-  expect(style(emptyChip!)).toMatchObject({ height: 33, borderRadius: 999 });
+  // Board D2 sizes each pill 30 inside its border, so padding fills the
+  // content to 30 and the border adds what it renders. A fixed outer height
+  // drew 33 in Chrome, which floors the 1.5 dashed border to 1.
+  expect(style(chip!).height).toBeUndefined();
+  expect(style(emptyChip!)).toMatchObject({
+    paddingVertical: 5,
+    borderRadius: 999,
+  });
+  expect(style(emptyChip!).height).toBeUndefined();
   expect(style(within(emptyChip!).getByText('No feeling yet')).color).toBe(
     'rgba(249, 239, 232, 0.64)',
   );
@@ -721,9 +729,12 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
   ).toMatchObject({
     borderColor: 'rgba(249, 239, 232, 0.2)',
     borderRadius: 999,
-    height: 33,
+    paddingVertical: 6.5,
     marginTop: 8,
   });
+  expect(
+    style(screen.getByRole('button', { name: 'Edit reflection' })).height,
+  ).toBeUndefined();
   const [timeline] = screen.getAllByTestId('entry-timeline', {
     includeHiddenElements: true,
   });
@@ -772,7 +783,7 @@ it('draws the cream Edit pill and feeling chips with board D2C colors', async ()
     borderColor: '#E6D2C1',
     backgroundColor: '#FFFCF8',
     borderRadius: 999,
-    height: 33,
+    paddingVertical: 6.5,
   });
   const [chip, emptyChip] = screen.getAllByTestId('entry-feeling');
   // D2C draws the recorded chip with a 1.5 border around its 30pt pill.
@@ -781,8 +792,9 @@ it('draws the cream Edit pill and feeling chips with board D2C colors', async ()
     borderColor: '#E6D2C1',
     borderWidth: 1.5,
     borderRadius: 999,
-    height: 33,
+    paddingVertical: 4,
   });
+  expect(style(chip!).height).toBeUndefined();
   expect(style(emptyChip!).borderColor).toBe('#E6D2C1');
   expect(style(within(emptyChip!).getByText('No feeling yet')).color).toBe(
     '#4A5E72',

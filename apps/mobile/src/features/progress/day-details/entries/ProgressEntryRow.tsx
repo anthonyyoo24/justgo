@@ -22,8 +22,13 @@ const entryBottomPadding = 20;
 const editingBottomPadding = entryBottomPadding + 16;
 const ringSize = 36;
 const ringGap = 14;
-// Boards D2 and D2C draw the chips and the Edit pill 30 tall inside their borders.
+// Boards D2 and D2C draw the chips and the Edit pill 30 tall inside their
+// borders, so padding fills the content to 30 and the border adds what it
+// renders: 1px in Chrome, which floors a 1.5px border, and 1.5pt on a phone.
 const chipContentHeight = 30;
+const faceSize = 22;
+const emptyMarkSize = 20;
+const editTextLine = 17;
 const noFeeling = 'No feeling yet';
 const feelingLabel = (feeling: FeelingCode | null) =>
   feelingChoices.find((option) => option.code === feeling)?.label ?? null;
@@ -75,8 +80,8 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
       >
         <Svg
           testID="empty-feeling-circle"
-          width={20}
-          height={20}
+          width={emptyMarkSize}
+          height={emptyMarkSize}
           viewBox="0 0 20 20"
           aria-hidden
         >
@@ -110,11 +115,15 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
           backgroundColor: colors.groundSheet.raisedFill,
           borderColor: colors.panelBorder,
           borderWidth: colors.groundSheet.chipBorderWidth,
-          height: chipContentHeight + 2 * colors.groundSheet.chipBorderWidth,
         },
       ]}
     >
-      <FeelingFace feeling={feeling} size={22} faceSize={17} selected={false} />
+      <FeelingFace
+        feeling={feeling}
+        size={faceSize}
+        faceSize={17}
+        selected={false}
+      />
       <Text style={[styles.chipText, { color: colors.text }]}>
         {feelingLabel(feeling)}
       </Text>
@@ -208,7 +217,10 @@ type EntryRowProps = {
   onEdit?: ((id: string) => void) | undefined;
   editor?: ReactNode;
   editing?: boolean;
+  /** Boards D2E and D2EC draw no venue badge on any rep while one is edited. */
+  showVenue?: boolean;
   onEditorOpened?: (() => void) | undefined;
+  onDetailsSettled?: (() => void) | undefined;
   onSummaryHeightChange?: ((height: number) => void) | undefined;
 };
 
@@ -222,7 +234,9 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
   onEdit,
   editor,
   editing = !!editor,
+  showVenue = !editing,
   onEditorOpened,
+  onDetailsSettled,
   onSummaryHeightChange,
 }: EntryRowProps) {
   const { colors } = useTheme();
@@ -300,9 +314,8 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
             {entry.instruction}
           </Text>
           <View testID="entry-metadata-row" style={styles.entryMeta}>
-            {/* Boards D2E and D2EC show the rep being edited with only its
-                feeling chip; the accessible name still carries the venue. */}
-            {!editing && <VenueBadge venue={entry.venue} />}
+            {/* The accessible name still carries a hidden venue. */}
+            {showVenue && <VenueBadge venue={entry.venue} />}
             <FeelingChip feeling={feeling} />
             {/* While editing, the editor's Cancel pill is the way out (D2E). */}
             {actionable && !editing && (
@@ -364,6 +377,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
             reduceMotion={reduceMotion}
             contentKey={reflection && !editor ? 'saved' : 'editor'}
             onOpened={editing ? onEditorOpened : undefined}
+            onSettled={onDetailsSettled}
           >
             {editor ??
               (reflection ? (
@@ -391,6 +405,8 @@ function sameEntryRow(previous: EntryRowProps, next: EntryRowProps) {
     previous.last === next.last &&
     previous.expanded === next.expanded &&
     previous.editing === next.editing &&
+    previous.showVenue === next.showVenue &&
+    previous.onDetailsSettled === next.onDetailsSettled &&
     previous.reduceMotion === next.reduceMotion &&
     previous.editor === next.editor &&
     previous.onToggle === next.onToggle &&
@@ -473,12 +489,13 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingLeft: 4,
     paddingRight: 11,
+    paddingVertical: (chipContentHeight - faceSize) / 2,
     borderRadius: 999,
   },
   emptyChip: {
     borderStyle: 'dashed',
     borderWidth: 1.5,
-    height: chipContentHeight + 3,
+    paddingVertical: (chipContentHeight - emptyMarkSize) / 2,
   },
   chipText: { fontFamily: fontFamilies.semibold, fontSize: 12, lineHeight: 16 },
   emptyChipText: {
@@ -495,7 +512,7 @@ const styles = StyleSheet.create({
   actionText: {
     fontFamily: fontFamilies.semibold,
     fontSize: 12.5,
-    lineHeight: 17,
+    lineHeight: editTextLine,
   },
   details: { marginLeft: ringSize + ringGap },
   reflection: {
@@ -524,9 +541,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    height: chipContentHeight + 3,
     marginTop: 8,
     paddingHorizontal: 12,
+    paddingVertical: (chipContentHeight - editTextLine) / 2,
     borderRadius: 999,
     borderWidth: 1.5,
   },
