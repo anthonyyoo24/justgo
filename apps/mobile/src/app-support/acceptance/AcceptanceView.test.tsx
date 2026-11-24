@@ -63,13 +63,13 @@ it('shows the data summary and document links without analytics, Sentry or devel
 it('keeps both legal actions usable while saving and blocks duplicate account creation', async () => {
   const props = actions();
   const screen = await render(
-    <AcceptanceView {...props} busy busyLabel="Preparing your challenges" />,
+    <AcceptanceView {...props} busy busyLabel="Preparing your openers" />,
   );
   const accept = screen.getByRole('button', { name: 'Continue' });
   expect(accept).toBeDisabled();
   expect(accept.props.accessibilityState.busy).toBe(true);
   expect(
-    screen.getByRole('progressbar', { name: 'Preparing your challenges' }),
+    screen.getByRole('progressbar', { name: 'Preparing your openers' }),
   ).toBeTruthy();
   await fireEvent.press(accept);
   expect(props.onContinue).not.toHaveBeenCalled();
@@ -84,7 +84,7 @@ it('restores Continue after account creation is no longer busy', async () => {
   const screen = await render(<AcceptanceView {...props} busy />);
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
   expect(
-    screen.getByRole('progressbar', { name: 'Preparing your challenges' }),
+    screen.getByRole('progressbar', { name: 'Preparing your openers' }),
   ).toBeTruthy();
   await screen.rerender(<AcceptanceView {...props} />);
   expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
