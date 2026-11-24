@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { pickChecks } from './pick-checks.mjs';
@@ -9,7 +11,7 @@ const commands = (files, options) =>
 
 test('documentation only asks for formatting and doc links', () => {
   assert.deepEqual(commands(['docs/a.md', 'AGENTS.md']), [
-    'pnpm exec prettier --check docs/a.md AGENTS.md',
+    'pnpm exec prettier --check --ignore-unknown docs/a.md AGENTS.md',
     'node --test scripts/quality/doc-links.test.mjs',
   ]);
 });
@@ -21,7 +23,7 @@ test('a mobile screen change asks for related tests, typecheck, a drive, lint an
     'pnpm --filter @justgo/mobile run typecheck',
     'drive the changed screens with verify-justgo, and run the saved journeys that open them',
     'pnpm run lint',
-    `pnpm exec prettier --check ${file}`,
+    `pnpm exec prettier --check --ignore-unknown ${file}`,
   ]);
 });
 
@@ -129,4 +131,35 @@ test('the script reads the branch and prints commands', () => {
   });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /changed files against HEAD|No changes/);
+});
+
+test('the printed formatting check passes on a migration and an image', () => {
+  const [{ command }] = pickChecks([
+    'apps/api/drizzle/0000_foundation.sql',
+    'apps/mobile/assets/brand/justgo-app-icon.png',
+  ]).filter(({ command }) => command.includes('prettier'));
+  const result = spawnSync('sh', ['-c', command], {
+    cwd: fileURLToPath(new URL('../..', import.meta.url)),
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('the script reads the same files from a subdirectory', () => {
+  const script = fileURLToPath(new URL('./pick-checks.mjs', import.meta.url));
+  const probe = `scripts/quality/.pick-checks-probe-${process.pid}.txt`;
+  const repo = fileURLToPath(new URL('../..', import.meta.url));
+  writeFileSync(join(repo, probe), 'probe\n');
+  try {
+    const read = (cwd) =>
+      spawnSync('node', [script, '--base', 'HEAD'], {
+        cwd: join(repo, cwd),
+        encoding: 'utf8',
+      }).stdout;
+    const fromRoot = read('.');
+    assert.match(fromRoot, new RegExp(probe.replaceAll('.', '\\.')));
+    assert.equal(read('apps/mobile'), fromRoot);
+  } finally {
+    rmSync(join(repo, probe));
+  }
 });

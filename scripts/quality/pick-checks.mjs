@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDependencyFile } from './ci-changes.mjs';
 import { changedPaths } from './git.mjs';
@@ -55,7 +56,8 @@ export function pickChecks(files, { testsFor = () => [] } = {}) {
       checks.push({ command, why });
   };
   if (files.length === 0) return checks;
-  const prettier = `pnpm exec prettier --check ${files.join(' ')}`;
+  // Migrations and images have no Prettier parser, so skip them, not fail.
+  const prettier = `pnpm exec prettier --check --ignore-unknown ${files.join(' ')}`;
   if (files.every(isDoc)) {
     add(prettier, 'documentation only');
     add('node --test scripts/quality/doc-links.test.mjs', 'documentation only');
@@ -134,8 +136,18 @@ export function pickChecks(files, { testsFor = () => [] } = {}) {
   return checks;
 }
 
+// Git paths are relative to the repository root, so every command runs there,
+// and the printed checks are meant to run there too.
+const root = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+  encoding: 'utf8',
+}).trim();
+
 const git = (args) =>
-  execFileSync('git', args, { encoding: 'utf8', maxBuffer: Infinity });
+  execFileSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: Infinity,
+  });
 
 // The node:test files that name a tooling file's basename, such as the tests
 // that import `.claude/hooks/no-git-stash.mjs`.
@@ -153,14 +165,14 @@ function testsFor(file) {
 export function branchFiles(base) {
   const mergeBase = git(['merge-base', base, 'HEAD']).trim();
   const files = new Set([
-    ...changedPaths(`${mergeBase}..HEAD`),
-    ...changedPaths('HEAD'),
+    ...changedPaths(`${mergeBase}..HEAD`, root),
+    ...changedPaths('HEAD', root),
     ...git(['ls-files', '--others', '--exclude-standard', '-z'])
       .split('\0')
       .filter(Boolean),
   ]);
   // A deleted file has nothing to format or test by path.
-  return [...files].filter((file) => existsSync(file)).sort();
+  return [...files].filter((file) => existsSync(join(root, file))).sort();
 }
 
 function main() {
@@ -171,7 +183,9 @@ function main() {
     console.info(`No changes against ${base}.`);
     return;
   }
-  console.info(`${files.length} changed files against ${base}:\n`);
+  console.info(
+    `${files.length} changed files against ${base}. Run these from ${root}:\n`,
+  );
   for (const { command, why } of pickChecks(files, { testsFor }))
     console.info(`# ${why}\n${command}\n`);
 }
