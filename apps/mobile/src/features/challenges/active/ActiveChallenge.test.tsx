@@ -178,7 +178,7 @@ it('opens the gaps to board AC1N on a tall screen and keeps the minimums', async
   for (const name of ['ring', 'card', 'outcomes'])
     expect(gap(name).flexGrow).toBe(gap(name).maxHeight - gap(name).minHeight);
 });
-it('gives the time and its caption board AC1N\'s 54 and 11 point line boxes, 10 apart', async () => {
+it("gives the time and its caption board AC1N's 54 and 11 point line boxes, 10 apart", async () => {
   const screen = await render(
     <ActiveChallenge
       attempt={attempt}
@@ -188,9 +188,7 @@ it('gives the time and its caption board AC1N\'s 54 and 11 point line boxes, 10 
   );
   const time = StyleSheet.flatten(screen.getByText(/^\d+:\d\d$/).props.style);
   expect(time.lineHeight + 2 * time.marginVertical).toBe(54);
-  const caption = StyleSheet.flatten(
-    screen.getByText(/^Time/).props.style,
-  );
+  const caption = StyleSheet.flatten(screen.getByText(/^Time/).props.style);
   // The caption takes the board's 10 gap and 11pt box, with its text centered
   // where the board's is, 15.5 below the time.
   expect(caption.marginTop + caption.lineHeight + caption.marginBottom).toBe(
