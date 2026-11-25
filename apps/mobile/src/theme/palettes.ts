@@ -213,16 +213,21 @@ export type ThemeColors = {
   /**
    * The Openers page (W1S1LF, W1S1LFC): the round Settings button's fill, the
    * place pill's outline, and the one foreground for every text and icon on
-   * the page. Anthony asked for that foreground in white in both themes, over
-   * the boards' ink and cream. The streak fire keeps the boards' colors.
+   * the page. Anthony asked for that foreground in white in navy only; cream
+   * keeps the board's ink. The streak fire keeps the boards' colors.
    * `sheetText` is the place sheet's title and unpicked chips: white in navy
    * (Anthony's note), the board's ink in cream.
+   * `streakFill` and `streakBorder` hold the streak pill behind the fire. In
+   * cream the board's peach pill vanished into the peach glow, so Anthony
+   * asked for it to stand apart; it takes the cream card fill and outline.
    */
   openers: {
     control: string;
     pillBorder: string;
     foreground: string;
     sheetText: string;
+    streakFill: string;
+    streakBorder: string;
   };
   /**
    * Settings, Account and Data (boards S1, U1, V1): the group label, the card
@@ -484,8 +489,10 @@ const cream: ThemeColors = {
   openers: {
     control: 'rgba(16, 44, 73, 0.07)',
     pillBorder: 'rgba(16, 44, 73, 0.22)',
-    foreground: '#FFFFFF',
+    foreground: colors.ink,
     sheetText: colors.ink,
+    streakFill: '#FFFCF8',
+    streakBorder: '#E6D2C1',
   },
   settings: {
     sectionLabel: '#C8603F',
@@ -701,6 +708,8 @@ const navy: ThemeColors = {
     pillBorder: 'rgba(249, 239, 232, 0.26)',
     foreground: '#FFFFFF',
     sheetText: '#FFFFFF',
+    streakFill: 'rgba(252, 225, 203, 0.14)',
+    streakBorder: 'rgba(252, 225, 203, 0)',
   },
   settings: {
     sectionLabel: colors.peach,
