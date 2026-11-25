@@ -190,20 +190,15 @@ function SheetPanel({
        * The content then shrinks into that space and scrolls to its end, so
        * the sheet's last button rises above the keyboard. Taps reach the
        * content while the keyboard is up, and a tap on its empty area lowers
-       * the keyboard. A drag down on it lowers the keyboard too, following
-       * the finger on iOS as Messages does. Android has no interactive mode.
-       * Web has no software keyboard and its on-drag fires on any scroll, the
-       * scroll to the end included, so there the field keeps its focus.
-       * While the keyboard is up the content always takes a drag, even when
-       * it fits, so the keyboard can always be lowered.
+       * the keyboard. A drag does not lower it: the scrim and the sheet's
+       * close do.
        */}
       <ScrollView
         ref={scroll}
         testID={`${testID}-scroll`}
         style={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={keyboardDismissMode()}
-        alwaysBounceVertical={keyboardShown}
+        alwaysBounceVertical={false}
         onLayout={(event) => {
           const height = event.nativeEvent.layout.height;
           if (height < viewport.current)
@@ -238,11 +233,6 @@ function SheetPanel({
       </ScrollView>
     </Animated.View>
   );
-}
-
-function keyboardDismissMode() {
-  if (Platform.OS === 'ios') return 'interactive';
-  return Platform.OS === 'android' ? 'on-drag' : 'none';
 }
 
 const styles = StyleSheet.create({
