@@ -153,7 +153,6 @@ function SheetPanel({
     close,
     isClosing,
     reduceMotion,
-    keyboardShown,
   );
   useEffect(() => {
     const shown = () => setKeyboardShown(true);
@@ -218,20 +217,17 @@ function SheetPanel({
            * The content then shrinks into that space and scrolls to its end, so
            * the sheet's last button rises above the keyboard. Taps reach the
            * content while the keyboard is up, and a tap on its empty area lowers
-           * the keyboard. A drag down on it lowers the keyboard too, following
-           * the finger on iOS. Web has no software keyboard and its on-drag
-           * fires on any scroll, so there the field keeps its focus. With the
-           * keyboard down it never bounces, so a drag down from its top moves
-           * the sheet rather than the content.
+           * the keyboard. A drag does not lower it: the scrim and the sheet's
+           * close do. The content never bounces, so a drag down from its top
+           * moves the sheet rather than the content.
            */}
           <ScrollView
             ref={scroll}
             testID={`${testID}-scroll`}
             style={styles.scroll}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={keyboardDismissMode()}
-            alwaysBounceVertical={keyboardShown}
-            bounces={keyboardShown}
+            alwaysBounceVertical={false}
+            bounces={false}
             overScrollMode="never"
             scrollEventThrottle={16}
             onScroll={onScroll}
@@ -300,9 +296,8 @@ function useDragToClose(
   close: () => void,
   isClosing: () => boolean,
   reduceMotion: boolean,
-  keyboardShown: boolean,
 ) {
-  const latest = useRef({ close, isClosing, reduceMotion, keyboardShown });
+  const latest = useRef({ close, isClosing, reduceMotion });
   // How far the content is scrolled, and whether the touch began at its top.
   const scroll = useRef({ y: 0, startedAtTop: true });
   const onScroll = useCallback(
@@ -312,8 +307,8 @@ function useDragToClose(
     [],
   );
   useLayoutEffect(() => {
-    latest.current = { close, isClosing, reduceMotion, keyboardShown };
-  }, [close, isClosing, reduceMotion, keyboardShown]);
+    latest.current = { close, isClosing, reduceMotion };
+  }, [close, isClosing, reduceMotion]);
   // Built once the view mounts, so each responder keeps a drag's state.
   const [responders, setResponders] = useState<{
     grabber: PanResponderInstance;
@@ -346,7 +341,6 @@ function dragResponder(
     close: () => void;
     isClosing: () => boolean;
     reduceMotion: boolean;
-    keyboardShown: boolean;
   }>,
   /** The content's scroll, or null for the grabber, which ignores it. */
   scroll: RefObject<{ y: number; startedAtTop: boolean }> | null,
@@ -365,11 +359,8 @@ function dragResponder(
       useNativeDriver: Platform.OS !== 'web',
     }).start();
   };
-  // While the keyboard is up, a drag on the content lowers the keyboard
-  // instead, and only the grabber drags the sheet.
   const downward = (dx: number, dy: number) =>
     !closing() &&
-    !(scroll && latest.current.keyboardShown) &&
     (scroll?.current.startedAtTop ?? true) &&
     dy > dragStart &&
     dy > Math.abs(dx);
@@ -397,11 +388,6 @@ function dragResponder(
     onPanResponderTerminate: settle,
     onPanResponderTerminationRequest: () => false,
   });
-}
-
-function keyboardDismissMode() {
-  if (Platform.OS === 'ios') return 'interactive';
-  return Platform.OS === 'android' ? 'on-drag' : 'none';
 }
 
 const styles = StyleSheet.create({
