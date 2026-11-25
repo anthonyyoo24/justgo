@@ -4,6 +4,7 @@ import {
   Animated,
   Dimensions,
   Easing,
+  ScrollView,
   Text as NativeText,
   StyleSheet,
 } from 'react-native';
@@ -282,3 +283,57 @@ it('opens and closes at once with Reduce Motion on', async () => {
     timing.mockRestore();
   }
 });
+
+// Anthony's phone note on #652: the log sheet is taller than the space left
+// above the keyboard, so its end, Log it included, ran under the keyboard.
+it.each([
+  { reduceMotion: false, animated: true },
+  { reduceMotion: true, animated: false },
+])(
+  'scrolls to its end when the keyboard shortens it, with Reduce Motion $reduceMotion',
+  async ({ reduceMotion, animated }) => {
+    mockReduceMotion = reduceMotion;
+    const scrollToEnd = jest
+      .spyOn(ScrollView.prototype, 'scrollToEnd')
+      .mockImplementation(() => {});
+    try {
+      const press = jest.fn();
+      const screen = await render(
+        inTheme(
+          'dark',
+          <BottomSheet title="Log an approach" onClose={jest.fn()}>
+            <NativeText accessibilityRole="button" onPress={press}>
+              Log it
+            </NativeText>
+          </BottomSheet>,
+        ),
+      );
+      const scroll = screen.getByTestId('bottom-sheet-scroll');
+      // The panel caps the sheet at the space above the keyboard, and the
+      // content shrinks into it and scrolls instead of running off the end.
+      expect(style(scroll)).toMatchObject({ flexGrow: 0, flexShrink: 1 });
+      // A tap on the sheet's button works while the keyboard is up.
+      expect(scroll).toHaveProp('keyboardShouldPersistTaps', 'handled');
+      expect(screen.getByTestId('bottom-sheet-content')).toBeTruthy();
+
+      const layout = (height: number) =>
+        fireEvent(scroll, 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
+        });
+      await layout(470);
+      expect(scrollToEnd).not.toHaveBeenCalled();
+      // The keyboard opens and the sheet's viewport shrinks.
+      await layout(400);
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+      expect(scrollToEnd).toHaveBeenLastCalledWith({ animated });
+      // The keyboard closes and the viewport grows back: nothing to reveal.
+      await layout(470);
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Log it' }));
+      expect(press).toHaveBeenCalledTimes(1);
+    } finally {
+      scrollToEnd.mockRestore();
+    }
+  },
+);
