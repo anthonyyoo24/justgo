@@ -4,11 +4,13 @@ import { capture, writeProof } from './evidence';
 
 type Paint = { what: string; value: string };
 
-// Anthony asked for every text and icon on the Openers page in white, in both
-// themes, but the streak fire keeps the boards' colors. This reads the rendered color of each visible text run and each
-// icon stroke and fill on the page, and the ground behind them.
+// Anthony asked for every text and icon on the Openers page in white in navy
+// only. Cream keeps the board's navy ink, and the streak fire keeps the
+// boards' colors in both. This reads the rendered color of each visible text
+// run and each icon stroke and fill on the page, the streak pill's fill and
+// outline, and the ground behind them.
 for (const appearance of ['dark', 'light'] as const) {
-  test(`opener-colors (${appearance}): every text and icon but the fire on the Openers page is white`, async ({
+  test(`opener-colors (${appearance}): every text and icon but the fire on the Openers page is ${appearance === 'dark' ? 'white' : 'navy ink'}`, async ({
     page,
   }) => {
     const feature = `opener-colors-${appearance === 'dark' ? 'navy' : 'cream'}`;
@@ -51,21 +53,34 @@ for (const appearance of ['dark', 'light'] as const) {
           icons.push({ what: `${what} fill`, value: style.fill });
       }
       const screen = document.querySelector('[data-testid="openers-screen"]')!;
+      const pill = getComputedStyle(
+        document.querySelector('[data-testid="streak-button"]')!,
+      );
       return {
         ground: getComputedStyle(screen).backgroundColor,
+        streakPill: { fill: pill.backgroundColor, border: pill.borderTopColor },
         texts,
         icons,
       };
     });
     await writeProof(feature, { appearance, ...read });
-    const white = 'rgb(255, 255, 255)';
+    const foreground =
+      appearance === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(16, 44, 73)';
     expect(read.texts.length).toBeGreaterThanOrEqual(5);
     for (const t of read.texts)
-      expect(t, t.what).toMatchObject({ value: white });
+      expect(t, t.what).toMatchObject({ value: foreground });
     const flame = read.icons.filter((i) => i.what === 'streak-flame fill');
     const icons = read.icons.filter((i) => i.what !== 'streak-flame fill');
     expect(icons.length).toBeGreaterThanOrEqual(6);
-    for (const i of icons) expect(i, i.what).toMatchObject({ value: white });
+    for (const i of icons)
+      expect(i, i.what).toMatchObject({ value: foreground });
+    // In cream the streak pill takes the card fill and outline so it stands
+    // apart from the peach glow (Anthony's note).
+    if (appearance === 'light')
+      expect(read.streakPill).toEqual({
+        fill: 'rgb(255, 252, 248)',
+        border: 'rgb(230, 210, 193)',
+      });
     // The fire is the board's gradient with its peach core.
     expect(flame.map((i) => i.value)).toEqual([
       expect.stringMatching(/^url\(/),
