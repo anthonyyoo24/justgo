@@ -32,7 +32,7 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { SheetMaterial } from '../../../components/sheets/SheetMaterial';
 import type { ProgressEntry } from '../types';
-import { fontFamilies, spacing, typography } from '../../../theme/tokens';
+import { fontFamilies, typography } from '../../../theme/tokens';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { dayLabel } from '../calendar-dates';
 import { ProgressEntryRow } from './entries/ProgressEntryRow';
@@ -49,11 +49,11 @@ export type ProgressDay = {
   entries: ProgressEntry[];
 };
 const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
-const closeTargetSize = 56 * 0.8;
-const closeCircleSize = 36;
-const closeIconSize = 16;
-// Board D2: the 36 circle sits 18 from the right and 27 below the sheet top.
-const closeInset = (closeTargetSize - closeCircleSize) / 2;
+// Anthony asked for the date on one line at full size. The longest date,
+// "Wednesday, September 10", measures 275 wide in 23pt Baskerville Bold and
+// fits the 331 a 375 wide phone leaves at up to about 27.6pt, so Dynamic Type
+// may grow it 15% (26.5pt, 317 wide) and keeps a margin for rounding.
+const dayTitleMaxScale = 1.15;
 function RetryArrow({ color }: { color: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 20 20" aria-hidden>
@@ -92,10 +92,11 @@ function DayHeading({ date }: { date: string }) {
     >
       <Text
         accessibilityRole="header"
-        accessibilityLabel={label}
+        numberOfLines={1}
+        maxFontSizeMultiplier={dayTitleMaxScale}
         style={[styles.dayTitle, { color: colors.text }]}
       >
-        {label.replace(/ (\d+)$/, '\u00a0$1')}
+        {label}
       </Text>
     </View>
   );
@@ -290,7 +291,11 @@ export function DaySheet({
       onRequestClose={close}
       statusBarTranslucent
     >
-      <View style={{ flex: 1 }} accessibilityViewIsModal>
+      <View
+        style={{ flex: 1 }}
+        accessibilityViewIsModal
+        onAccessibilityEscape={close}
+      >
         {topAccessory}
         <KeyboardAvoidingView
           testID="day-sheet-keyboard-viewport"
@@ -301,6 +306,10 @@ export function DaySheet({
             testID="day-sheet-backdrop"
             accessibilityRole="button"
             accessibilityLabel="Close day details"
+            // VoiceOver activates the backdrop through this action, not a
+            // tap at its center, which the sheet may cover.
+            accessibilityActions={[{ name: 'activate' }]}
+            onAccessibilityAction={close}
             onPress={close}
             style={[
               styles.backdrop,
@@ -347,41 +356,6 @@ export function DaySheet({
                   },
                 ]}
               />
-              <Pressable
-                testID="day-sheet-close"
-                accessibilityRole="button"
-                accessibilityLabel="Close day details"
-                onPress={close}
-                style={styles.close}
-              >
-                <View
-                  pointerEvents="none"
-                  style={[
-                    styles.closeCircle,
-                    {
-                      borderColor: colors.groundSheet.controlBorder,
-                      backgroundColor: colors.groundSheet.controlFill,
-                    },
-                  ]}
-                >
-                  <Svg
-                    testID="day-sheet-close-icon"
-                    width={closeIconSize}
-                    height={closeIconSize}
-                    viewBox="0 0 24 24"
-                    aria-hidden
-                    pointerEvents="none"
-                  >
-                    <Path
-                      d="M6 6l12 12M18 6L6 18"
-                      fill="none"
-                      stroke={colors.text}
-                      strokeWidth={2.3}
-                      strokeLinecap="round"
-                    />
-                  </Svg>
-                </View>
-              </Pressable>
               {/* Keep JS-driven layout sizing off the native entrance/exit host. */}
               <Animated.View
                 testID="day-sheet-size"
@@ -605,31 +579,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
   },
-  close: {
-    position: 'absolute',
-    right: 18 - closeInset,
-    top: 27 - closeInset,
-    width: closeTargetSize,
-    height: closeTargetSize,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1,
-  },
-  closeCircle: {
-    width: closeCircleSize,
-    height: closeCircleSize,
-    borderRadius: closeCircleSize / 2,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Clear the close button on both sides so a long date stays centered.
   // Board D2 sets the title 22 below the grabber, so it rises into the 44
-  // grip target, which keeps its touches through pointerEvents none.
-  dayHeading: {
-    paddingHorizontal: closeTargetSize - spacing.xs,
-    marginTop: -6,
-  },
+  // grip target, which keeps its touches through pointerEvents none. With no
+  // close button, the date centers across the sheet's full content width.
+  dayHeading: { marginTop: -6 },
   dayTitle: {
     fontFamily: fontFamilies.display,
     // Anthony asked for the date 4pt bigger than board D2's 19.
