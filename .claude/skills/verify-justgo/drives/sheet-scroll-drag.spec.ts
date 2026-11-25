@@ -22,9 +22,17 @@ const sheetOffset = (page: Page) =>
   });
 
 /** Drags down from a point with the mouse, then lets go. */
-async function dragFrom(page: Page, x: number, y: number, distance: number) {
-  await page.mouse.move(x, y);
-  await page.mouse.down();
+async function dragFrom(
+  page: Page,
+  x: number,
+  y: number,
+  distance: number,
+  alreadyDown = false,
+) {
+  if (!alreadyDown) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+  }
   const steps = Math.ceil(distance / 10);
   for (let step = 1; step <= steps; step++) {
     await page.mouse.move(x, y + (distance * step) / steps);
@@ -95,15 +103,18 @@ for (const { appearance, motion } of [
     await capture(page, feature, '03-scrolled-drag-stayed');
 
     // The grabber's strip drags the sheet closed however far it is scrolled.
+    // A finger's moves keep their first target, but a web mouse's moves
+    // target whatever lies under it, so the drag first claims inside the
+    // 15 px strip and then pulls on.
     const handle = (await page
       .getByTestId('log-approach-sheet-handle')
       .boundingBox())!;
-    const grabberDrag = await dragFrom(
-      page,
-      handle.x + handle.width / 2,
-      handle.y + handle.height / 2,
-      160,
-    );
+    const hx = handle.x + handle.width / 2;
+    await page.mouse.move(hx, handle.y + 2);
+    await page.mouse.down();
+    await page.mouse.move(hx, handle.y + 12);
+    await page.waitForTimeout(16);
+    const grabberDrag = await dragFrom(page, hx, handle.y + 12, 150, true);
     await expect(sheetOf(page)).toHaveCount(0);
     await capture(page, feature, '04-grabber-drag-closed');
 
