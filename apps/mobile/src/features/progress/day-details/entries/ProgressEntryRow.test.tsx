@@ -741,7 +741,7 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
   expect(style(timeline!).bottom).toBe(-6);
 });
 
-it('draws the cream Edit pill and feeling chips with board D2C colors', async () => {
+it('draws the cream Edit pill with board D2C colors and the feeling chip with an ink tint', async () => {
   const screen = await render(
     <AppearanceContext.Provider
       value={{
@@ -787,8 +787,10 @@ it('draws the cream Edit pill and feeling chips with board D2C colors', async ()
   });
   const [chip, emptyChip] = screen.getAllByTestId('entry-feeling');
   // D2C draws the recorded chip with a 1.5 border around its 30pt pill.
+  // Anthony asked for navy's tinted fill in place of the board's white, so
+  // the chip takes cream's ink at a low alpha as navy takes its cream.
   expect(style(chip!)).toMatchObject({
-    backgroundColor: '#FFFCF8',
+    backgroundColor: 'rgba(16, 44, 73, 0.06)',
     borderColor: '#E6D2C1',
     borderWidth: 1.5,
     borderRadius: 999,

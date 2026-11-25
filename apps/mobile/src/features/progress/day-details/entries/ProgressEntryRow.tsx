@@ -112,7 +112,7 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
       style={[
         styles.chip,
         {
-          backgroundColor: colors.groundSheet.raisedFill,
+          backgroundColor: colors.groundSheet.chipFill,
           borderColor: colors.panelBorder,
           borderWidth: colors.groundSheet.chipBorderWidth,
         },
