@@ -154,3 +154,42 @@ test('place-sheet (reduced motion): a pick keeps the sheet open and a drag close
   await capture(page, feature, '02-dragged-closed');
   await writeProof(feature, { picked: 'Cafe', closedBy: 'drag' });
 });
+
+for (const kind of ['scrim', 'drag'] as const) {
+  test(`place-sheet (${kind} close): a drag during the slide away leaves it alone and the sheet goes`, async ({
+    page,
+  }) => {
+    const feature = `place-sheet-${kind}-then-drag`;
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await continueAsGuest(page);
+    await openSheet(page, 'Streets');
+    if (kind === 'scrim')
+      await page
+        .getByTestId('venue-sheet-scrim')
+        .click({ position: { x: 20, y: 20 } });
+    else await dragSheet(page, 160);
+    // A second drag lands while the sheet is still sliding away.
+    const leaving = await sheetOffset(page);
+    const title = sheetOf(page).getByRole('heading', {
+      name: 'Where are you?',
+    });
+    const box = await title.boundingBox();
+    if (box) {
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let step = 1; step <= 4; step++)
+        await page.mouse.move(x, y + (30 * step) / 4);
+      await page.mouse.up();
+    }
+    await expect(sheetOf(page)).toHaveCount(0);
+    await expect(placePill(page, 'Streets')).toBeVisible();
+    await capture(page, feature, '01-closed');
+    // The page is usable again: the pill opens the sheet once more.
+    await openSheet(page, 'Streets');
+    await capture(page, feature, '02-reopened');
+    await writeProof(feature, { leaving, draggedDuringExit: box !== null });
+    expect(box).not.toBeNull();
+  });
+}

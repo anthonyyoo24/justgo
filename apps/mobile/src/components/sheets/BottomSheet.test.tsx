@@ -389,6 +389,60 @@ describe('drag down', () => {
     expect(t.onClose).toHaveBeenCalledTimes(1);
   });
 
+  // A drag that stopped the slide away left the sheet up with no way to close it.
+  it.each(['before', 'during'])(
+    'leaves a closing slide alone when a drag starts %s it, so the sheet still goes',
+    async (when) => {
+      mockReduceMotion = false;
+      const held: ((result: { finished: boolean }) => void)[] = [];
+      const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+        (value, config) =>
+          ({
+            start: (done?: (result: { finished: boolean }) => void) => {
+              if (config.duration === 220) {
+                if (done) held.push(done);
+                return;
+              }
+              (value as Animated.Value).setValue(config.toValue as number);
+              done?.({ finished: true });
+            },
+            stop: jest.fn(),
+            reset: jest.fn(),
+          }) as unknown as Animated.CompositeAnimation,
+      );
+      const t = await open();
+      const scrim = t.screen.getByTestId('bottom-sheet-scrim', hidden);
+      const stop = jest.spyOn(Animated.Value.prototype, 'stopAnimation');
+      if (when === 'during')
+        await act(() => {
+          handlers.onPanResponderGrant?.(event, gesture(0));
+          handlers.onPanResponderMove?.(event, gesture(40));
+        });
+      await fireEvent.press(scrim);
+      expect(held).toHaveLength(1);
+      timing.mockClear();
+      stop.mockClear();
+      expect(handlers.onMoveShouldSetPanResponder?.(event, gesture(30))).toBe(
+        false,
+      );
+      expect(
+        handlers.onMoveShouldSetPanResponderCapture?.(event, gesture(30)),
+      ).toBe(false);
+      await act(() => {
+        if (when === 'before')
+          handlers.onPanResponderGrant?.(event, gesture(0));
+        handlers.onPanResponderMove?.(event, gesture(50));
+        handlers.onPanResponderRelease?.(event, gesture(50));
+        handlers.onPanResponderTerminate?.(event, gesture(50));
+      });
+      expect(stop).not.toHaveBeenCalled();
+      expect(timing).not.toHaveBeenCalled();
+      expect(t.onClose).not.toHaveBeenCalled();
+      await act(() => held[0]!({ finished: true }));
+      expect(t.onClose).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it.each([
     [79, 0, false],
     [80, 0, true],

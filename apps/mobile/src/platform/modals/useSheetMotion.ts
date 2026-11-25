@@ -73,5 +73,7 @@ export function useSheetMotion(
       }
     });
   }, [height, offset, onClose, reduceMotion]);
-  return { offset, open, close, backdropVisible, reduceMotion };
+  // Read in gesture handlers, so a drag never stops a close partway.
+  const isClosing = useCallback(() => closing.current, []);
+  return { offset, open, close, isClosing, backdropVisible, reduceMotion };
 }

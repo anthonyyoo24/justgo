@@ -54,7 +54,7 @@ export function BottomSheet(props: Props) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const { colors } = useTheme();
-  const { offset, open, close, backdropVisible } = useSheetMotion(
+  const { offset, open, close, isClosing, backdropVisible } = useSheetMotion(
     true,
     props.onClose,
     reduceMotion,
@@ -94,6 +94,7 @@ export function BottomSheet(props: Props) {
           offset={offset}
           onLayout={open}
           close={close}
+          isClosing={isClosing}
           reduceMotion={reduceMotion}
           bottomInset={insets.bottom}
         />
@@ -111,6 +112,7 @@ function SheetPanel({
   offset,
   onLayout,
   close,
+  isClosing,
   reduceMotion,
   bottomInset,
 }: Props & {
@@ -118,6 +120,7 @@ function SheetPanel({
   offset: Animated.Value;
   onLayout: () => void;
   close: () => void;
+  isClosing: () => boolean;
   reduceMotion: boolean;
   bottomInset: number;
 }) {
@@ -125,7 +128,12 @@ function SheetPanel({
   const { colors } = useTheme();
   const sheet = colors.bottomSheet;
   useModalIsolation(surface);
-  const { attach, panHandlers } = useDragToClose(offset, close, reduceMotion);
+  const { attach, panHandlers } = useDragToClose(
+    offset,
+    close,
+    isClosing,
+    reduceMotion,
+  );
   return (
     <Animated.View
       ref={surface}
@@ -199,16 +207,19 @@ export function releaseCloses(dy: number, vy: number) {
  * The sheet follows a downward drag that starts anywhere on it, so a tap on
  * its content still reaches the content. A long enough drag or a flick
  * closes it, and a short one settles it back (at once with Reduce Motion).
+ * Once the sheet is closing, a drag does nothing, so the slide away always
+ * finishes and calls `onClose`.
  */
 function useDragToClose(
   offset: Animated.Value,
   close: () => void,
+  isClosing: () => boolean,
   reduceMotion: boolean,
 ) {
-  const latest = useRef({ close, reduceMotion });
+  const latest = useRef({ close, isClosing, reduceMotion });
   useLayoutEffect(() => {
-    latest.current = { close, reduceMotion };
-  }, [close, reduceMotion]);
+    latest.current = { close, isClosing, reduceMotion };
+  }, [close, isClosing, reduceMotion]);
   // Built once the view mounts, so one responder keeps a drag's state.
   const [responder, setResponder] = useState<PanResponderInstance | null>(null);
   const attach = useCallback(
@@ -222,9 +233,15 @@ function useDragToClose(
 
 function dragResponder(
   offset: Animated.Value,
-  latest: RefObject<{ close: () => void; reduceMotion: boolean }>,
+  latest: RefObject<{
+    close: () => void;
+    isClosing: () => boolean;
+    reduceMotion: boolean;
+  }>,
 ) {
+  const closing = () => latest.current.isClosing();
   const settle = () => {
+    if (closing()) return;
     if (latest.current.reduceMotion) {
       offset.setValue(0);
       return;
@@ -237,14 +254,19 @@ function dragResponder(
     }).start();
   };
   const downward = (dx: number, dy: number) =>
-    dy > dragStart && dy > Math.abs(dx);
+    !closing() && dy > dragStart && dy > Math.abs(dx);
   return PanResponder.create({
     onMoveShouldSetPanResponder: (_event, { dx, dy }) => downward(dx, dy),
     onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) =>
       downward(dx, dy),
-    onPanResponderGrant: () => offset.stopAnimation(),
-    onPanResponderMove: (_event, { dy }) => offset.setValue(Math.max(0, dy)),
+    onPanResponderGrant: () => {
+      if (!closing()) offset.stopAnimation();
+    },
+    onPanResponderMove: (_event, { dy }) => {
+      if (!closing()) offset.setValue(Math.max(0, dy));
+    },
     onPanResponderRelease: (_event, { dy, vy }) => {
+      if (closing()) return;
       if (releaseCloses(dy, vy)) latest.current.close();
       else settle();
     },
