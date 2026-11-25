@@ -12,6 +12,7 @@ import {
 } from '../../components/FloatingTabBar';
 import { LogApproachSheet } from '../../features/approaches/LogApproachSheet';
 import { useTheme } from '../../platform/appearance/appearance';
+import { fontFamilies } from '../../theme/tokens';
 
 const tabs = {
   index: { label: 'Openers', icon: 'openers' },
@@ -74,9 +75,19 @@ export default function TabLayout() {
   // opens the sheet. Web ignores `disabled`, so web and Android keep the pill.
   if (Platform.OS === 'ios') {
     const contentStyle = { backgroundColor: colors.background };
+    // Every label, icon and the "+" use the selected content color (cream in
+    // dark, ink in light) in Inter; iOS still draws the glass and selection.
+    const content = colors.tabPill.selected;
     return (
       <>
-        <NativeTabs tintColor={colors.tabPill.selected}>
+        <NativeTabs
+          tintColor={content}
+          iconColor={{ default: content, selected: content }}
+          labelStyle={{
+            default: { color: content, fontFamily: fontFamilies.medium },
+            selected: { color: content, fontFamily: fontFamilies.bold },
+          }}
+        >
           <NativeTabs.Trigger name="index" contentStyle={contentStyle}>
             <NativeTabs.Trigger.Icon
               src={require('../../../assets/tab-icons/openers.png')}
