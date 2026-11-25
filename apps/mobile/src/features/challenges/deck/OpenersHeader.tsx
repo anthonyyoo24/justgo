@@ -137,8 +137,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: control,
-    paddingLeft: 9,
-    paddingRight: 15,
+    // The 1.5 outline sits inside the board's 9 and 15 padding, so the navy
+    // pill, whose outline is clear, keeps the board's size.
+    paddingLeft: 7.5,
+    paddingRight: 13.5,
     gap: 2,
     borderRadius: 999,
     borderWidth: 1.5,
