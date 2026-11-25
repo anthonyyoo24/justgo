@@ -640,8 +640,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     metricLabel: {
       fontFamily: fontFamilies.semibold,
-      fontSize: 14.5,
-      lineHeight: 15,
+      fontSize: 10.5,
+      lineHeight: 11,
       letterSpacing: 1.2,
       textTransform: 'uppercase',
       color: colors.progress.metricLabel,
