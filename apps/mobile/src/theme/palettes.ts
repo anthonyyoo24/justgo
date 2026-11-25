@@ -250,6 +250,11 @@ export type ThemeColors = {
    * card, and today's fill and glow. A null fill keeps `chip`.
    */
   progress: {
+    /**
+     * The month and year, and the numbers of active days: white in navy
+     * (Anthony's note), the board's ink in cream.
+     */
+    calendarText: string;
     streakLabel: string;
     metricLabel: string;
     divider: string;
@@ -494,6 +499,7 @@ const cream: ThemeColors = {
     knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
   },
   progress: {
+    calendarText: colors.ink,
     streakLabel: colors.ink,
     metricLabel: '#4A5E72',
     divider: '#E0D2C5',
@@ -708,6 +714,7 @@ const navy: ThemeColors = {
     knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
   },
   progress: {
+    calendarText: '#FFFFFF',
     streakLabel: colors.peach,
     metricLabel: 'rgba(249, 239, 232, 0.6)',
     divider: 'rgba(249, 239, 232, 0.16)',

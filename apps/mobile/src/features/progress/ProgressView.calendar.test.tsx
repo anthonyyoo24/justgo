@@ -119,7 +119,13 @@ describe.each(['light', 'dark'] as const)('in the %s theme', (appearance) => {
       backgroundColor: theme.chip,
       borderRadius: 19,
     });
-    expect(number('Friday, September 18, 2 reps')).toBe(theme.text);
+    // Anthony: an active day's number is white in navy, ink in cream.
+    expect(number('Friday, September 18, 2 reps')).toBe(
+      appearance === 'dark' ? '#FFFFFF' : theme.text,
+    );
+    expect(
+      StyleSheet.flatten(screen.getByText('September 2026').props.style).color,
+    ).toBe(appearance === 'dark' ? '#FFFFFF' : theme.text);
     expect(day('Wednesday, September 2, 0 reps').borderWidth).toBeUndefined();
     expect(number('Wednesday, September 2, 0 reps')).toBe(
       monthBoard[appearance].idleDay,
@@ -130,7 +136,10 @@ describe.each(['light', 'dark'] as const)('in the %s theme', (appearance) => {
       borderColor: theme.primary,
       backgroundColor: theme.chip,
     });
-    expect(number('Sunday, September 27, today, 0 reps')).toBe(theme.text);
+    // Today is ringed too and keeps the active days' number color.
+    expect(number('Sunday, September 27, today, 0 reps')).toBe(
+      theme.progress.calendarText,
+    );
     expect(
       StyleSheet.flatten(
         screen.getByTestId('rep-badge-2026-09-18').props.style,
@@ -691,24 +700,33 @@ it('spaces the streak, stats, month, weekdays, grid and summary as board P1B-S6F
   const badge = style('rep-badge-2026-11-02');
 
   // Board P1B-S6FNT positions, measured from the safe area top (board y minus
-  // the 50pt status bar). The board keeps no visible title row.
+  // the 50pt status bar). The board keeps no visible title row. Anthony asked
+  // for the best streak and total reps numbers and labels 4pt bigger than the
+  // board, so from the stats down everything sits lower: the value's center
+  // by 2 and the rest by its 4 and the label's 4.
+  const grown = 8;
   const streakTop = streak.marginTop;
   expect(streakTop + value.lineHeight / 2).toBe(55);
   const labelTop = streakTop + value.lineHeight + label.marginTop;
   expect(labelTop).toBe(92);
   const statsTop = labelTop + label.lineHeight + stats.marginTop;
-  expect(statsTop + metricValue.lineHeight / 2).toBe(145);
-  expect(statsTop + metricValue.lineHeight + metric.gap).toBe(162);
+  expect(metricValue).toMatchObject({ fontSize: 26, lineHeight: 30 });
+  expect(metricLabel).toMatchObject({ fontSize: 14.5, lineHeight: 15 });
+  expect(statsTop + metricValue.lineHeight / 2).toBe(145 + 2);
+  expect(statsTop + metricValue.lineHeight + metric.gap).toBe(162 + 4);
   const statsHeight =
     metricValue.lineHeight + metric.gap + metricLabel.lineHeight;
   const headerTop = statsTop + statsHeight + header.marginTop;
-  expect(headerTop + header.minHeight / 2).toBe(227);
+  expect(headerTop + header.minHeight / 2).toBe(227 + grown);
   const weekdaysTop = headerTop + header.minHeight + weekdays.marginTop;
-  expect(weekdaysTop + weekday.lineHeight / 2).toBe(267.5);
+  expect(weekdaysTop + weekday.lineHeight / 2).toBe(267.5 + grown);
   const gridTop = weekdaysTop + weekday.lineHeight + grid.marginTop;
-  expect(gridTop + (cell.height - circle.height) / 2).toBe(286);
+  expect(gridTop + (cell.height - circle.height) / 2).toBe(286 + grown);
   // November 2026 spans five weeks.
-  expect(gridTop + 5 * cell.height + summary.marginTop).toBe(552);
+  expect(gridTop + 5 * cell.height + summary.marginTop).toBe(552 + grown);
+  // Anthony: the month and year are 4pt bigger than the board's 20, and white
+  // in navy.
+  expect(textStyle('November 2026')).toMatchObject({ fontSize: 24 });
   expect(badge).toMatchObject({ top: -4, right: -4 });
 
   // The board draws a 68pt flame in a 40 by 58 box, 8pt past its right edge,
