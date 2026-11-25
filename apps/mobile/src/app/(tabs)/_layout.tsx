@@ -64,7 +64,7 @@ function TabBar({
 }
 
 export default function TabLayout() {
-  const { colors } = useTheme();
+  const { colors, appearance } = useTheme();
   // The sheet mounts only while it is open, so each opening starts fresh.
   const [logging, setLogging] = useState(false);
   const sheet = logging && (
@@ -75,9 +75,9 @@ export default function TabLayout() {
   // opens the sheet. Web ignores `disabled`, so web and Android keep the pill.
   if (Platform.OS === 'ios') {
     const contentStyle = { backgroundColor: colors.background };
-    // Every label, icon and the "+" use the selected content color (cream in
-    // dark, ink in light) in Inter; iOS still draws the glass and selection.
-    const content = colors.tabPill.selected;
+    // Every label, icon and the "+" are pure white in dark and black in light,
+    // in Inter; iOS still draws the glass and the selection.
+    const content = appearance === 'dark' ? '#FFFFFF' : '#000000';
     return (
       <>
         <NativeTabs
