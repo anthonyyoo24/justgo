@@ -412,18 +412,13 @@ it.each([
   },
 );
 
-// Anthony's phone note on #652: with the keyboard up the sheet rose and was
-// hard to leave. A drag down on the content lowers the keyboard, following
-// the finger on iOS, and closing the sheet takes the keyboard with it. Web
-// has no software keyboard, and its on-drag fires on any scroll, the sheet's
-// own scroll to its end included, which let go of the field while typing.
-it.each([
-  { os: 'ios' as const, mode: 'interactive' },
-  { os: 'android' as const, mode: 'on-drag' },
-  { os: 'web' as const, mode: 'none' },
-])(
-  'lowers the keyboard on a content drag on $os ($mode)',
-  async ({ os, mode }) => {
+// Anthony's phone notes on #652: with the keyboard up the sheet rose and was
+// hard to leave, and lowering the keyboard by dragging looked choppy. The
+// scrim and the sheet's close lower it instead, so a drag on the content
+// behaves the same with or without the keyboard.
+it.each(['ios', 'android', 'web'] as const)(
+  'keeps a content drag from lowering the keyboard on %s',
+  async (os) => {
     jest.replaceProperty(Platform, 'OS', os);
     const listeners = new Map<string, (() => void)[]>();
     const emit = (event: string) =>
@@ -441,17 +436,12 @@ it.each([
     try {
       const screen = await render(inTheme('dark', placeSheet()));
       const scroll = () => screen.getByTestId('bottom-sheet-scroll');
-      expect(scroll()).toHaveProp('keyboardDismissMode', mode);
-      // A tap on the sheet's empty area lowers the keyboard, and a tap on a
-      // chip or button still reaches it.
+      expect(scroll()).not.toHaveProp('keyboardDismissMode');
+      // A tap on a chip or button still reaches it with the keyboard up.
       expect(scroll()).toHaveProp('keyboardShouldPersistTaps', 'handled');
-      // With no keyboard, the content stays still when it fits.
       expect(scroll()).toHaveProp('alwaysBounceVertical', false);
-      // With the keyboard up, a drag registers even when the content fits,
-      // so it can always lower the keyboard.
       await emit('keyboardWillShow');
-      expect(scroll()).toHaveProp('alwaysBounceVertical', true);
-      await emit('keyboardDidHide');
+      expect(scroll()).not.toHaveProp('keyboardDismissMode');
       expect(scroll()).toHaveProp('alwaysBounceVertical', false);
     } finally {
       addListener.mockRestore();
