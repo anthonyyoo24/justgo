@@ -28,6 +28,7 @@ import { ProgressSkeleton, useProgressShimmer } from './ProgressSkeleton';
 import { calendarCells, dayLabel, monthLabel } from '../calendar-dates';
 import { stopPaint } from '../../../theme/stop-paint';
 import { useFloatingTabBarSpace } from '../../../components/FloatingTabBar';
+import { SettingsGearCorner } from '../../../components/SettingsGear';
 import { DAY, StreakBand } from './StreakBand';
 import { streakBands } from './streak-bands';
 export type ProgressCalendarProps = {
@@ -396,6 +397,8 @@ export function ProgressCalendar({
           </Text>
         )}
       </View>
+      {/* After the content so VoiceOver reads the heading first. */}
+      <SettingsGearCorner testID="progress-settings" />
     </ScrollView>
   );
 }
