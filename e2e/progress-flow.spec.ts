@@ -533,9 +533,13 @@ test('bottom three reflection editors keep their field and actions inside a redu
     await page
       .getByRole('button', { name: 'Edit reflection', exact: true })
       .click();
-    await expect(input).toHaveValue(text);
+    // A saved reflection reopens under the Edit label.
+    const edit = page.getByLabel('Edit reflection. Your day reflection', {
+      exact: true,
+    });
+    await expect(edit).toHaveValue(text);
     await cancel.click();
-    await expect(input).toHaveCount(0);
+    await expect(edit).toHaveCount(0);
     // Collapse this saved entry before moving to the next one.
     await page
       .getByRole('button', {
