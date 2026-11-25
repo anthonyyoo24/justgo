@@ -346,12 +346,15 @@ export function OpenerStage({
               <VenueIcon
                 venue={venue}
                 size={15}
-                color={colors.text}
+                color={colors.openers.foreground}
                 strokeWidth={1.6}
               />
               <Text
                 maxFontSizeMultiplier={1.3}
-                style={[styles.placeLabel, { color: colors.text }]}
+                style={[
+                  styles.placeLabel,
+                  { color: colors.openers.foreground },
+                ]}
               >
                 {label}
               </Text>
@@ -359,7 +362,7 @@ export function OpenerStage({
                 <Path
                   d={chevron}
                   fill="none"
-                  stroke={colors.openers.hint}
+                  stroke={colors.openers.foreground}
                   strokeWidth={2}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -383,7 +386,7 @@ export function OpenerStage({
                 if (nativeEvent.actionName === 'skip') void commit(-1);
               }}
               maxFontSizeMultiplier={1.4}
-              style={[styles.text, { color: colors.text }]}
+              style={[styles.text, { color: colors.openers.foreground }]}
             >
               {card.text}
             </Text>
@@ -393,7 +396,7 @@ export function OpenerStage({
           <GestureRow
             label={accept}
             icon={heart}
-            color={colors.text}
+            color={colors.openers.foreground}
             gap={8}
             disabled={!idle}
             onPress={() => void commit(1)}
@@ -401,7 +404,7 @@ export function OpenerStage({
           <GestureRow
             label={skip}
             icon={['M12 20V5', 'm6 11 6-6 6 6']}
-            color={colors.openers.hint}
+            color={colors.openers.foreground}
             gap={5}
             disabled={!idle}
             onPress={() => void commit(-1)}

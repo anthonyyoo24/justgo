@@ -208,10 +208,11 @@ export type ThemeColors = {
   };
   /**
    * The Openers page (W1S1LF, W1S1LFC): the round Settings button's fill, the
-   * place pill's outline, and the muted color of the skip hint and the pill's
-   * chevron.
+   * place pill's outline, and the one foreground for every text and icon on
+   * the page. Anthony asked for that foreground in white in both themes, over
+   * the boards' ink and cream.
    */
-  openers: { control: string; pillBorder: string; hint: string };
+  openers: { control: string; pillBorder: string; foreground: string };
   /**
    * Settings, Account and Data (boards S1, U1, V1): the group label, the card
    * with its border, shadow and row divider, the chip behind each row icon and
@@ -467,7 +468,7 @@ const cream: ThemeColors = {
   openers: {
     control: 'rgba(16, 44, 73, 0.07)',
     pillBorder: 'rgba(16, 44, 73, 0.22)',
-    hint: '#4F6176',
+    foreground: '#FFFFFF',
   },
   settings: {
     sectionLabel: '#C8603F',
@@ -680,7 +681,7 @@ const navy: ThemeColors = {
   openers: {
     control: 'rgba(249, 239, 232, 0.10)',
     pillBorder: 'rgba(249, 239, 232, 0.26)',
-    hint: 'rgba(249, 239, 232, 0.66)',
+    foreground: '#FFFFFF',
   },
   settings: {
     sectionLabel: colors.peach,
