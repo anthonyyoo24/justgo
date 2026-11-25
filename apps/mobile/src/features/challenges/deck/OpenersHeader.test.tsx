@@ -63,7 +63,9 @@ it.each(['light', 'dark'] as const)(
       inTheme(appearance, <OpenersHeader streak={3} onStreak={() => {}} />),
     );
     expect(screen.getByRole('button', { name: '3-day streak' })).toHaveStyle({
-      backgroundColor: theme.chip,
+      backgroundColor: theme.openers.streakFill,
+      borderColor: theme.openers.streakBorder,
+      borderWidth: 1.5,
       minHeight: 46,
     });
     expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveStyle({
@@ -71,13 +73,21 @@ it.each(['light', 'dark'] as const)(
       width: 46,
       height: 46,
     });
-    // Anthony asked for every text and icon on the Openers page in white,
-    // in both themes, over the boards' ink and cream, but the streak fire
-    // keeps the boards' colors.
-    expect(theme.openers.foreground).toBe('#FFFFFF');
+    // Anthony asked for every text and icon on the Openers page in white in
+    // navy only; cream keeps the board's navy ink. The streak fire keeps the
+    // boards' colors.
+    const foreground = { light: '#102C49', dark: '#FFFFFF' }[appearance];
+    expect(theme.openers.foreground).toBe(foreground);
     expect(StyleSheet.flatten(screen.getByText('3').props.style).color).toBe(
-      '#FFFFFF',
+      foreground,
     );
+    // In cream the board's peach pill vanished into the peach glow, so it
+    // takes the cream card fill and outline (Anthony's note).
+    if (appearance === 'light')
+      expect(theme.openers).toMatchObject({
+        streakFill: '#FFFCF8',
+        streakBorder: '#E6D2C1',
+      });
     const paints = (testID: string, kinds: string[], key: 'fill' | 'stroke') =>
       screen
         .getByTestId(testID, { includeHiddenElements: true })
@@ -99,8 +109,8 @@ it.each(['light', 'dark'] as const)(
     expect(outer).toMatch(/^url\(#/);
     expect(core).toBe(theme.iconChip);
     expect(paints('settings-gear', ['Path', 'Circle'], 'stroke')).toEqual([
-      '#FFFFFF',
-      '#FFFFFF',
+      foreground,
+      foreground,
     ]);
   },
 );
