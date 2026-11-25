@@ -161,7 +161,7 @@ test('10 + 1 stays 11 through acknowledgement, refresh and restart, with inline 
       page.getByRole('button', { name: 'Save reflection', exact: true }),
     ).toBeDisabled();
     await page
-      .getByLabel('Edit reflection. Your day reflection', { exact: true })
+      .getByLabel('Add reflection. Your day reflection', { exact: true })
       .fill('Disposable calendar reflection.');
     await page
       .getByRole('button', { name: 'Save reflection', exact: true })
@@ -261,7 +261,7 @@ test('41 attempts keep an unfinished inline reflection while scrolling and savin
     page.getByRole('button', { name: 'Resize day details', exact: true }),
   ).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: /Rep 1\..*Add reflection/ }).click();
-  const input = page.getByLabel('Edit reflection. Your day reflection', {
+  const input = page.getByLabel('Add reflection. Your day reflection', {
     exact: true,
   });
   await input.fill('Disposable 41-attempt draft.');
@@ -345,7 +345,7 @@ test('handle dragging keeps the chosen height and only X or overlay can request 
     .toBeCloseTo(832 - 250, 0);
   await scrollToRep(page, 9);
   await page.getByRole('button', { name: /Rep 9\..*Add reflection/ }).click();
-  const input = page.getByLabel('Edit reflection. Your day reflection', {
+  const input = page.getByLabel('Add reflection. Your day reflection', {
     exact: true,
   });
   await input.fill('Disposable draft retained after handle dismissal.');
@@ -481,7 +481,7 @@ test('bottom three reflection editors keep their field and actions inside a redu
         name: new RegExp(`Rep ${number}\\..*Add reflection`),
       })
       .click();
-    const input = page.getByLabel('Edit reflection. Your day reflection', {
+    const input = page.getByLabel('Add reflection. Your day reflection', {
       exact: true,
     });
     const text = `Disposable reflection ${number}. `.repeat(60);
