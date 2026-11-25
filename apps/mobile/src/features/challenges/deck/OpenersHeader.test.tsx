@@ -87,8 +87,8 @@ it.each(['light', 'dark'] as const)(
     // takes the cream card fill and outline (Anthony's note).
     if (appearance === 'light')
       expect(theme.openers).toMatchObject({
-        streakFill: '#FFFCF8',
-        streakBorder: '#E6D2C1',
+        streakFill: 'rgba(16, 44, 73, 0.07)',
+        streakBorder: 'rgba(16, 44, 73, 0)',
       });
     const paints = (testID: string, kinds: string[], key: 'fill' | 'stroke') =>
       screen
