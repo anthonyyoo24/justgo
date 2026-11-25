@@ -1,5 +1,12 @@
 import { useContext } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewProps,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import Svg, { Path } from 'react-native-svg';
 import { NavigationIcon } from './NavigationIcon';
@@ -21,6 +28,33 @@ export const floatingTabBarSpace = barBottom + barHeight;
 /** The space under a tab screen's content: zero outside the tabs. */
 export function useFloatingTabBarSpace() {
   return useContext(BottomTabBarHeightContext) ?? 0;
+}
+
+/**
+ * A non-scrolling tab page that keeps `clearance` points above the tab bar.
+ * The JS pill reports its space through context. iOS draws the native tab
+ * bar, which reports none, but each native tab's safe area ends above that
+ * bar, so the page adds its measured bottom inset instead. Scroll views need
+ * none of this on iOS, because native tabs inset the first one for them.
+ */
+export function TabBarClearView({
+  clearance,
+  style,
+  ...props
+}: ViewProps & { clearance: number }) {
+  const space = useFloatingTabBarSpace();
+  if (Platform.OS === 'ios') {
+    return (
+      <SafeAreaView
+        {...props}
+        edges={['bottom']}
+        style={[style, { paddingBottom: clearance }]}
+      />
+    );
+  }
+  return (
+    <View {...props} style={[style, { paddingBottom: clearance + space }]} />
+  );
 }
 
 export type FloatingTab = {

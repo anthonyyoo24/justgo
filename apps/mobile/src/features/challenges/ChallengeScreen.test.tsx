@@ -479,6 +479,7 @@ it('keeps navigation mounted behind an opaque full-screen active view and refuse
   );
 });
 it('keeps the openers clear of the floating tab bar but not the full-screen active view', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
   const screen = await render(
     <BottomTabBarHeightContext.Provider value={94}>
       <Flow />
@@ -492,6 +493,24 @@ it('keeps the openers clear of the floating tab bar but not the full-screen acti
   const modal = screen.container.queryAll((node) => node.type === 'Modal')[0]!;
   expect(within(modal).getByTestId('challenge-screen-content')).toHaveStyle({
     paddingBottom: 0,
+  });
+});
+it('keeps the openers above the native iOS tab bar through the tab safe area', async () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  // The JS pill's space never reaches iOS, where the native bar reports none.
+  const screen = await render(
+    <BottomTabBarHeightContext.Provider value={94}>
+      <Flow />
+    </BottomTabBarHeightContext.Provider>,
+  );
+  const page = screen.getByTestId('openers-page');
+  expect(page).toHaveStyle({ paddingBottom: 62 });
+  // Each native tab's bottom safe area ends above the system tab bar.
+  expect(page.props.edges).toEqual({
+    top: 'off',
+    right: 'off',
+    bottom: 'additive',
+    left: 'off',
   });
 });
 it('updates the active surface when the root safe area changes without restarting the challenge', async () => {

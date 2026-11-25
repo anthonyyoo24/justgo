@@ -1,8 +1,9 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { Dimensions, StyleSheet, Text } from 'react-native';
+import { Dimensions, Platform, StyleSheet, Text } from 'react-native';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import {
   FloatingTabBar,
+  TabBarClearView,
   floatingTabBarSpace,
   useFloatingTabBarSpace,
   type FloatingTab,
@@ -21,9 +22,10 @@ beforeEach(async () => {
     Dimensions.set({ window: { ...originalWindow, fontScale: 1 } }),
   );
 });
-afterEach(
-  async () => await act(() => Dimensions.set({ window: originalWindow })),
-);
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await act(() => Dimensions.set({ window: originalWindow }));
+});
 
 const style = (node: { props: { style?: unknown } }) =>
   StyleSheet.flatten(node.props.style as never) ?? {};
@@ -205,4 +207,36 @@ it('reports no bottom space outside the tabs and the bar space inside', async ()
     </BottomTabBarHeightContext.Provider>,
   );
   expect(inside.getByText('94')).toBeTruthy();
+});
+
+it.each(['android', 'web'] as const)(
+  'clears the floating pill on %s from its reported space',
+  async (os) => {
+    jest.replaceProperty(Platform, 'OS', os);
+    const screen = await render(
+      <BottomTabBarHeightContext.Provider value={floatingTabBarSpace}>
+        <TabBarClearView testID="page" clearance={62} />
+      </BottomTabBarHeightContext.Provider>,
+    );
+    const page = screen.getByTestId('page');
+    expect(page.props.edges).toBeUndefined();
+    expect(page).toHaveStyle({ paddingBottom: 62 + floatingTabBarSpace });
+  },
+);
+
+it('clears the native iOS tab bar with the tab bottom safe area', async () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  const screen = await render(
+    <BottomTabBarHeightContext.Provider value={floatingTabBarSpace}>
+      <TabBarClearView testID="page" clearance={62} />
+    </BottomTabBarHeightContext.Provider>,
+  );
+  const page = screen.getByTestId('page');
+  expect(page).toHaveStyle({ paddingBottom: 62 });
+  expect(page.props.edges).toEqual({
+    top: 'off',
+    right: 'off',
+    bottom: 'additive',
+    left: 'off',
+  });
 });
