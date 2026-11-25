@@ -164,6 +164,12 @@ describe('on iOS', () => {
         'progress',
         'log',
       ]);
+      // The bar keeps its dark glass style, so iOS keeps unselected items light.
+      for (const trigger of [openers, progress, log]) {
+        expect(trigger?.unstable_nativeProps).toEqual({
+          ios: { experimental_userInterfaceStyle: 'dark' },
+        });
+      }
       expect(openers?.contentStyle).toEqual({
         backgroundColor: colors.background,
       });
