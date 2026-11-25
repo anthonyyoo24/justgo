@@ -20,7 +20,12 @@ jest.mock('react-native-pulsar', () => {
   mockLoaded();
   return {
     Presets: {
-      System: { impactHeavy: () => mockImpact() },
+      System: Object.fromEntries(
+        ['impactHeavy', 'impactSoft', 'selection'].map((name) => [
+          name,
+          () => mockImpact(name),
+        ]),
+      ),
       ...Object.fromEntries(
         [
           'bloom',
@@ -56,11 +61,15 @@ afterEach(() => {
   AppState.currentState = originalState;
 });
 
-it.each(['accept', 'selection'] as const)(
-  'gives %s one Pulsar system heavy impact without audio',
-  async (feedback) => {
+it.each([
+  ['accept', 'impactHeavy'],
+  ['decline', 'impactSoft'],
+  ['selection', 'selection'],
+] as const)(
+  'gives %s one Pulsar system %s tap without audio',
+  async (feedback, tap) => {
     await hapticAdapter.play(feedback, () => true);
-    expect(mockImpact).toHaveBeenCalledTimes(1);
+    expect(mockImpact.mock.calls).toEqual([[tap]]);
     expect(mockSound).toHaveBeenCalledWith(false);
     expect(mockPreset).not.toHaveBeenCalled();
   },
@@ -207,21 +216,28 @@ it('wires the real provider to Pulsar for every product action and respects save
     createElement(HapticsPreferencesProvider, { storage }, children);
   const hook = await renderHook(useHapticPreferences, { wrapper });
   await waitFor(() => expect(hook.result.current.loading).toBe(false));
-  for (const kind of ['accept', 'selection', 'completed'] as const)
+  for (const kind of ['accept', 'decline', 'selection', 'completed'] as const)
     await act(async () => hook.result.current.feedback(kind));
   expect(mockImpact).not.toHaveBeenCalled();
   expect(mockPreset).not.toHaveBeenCalled();
   await act(async () => hook.result.current.setEnabled(true));
   expect(mockImpact).toHaveBeenCalledTimes(1);
   await act(async () => hook.result.current.feedback('accept'));
+  await act(async () => hook.result.current.feedback('decline'));
   await act(async () => hook.result.current.feedback('selection'));
   await act(async () => hook.result.current.feedback('completed'));
-  expect(mockImpact).toHaveBeenCalledTimes(3);
+  // Turning feedback on confirms with a selection tick.
+  expect(mockImpact.mock.calls).toEqual([
+    ['selection'],
+    ['impactHeavy'],
+    ['impactSoft'],
+    ['selection'],
+  ]);
   expect(mockPreset.mock.calls).toEqual([['batter']]);
   await act(async () => hook.result.current.setEnabled(false));
-  for (const kind of ['accept', 'selection', 'completed'] as const)
+  for (const kind of ['accept', 'decline', 'selection', 'completed'] as const)
     await act(async () => hook.result.current.feedback(kind));
-  expect(mockImpact).toHaveBeenCalledTimes(3);
+  expect(mockImpact).toHaveBeenCalledTimes(4);
   expect(mockPreset).toHaveBeenCalledTimes(1);
   expect(storage.setItem.mock.calls.map((args) => args[1])).toEqual([
     'true',
