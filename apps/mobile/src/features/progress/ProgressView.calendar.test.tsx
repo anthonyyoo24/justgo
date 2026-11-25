@@ -701,19 +701,19 @@ it('spaces the streak, stats, month, weekdays, grid and summary as board P1B-S6F
 
   // Board P1B-S6FNT positions, measured from the safe area top (board y minus
   // the 50pt status bar). The board keeps no visible title row. Anthony asked
-  // for the best streak and total reps numbers and labels 4pt bigger than the
-  // board, so from the stats down everything sits lower: the value's center
-  // by 2 and the rest by its 4 and the label's 4.
-  const grown = 8;
+  // for the best streak and total reps numbers 4pt bigger than the board, with
+  // their labels at the board's size, so from the stats down everything sits
+  // lower: the value's center by 2 and the rest by 4.
+  const grown = 4;
   const streakTop = streak.marginTop;
   expect(streakTop + value.lineHeight / 2).toBe(55);
   const labelTop = streakTop + value.lineHeight + label.marginTop;
   expect(labelTop).toBe(92);
   const statsTop = labelTop + label.lineHeight + stats.marginTop;
   expect(metricValue).toMatchObject({ fontSize: 26, lineHeight: 30 });
-  expect(metricLabel).toMatchObject({ fontSize: 14.5, lineHeight: 15 });
+  expect(metricLabel).toMatchObject({ fontSize: 10.5, lineHeight: 11 });
   expect(statsTop + metricValue.lineHeight / 2).toBe(145 + 2);
-  expect(statsTop + metricValue.lineHeight + metric.gap).toBe(162 + 4);
+  expect(statsTop + metricValue.lineHeight + metric.gap).toBe(162 + grown);
   const statsHeight =
     metricValue.lineHeight + metric.gap + metricLabel.lineHeight;
   const headerTop = statsTop + statsHeight + header.marginTop;
