@@ -9,8 +9,6 @@ const gear =
   'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z';
 const flame =
   'M12 1.8c.9 3.2 6.2 5.6 6.2 11.6a6.2 6.2 0 01-12.4 0c0-2.6 1.3-4.4 2.8-5.6.2 1.9 1 3 2.2 3.5-.5-3.6.1-6.6 1.2-9.5z';
-const flameCore =
-  'M12 12.2c1.4 1.3 2.6 2.6 2.6 4.4a2.6 2.6 0 01-5.2 0c0-1.8 1.2-3.1 2.6-4.4z';
 const control = 46;
 
 /**
@@ -43,8 +41,6 @@ export function OpenersHeader({
           aria-hidden
         >
           <Path d={flame} fill={foreground} />
-          {/* The core is cut out of the white flame in the chip's own fill. */}
-          <Path d={flameCore} fill={colors.chip} />
         </Svg>
         <ScaledText
           maxFontSizeMultiplier={1.3}

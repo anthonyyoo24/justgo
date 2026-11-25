@@ -81,10 +81,7 @@ it.each(['light', 'dark'] as const)(
         .getByTestId(testID, { includeHiddenElements: true })
         .queryAll((node) => kinds.includes(node.type as string))
         .map((node) => node.props[key] as string);
-    const [flame, core] = paints('streak-flame', ['Path'], 'fill');
-    expect(flame).toBe('#FFFFFF');
-    // The flame's core is cut out of the white flame in the chip's own fill.
-    expect(core).toBe(theme.chip);
+    expect(paints('streak-flame', ['Path'], 'fill')).toEqual(['#FFFFFF']);
     expect(paints('settings-gear', ['Path', 'Circle'], 'stroke')).toEqual([
       '#FFFFFF',
       '#FFFFFF',
