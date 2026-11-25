@@ -7,7 +7,6 @@ import type { StreakBand as Band } from './streak-bands';
 export const DAY = 38;
 export const ROW = 50;
 const column = 100 / 7;
-const appear = { fade: 200, grow: 420, rowDelay: 60 };
 const extend = 320;
 const percent = { inputRange: [0, 100], outputRange: ['0%', '100%'] };
 
@@ -17,44 +16,42 @@ const percent = { inputRange: [0, 100], outputRange: ['0%', '100%'] };
  * last day centers so it can grow in percent of the grid; the pill reaches a
  * circle's radius past each end.
  *
- * While `play` is on, a band that was not showing fades in and grows from its
- * first day, one row after another, and a run that gains or loses a day
- * slides its end to the new day. Reduce Motion draws the end state.
+ * A band draws at its full length from its first frame, so Progress never
+ * opens on active days without their pill. While the screen is `visible`, a
+ * run that gains or loses a day slides its end to the new day. Behind another
+ * tab, or with Reduce Motion on, it jumps there.
  */
-export function StreakBand({ band, play }: { band: Band; play: boolean }) {
+export function StreakBand({
+  band,
+  visible,
+}: {
+  band: Band;
+  visible: boolean;
+}) {
   const reduceMotion = useReduceMotion();
   const { colors } = useTheme();
   const span = (band.length - 1) * column;
-  const [motion] = useState(() => ({
-    span: new Animated.Value(reduceMotion ? span : 0),
-    opacity: new Animated.Value(reduceMotion ? 1 : 0),
-  }));
-  const shown = useRef(false);
+  const [width] = useState(() => new Animated.Value(span));
+  const drawn = useRef(span);
   useEffect(() => {
-    if (reduceMotion || !play) {
-      motion.span.setValue(reduceMotion ? span : 0);
-      motion.opacity.setValue(reduceMotion ? 1 : 0);
-      shown.current = reduceMotion;
+    if (reduceMotion || !visible) {
+      width.stopAnimation();
+      width.setValue(span);
+      drawn.current = span;
       return;
     }
-    const delay = shown.current ? 0 : band.row * appear.rowDelay;
-    const timing = (value: Animated.Value, toValue: number, duration: number) =>
-      Animated.timing(value, {
-        toValue,
-        duration,
-        delay,
-        easing: Easing.out(Easing.cubic),
-        isInteraction: false,
-        useNativeDriver: false,
-      });
-    const animation = Animated.parallel([
-      timing(motion.opacity, 1, appear.fade),
-      timing(motion.span, span, shown.current ? extend : appear.grow),
-    ]);
-    shown.current = true;
-    animation.start();
-    return () => animation.stop();
-  }, [band.row, motion, play, reduceMotion, span]);
+    if (drawn.current === span) return;
+    drawn.current = span;
+    // Starting a timing stops one still running on the same value.
+    Animated.timing(width, {
+      toValue: span,
+      duration: extend,
+      easing: Easing.out(Easing.cubic),
+      isInteraction: false,
+      useNativeDriver: false,
+    }).start();
+  }, [reduceMotion, span, visible, width]);
+  useEffect(() => () => width.stopAnimation(), [width]);
 
   return (
     <Animated.View
@@ -66,8 +63,7 @@ export function StreakBand({ band, play }: { band: Band; play: boolean }) {
         {
           top: band.row * ROW + (ROW - DAY) / 2,
           left: `${(band.column + 0.5) * column}%`,
-          width: motion.span.interpolate(percent),
-          opacity: motion.opacity,
+          width: width.interpolate(percent),
         },
       ]}
     >

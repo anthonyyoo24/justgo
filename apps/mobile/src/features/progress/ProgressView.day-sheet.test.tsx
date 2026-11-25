@@ -96,7 +96,7 @@ it('shows a full-screen backdrop while only the day sheet slides', async () => {
 });
 
 // The sheet cases below count Animated.timing calls. They keep the calendar
-// unfocused, which rests its joined-day bands, so only the sheet animates.
+// unfocused, so a joined-day band that changes jumps and only the sheet animates.
 it.each(['layout', 'show'])(
   'starts on %s and ignores repeated layout/show events midway through opening',
   async (firstEvent) => {
