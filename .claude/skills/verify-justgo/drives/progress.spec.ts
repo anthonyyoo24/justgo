@@ -24,7 +24,7 @@ test('progress-day: seeded reps appear today and a rep takes an inline reflectio
 
   await rep.click();
   await page
-    .getByLabel('Edit reflection. Your day reflection', { exact: true })
+    .getByLabel('Add reflection. Your day reflection', { exact: true })
     .fill(reflection);
   await page
     .getByRole('button', { name: 'Save reflection', exact: true })
