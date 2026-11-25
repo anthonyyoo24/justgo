@@ -5,10 +5,10 @@ import { capture, writeProof } from './evidence';
 type Paint = { what: string; value: string };
 
 // Anthony asked for every text and icon on the Openers page in white, in both
-// themes. This reads the rendered color of each visible text run and each
+// themes, but the streak fire keeps the boards' colors. This reads the rendered color of each visible text run and each
 // icon stroke and fill on the page, and the ground behind them.
 for (const appearance of ['dark', 'light'] as const) {
-  test(`opener-colors (${appearance}): every text and icon on the Openers page is white`, async ({
+  test(`opener-colors (${appearance}): every text and icon but the fire on the Openers page is white`, async ({
     page,
   }) => {
     const feature = `opener-colors-${appearance === 'dark' ? 'navy' : 'cream'}`;
@@ -62,8 +62,14 @@ for (const appearance of ['dark', 'light'] as const) {
     expect(read.texts.length).toBeGreaterThanOrEqual(5);
     for (const t of read.texts)
       expect(t, t.what).toMatchObject({ value: white });
-    const icons = read.icons;
-    expect(icons.length).toBeGreaterThanOrEqual(7);
+    const flame = read.icons.filter((i) => i.what === 'streak-flame fill');
+    const icons = read.icons.filter((i) => i.what !== 'streak-flame fill');
+    expect(icons.length).toBeGreaterThanOrEqual(6);
     for (const i of icons) expect(i, i.what).toMatchObject({ value: white });
+    // The fire is the board's gradient with its peach core.
+    expect(flame.map((i) => i.value)).toEqual([
+      expect.stringMatching(/^url\(/),
+      'rgb(252, 225, 203)',
+    ]);
   });
 }

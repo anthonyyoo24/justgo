@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { OpenersHeader } from './OpenersHeader';
 import { AppearanceContext } from '../../../platform/appearance/appearance';
 import { themes } from '../../../theme/palettes';
+import { stopPaint } from '../../../theme/stop-paint';
 
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../../test-support/svg'),
@@ -71,7 +72,8 @@ it.each(['light', 'dark'] as const)(
       height: 46,
     });
     // Anthony asked for every text and icon on the Openers page in white,
-    // in both themes, over the boards' ink and cream.
+    // in both themes, over the boards' ink and cream, but the streak fire
+    // keeps the boards' colors.
     expect(theme.openers.foreground).toBe('#FFFFFF');
     expect(StyleSheet.flatten(screen.getByText('3').props.style).color).toBe(
       '#FFFFFF',
@@ -81,10 +83,38 @@ it.each(['light', 'dark'] as const)(
         .getByTestId(testID, { includeHiddenElements: true })
         .queryAll((node) => kinds.includes(node.type as string))
         .map((node) => node.props[key] as string);
-    expect(paints('streak-flame', ['Path'], 'fill')).toEqual(['#FFFFFF']);
+    const flame = screen.getByTestId('streak-flame', {
+      includeHiddenElements: true,
+    });
+    const stops = flame
+      .queryAll((node) => node.type === 'Stop')
+      .map((stop) => stop.props.stopColor);
+    // The boards' flame runs light to dark in each theme, with a peach core.
+    const expected = {
+      light: ['#E98C6A', '#C8603F'],
+      dark: ['#F2A882', '#D9714F'],
+    }[appearance].map((color) => stopPaint(color).stopColor);
+    expect(stops).toEqual(expected);
+    const [outer, core] = paints('streak-flame', ['Path'], 'fill');
+    expect(outer).toMatch(/^url\(#/);
+    expect(core).toBe(theme.iconChip);
     expect(paints('settings-gear', ['Path', 'Circle'], 'stroke')).toEqual([
       '#FFFFFF',
       '#FFFFFF',
     ]);
   },
 );
+
+it('gives each mounted flame its own gradient id', async () => {
+  const screen = await render(
+    <>
+      <OpenersHeader streak={1} onStreak={() => {}} />
+      <OpenersHeader streak={2} onStreak={() => {}} />
+    </>,
+  );
+  const ids = screen.container
+    .queryAll((node) => node.type === 'LinearGradient')
+    .map((node) => node.props.id as string);
+  expect(ids).toHaveLength(2);
+  expect(new Set(ids).size).toBe(2);
+});
