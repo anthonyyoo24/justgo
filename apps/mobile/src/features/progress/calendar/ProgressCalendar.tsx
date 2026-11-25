@@ -42,7 +42,7 @@ export type ProgressCalendarProps = {
   summaryError?: boolean;
   waitingForSync?: boolean;
   selectedDate: string | null;
-  /** False while another tab covers the screen, so joined days appear again on return. */
+  /** False while another tab covers the screen, so a run that changes there jumps to its new length. */
   focused?: boolean;
   onMonth: (offset: number) => void;
   onOpenDay: (date: string) => void;
@@ -250,7 +250,7 @@ export function ProgressCalendar({
             ]}
           >
             {bands.map((band) => (
-              <StreakBand key={band.start} band={band} play={focused} />
+              <StreakBand key={band.start} band={band} visible={focused} />
             ))}
             {cells.map((date, index) => {
               if (skeletonLoading)
