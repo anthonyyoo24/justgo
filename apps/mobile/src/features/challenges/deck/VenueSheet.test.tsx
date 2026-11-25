@@ -1,6 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { useState } from 'react';
-import type { Venue } from '@justgo/contracts';
+import { Animated } from 'react-native';
 import { VenueSheet } from './VenueSheet';
 
 jest.mock('react-native-svg', () =>
@@ -10,9 +9,14 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, bottom: 0, left: 0, right: 0 }),
 }));
 // Reduced motion closes the sheet without a timing, so onClose is immediate.
+let mockReduceMotion = true;
 jest.mock('../../../platform/motion/motion', () => ({
-  useReduceMotion: () => true,
+  useReduceMotion: () => mockReduceMotion,
 }));
+afterEach(() => {
+  mockReduceMotion = true;
+  jest.restoreAllMocks();
+});
 
 const venues = ['Streets', 'Park', 'Gym', 'Cafe', 'Bookstore', 'Bars & Clubs'];
 
@@ -33,44 +37,21 @@ it('asks where you are and offers the six places', async () => {
   expect(screen.getByRole('radio', { name: 'Cafe' })).toBeChecked();
 });
 
-it('saves a new place and stays open on it, so the person closes the sheet', async () => {
+// Anthony: a tap on a place saves it and closes the sheet at once.
+it('saves the place and closes on one tap', async () => {
   const onSelect = jest.fn();
   const onClose = jest.fn();
-  function Owner() {
-    const [selected, setSelected] = useState<Venue>('cafe');
-    return (
-      <VenueSheet
-        selected={selected}
-        onSelect={(venue) => {
-          onSelect(venue);
-          setSelected(venue);
-        }}
-        onClose={onClose}
-      />
-    );
-  }
-  const screen = await render(<Owner />);
+  const screen = await render(
+    <VenueSheet selected="cafe" onSelect={onSelect} onClose={onClose} />,
+  );
   await fireEvent.press(screen.getByRole('radio', { name: 'Gym' }));
   await act(async () => {});
   expect(onSelect).toHaveBeenCalledWith('gym');
   expect(onSelect).toHaveBeenCalledTimes(1);
-  expect(onClose).not.toHaveBeenCalled();
-  expect(screen.getByTestId('venue-sheet')).toBeTruthy();
-  expect(screen.getByRole('radio', { name: 'Gym' })).toBeChecked();
-  expect(screen.getByRole('radio', { name: 'Cafe' })).not.toBeChecked();
-
-  await fireEvent.press(screen.getByRole('radio', { name: 'Park' }));
-  expect(onSelect).toHaveBeenLastCalledWith('park');
-  expect(screen.getByRole('radio', { name: 'Park' })).toBeChecked();
-
-  await fireEvent.press(
-    screen.getByTestId('venue-sheet-scrim', { includeHiddenElements: true }),
-  );
   expect(onClose).toHaveBeenCalledTimes(1);
-  expect(onSelect).toHaveBeenCalledTimes(2);
 });
 
-it('neither saves nor closes when the current place is tapped', async () => {
+it('closes without saving when the current place is tapped', async () => {
   const onSelect = jest.fn();
   const onClose = jest.fn();
   const screen = await render(
@@ -79,5 +60,31 @@ it('neither saves nor closes when the current place is tapped', async () => {
   await fireEvent.press(screen.getByRole('radio', { name: 'Cafe' }));
   await act(async () => {});
   expect(onSelect).not.toHaveBeenCalled();
-  expect(onClose).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('slides the sheet away with its normal close after a pick when motion is on', async () => {
+  mockReduceMotion = false;
+  const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+    (value, config) =>
+      ({
+        start: (done?: (result: { finished: boolean }) => void) => {
+          (value as Animated.Value).setValue(config.toValue as number);
+          done?.({ finished: true });
+        },
+        stop: jest.fn(),
+        reset: jest.fn(),
+      }) as unknown as Animated.CompositeAnimation,
+  );
+  const onSelect = jest.fn();
+  const onClose = jest.fn();
+  const screen = await render(
+    <VenueSheet selected="cafe" onSelect={onSelect} onClose={onClose} />,
+  );
+  timing.mockClear();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Park' }));
+  await act(async () => {});
+  expect(onSelect).toHaveBeenCalledWith('park');
+  expect(timing.mock.calls.map(([, config]) => config.duration)).toContain(220);
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

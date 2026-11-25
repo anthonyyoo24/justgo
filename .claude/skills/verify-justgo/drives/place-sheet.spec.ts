@@ -58,8 +58,32 @@ async function openSheet(page: Page, from: string) {
   await expect.poll(() => sheetOffset(page)).toBe(0);
 }
 
+/**
+ * Picks a place and reads the sheet's offset until it is gone, for at most
+ * two seconds, so the drive sees whether it slid away or went at once.
+ */
+async function pickAndWatchClose(page: Page, name: string) {
+  await place(page, name).click();
+  const offsets: number[] = [];
+  const deadline = Date.now() + 2000;
+  // Read the DOM directly: a locator would wait for a sheet that has gone.
+  while (Date.now() < deadline) {
+    const offset = await page.evaluate(() => {
+      const node = document.querySelector('[data-testid="venue-sheet"]');
+      if (!node) return null;
+      const m = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
+      return m ? Number(m[1]!.split(',')[5]) : 0;
+    });
+    if (offset === null) break;
+    offsets.push(offset);
+  }
+  await expect(sheetOf(page)).toHaveCount(0);
+  return offsets;
+}
+
+// Anthony: a tap on a place saves it and closes the sheet at once.
 for (const appearance of ['dark', 'light'] as const) {
-  test(`place-sheet (${appearance}): a pick saves the place and keeps the sheet open until a drag or scrim tap`, async ({
+  test(`place-sheet (${appearance}): a pick saves the place and slides the sheet away`, async ({
     page,
   }) => {
     const feature = `place-sheet-${appearance === 'dark' ? 'navy' : 'cream'}`;
@@ -78,81 +102,75 @@ for (const appearance of ['dark', 'light'] as const) {
     await expectPicked(page, 'Streets', selectedFill);
     await capture(page, feature, '01-open');
 
-    // A pick checks the new place, and the sheet stays where it is.
-    await place(page, 'Gym').click();
+    // One tap saves Gym and the sheet slides down out of view.
+    const slide = await pickAndWatchClose(page, 'Gym');
+    await expect(placePill(page, 'Gym')).toBeVisible();
+    await expect(opener).not.toHaveText(streetsOpener!);
+    const gymOpener = await opener.textContent();
+    await capture(page, feature, '02-picked-gym-closed');
+
+    // The sheet reopens on the saved place.
+    await openSheet(page, 'Gym');
     await expectPicked(page, 'Gym', selectedFill);
-    await page.waitForTimeout(600);
-    await expect(sheetOf(page)).toHaveCount(1);
-    expect(await sheetOffset(page)).toBe(0);
-    await capture(page, feature, '02-picked-gym-still-open');
+    await capture(page, feature, '03-reopened-on-gym');
 
-    // A second pick in the same visit moves the choice again.
-    await place(page, 'Park').click();
-    await expectPicked(page, 'Park', selectedFill);
-    await expect(sheetOf(page)).toHaveCount(1);
-
-    // A short drag follows the finger and settles back.
+    // A short drag follows the finger and settles back, and a long one closes.
     const shortDrag = await dragSheet(page, 40);
     await expect.poll(() => sheetOffset(page)).toBe(0);
     await expect(sheetOf(page)).toHaveCount(1);
-    await capture(page, feature, '03-short-drag-settled');
-
-    // A long drag closes it.
     const longDrag = await dragSheet(page, 160);
     await expect(sheetOf(page)).toHaveCount(0);
-    await expect(placePill(page, 'Park')).toBeVisible();
-    await expect(opener).not.toHaveText(streetsOpener!);
-    const parkOpener = await opener.textContent();
-    await capture(page, feature, '04-dragged-closed-park');
+    await expect(placePill(page, 'Gym')).toBeVisible();
 
-    // A scrim tap closes it too.
-    await openSheet(page, 'Park');
+    // A scrim tap closes it without a pick.
+    await openSheet(page, 'Gym');
     await page
       .getByTestId('venue-sheet-scrim')
       .click({ position: { x: 20, y: 20 } });
     await expect(sheetOf(page)).toHaveCount(0);
-    await capture(page, feature, '05-scrim-closed');
 
-    // The pick was saved: a reload keeps Park.
+    // The pick was saved: a reload keeps Gym.
     await page.reload();
-    await expect(placePill(page, 'Park')).toBeVisible();
-    await capture(page, feature, '06-reloaded-park');
+    await expect(placePill(page, 'Gym')).toBeVisible();
+    await capture(page, feature, '04-reloaded-gym');
 
     await writeProof(feature, {
       appearance,
       streetsOpener,
-      parkOpener,
+      gymOpener,
+      closeOffsets: slide,
       shortDragOffset: shortDrag,
       longDragOffset: longDrag,
-      savedAfterReload: 'Park',
+      savedAfterReload: 'Gym',
     });
+    // The close animates: the drive caught the sheet partway down.
+    expect(slide.some((offset) => offset > 0)).toBe(true);
     // The sheet takes the drag after its first 10 px step, then follows it.
     expect(shortDrag).toBeGreaterThanOrEqual(25);
     expect(longDrag).toBeGreaterThanOrEqual(140);
   });
 }
 
-test('place-sheet (reduced motion): a pick keeps the sheet open and a drag closes it with no slide', async ({
+test('place-sheet (reduced motion): a pick saves the place and closes the sheet with no slide', async ({
   page,
 }) => {
   const feature = 'place-sheet-reduced';
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await continueAsGuest(page);
   await openSheet(page, 'Streets');
-  const selectedFill = await fill(page, 'Streets');
-  await place(page, 'Cafe').click();
-  await expectPicked(page, 'Cafe', selectedFill);
-  await page.waitForTimeout(300);
-  await expect(sheetOf(page)).toHaveCount(1);
+  const slide = await pickAndWatchClose(page, 'Cafe');
+  await expect(placePill(page, 'Cafe')).toBeVisible();
+  await capture(page, feature, '01-picked-closed');
   // A short drag snaps back on the release, with no frames in between.
+  await openSheet(page, 'Cafe');
   await dragSheet(page, 40);
   expect(await sheetOffset(page)).toBe(0);
-  await capture(page, feature, '01-picked-still-open');
   await dragSheet(page, 160);
   await expect(sheetOf(page)).toHaveCount(0);
-  await expect(placePill(page, 'Cafe')).toBeVisible();
   await capture(page, feature, '02-dragged-closed');
-  await writeProof(feature, { picked: 'Cafe', closedBy: 'drag' });
+  await writeProof(feature, { picked: 'Cafe', closeOffsets: slide });
+  // No frame caught the sheet partway down.
+  expect(slide.every((offset) => offset === 0)).toBe(true);
 });
 
 for (const kind of ['scrim', 'drag'] as const) {
