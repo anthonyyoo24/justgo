@@ -363,7 +363,7 @@ it.each([
     const color = (text: string) =>
       StyleSheet.flatten(screen.getByText(text).props.style).color;
     expect(color('Time remaining')).toBe(colors.timerRingLabel);
-    expect(color('Give up')).toBe(colors.text);
+    expect(color('Give up')).toBe(colors.activeText);
     expect(color('Completed')).toBe(colors.onPrimary);
     expect(
       StyleSheet.flatten(
@@ -413,13 +413,13 @@ it.each([
           ? 'rgba(249, 239, 232, 0.26)'
           : 'rgba(16, 44, 73, 0.22)',
     });
-    expect(color('Gym')).toBe(colors.text);
+    expect(color('Gym')).toBe(colors.activeText);
     expect(
       StyleSheet.flatten(
         screen.getByText('Say hello to someone between sets.').props.style,
       ),
     ).toMatchObject({
-      color: colors.text,
+      color: colors.activeText,
       fontWeight: '400',
       fontSize: 27,
       letterSpacing: -0.3,
@@ -536,6 +536,39 @@ it.each([
       loop.mockRestore();
       timing.mockRestore();
     }
+  },
+);
+
+// Anthony: in navy the prompt, the venue pill's text and icon, and Give up's
+// text and icon are white. Cream keeps the board's ink.
+it.each([
+  ['dark', '#FFFFFF'],
+  ['light', themes.light.colors.text],
+] as const)(
+  'paints the %s prompt, venue pill and Give up',
+  async (appearance, text) => {
+    const screen = await render(
+      <ActiveChallenge
+        attempt={attempt}
+        disabled={false}
+        finish={async () => {}}
+      />,
+      { wrapper: providers(appearance, true) },
+    );
+    const color = (node: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(node.props.style as never).color;
+    const strokes = (testID: string) =>
+      new Set(
+        screen
+          .getByTestId(testID, decorative)
+          .queryAll((node) => typeof node.props.stroke === 'string')
+          .map((node) => node.props.stroke as string),
+      );
+    expect(color(screen.getByText(attempt.card.text))).toBe(text);
+    expect(color(screen.getByText('Gym'))).toBe(text);
+    expect(strokes('active-challenge-venue')).toEqual(new Set([text]));
+    expect(color(screen.getByText('Give up'))).toBe(text);
+    expect(strokes('active-give-up-icon')).toEqual(new Set([text]));
   },
 );
 
