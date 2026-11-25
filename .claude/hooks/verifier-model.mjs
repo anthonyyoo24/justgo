@@ -88,6 +88,8 @@ export const maxFiles = 3000;
 // A verifier with more PRs than a batch holds stays on Opus.
 export const maxSmallPulls = 4;
 
+// context-handoff.mjs uses it too, so a verifier is never held to the
+// manager context limit.
 export function isVerifier(input) {
   return (
     verifierName.test(input.description ?? '') ||
