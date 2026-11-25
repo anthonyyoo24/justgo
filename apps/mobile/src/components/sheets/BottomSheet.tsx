@@ -1,6 +1,7 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -116,9 +117,27 @@ function SheetPanel({
   const surface = useRef<ViewInstance>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const viewport = useRef(0);
+  const [keyboardShown, setKeyboardShown] = useState(false);
   const { colors } = useTheme();
   const sheet = colors.bottomSheet;
   useModalIsolation(surface);
+  useEffect(() => {
+    const shown = () => setKeyboardShown(true);
+    const hidden = () => setKeyboardShown(false);
+    const subscriptions = [
+      Keyboard.addListener('keyboardWillShow', shown),
+      // iOS animates the sheet's frame with the keyboard, so a scroll from the
+      // first layout still sees the old height and stays put. Once the
+      // keyboard has opened, the frame has settled and the end can scroll up.
+      Keyboard.addListener('keyboardDidShow', () => {
+        shown();
+        scroll.current?.scrollToEnd({ animated: !reduceMotion });
+      }),
+      Keyboard.addListener('keyboardWillHide', hidden),
+      Keyboard.addListener('keyboardDidHide', hidden),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
+  }, [reduceMotion]);
   return (
     <Animated.View
       ref={surface}
@@ -157,7 +176,7 @@ function SheetPanel({
        * The keyboard leaves the panel only the space above it, which can be
        * shorter than the content (the log sheet's chips wrap to three rows).
        * The content then shrinks into that space and scrolls to its end, so
-       * the sheet's last button stays above the keyboard. Taps reach the
+       * the sheet's last button rises above the keyboard. Taps reach the
        * content while the keyboard is up.
        */}
       <ScrollView
@@ -173,10 +192,16 @@ function SheetPanel({
           viewport.current = height;
         }}
       >
-        {/* The boards keep 34 below the content, which a home indicator fills. */}
+        {/*
+         * The boards keep 34 below the content, which a home indicator fills.
+         * The keyboard covers the indicator, so only a small gap stays then.
+         */}
         <View
           testID={`${testID}-content`}
-          style={[styles.content, { paddingBottom: Math.max(34, bottomInset) }]}
+          style={[
+            styles.content,
+            { paddingBottom: keyboardShown ? 16 : Math.max(34, bottomInset) },
+          ]}
         >
           <Text
             accessibilityRole="header"
