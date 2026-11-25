@@ -172,7 +172,6 @@ describe('completed attempt resource contracts', () => {
       position: 1,
       text: 'Hello',
       subtext: null,
-      durationSeconds: 300,
     };
     expect(catalogSchema.parse({ cards: [card] }).cards).toHaveLength(1);
     expect(

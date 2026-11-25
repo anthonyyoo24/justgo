@@ -13,7 +13,6 @@ const card = {
   position: 0,
   text: 'Say hello.',
   subtext: null,
-  durationSeconds: 300,
 };
 describe('canonical challenge catalog contracts', () => {
   it('validates ordered placements without obsolete revisions or queue state', () => {
@@ -22,7 +21,7 @@ describe('canonical challenge catalog contracts', () => {
       { revisionId: 'st-01-v1' },
       { userId: 'owner' },
       { position: -1 },
-      { durationSeconds: 0 },
+      { durationSeconds: 300 },
     ])
       expect(challengeCardSchema.safeParse({ ...card, ...extra }).success).toBe(
         false,

@@ -15,7 +15,7 @@ import { fontFamilies } from '../../../theme/tokens';
 import { useHapticFeedback } from '../../../platform/haptics/haptics';
 import { challengeScale } from '../challenge-design';
 import type { ChallengeStart } from '../controller';
-import { remainingSeconds } from './countdown';
+import { countdownSeconds, remainingSeconds } from './countdown';
 import { TimerRing } from './TimerRing';
 import { ActiveChallengeCard } from './ActiveChallengeCard';
 // Longer than a typical double-tap interval. With reduced motion the active
@@ -56,12 +56,8 @@ export function ActiveChallenge({
       listener.remove();
     };
   }, []);
-  const seconds = remainingSeconds(
-    attempt.startedAt,
-    now,
-    attempt.card.durationSeconds,
-  );
-  useTimeUpFeedback(seconds, attempt.startedAt, attempt.card.durationSeconds);
+  const seconds = remainingSeconds(attempt.startedAt, now);
+  useTimeUpFeedback(seconds, attempt.startedAt);
   // Board AC1N prints minutes without a leading zero, as in 4:32.
   const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   // Board AC1N is drawn at the 1.2 scale cap, so its sizes divide by it.
@@ -74,7 +70,7 @@ export function ActiveChallenge({
           Math.min(width, 384) - 28 * scale,
           236 * board * Math.max(1, fontScale),
         )}
-        progress={seconds / attempt.card.durationSeconds}
+        progress={seconds / countdownSeconds}
       >
         <Text
           style={[
@@ -232,11 +228,7 @@ export function ActiveChallenge({
  * that already ran out, or returning to it long after, stays quiet.
  */
 export const timeUpFeedbackWindowMs = 2000;
-function useTimeUpFeedback(
-  seconds: number,
-  startedAt: string,
-  durationSeconds: number,
-) {
+function useTimeUpFeedback(seconds: number, startedAt: string) {
   const feedback = useHapticFeedback();
   const counting = useRef(seconds > 0);
   useEffect(() => {
@@ -246,9 +238,9 @@ function useTimeUpFeedback(
     }
     if (!counting.current) return;
     counting.current = false;
-    const late = Date.now() - (Date.parse(startedAt) + durationSeconds * 1000);
+    const late = Date.now() - (Date.parse(startedAt) + countdownSeconds * 1000);
     if (late < timeUpFeedbackWindowMs) feedback('success');
-  }, [seconds, startedAt, durationSeconds, feedback]);
+  }, [seconds, startedAt, feedback]);
 }
 /**
  * Board AC1N's space between two parts of the screen. A tall screen opens each
