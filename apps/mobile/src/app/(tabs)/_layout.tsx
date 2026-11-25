@@ -12,7 +12,7 @@ import {
 } from '../../components/FloatingTabBar';
 import { LogApproachSheet } from '../../features/approaches/LogApproachSheet';
 import { useTheme } from '../../platform/appearance/appearance';
-import { fontFamilies } from '../../theme/tokens';
+import { colors as baseColors, fontFamilies } from '../../theme/tokens';
 
 const tabs = {
   index: { label: 'Openers', icon: 'openers' },
@@ -64,7 +64,7 @@ function TabBar({
 }
 
 export default function TabLayout() {
-  const { colors, appearance } = useTheme();
+  const { colors } = useTheme();
   // The sheet mounts only while it is open, so each opening starts fresh.
   const [logging, setLogging] = useState(false);
   const sheet = logging && (
@@ -75,9 +75,9 @@ export default function TabLayout() {
   // opens the sheet. Web ignores `disabled`, so web and Android keep the pill.
   if (Platform.OS === 'ios') {
     const contentStyle = { backgroundColor: colors.background };
-    // Every label, icon and the "+" are pure white in dark and black in light,
+    // Every label, icon and the "+" stay white in both themes and both states,
     // in Inter; iOS still draws the glass and the selection.
-    const content = appearance === 'dark' ? '#FFFFFF' : '#000000';
+    const content = baseColors.white;
     return (
       <>
         <NativeTabs
