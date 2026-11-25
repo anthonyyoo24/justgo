@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Animated,
   Keyboard,
@@ -47,11 +53,17 @@ export function BottomSheet(props: Props) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const { colors } = useTheme();
-  const { offset, open, close, backdropVisible } = useSheetMotion(
-    true,
-    props.onClose,
-    reduceMotion,
-  );
+  const {
+    offset,
+    open,
+    close: slideAway,
+    backdropVisible,
+  } = useSheetMotion(true, props.onClose, reduceMotion);
+  // The keyboard leaves with the sheet, so no closing sheet keeps it up.
+  const close = useCallback(() => {
+    Keyboard.dismiss();
+    slideAway();
+  }, [slideAway]);
   const testID = props.testID ?? 'bottom-sheet';
   return (
     <Modal
@@ -177,14 +189,19 @@ function SheetPanel({
        * shorter than the content (the log sheet's chips wrap to three rows).
        * The content then shrinks into that space and scrolls to its end, so
        * the sheet's last button rises above the keyboard. Taps reach the
-       * content while the keyboard is up.
+       * content while the keyboard is up, and a tap on its empty area lowers
+       * the keyboard. A drag down on it lowers the keyboard too, following
+       * the finger on iOS as Messages does. Android has no interactive mode.
+       * While the keyboard is up the content always takes a drag, even when
+       * it fits, so the keyboard can always be lowered.
        */}
       <ScrollView
         ref={scroll}
         testID={`${testID}-scroll`}
         style={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        alwaysBounceVertical={false}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        alwaysBounceVertical={keyboardShown}
         onLayout={(event) => {
           const height = event.nativeEvent.layout.height;
           if (height < viewport.current)
