@@ -146,8 +146,8 @@ describe('on iOS', () => {
     async (appearance) => {
       await render(inTheme(appearance, <TabLayout />));
       const { colors } = themes[appearance];
-      // Labels, icons and the "+" are pure white in dark and black in light, in Inter.
-      const content = appearance === 'dark' ? '#FFFFFF' : '#000000';
+      // Labels, icons and the "+" stay white in both themes, in Inter.
+      const content = '#FFFFFF';
       expect(
         (NativeTabs as unknown as jest.Mock).mock.lastCall?.[0],
       ).toMatchObject({
