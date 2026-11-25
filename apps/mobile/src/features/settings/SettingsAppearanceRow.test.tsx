@@ -1,7 +1,8 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { type PropsWithChildren } from 'react';
-import { StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { SettingsAppearanceRow } from './SettingsAppearanceRow';
+import { MotionContext } from '../../platform/motion/motion';
 import {
   AppearancePreferencesProvider,
   appearancePreferenceKey,
@@ -18,6 +19,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 beforeEach(() => mockFeedback.mockClear());
+afterEach(() => jest.restoreAllMocks());
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -35,12 +37,23 @@ function memory(initial: string | null = null) {
     }),
   };
 }
-function mount(storage: AppearanceStorage) {
+function mount(storage: AppearanceStorage, reduceMotion = false) {
   function wrapper({ children }: PropsWithChildren) {
     return (
-      <AppearancePreferencesProvider storage={storage}>
-        {children}
-      </AppearancePreferencesProvider>
+      <MotionContext.Provider
+        value={{
+          reduceMotion,
+          systemReduced: false,
+          loading: false,
+          saving: false,
+          error: null,
+          setReduced: async () => {},
+        }}
+      >
+        <AppearancePreferencesProvider storage={storage}>
+          {children}
+        </AppearancePreferencesProvider>
+      </MotionContext.Provider>
     );
   }
   return render(<SettingsAppearanceRow />, { wrapper });
@@ -142,3 +155,87 @@ it.each(['dark', 'light'] as const)(
     );
   },
 );
+
+// Anthony asked for the Appearance pill to slide like the Settings switches.
+describe('the chosen pill', () => {
+  // Light is measured narrower; both segments take Dark's 64 points.
+  async function measure(screen: Awaited<ReturnType<typeof mount>>) {
+    const layouts = {
+      Light: { x: 4, y: 4, width: 60, height: 28 },
+      Dark: { x: 66, y: 4, width: 64, height: 28 },
+    };
+    for (const [name, layout] of Object.entries(layouts))
+      await fireEvent(screen.getByRole('radio', { name }), 'layout', {
+        nativeEvent: { layout },
+      });
+  }
+  const pill = (screen: Awaited<ReturnType<typeof mount>>) => {
+    const style = StyleSheet.flatten(
+      screen.getByTestId('appearance-selection').props.style,
+    );
+    return {
+      x: style.transform[0].translateX,
+      width: style.width,
+      color: style.backgroundColor,
+    };
+  };
+  const ready = async (screen: Awaited<ReturnType<typeof mount>>) =>
+    waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'Light' })).toBeEnabled(),
+    );
+
+  it('slides from Dark to Light over the switches’ 200 ms ease', async () => {
+    const start = jest.fn();
+    const timing = jest
+      .spyOn(Animated, 'timing')
+      .mockReturnValue({ start, stop: jest.fn(), reset: jest.fn() });
+    const screen = await mount(memory('dark'));
+    await ready(screen);
+    await measure(screen);
+    expect(pill(screen)).toEqual({ x: 66, width: 64, color: '#142F46' });
+    // The pill replaces the chosen segment's own fill, and both segments
+    // share one width.
+    for (const name of ['Light', 'Dark']) {
+      const style = StyleSheet.flatten(
+        screen.getByRole('radio', { name }).props.style,
+      );
+      expect(style.backgroundColor).toBeUndefined();
+      expect(style.minWidth).toBe(64);
+    }
+    expect(timing).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Light' }));
+    await waitFor(() => expect(checked(screen, 'Light')).toBe(true));
+    expect(checked(screen, 'Dark')).toBe(false);
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(1);
+    const [progress, config] = timing.mock.calls[0]!;
+    expect(config).toMatchObject({
+      toValue: 0,
+      duration: 200,
+      isInteraction: false,
+    });
+    await act(() => (progress as Animated.Value).setValue(0.5));
+    expect(pill(screen).x).toBe(35);
+    await act(() => (progress as Animated.Value).setValue(0));
+    expect(pill(screen).x).toBe(4);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
+    await waitFor(() => expect(checked(screen, 'Dark')).toBe(true));
+    expect(timing).toHaveBeenCalledTimes(2);
+    expect(timing.mock.calls[1]![0]).toBe(progress);
+    expect(timing.mock.calls[1]![1].toValue).toBe(1);
+  });
+
+  it('jumps straight to the new choice with Reduce Motion on', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+    const screen = await mount(memory('dark'), true);
+    await ready(screen);
+    await measure(screen);
+    expect(pill(screen).x).toBe(66);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Light' }));
+    await waitFor(() => expect(checked(screen, 'Light')).toBe(true));
+    expect(pill(screen).x).toBe(4);
+    expect(timing).not.toHaveBeenCalled();
+  });
+});
