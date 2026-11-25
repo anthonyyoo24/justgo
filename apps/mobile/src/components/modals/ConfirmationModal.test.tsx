@@ -114,6 +114,27 @@ it('stacks the actions at larger font sizes and guards native dismissal while bu
   expect(confirm).not.toHaveBeenCalled();
 });
 
+it('cancels on a tap outside the dialog, and not while busy', async () => {
+  const screen = await render(<ConfirmationModal {...props} />);
+  const scrim = () =>
+    screen.getByTestId('confirmation-scrim', { includeHiddenElements: true });
+  // It fills the scrim behind the card and stays out of VoiceOver. It takes
+  // the touch as a plain View, so web renders it with no tabindex and the
+  // modal's first focus stays on Cancel (the account-deletion journey).
+  expect(scrim()).toHaveStyle({ position: 'absolute', top: 0, bottom: 0 });
+  expect(scrim().props).toMatchObject({
+    accessible: false,
+    importantForAccessibility: 'no-hide-descendants',
+  });
+  expect(scrim().props.onPress).toBeUndefined();
+  await fireEvent(scrim(), 'responderRelease');
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(confirm).not.toHaveBeenCalled();
+  await screen.rerender(<ConfirmationModal {...props} busy />);
+  await fireEvent(scrim(), 'responderRelease');
+  expect(cancel).toHaveBeenCalledTimes(1);
+});
+
 it('uses the normal action color for logout, including its loading indicator', async () => {
   const screen = await render(
     <ConfirmationModal {...props} destructive={false} confirmLabel="Log out" />,
