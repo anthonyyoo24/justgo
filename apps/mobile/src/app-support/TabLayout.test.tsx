@@ -146,9 +146,18 @@ describe('on iOS', () => {
     async (appearance) => {
       await render(inTheme(appearance, <TabLayout />));
       const { colors } = themes[appearance];
+      // Labels, icons and the "+" are pure white in dark and black in light, in Inter.
+      const content = appearance === 'dark' ? '#FFFFFF' : '#000000';
       expect(
         (NativeTabs as unknown as jest.Mock).mock.lastCall?.[0],
-      ).toMatchObject({ tintColor: colors.tabPill.selected });
+      ).toMatchObject({
+        tintColor: content,
+        iconColor: { default: content, selected: content },
+        labelStyle: {
+          default: { color: content, fontFamily: 'Inter_500Medium' },
+          selected: { color: content, fontFamily: 'Inter_700Bold' },
+        },
+      });
       const [openers, progress, log] = triggers();
       expect([openers?.name, progress?.name, log?.name]).toEqual([
         'index',
