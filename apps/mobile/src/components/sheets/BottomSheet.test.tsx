@@ -4,12 +4,16 @@ import {
   Animated,
   Dimensions,
   Easing,
+  PanResponder,
   Keyboard,
   ScrollView,
   Text as NativeText,
   StyleSheet,
+  type GestureResponderEvent,
+  type PanResponderCallbacks,
+  type PanResponderGestureState,
 } from 'react-native';
-import { BottomSheet } from './BottomSheet';
+import { BottomSheet, releaseCloses } from './BottomSheet';
 import { AppearanceContext } from '../../platform/appearance/appearance';
 import { themes, type Appearance } from '../../theme/palettes';
 import { stopPaint } from '../../theme/stop-paint';
@@ -283,6 +287,205 @@ it('opens and closes at once with Reduce Motion on', async () => {
   } finally {
     timing.mockRestore();
   }
+});
+
+describe('drag down', () => {
+  const event = {} as GestureResponderEvent;
+  const gesture = (dy: number, dx = 0, vy = 0) =>
+    ({ dx, dy, vx: 0, vy }) as PanResponderGestureState;
+  // The sheet makes the grabber's responder first, then the content's.
+  let handlers: PanResponderCallbacks = {};
+  let grabber: PanResponderCallbacks = {};
+  beforeEach(() => {
+    handlers = {};
+    grabber = {};
+    const made: PanResponderCallbacks[] = [];
+    const create = PanResponder.create.bind(PanResponder);
+    jest.spyOn(PanResponder, 'create').mockImplementation((config) => {
+      made.push(config);
+      [grabber = {}, handlers = {}] = made.slice(-2);
+      return create(config);
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const open = async (onClose = jest.fn()) => {
+    const screen = await render(inTheme('dark', placeSheet(onClose)));
+    await fireEvent(
+      screen.container.queryAll((node) => node.type === 'Modal')[0]!,
+      'show',
+    );
+    const offset = () =>
+      (
+        style(screen.getByTestId('bottom-sheet')).transform as {
+          translateY: number;
+        }[]
+      )[0]!.translateY;
+    const drag = async (dy: number, vy = 0) => {
+      await act(() => {
+        handlers.onPanResponderGrant?.(event, gesture(0));
+        handlers.onPanResponderMove?.(event, gesture(dy));
+      });
+      const during = offset();
+      await act(() =>
+        handlers.onPanResponderRelease?.(event, gesture(dy, 0, vy)),
+      );
+      return during;
+    };
+    return { screen, offset, drag, onClose };
+  };
+
+  it('takes only a downward drag, so taps and sideways moves reach the content', async () => {
+    await open();
+    const claims = (dy: number, dx = 0) => [
+      handlers.onMoveShouldSetPanResponder?.(event, gesture(dy, dx)),
+      handlers.onMoveShouldSetPanResponderCapture?.(event, gesture(dy, dx)),
+    ];
+    expect(handlers.onStartShouldSetPanResponder).toBeUndefined();
+    expect(claims(12)).toEqual([true, true]);
+    expect(claims(4)).toEqual([false, false]);
+    expect(claims(-30)).toEqual([false, false]);
+    expect(claims(12, 30)).toEqual([false, false]);
+  });
+
+  // A keyboard can leave the content scrolled to its end. A drag down there
+  // scrolls the content back, and the sheet stays put until a new touch
+  // starts with the content at its top.
+  it('leaves a drag that starts on scrolled content to the scroll, even once it reaches the top, and the grabber still drags', async () => {
+    const { screen } = await open();
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(screen.getByTestId('bottom-sheet-scroll'), {
+        nativeEvent: { contentOffset: { x: 0, y } },
+      });
+    const touch = () =>
+      handlers.onStartShouldSetPanResponderCapture?.(event, gesture(0));
+    const claims = (on = handlers) => [
+      on.onMoveShouldSetPanResponder?.(event, gesture(30)),
+      on.onMoveShouldSetPanResponderCapture?.(event, gesture(30)),
+    ];
+    await scrollTo(120);
+    // The start check only notes where the touch began. It never claims it.
+    expect(touch()).toBe(false);
+    expect(claims()).toEqual([false, false]);
+    grabber.onStartShouldSetPanResponderCapture?.(event, gesture(0));
+    expect(claims(grabber)).toEqual([true, true]);
+    await scrollTo(0);
+    expect(claims()).toEqual([false, false]);
+    expect(touch()).toBe(false);
+    expect(claims()).toEqual([true, true]);
+  });
+
+  it('follows the finger down and closes once the drag passes 80', async () => {
+    const t = await open();
+    expect(await t.drag(100)).toBe(100);
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on a short downward flick', async () => {
+    const t = await open();
+    await t.drag(20, 0.8);
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles back on a short slow drag and never rises above its rest', async () => {
+    const t = await open();
+    expect(await t.drag(40)).toBe(40);
+    expect(t.offset()).toBe(0);
+    expect(await t.drag(-50)).toBe(0);
+    expect(t.offset()).toBe(0);
+    expect(t.onClose).not.toHaveBeenCalled();
+  });
+
+  it('slides back over 180 ms with motion on, and away like any close', async () => {
+    mockReduceMotion = false;
+    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+      (value, config) =>
+        ({
+          start: (done?: (result: { finished: boolean }) => void) => {
+            (value as Animated.Value).setValue(config.toValue as number);
+            done?.({ finished: true });
+          },
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as unknown as Animated.CompositeAnimation,
+    );
+    const t = await open();
+    timing.mockClear();
+    await t.drag(40);
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing.mock.calls[0]![1]).toMatchObject({
+      toValue: 0,
+      duration: 180,
+    });
+    expect(t.onClose).not.toHaveBeenCalled();
+    await t.drag(120);
+    expect(timing.mock.calls[1]![1]).toMatchObject({ duration: 220 });
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // A drag that stopped the slide away left the sheet up with no way to close it.
+  it.each(['before', 'during'])(
+    'leaves a closing slide alone when a drag starts %s it, so the sheet still goes',
+    async (when) => {
+      mockReduceMotion = false;
+      const held: ((result: { finished: boolean }) => void)[] = [];
+      const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+        (value, config) =>
+          ({
+            start: (done?: (result: { finished: boolean }) => void) => {
+              if (config.duration === 220) {
+                if (done) held.push(done);
+                return;
+              }
+              (value as Animated.Value).setValue(config.toValue as number);
+              done?.({ finished: true });
+            },
+            stop: jest.fn(),
+            reset: jest.fn(),
+          }) as unknown as Animated.CompositeAnimation,
+      );
+      const t = await open();
+      const scrim = t.screen.getByTestId('bottom-sheet-scrim', hidden);
+      const stop = jest.spyOn(Animated.Value.prototype, 'stopAnimation');
+      if (when === 'during')
+        await act(() => {
+          handlers.onPanResponderGrant?.(event, gesture(0));
+          handlers.onPanResponderMove?.(event, gesture(40));
+        });
+      await fireEvent.press(scrim);
+      expect(held).toHaveLength(1);
+      timing.mockClear();
+      stop.mockClear();
+      expect(handlers.onMoveShouldSetPanResponder?.(event, gesture(30))).toBe(
+        false,
+      );
+      expect(
+        handlers.onMoveShouldSetPanResponderCapture?.(event, gesture(30)),
+      ).toBe(false);
+      await act(() => {
+        if (when === 'before')
+          handlers.onPanResponderGrant?.(event, gesture(0));
+        handlers.onPanResponderMove?.(event, gesture(50));
+        handlers.onPanResponderRelease?.(event, gesture(50));
+        handlers.onPanResponderTerminate?.(event, gesture(50));
+      });
+      expect(stop).not.toHaveBeenCalled();
+      expect(timing).not.toHaveBeenCalled();
+      expect(t.onClose).not.toHaveBeenCalled();
+      await act(() => held[0]!({ finished: true }));
+      expect(t.onClose).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    [79, 0, false],
+    [80, 0, true],
+    [6, 2, false],
+    [7, 0.5, true],
+    [40, 0.4, false],
+  ])('a release at %d with speed %d closes: %s', (dy, vy, closes) => {
+    expect(releaseCloses(dy, vy)).toBe(closes);
+  });
 });
 
 // Anthony's phone note on #652: the log sheet is taller than the space left

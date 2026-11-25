@@ -4,8 +4,9 @@ import { BottomSheet } from '../../../components/sheets/BottomSheet';
 import { VenueChips } from '../../../components/sheets/VenueChips';
 
 /**
- * The place sheet (W1S1L-VP2, VP2C). One tap picks a place, saves it and
- * closes the sheet, and the openers change to fit it.
+ * The place sheet (W1S1L-VP2, VP2C). A tap picks a place and saves it, and
+ * the openers change to fit it. The sheet stays open until the person closes
+ * it with a scrim tap or a drag down.
  */
 export function VenueSheet({
   selected,
@@ -24,19 +25,16 @@ export function VenueSheet({
       accessibilityLabel="Choose a place"
       onClose={onClose}
     >
-      {({ close }) => (
-        <View style={styles.chips}>
-          <VenueChips
-            label="Place"
-            size="large"
-            selected={selected}
-            onSelect={(venue) => {
-              if (venue !== selected) onSelect(venue);
-              close();
-            }}
-          />
-        </View>
-      )}
+      <View style={styles.chips}>
+        <VenueChips
+          label="Place"
+          size="large"
+          selected={selected}
+          onSelect={(venue) => {
+            if (venue !== selected) onSelect(venue);
+          }}
+        />
+      </View>
     </BottomSheet>
   );
 }

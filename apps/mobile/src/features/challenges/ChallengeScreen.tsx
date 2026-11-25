@@ -131,6 +131,7 @@ function ChallengeFlow() {
             turn={queue?.turn ?? 0}
             disabled={busy}
             covered={!!active}
+            paused={placing}
             onBusyChange={setMoving}
             onAction={onAction}
             onChangePlace={() => {

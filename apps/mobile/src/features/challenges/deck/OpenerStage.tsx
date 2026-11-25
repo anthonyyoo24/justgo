@@ -57,6 +57,7 @@ export function OpenerStage({
   turn,
   disabled = false,
   covered = false,
+  paused = false,
   onBusyChange,
   onAction,
   onChangePlace,
@@ -68,6 +69,11 @@ export function OpenerStage({
   turn: number;
   disabled?: boolean;
   covered?: boolean;
+  /**
+   * The place sheet covers the stage. Its gestures stop, which also drops a
+   * pill tap the double tap would otherwise count as its first tap.
+   */
+  paused?: boolean;
   onBusyChange?: (busy: boolean) => void;
   // Resolve with the authoritative queue version, even when it did not advance.
   onAction: (direction: -1 | 1) => Promise<number | void>;
@@ -263,7 +269,7 @@ export function OpenerStage({
     );
   };
   const swipe = usePanGesture({
-    enabled: idle,
+    enabled: idle && !paused,
     activeOffsetY: [-12, 12],
     failOffsetX: [-24, 24],
     onUpdate: (event) => {
@@ -289,7 +295,7 @@ export function OpenerStage({
     },
   });
   const doubleTap = useTapGesture({
-    enabled: idle,
+    enabled: idle && !paused,
     numberOfTaps: 2,
     onDeactivate: (event) => {
       if (event.canceled || locked.get()) return;
@@ -340,12 +346,15 @@ export function OpenerStage({
               <VenueIcon
                 venue={venue}
                 size={15}
-                color={colors.text}
+                color={colors.openers.foreground}
                 strokeWidth={1.6}
               />
               <Text
                 maxFontSizeMultiplier={1.3}
-                style={[styles.placeLabel, { color: colors.text }]}
+                style={[
+                  styles.placeLabel,
+                  { color: colors.openers.foreground },
+                ]}
               >
                 {label}
               </Text>
@@ -353,7 +362,7 @@ export function OpenerStage({
                 <Path
                   d={chevron}
                   fill="none"
-                  stroke={colors.openers.hint}
+                  stroke={colors.openers.foreground}
                   strokeWidth={2}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -377,7 +386,7 @@ export function OpenerStage({
                 if (nativeEvent.actionName === 'skip') void commit(-1);
               }}
               maxFontSizeMultiplier={1.4}
-              style={[styles.text, { color: colors.text }]}
+              style={[styles.text, { color: colors.openers.foreground }]}
             >
               {card.text}
             </Text>
@@ -387,7 +396,7 @@ export function OpenerStage({
           <GestureRow
             label={accept}
             icon={heart}
-            color={colors.text}
+            color={colors.openers.foreground}
             gap={8}
             disabled={!idle}
             onPress={() => void commit(1)}
@@ -395,7 +404,7 @@ export function OpenerStage({
           <GestureRow
             label={skip}
             icon={['M12 20V5', 'm6 11 6-6 6 6']}
-            color={colors.openers.hint}
+            color={colors.openers.foreground}
             gap={5}
             disabled={!idle}
             onPress={() => void commit(-1)}

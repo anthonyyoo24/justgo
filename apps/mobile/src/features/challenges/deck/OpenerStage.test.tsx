@@ -126,6 +126,21 @@ it('shows one opener with its place pill and the two gestures', async () => {
   expect(mockTap.numberOfTaps).toBe(2);
 });
 
+it('stops both gestures while the place sheet is open, so a pill tap never starts a double tap', async () => {
+  const props = {
+    ...base,
+    cards,
+    turn: 0,
+    onAction: async () => {},
+  };
+  const screen = await render(<OpenerStage {...props} />);
+  expect([mockTap.enabled, mockPan.enabled]).toEqual([true, true]);
+  await screen.rerender(<OpenerStage {...props} paused />);
+  expect([mockTap.enabled, mockPan.enabled]).toEqual([false, false]);
+  await screen.rerender(<OpenerStage {...props} />);
+  expect([mockTap.enabled, mockPan.enabled]).toEqual([true, true]);
+});
+
 it('reports visual readiness once, after the opener has a size', async () => {
   const ready = jest.fn();
   const screen = await render(
@@ -451,23 +466,39 @@ it.each(['light', 'dark'] as const)(
       borderWidth: 1.5,
       minHeight: 36,
     });
+    // Anthony asked for every text and icon on the Openers page in white,
+    // in both themes, over the boards' ink and cream.
+    const white = '#FFFFFF';
+    expect(theme.openers.foreground).toBe(white);
     expect(style(screen.getByText('Cafe'))).toMatchObject({
-      color: theme.text,
+      color: white,
       fontSize: scaled(14, 1.3),
     });
     // W1S1LF and W1S1LFC set the opener in the 29pt display serif.
     expect(style(screen.getByTestId('opener-text'))).toMatchObject({
-      color: theme.text,
+      color: white,
       fontSize: scaled(29, 1.4),
       textAlign: 'center',
     });
     expect(style(screen.getByText(accept))).toMatchObject({
-      color: theme.text,
+      color: white,
       fontSize: scaled(15, 1.3),
     });
-    expect(style(screen.getByText(skip))).toMatchObject({
-      color: theme.openers.hint,
-    });
+    expect(style(screen.getByText(skip))).toMatchObject({ color: white });
+    // Every icon stroke: the pill's place icon and chevron, and both gesture
+    // icons.
+    const strokes = screen.container
+      .queryAll((node) => typeof node.props.stroke === 'string')
+      .map((node) => node.props.stroke as string);
+    expect(strokes.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(strokes)).toEqual(new Set([white]));
+    const fills = screen.container
+      .queryAll(
+        (node) =>
+          typeof node.props.fill === 'string' && node.props.fill !== 'none',
+      )
+      .map((node) => node.props.fill as string);
+    expect(fills.every((fill) => fill === white)).toBe(true);
   },
 );
 

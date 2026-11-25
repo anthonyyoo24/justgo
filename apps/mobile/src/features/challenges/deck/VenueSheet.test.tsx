@@ -1,4 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
+import { useState } from 'react';
+import type { Venue } from '@justgo/contracts';
 import { VenueSheet } from './VenueSheet';
 
 jest.mock('react-native-svg', () =>
@@ -31,20 +33,44 @@ it('asks where you are and offers the six places', async () => {
   expect(screen.getByRole('radio', { name: 'Cafe' })).toBeChecked();
 });
 
-it('saves the place and closes on one tap', async () => {
+it('saves a new place and stays open on it, so the person closes the sheet', async () => {
   const onSelect = jest.fn();
   const onClose = jest.fn();
-  const screen = await render(
-    <VenueSheet selected="cafe" onSelect={onSelect} onClose={onClose} />,
-  );
+  function Owner() {
+    const [selected, setSelected] = useState<Venue>('cafe');
+    return (
+      <VenueSheet
+        selected={selected}
+        onSelect={(venue) => {
+          onSelect(venue);
+          setSelected(venue);
+        }}
+        onClose={onClose}
+      />
+    );
+  }
+  const screen = await render(<Owner />);
   await fireEvent.press(screen.getByRole('radio', { name: 'Gym' }));
   await act(async () => {});
   expect(onSelect).toHaveBeenCalledWith('gym');
   expect(onSelect).toHaveBeenCalledTimes(1);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByTestId('venue-sheet')).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Gym' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'Cafe' })).not.toBeChecked();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Park' }));
+  expect(onSelect).toHaveBeenLastCalledWith('park');
+  expect(screen.getByRole('radio', { name: 'Park' })).toBeChecked();
+
+  await fireEvent.press(
+    screen.getByTestId('venue-sheet-scrim', { includeHiddenElements: true }),
+  );
   expect(onClose).toHaveBeenCalledTimes(1);
+  expect(onSelect).toHaveBeenCalledTimes(2);
 });
 
-it('closes without saving when the current place is tapped', async () => {
+it('neither saves nor closes when the current place is tapped', async () => {
   const onSelect = jest.fn();
   const onClose = jest.fn();
   const screen = await render(
@@ -53,5 +79,5 @@ it('closes without saving when the current place is tapped', async () => {
   await fireEvent.press(screen.getByRole('radio', { name: 'Cafe' }));
   await act(async () => {});
   expect(onSelect).not.toHaveBeenCalled();
-  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(onClose).not.toHaveBeenCalled();
 });

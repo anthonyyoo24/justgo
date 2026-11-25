@@ -21,11 +21,19 @@ export const placePill = (page: Page, place: string) =>
     exact: true,
   });
 
-/** Opens the place sheet from the pill, picks a place and waits for it to close. */
+/**
+ * Opens the place sheet from the pill and picks a place. The sheet stays open
+ * on the pick, so this closes it with a scrim tap and waits for it to leave.
+ */
 export async function choosePlace(page: Page, from: string, to: string) {
   await placePill(page, from).click();
   const sheet = page.getByTestId('venue-sheet');
   await sheet.getByRole('radio', { name: to, exact: true }).click();
+  // The sheet stays open on the pick.
+  await expect(sheet).toHaveCount(1);
+  await page
+    .getByTestId('venue-sheet-scrim')
+    .click({ position: { x: 20, y: 20 } });
   await expect(sheet).toHaveCount(0);
   await expect(placePill(page, to)).toBeVisible();
 }
