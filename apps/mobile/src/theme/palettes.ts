@@ -219,7 +219,7 @@ export type ThemeColors = {
    * (Anthony's note), the board's ink in cream.
    * `streakFill` and `streakBorder` hold the streak pill behind the fire. In
    * cream the board's peach pill vanished into the peach glow, so Anthony
-   * asked for it to stand apart; it takes the cream card fill and outline.
+   * asked for it to stand apart; it takes the Settings gear's fill.
    */
   openers: {
     control: string;
@@ -491,8 +491,8 @@ const cream: ThemeColors = {
     pillBorder: 'rgba(16, 44, 73, 0.22)',
     foreground: colors.ink,
     sheetText: colors.ink,
-    streakFill: '#FFFCF8',
-    streakBorder: '#E6D2C1',
+    streakFill: 'rgba(16, 44, 73, 0.07)',
+    streakBorder: 'rgba(16, 44, 73, 0)',
   },
   settings: {
     sectionLabel: '#C8603F',

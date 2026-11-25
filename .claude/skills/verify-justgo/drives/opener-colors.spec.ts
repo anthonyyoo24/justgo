@@ -74,12 +74,12 @@ for (const appearance of ['dark', 'light'] as const) {
     expect(icons.length).toBeGreaterThanOrEqual(6);
     for (const i of icons)
       expect(i, i.what).toMatchObject({ value: foreground });
-    // In cream the streak pill takes the card fill and outline so it stands
+    // In cream the streak pill takes the Settings gear's fill so it stands
     // apart from the peach glow (Anthony's note).
     if (appearance === 'light')
       expect(read.streakPill).toEqual({
-        fill: 'rgb(255, 252, 248)',
-        border: 'rgb(230, 210, 193)',
+        fill: 'rgba(16, 44, 73, 0.07)',
+        border: 'rgba(16, 44, 73, 0)',
       });
     // The fire is the board's gradient with its peach core.
     expect(flame.map((i) => i.value)).toEqual([
