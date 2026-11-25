@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -9,14 +10,19 @@ import {
 import {
   Animated,
   Easing,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   PanResponder,
   Platform,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type PanResponderInstance,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
+  type ScrollViewInstance,
   type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -125,15 +131,35 @@ function SheetPanel({
   bottomInset: number;
 }) {
   const surface = useRef<ViewInstance>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const viewport = useRef(0);
+  const [keyboardShown, setKeyboardShown] = useState(false);
   const { colors } = useTheme();
   const sheet = colors.bottomSheet;
   useModalIsolation(surface);
-  const { attach, panHandlers } = useDragToClose(
+  const { attach, grabberHandlers, contentHandlers, onScroll } = useDragToClose(
     offset,
     close,
     isClosing,
     reduceMotion,
   );
+  useEffect(() => {
+    const shown = () => setKeyboardShown(true);
+    const hidden = () => setKeyboardShown(false);
+    const subscriptions = [
+      Keyboard.addListener('keyboardWillShow', shown),
+      // iOS animates the sheet's frame with the keyboard, so a scroll from the
+      // first layout still sees the old height and stays put. Once the
+      // keyboard has opened, the frame has settled and the end can scroll up.
+      Keyboard.addListener('keyboardDidShow', () => {
+        shown();
+        scroll.current?.scrollToEnd({ animated: !reduceMotion });
+      }),
+      Keyboard.addListener('keyboardWillHide', hidden),
+      Keyboard.addListener('keyboardDidHide', hidden),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
+  }, [reduceMotion]);
   return (
     <Animated.View
       ref={surface}
@@ -164,29 +190,68 @@ function SheetPanel({
         ]}
       />
       {/* The drag sits inside the dialog so its escape stays its own. */}
-      <View ref={attach} {...panHandlers}>
-        <View
-          testID={`${testID}-grabber`}
-          aria-hidden
-          style={[styles.grabber, { backgroundColor: sheet.grabber }]}
-        />
-        {/* The boards keep 34 below the content, which a home indicator fills. */}
-        <View
-          testID={`${testID}-content`}
-          style={[styles.content, { paddingBottom: Math.max(34, bottomInset) }]}
-        >
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color: sheet.title }]}
+      <View ref={attach} style={styles.drag}>
+        {/* The strip around the grabber drags the sheet however far the content is scrolled. */}
+        <View testID={`${testID}-handle`} {...grabberHandlers}>
+          <View
+            testID={`${testID}-grabber`}
+            aria-hidden
+            style={[styles.grabber, { backgroundColor: sheet.grabber }]}
+          />
+        </View>
+        <View style={styles.drag} {...contentHandlers}>
+          {/*
+           * The keyboard leaves the panel only the space above it, which can be
+           * shorter than the content (the log sheet's chips wrap to three rows).
+           * The content then shrinks into that space and scrolls to its end, so
+           * the sheet's last button rises above the keyboard. Taps reach the
+           * content while the keyboard is up. It never bounces, so a drag down
+           * from its top moves the sheet rather than the content.
+           */}
+          <ScrollView
+            ref={scroll}
+            testID={`${testID}-scroll`}
+            style={styles.scroll}
+            keyboardShouldPersistTaps="handled"
+            alwaysBounceVertical={false}
+            bounces={false}
+            overScrollMode="never"
+            scrollEventThrottle={16}
+            onScroll={onScroll}
+            onLayout={(event) => {
+              const height = event.nativeEvent.layout.height;
+              if (height < viewport.current)
+                scroll.current?.scrollToEnd({ animated: !reduceMotion });
+              viewport.current = height;
+            }}
           >
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text style={[styles.subtitle, { color: sheet.subtitle }]}>
-              {subtitle}
-            </Text>
-          ) : null}
-          {typeof children === 'function' ? children({ close }) : children}
+            {/*
+             * The boards keep 34 below the content, which a home indicator fills.
+             * The keyboard covers the indicator, so only a small gap stays then.
+             */}
+            <View
+              testID={`${testID}-content`}
+              style={[
+                styles.content,
+                {
+                  paddingBottom: keyboardShown ? 16 : Math.max(34, bottomInset),
+                },
+              ]}
+            >
+              <Text
+                accessibilityRole="header"
+                style={[styles.title, { color: sheet.title }]}
+              >
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text style={[styles.subtitle, { color: sheet.subtitle }]}>
+                  {subtitle}
+                </Text>
+              ) : null}
+              {typeof children === 'function' ? children({ close }) : children}
+            </View>
+          </ScrollView>
         </View>
       </View>
     </Animated.View>
@@ -207,8 +272,11 @@ export function releaseCloses(dy: number, vy: number) {
  * The sheet follows a downward drag that starts anywhere on it, so a tap on
  * its content still reaches the content. A long enough drag or a flick
  * closes it, and a short one settles it back (at once with Reduce Motion).
- * Once the sheet is closing, a drag does nothing, so the slide away always
- * finishes and calls `onClose`.
+ * On the content, a drag that starts while it is scrolled down scrolls it
+ * instead, and the sheet stays where it is for the whole drag. The grabber's
+ * strip always drags the sheet. Once the sheet is
+ * closing, a drag does nothing, so the slide away always finishes and calls
+ * `onClose`.
  */
 function useDragToClose(
   offset: Animated.Value,
@@ -217,18 +285,41 @@ function useDragToClose(
   reduceMotion: boolean,
 ) {
   const latest = useRef({ close, isClosing, reduceMotion });
+  // How far the content is scrolled, and whether the touch began at its top.
+  const scroll = useRef({ y: 0, startedAtTop: true });
+  const onScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      scroll.current.y = event.nativeEvent.contentOffset.y;
+    },
+    [],
+  );
   useLayoutEffect(() => {
     latest.current = { close, isClosing, reduceMotion };
   }, [close, isClosing, reduceMotion]);
-  // Built once the view mounts, so one responder keeps a drag's state.
-  const [responder, setResponder] = useState<PanResponderInstance | null>(null);
+  // Built once the view mounts, so each responder keeps a drag's state.
+  const [responders, setResponders] = useState<{
+    grabber: PanResponderInstance;
+    content: PanResponderInstance;
+  } | null>(null);
   const attach = useCallback(
     (view: ViewInstance | null) => {
-      if (view) setResponder((made) => made ?? dragResponder(offset, latest));
+      if (view)
+        setResponders(
+          (made) =>
+            made ?? {
+              grabber: dragResponder(offset, latest, null),
+              content: dragResponder(offset, latest, scroll),
+            },
+        );
     },
     [offset],
   );
-  return { attach, panHandlers: responder?.panHandlers ?? {} };
+  return {
+    attach,
+    grabberHandlers: responders?.grabber.panHandlers ?? {},
+    contentHandlers: responders?.content.panHandlers ?? {},
+    onScroll,
+  };
 }
 
 function dragResponder(
@@ -238,6 +329,8 @@ function dragResponder(
     isClosing: () => boolean;
     reduceMotion: boolean;
   }>,
+  /** The content's scroll, or null for the grabber, which ignores it. */
+  scroll: RefObject<{ y: number; startedAtTop: boolean }> | null,
 ) {
   const closing = () => latest.current.isClosing();
   const settle = () => {
@@ -254,8 +347,17 @@ function dragResponder(
     }).start();
   };
   const downward = (dx: number, dy: number) =>
-    !closing() && dy > dragStart && dy > Math.abs(dx);
+    !closing() &&
+    (scroll?.current.startedAtTop ?? true) &&
+    dy > dragStart &&
+    dy > Math.abs(dx);
   return PanResponder.create({
+    // Claims no touch: it only notes whether this one began with the content
+    // at its top, so a scroll that reaches the top never turns into a drag.
+    onStartShouldSetPanResponderCapture: () => {
+      if (scroll) scroll.current.startedAtTop = scroll.current.y <= 0;
+      return false;
+    },
     onMoveShouldSetPanResponder: (_event, { dx, dy }) => downward(dx, dy),
     onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) =>
       downward(dx, dy),
@@ -292,6 +394,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: sheetRadius,
     borderTopRightRadius: sheetRadius,
   },
+  drag: { flexShrink: 1 },
   grabber: {
     alignSelf: 'center',
     marginTop: 10,
@@ -299,6 +402,7 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: 9,
   },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingTop: 18, paddingHorizontal: 24 },
   title: {
     fontFamily: fontFamilies.display,

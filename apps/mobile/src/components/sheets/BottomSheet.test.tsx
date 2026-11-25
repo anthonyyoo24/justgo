@@ -5,6 +5,8 @@ import {
   Dimensions,
   Easing,
   PanResponder,
+  Keyboard,
+  ScrollView,
   Text as NativeText,
   StyleSheet,
   type GestureResponderEvent,
@@ -291,12 +293,17 @@ describe('drag down', () => {
   const event = {} as GestureResponderEvent;
   const gesture = (dy: number, dx = 0, vy = 0) =>
     ({ dx, dy, vx: 0, vy }) as PanResponderGestureState;
+  // The sheet makes the grabber's responder first, then the content's.
   let handlers: PanResponderCallbacks = {};
+  let grabber: PanResponderCallbacks = {};
   beforeEach(() => {
     handlers = {};
+    grabber = {};
+    const made: PanResponderCallbacks[] = [];
     const create = PanResponder.create.bind(PanResponder);
     jest.spyOn(PanResponder, 'create').mockImplementation((config) => {
-      handlers = config;
+      made.push(config);
+      [grabber = {}, handlers = {}] = made.slice(-2);
       return create(config);
     });
   });
@@ -339,6 +346,33 @@ describe('drag down', () => {
     expect(claims(4)).toEqual([false, false]);
     expect(claims(-30)).toEqual([false, false]);
     expect(claims(12, 30)).toEqual([false, false]);
+  });
+
+  // A keyboard can leave the content scrolled to its end. A drag down there
+  // scrolls the content back, and the sheet stays put until a new touch
+  // starts with the content at its top.
+  it('leaves a drag that starts on scrolled content to the scroll, even once it reaches the top, and the grabber still drags', async () => {
+    const { screen } = await open();
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(screen.getByTestId('bottom-sheet-scroll'), {
+        nativeEvent: { contentOffset: { x: 0, y } },
+      });
+    const touch = () =>
+      handlers.onStartShouldSetPanResponderCapture?.(event, gesture(0));
+    const claims = (on = handlers) => [
+      on.onMoveShouldSetPanResponder?.(event, gesture(30)),
+      on.onMoveShouldSetPanResponderCapture?.(event, gesture(30)),
+    ];
+    await scrollTo(120);
+    // The start check only notes where the touch began. It never claims it.
+    expect(touch()).toBe(false);
+    expect(claims()).toEqual([false, false]);
+    grabber.onStartShouldSetPanResponderCapture?.(event, gesture(0));
+    expect(claims(grabber)).toEqual([true, true]);
+    await scrollTo(0);
+    expect(claims()).toEqual([false, false]);
+    expect(touch()).toBe(false);
+    expect(claims()).toEqual([true, true]);
   });
 
   it('follows the finger down and closes once the drag passes 80', async () => {
@@ -453,3 +487,129 @@ describe('drag down', () => {
     expect(releaseCloses(dy, vy)).toBe(closes);
   });
 });
+
+// Anthony's phone note on #652: the log sheet is taller than the space left
+// above the keyboard, so its end, Log it included, ran under the keyboard.
+it.each([
+  { reduceMotion: false, animated: true },
+  { reduceMotion: true, animated: false },
+])(
+  'scrolls to its end when the keyboard shortens it, with Reduce Motion $reduceMotion',
+  async ({ reduceMotion, animated }) => {
+    mockReduceMotion = reduceMotion;
+    const scrollToEnd = jest
+      .spyOn(ScrollView.prototype, 'scrollToEnd')
+      .mockImplementation(() => {});
+    try {
+      const press = jest.fn();
+      const screen = await render(
+        inTheme(
+          'dark',
+          <BottomSheet title="Log an approach" onClose={jest.fn()}>
+            <NativeText accessibilityRole="button" onPress={press}>
+              Log it
+            </NativeText>
+          </BottomSheet>,
+        ),
+      );
+      const scroll = screen.getByTestId('bottom-sheet-scroll');
+      // The panel caps the sheet at the space above the keyboard, and the
+      // content shrinks into it and scrolls instead of running off the end.
+      expect(style(scroll)).toMatchObject({ flexGrow: 0, flexShrink: 1 });
+      // A tap on the sheet's button works while the keyboard is up.
+      expect(scroll).toHaveProp('keyboardShouldPersistTaps', 'handled');
+      expect(screen.getByTestId('bottom-sheet-content')).toBeTruthy();
+
+      const layout = (height: number) =>
+        fireEvent(scroll, 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
+        });
+      await layout(470);
+      expect(scrollToEnd).not.toHaveBeenCalled();
+      // The keyboard opens and the sheet's viewport shrinks.
+      await layout(400);
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+      expect(scrollToEnd).toHaveBeenLastCalledWith({ animated });
+      // The keyboard closes and the viewport grows back: nothing to reveal.
+      await layout(470);
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Log it' }));
+      expect(press).toHaveBeenCalledTimes(1);
+    } finally {
+      scrollToEnd.mockRestore();
+    }
+  },
+);
+
+it.each([
+  { reduceMotion: false, animated: true },
+  { reduceMotion: true, animated: false },
+])(
+  'scrolls its end above the keyboard once the keyboard has opened, with Reduce Motion $reduceMotion',
+  async ({ reduceMotion, animated }) => {
+    mockReduceMotion = reduceMotion;
+    // The keyboard-avoiding view listens too, so each event calls every one.
+    const listeners = new Map<string, (() => void)[]>();
+    const emit = (event: string) =>
+      act(() => listeners.get(event)?.forEach((listener) => listener()));
+    let subscribed = 0;
+    let removed = 0;
+    const listen = Keyboard.addListener.bind(Keyboard);
+    const addListener = jest
+      .spyOn(Keyboard, 'addListener')
+      .mockImplementation((event, callback) => {
+        listeners.set(event, [
+          ...(listeners.get(event) ?? []),
+          callback as () => void,
+        ]);
+        subscribed += 1;
+        const subscription = listen(event, callback);
+        const unsubscribe = subscription.remove.bind(subscription);
+        jest.spyOn(subscription, 'remove').mockImplementation(() => {
+          removed += 1;
+          unsubscribe();
+        });
+        return subscription;
+      });
+    const scrollToEnd = jest
+      .spyOn(ScrollView.prototype, 'scrollToEnd')
+      .mockImplementation(() => {});
+    try {
+      const screen = await render(
+        inTheme(
+          'dark',
+          <BottomSheet title="Log an approach" onClose={jest.fn()}>
+            <NativeText accessibilityRole="button">Log it</NativeText>
+          </BottomSheet>,
+        ),
+      );
+      const content = () => style(screen.getByTestId('bottom-sheet-content'));
+      await fireEvent(screen.getByTestId('bottom-sheet-scroll'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 470 } },
+      });
+      expect(content().paddingBottom).toBe(34);
+
+      // On iOS the keyboard animates the sheet's frame, so the scroll waits
+      // until the keyboard has opened, whatever the layout reported first.
+      // The keyboard covers the home indicator, so only a small gap stays.
+      await emit('keyboardWillShow');
+      expect(content().paddingBottom).toBe(16);
+      expect(scrollToEnd).not.toHaveBeenCalled();
+      await emit('keyboardDidShow');
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+      expect(scrollToEnd).toHaveBeenLastCalledWith({ animated });
+
+      await emit('keyboardWillHide');
+      expect(content().paddingBottom).toBe(34);
+      await emit('keyboardDidHide');
+      expect(content().paddingBottom).toBe(34);
+
+      await screen.unmount();
+      expect(removed).toBe(subscribed);
+    } finally {
+      scrollToEnd.mockRestore();
+      addListener.mockRestore();
+    }
+  },
+);

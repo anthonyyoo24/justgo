@@ -195,6 +195,13 @@ export type ThemeColors = {
     selectedBorder: string;
     selectedText: string;
   };
+  /** A text field in a bottom sheet (phso): fill, border, typed and placeholder text. */
+  sheetField: {
+    fill: string;
+    border: string;
+    text: string;
+    placeholder: string;
+  };
   /**
    * The Openers page (W1S1LF, W1S1LFC): the round Settings button's fill, the
    * place pill's outline, and the muted color of the skip hint and the pill's
@@ -449,6 +456,12 @@ const cream: ThemeColors = {
     pillBorder: 'rgba(16, 44, 73, 0.22)',
     hint: '#4F6176',
   },
+  sheetField: {
+    fill: '#FFFCF8',
+    border: '#E0D2C5',
+    text: colors.ink,
+    placeholder: '#7A8A9B',
+  },
   settings: {
     sectionLabel: '#C8603F',
     card: '#FFFCF8',
@@ -652,6 +665,12 @@ const navy: ThemeColors = {
     control: 'rgba(249, 239, 232, 0.10)',
     pillBorder: 'rgba(249, 239, 232, 0.26)',
     hint: 'rgba(249, 239, 232, 0.66)',
+  },
+  sheetField: {
+    fill: 'rgba(249, 239, 232, 0.06)',
+    border: 'rgba(249, 239, 232, 0.16)',
+    text: colors.cream,
+    placeholder: '#8FA3B6',
   },
   settings: {
     sectionLabel: colors.peach,

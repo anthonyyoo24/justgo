@@ -2,6 +2,7 @@ import type {
   Attempt,
   ProgressCalendar,
   ProgressDayResponse,
+  Venue,
 } from '@justgo/contracts';
 import type { JournalState } from '../model';
 
@@ -18,6 +19,13 @@ const eligible = (state: JournalState) =>
   Object.values(state.journal.records).flatMap((record) =>
     record.rejected ? [] : [record.attempt],
   );
+/** The place of the latest saved completion, opener or logged, or null. */
+export function lastVenue(state: JournalState): Venue | null {
+  let latest: Attempt | undefined;
+  for (const attempt of eligible(state))
+    if (!latest || attempt.startedAt > latest.startedAt) latest = attempt;
+  return latest?.venue ?? null;
+}
 export function progressCalendar(
   state: JournalState,
   month: string,
