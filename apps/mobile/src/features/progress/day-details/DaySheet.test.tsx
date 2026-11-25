@@ -22,40 +22,55 @@ jest.mock('./entries/useEntryMotion', () =>
   jest.requireActual('./entries/useEntryMotion.ts'),
 );
 
-it('keeps the smaller close target absolute where board D2 places it while preserving the dirty-close guard', async () => {
-  const onClose = jest.fn();
-  const beforeClose = jest.fn<void, [() => void]>();
-  const screen = await render(
-    <DaySheet
-      date="2026-10-10"
-      loading={false}
-      error={false}
-      loadMoreError={false}
-      hasMore={false}
-      loadingMore={false}
-      fetching={false}
-      onClose={onClose}
-      beforeClose={beforeClose}
-    />,
-  );
-  const close = screen.getByTestId('day-sheet-close');
-  expect(close.props.accessibilityLabel).toBe('Close day details');
-  const closeStyle = StyleSheet.flatten(close.props.style);
-  expect(closeStyle.position).toBe('absolute');
-  expect(closeStyle.width).toBeCloseTo(44.8);
-  expect(closeStyle.height).toBeCloseTo(44.8);
-  expect(closeStyle.width).toBeGreaterThanOrEqual(44);
-  expect(closeStyle.height).toBeGreaterThanOrEqual(44);
-  // Board D2 centers the 36 circle 36 from the right edge and 45 below the
-  // sheet top.
-  expect(closeStyle.right + closeStyle.width / 2).toBeCloseTo(36);
-  expect(closeStyle.top + closeStyle.height / 2).toBeCloseTo(45);
-  await fireEvent.press(close);
-  expect(beforeClose).toHaveBeenCalledTimes(1);
-  expect(onClose).not.toHaveBeenCalled();
-  await act(() => beforeClose.mock.calls[0]![0]());
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
+// Anthony removed the X. The backdrop tap, VoiceOver's activate action on the
+// backdrop and the escape gesture still close, each through the dirty-close
+// guard.
+it.each(['tap', 'activate', 'escape'] as const)(
+  'has no close button and closes on a backdrop %s through the dirty-close guard',
+  async (gesture) => {
+    const onClose = jest.fn();
+    const beforeClose = jest.fn<void, [() => void]>();
+    const screen = await render(
+      <DaySheet
+        date="2026-10-10"
+        loading={false}
+        error={false}
+        loadMoreError={false}
+        hasMore={false}
+        loadingMore={false}
+        fetching={false}
+        onClose={onClose}
+        beforeClose={beforeClose}
+      />,
+    );
+    expect(
+      screen.queryByTestId('day-sheet-close', { includeHiddenElements: true }),
+    ).toBeNull();
+    const closers = screen.getAllByRole('button', {
+      name: 'Close day details',
+    });
+    expect(closers).toHaveLength(1);
+    const backdrop = closers[0]!;
+    expect(backdrop.props.testID).toBe('day-sheet-backdrop');
+    expect(backdrop.props.accessibilityActions).toEqual([{ name: 'activate' }]);
+    if (gesture === 'tap') await fireEvent.press(backdrop);
+    else if (gesture === 'activate')
+      await fireEvent(backdrop, 'accessibilityAction', {
+        nativeEvent: { actionName: 'activate' },
+      });
+    else
+      await fireEvent(
+        screen.container.queryAll(
+          (node) => node.props.accessibilityViewIsModal === true,
+        )[0]!,
+        'accessibilityEscape',
+      );
+    expect(beforeClose).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    await act(() => beforeClose.mock.calls[0]![0]());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  },
+);
 
 it('expands above the keyboard while keeping the header below the top safe area', async () => {
   const listeners: ((event: KeyboardEvent) => void)[] = [];
@@ -307,7 +322,7 @@ it('opens and closes immediately with reduced motion, including repeated show/la
       StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style)
         .transform,
     ).toEqual([{ translateY: 0 }]);
-    await fireEvent.press(screen.getByTestId('day-sheet-close'));
+    await fireEvent.press(screen.getByTestId('day-sheet-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(timing).not.toHaveBeenCalled();
   } finally {
@@ -342,7 +357,7 @@ it.each(['opening', 'closing'])(
         'show',
       );
       if (stage === 'closing')
-        await fireEvent.press(screen.getByTestId('day-sheet-close'));
+        await fireEvent.press(screen.getByTestId('day-sheet-backdrop'));
       mockReduceMotion = true;
       await screen.rerender(<DaySheet {...props} />);
       expect(onClose).toHaveBeenCalledTimes(stage === 'closing' ? 1 : 0);
@@ -382,7 +397,7 @@ it('ignores an exit callback delivered after its sheet unmounts', async () => {
         onClose={onClose}
       />,
     );
-    await fireEvent.press(screen.getByTestId('day-sheet-close'));
+    await fireEvent.press(screen.getByTestId('day-sheet-backdrop'));
     await screen.unmount();
     finish({ finished: true });
     expect(onClose).not.toHaveBeenCalled();
