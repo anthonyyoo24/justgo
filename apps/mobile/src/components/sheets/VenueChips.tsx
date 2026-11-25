@@ -39,6 +39,7 @@ export function VenueChips({
   onSelect,
   size = 'large',
   testID = 'venue-chips',
+  textColor,
 }: {
   /** The radio group's name: "Place" in VP2, "Where?" in the log sheet. */
   label: string;
@@ -46,6 +47,8 @@ export function VenueChips({
   onSelect: (venue: Venue) => void;
   size?: keyof typeof sizes;
   testID?: string;
+  /** The unpicked chips' text and icon, when a sheet asks for its own. */
+  textColor?: string;
 }) {
   const { colors } = useTheme();
   const chip = colors.venueChip;
@@ -64,7 +67,7 @@ export function VenueChips({
     >
       {venues.map((venue) => {
         const checked = venue.id === selected;
-        const color = checked ? chip.selectedText : chip.text;
+        const color = checked ? chip.selectedText : (textColor ?? chip.text);
         return (
           <Pressable
             key={venue.id}

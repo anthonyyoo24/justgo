@@ -40,6 +40,8 @@ export type BottomSheetControls = {
 type Props = {
   title: string;
   subtitle?: string;
+  /** The title's color, when a sheet's own board differs from the theme's. */
+  titleColor?: string;
   /** The dialog's name, when it differs from the title (VP2: "Choose a place"). */
   accessibilityLabel?: string;
   /** Called once the sheet has left the screen. Unmount the sheet then. */
@@ -117,6 +119,7 @@ export function BottomSheet(props: Props) {
 function SheetPanel({
   title,
   subtitle,
+  titleColor,
   accessibilityLabel,
   children,
   testID,
@@ -236,7 +239,7 @@ function SheetPanel({
           >
             <Text
               accessibilityRole="header"
-              style={[styles.title, { color: sheet.title }]}
+              style={[styles.title, { color: titleColor ?? sheet.title }]}
             >
               {title}
             </Text>
