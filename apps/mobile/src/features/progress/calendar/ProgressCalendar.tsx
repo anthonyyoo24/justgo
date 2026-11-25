@@ -640,8 +640,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     metricLabel: {
       fontFamily: fontFamilies.semibold,
-      fontSize: 10.5,
-      lineHeight: 11,
+      fontSize: 14.5,
+      lineHeight: 15,
       letterSpacing: 1.2,
       textTransform: 'uppercase',
       color: colors.progress.metricLabel,
@@ -650,8 +650,8 @@ const createStyles = (colors: ThemeColors) =>
     metricValue: {
       fontFamily: fontFamilies.display,
       fontWeight: '700',
-      fontSize: 22,
-      lineHeight: 26,
+      fontSize: 26,
+      lineHeight: 30,
       color: colors.text,
       textAlign: 'center',
     },
@@ -665,10 +665,10 @@ const createStyles = (colors: ThemeColors) =>
     },
     monthTitle: {
       fontFamily: fontFamilies.display,
-      fontSize: 20,
+      fontSize: 24,
       fontWeight: '700',
       letterSpacing: -0.3,
-      color: colors.text,
+      color: colors.progress.calendarText,
     },
     monthButtons: {
       flexDirection: 'row',
@@ -731,7 +731,10 @@ const createStyles = (colors: ThemeColors) =>
     dayNumber: { fontFamily: fontFamilies.medium, fontSize: 14 },
     idleNumber: { color: colors.progress.idleDay },
     futureNumber: { color: colors.faintText },
-    activeNumber: { color: colors.text, fontFamily: fontFamilies.bold },
+    activeNumber: {
+      color: colors.progress.calendarText,
+      fontFamily: fontFamilies.bold,
+    },
     badge: {
       position: 'absolute',
       top: -4,
