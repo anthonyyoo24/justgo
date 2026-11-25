@@ -414,11 +414,13 @@ it.each([
 
 // Anthony's phone note on #652: with the keyboard up the sheet rose and was
 // hard to leave. A drag down on the content lowers the keyboard, following
-// the finger on iOS, and closing the sheet takes the keyboard with it.
+// the finger on iOS, and closing the sheet takes the keyboard with it. Web
+// has no software keyboard, and its on-drag fires on any scroll, the sheet's
+// own scroll to its end included, which let go of the field while typing.
 it.each([
   { os: 'ios' as const, mode: 'interactive' },
   { os: 'android' as const, mode: 'on-drag' },
-  { os: 'web' as const, mode: 'on-drag' },
+  { os: 'web' as const, mode: 'none' },
 ])(
   'lowers the keyboard on a content drag on $os ($mode)',
   async ({ os, mode }) => {
