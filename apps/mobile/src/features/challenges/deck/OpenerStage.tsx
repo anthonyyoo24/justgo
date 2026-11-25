@@ -57,6 +57,7 @@ export function OpenerStage({
   turn,
   disabled = false,
   covered = false,
+  paused = false,
   onBusyChange,
   onAction,
   onChangePlace,
@@ -68,6 +69,11 @@ export function OpenerStage({
   turn: number;
   disabled?: boolean;
   covered?: boolean;
+  /**
+   * The place sheet covers the stage. Its gestures stop, which also drops a
+   * pill tap the double tap would otherwise count as its first tap.
+   */
+  paused?: boolean;
   onBusyChange?: (busy: boolean) => void;
   // Resolve with the authoritative queue version, even when it did not advance.
   onAction: (direction: -1 | 1) => Promise<number | void>;
@@ -263,7 +269,7 @@ export function OpenerStage({
     );
   };
   const swipe = usePanGesture({
-    enabled: idle,
+    enabled: idle && !paused,
     activeOffsetY: [-12, 12],
     failOffsetX: [-24, 24],
     onUpdate: (event) => {
@@ -289,7 +295,7 @@ export function OpenerStage({
     },
   });
   const doubleTap = useTapGesture({
-    enabled: idle,
+    enabled: idle && !paused,
     numberOfTaps: 2,
     onDeactivate: (event) => {
       if (event.canceled || locked.get()) return;

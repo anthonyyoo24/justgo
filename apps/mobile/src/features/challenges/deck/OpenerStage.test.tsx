@@ -126,6 +126,21 @@ it('shows one opener with its place pill and the two gestures', async () => {
   expect(mockTap.numberOfTaps).toBe(2);
 });
 
+it('stops both gestures while the place sheet is open, so a pill tap never starts a double tap', async () => {
+  const props = {
+    ...base,
+    cards,
+    turn: 0,
+    onAction: async () => {},
+  };
+  const screen = await render(<OpenerStage {...props} />);
+  expect([mockTap.enabled, mockPan.enabled]).toEqual([true, true]);
+  await screen.rerender(<OpenerStage {...props} paused />);
+  expect([mockTap.enabled, mockPan.enabled]).toEqual([false, false]);
+  await screen.rerender(<OpenerStage {...props} />);
+  expect([mockTap.enabled, mockPan.enabled]).toEqual([true, true]);
+});
+
 it('reports visual readiness once, after the opener has a size', async () => {
   const ready = jest.fn();
   const screen = await render(
