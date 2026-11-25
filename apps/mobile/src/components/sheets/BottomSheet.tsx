@@ -5,8 +5,10 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
+  type ScrollViewInstance,
   type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -81,6 +83,7 @@ export function BottomSheet(props: Props) {
         <SheetPanel
           {...props}
           testID={testID}
+          reduceMotion={reduceMotion}
           offset={offset}
           onLayout={open}
           close={close}
@@ -97,18 +100,22 @@ function SheetPanel({
   accessibilityLabel,
   children,
   testID,
+  reduceMotion,
   offset,
   onLayout,
   close,
   bottomInset,
 }: Props & {
   testID: string;
+  reduceMotion: boolean;
   offset: Animated.Value;
   onLayout: () => void;
   close: () => void;
   bottomInset: number;
 }) {
   const surface = useRef<ViewInstance>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const viewport = useRef(0);
   const { colors } = useTheme();
   const sheet = colors.bottomSheet;
   useModalIsolation(surface);
@@ -146,24 +153,45 @@ function SheetPanel({
         aria-hidden
         style={[styles.grabber, { backgroundColor: sheet.grabber }]}
       />
-      {/* The boards keep 34 below the content, which a home indicator fills. */}
-      <View
-        testID={`${testID}-content`}
-        style={[styles.content, { paddingBottom: Math.max(34, bottomInset) }]}
+      {/*
+       * The keyboard leaves the panel only the space above it, which can be
+       * shorter than the content (the log sheet's chips wrap to three rows).
+       * The content then shrinks into that space and scrolls to its end, so
+       * the sheet's last button stays above the keyboard. Taps reach the
+       * content while the keyboard is up.
+       */}
+      <ScrollView
+        ref={scroll}
+        testID={`${testID}-scroll`}
+        style={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        alwaysBounceVertical={false}
+        onLayout={(event) => {
+          const height = event.nativeEvent.layout.height;
+          if (height < viewport.current)
+            scroll.current?.scrollToEnd({ animated: !reduceMotion });
+          viewport.current = height;
+        }}
       >
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: sheet.title }]}
+        {/* The boards keep 34 below the content, which a home indicator fills. */}
+        <View
+          testID={`${testID}-content`}
+          style={[styles.content, { paddingBottom: Math.max(34, bottomInset) }]}
         >
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text style={[styles.subtitle, { color: sheet.subtitle }]}>
-            {subtitle}
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: sheet.title }]}
+          >
+            {title}
           </Text>
-        ) : null}
-        {typeof children === 'function' ? children({ close }) : children}
-      </View>
+          {subtitle ? (
+            <Text style={[styles.subtitle, { color: sheet.subtitle }]}>
+              {subtitle}
+            </Text>
+          ) : null}
+          {typeof children === 'function' ? children({ close }) : children}
+        </View>
+      </ScrollView>
     </Animated.View>
   );
 }
@@ -192,6 +220,7 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: 9,
   },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingTop: 18, paddingHorizontal: 24 },
   title: {
     fontFamily: fontFamilies.display,
