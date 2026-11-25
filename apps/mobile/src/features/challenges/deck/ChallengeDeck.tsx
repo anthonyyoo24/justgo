@@ -25,6 +25,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Venue } from '@justgo/contracts';
 import { useReduceMotion } from '../../../platform/motion/motion';
+import { useHapticFeedback } from '../../../platform/haptics/haptics';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies, challengeStyle } from '../../../theme/tokens';
 import {
@@ -63,6 +64,7 @@ export function ChallengeDeck({
   covered = false,
   onBusyChange,
   onAction,
+  onCommit,
   onVisualReady,
 }: {
   cards: readonly DeckCard[];
@@ -75,12 +77,18 @@ export function ChallengeDeck({
   onVisualReady?: (() => void) | undefined;
   // Resolve with the authoritative queue version, even when it did not advance.
   onAction: (direction: -1 | 1) => Promise<number | void>;
+  // Runs when a card is released or a button pressed, before the exit animation.
+  onCommit?: (direction: -1 | 1) => void;
 }) {
   const { width } = useWindowDimensions();
   const scale = challengeScale(width);
   const { colors: theme } = useTheme();
   const motion = useSharedValue(restingMotion(turn));
   const locked = useSharedValue(false);
+  // Which side of the commit line the drag is past: -1, 1, or 0 inside it.
+  const armed = useSharedValue<-1 | 0 | 1>(0);
+  const feedback = useHapticFeedback();
+  const tick = useCallback(() => feedback('selection'), [feedback]);
   const busy = useRef(false),
     alive = useRef(true);
   const [working, setWorking] = useState(false);
@@ -155,6 +163,7 @@ export function ChallengeDeck({
     locked.set(true);
     setWorking(true);
     onBusyChange?.(true);
+    onCommit?.(direction);
     const from = turn;
     const animation = new Promise<void>((resolve) => {
       if (reduced) {
@@ -194,7 +203,16 @@ export function ChallengeDeck({
     .activeOffsetX([-12, 12])
     .failOffsetY([-22, 22])
     .onUpdate((event) => {
-      if (!locked.get() && !reduced) {
+      if (locked.get()) return;
+      // Tick once as the drag crosses the line where a release would commit,
+      // and again if it is pulled back inside.
+      const x = event.translationX;
+      const side = Math.abs(x) >= deckMotion.distance ? (x > 0 ? 1 : -1) : 0;
+      if (side !== armed.get()) {
+        armed.set(side);
+        scheduleOnRN(tick);
+      }
+      if (!reduced) {
         motion.set({
           ...motion.get(),
           x: event.translationX,
@@ -218,6 +236,7 @@ export function ChallengeDeck({
       }
     })
     .onFinalize((_event, success) => {
+      armed.set(0);
       if (!success && !locked.get()) {
         motion.set(
           reduced

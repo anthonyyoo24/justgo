@@ -65,7 +65,7 @@ function ChallengeFlow() {
       : null);
   const repository = useJournal();
   const preparation = useWelcomePreparation();
-  const { active, onAction, finish, clear, presentedStart } =
+  const { active, onAction, onCommit, finish, clear, presentedStart } =
     useChallengeActivity();
   const state = useSyncExternalStore(
     challenges.subscribe,
@@ -186,6 +186,7 @@ function ChallengeFlow() {
             covered={!!active}
             onBusyChange={setMoving}
             onAction={onAction}
+            onCommit={onCommit}
             onVisualReady={
               preparation.active ? preparation.markReady : undefined
             }

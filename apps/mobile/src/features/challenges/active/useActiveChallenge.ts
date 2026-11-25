@@ -33,8 +33,9 @@ export function useActiveChallenge(
     current.current = null;
     if (alive.current) setActive(null);
   }, []);
-  const onAction = useCallback(
-    async (direction: -1 | 1) => {
+  /** The front queue when a swipe in `direction` would act now, else null. */
+  const actionable = useCallback(
+    (direction: -1 | 1) => {
       const state = controller.getSnapshot();
       const queue = state.queues[state.selected];
       if (
@@ -45,22 +46,38 @@ export function useActiveChallenge(
         !queue?.cards.length ||
         (direction === 1 && !canStart())
       )
-        return;
+        return null;
+      return { selected: state.selected, queue };
+    },
+    [controller, canStart],
+  );
+  // The deck calls this the moment a card is released, before its exit
+  // animation, so the tap lands with the gesture. A refused swipe stays silent.
+  const onCommit = useCallback(
+    (direction: -1 | 1) => {
+      if (actionable(direction))
+        feedback(direction === 1 ? 'accept' : 'decline');
+    },
+    [actionable, feedback],
+  );
+  const onAction = useCallback(
+    async (direction: -1 | 1) => {
+      const target = actionable(direction);
+      if (!target) return;
       if (direction === -1) controller.skip();
       else {
         const start = {
-          card: { ...queue.cards[0]! },
+          card: { ...target.queue.cards[0]! },
           startedAt: new Date(now()).toISOString(),
           startTimeZone: timeZone(),
-          turn: queue.turn,
+          turn: target.queue.turn,
         };
         current.current = start;
         setActive(start);
-        feedback('accept');
       }
-      return controller.getSnapshot().queues[state.selected]?.turn;
+      return controller.getSnapshot().queues[target.selected]?.turn;
     },
-    [controller, canStart, now, timeZone, feedback],
+    [controller, actionable, now, timeZone],
   );
   const finish = useCallback(
     async (outcome: 'completed' | 'given_up') => {
@@ -86,5 +103,5 @@ export function useActiveChallenge(
     },
     [controller, clear, feedback],
   );
-  return { active, onAction, finish, clear };
+  return { active, onAction, onCommit, finish, clear };
 }

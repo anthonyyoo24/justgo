@@ -83,9 +83,14 @@ let mockReduceMotion = false;
 jest.mock('../../../platform/motion/motion', () => ({
   useReduceMotion: () => mockReduceMotion,
 }));
+const mockFeedback = jest.fn();
+jest.mock('../../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 beforeEach(() => {
   mockReduceMotion = false;
   mockPanCallbacks = {};
+  mockFeedback.mockClear();
 });
 const cards = [
   { id: '1', text: 'Say hello.' },
@@ -806,3 +811,88 @@ it.each(['streets', 'park', 'gym', 'cafe', 'bookstore', 'bars'] as const)(
     }
   },
 );
+
+it.each([false, true])(
+  'ticks as a drag crosses the commit line and again when pulled back (reduced motion: %s)',
+  async (reduced) => {
+    mockReduceMotion = reduced;
+    const screen = await render(
+      <ChallengeDeck
+        cards={cards}
+        venue="cafe"
+        label="Cafe"
+        turn={0}
+        onAction={async () => {}}
+      />,
+    );
+    const drag = (translationX: number) =>
+      mockPanCallbacks.onUpdate!({
+        translationX,
+        translationY: 0,
+        velocityX: 0,
+      });
+    await act(() => {
+      drag(40);
+      drag(79);
+    });
+    expect(mockFeedback).not.toHaveBeenCalled();
+    await act(() => {
+      drag(80);
+      drag(140);
+    });
+    expect(mockFeedback.mock.calls).toEqual([['selection']]);
+    await act(() => drag(60));
+    expect(mockFeedback).toHaveBeenCalledTimes(2);
+    // Crossing straight to the other side is one tick per line.
+    await act(() => {
+      drag(-90);
+      mockPanCallbacks.onFinalize!(
+        { translationX: -90, translationY: 0, velocityX: 0 },
+        false,
+      );
+    });
+    expect(mockFeedback).toHaveBeenCalledTimes(3);
+    // A new drag starts inside the line again.
+    await act(() => drag(-90));
+    expect(mockFeedback).toHaveBeenCalledTimes(4);
+    await screen.unmount();
+  },
+);
+
+it('reports a commit before the exit animation and stays silent when refused', async () => {
+  let finishExit!: (done: boolean) => void;
+  jest.mocked(withTiming).mockImplementationOnce((to, _config, callback) => {
+    finishExit = callback!;
+    return to;
+  });
+  const order: string[] = [];
+  const onCommit = jest.fn((direction: -1 | 1) => {
+    order.push(`commit ${direction}`);
+  });
+  const onAction = jest.fn(async (direction: -1 | 1) => {
+    order.push(`action ${direction}`);
+  });
+  const props = {
+    cards,
+    venue: 'cafe' as const,
+    label: 'Cafe',
+    turn: 0,
+    onAction,
+    onCommit,
+  };
+  const screen = await render(<ChallengeDeck {...props} />);
+  await act(async () =>
+    mockPanCallbacks.onEnd!({
+      translationX: 100,
+      translationY: 0,
+      velocityX: 0,
+    }),
+  );
+  expect(order).toEqual(['commit 1']);
+  await act(async () => finishExit(true));
+  expect(order).toEqual(['commit 1', 'action 1']);
+  await screen.rerender(<ChallengeDeck {...props} disabled />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Skip challenge' }));
+  expect(onCommit).toHaveBeenCalledTimes(1);
+  await screen.unmount();
+});
