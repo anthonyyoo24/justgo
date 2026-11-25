@@ -632,8 +632,9 @@ const styles = StyleSheet.create({
   },
   dayTitle: {
     fontFamily: fontFamilies.display,
-    fontSize: 19,
-    lineHeight: 23,
+    // Anthony asked for the date 4pt bigger than board D2's 19.
+    fontSize: 23,
+    lineHeight: 27,
     fontWeight: '700',
     letterSpacing: -0.3,
     textAlign: 'center',
