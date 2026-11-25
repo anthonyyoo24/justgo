@@ -84,7 +84,7 @@ it.each(['light', 'dark'] as const)(
       foreground,
     );
     // In cream the board's peach pill vanished into the peach glow, so it
-    // takes the cream card fill and outline (Anthony's note).
+    // takes the Settings gear's fill and no outline (Anthony's note).
     if (appearance === 'light')
       expect(theme.openers).toMatchObject({
         streakFill: 'rgba(16, 44, 73, 0.07)',
