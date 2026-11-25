@@ -21,7 +21,12 @@ import { ScaledText as Text } from '../../../components/typography/ScaledText';
 import { useReduceMotion } from '../../../platform/motion/motion';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
-import { openerMotion, openerRest, swipedUp } from './opener-motion';
+import {
+  openerMotion,
+  openerRest,
+  releaseExit,
+  swipedUp,
+} from './opener-motion';
 
 export type DeckCard = { id: string; text: string };
 
@@ -30,6 +35,8 @@ const heart =
 const chevron = 'm6 9 6 6 6-6';
 const easeOut = Easing.bezier(0.22, 1, 0.36, 1);
 const easeIn = Easing.bezier(0.5, 0, 0.75, 0);
+// Starts at `releaseSlope` times its average speed (see `releaseExit`).
+const releaseEase = Easing.out(Easing.quad);
 const accept = 'Double tap to accept';
 const skip = 'Swipe up to skip';
 
@@ -73,6 +80,11 @@ export function OpenerStage({
   const fade = useSharedValue(1);
   const grow = useSharedValue(1);
   const locked = useSharedValue(false);
+  // Exits are numbered so the action waits for its own exit, whichever
+  // thread started it and whichever thread hears of it first.
+  const exits = useSharedValue(0);
+  const exitsDone = useRef(0);
+  const waiting = useRef<{ id: number; resolve: () => void } | null>(null);
   const busy = useRef(false),
     alive = useRef(true);
   const [working, setWorking] = useState(false);
@@ -171,10 +183,46 @@ export function OpenerStage({
     onBusyChange,
   ]);
 
-  async function commit(direction: -1 | 1) {
+  function exitFinished(id: number) {
+    exitsDone.current = Math.max(exitsDone.current, id);
+    const wait = waiting.current;
+    if (wait && wait.id <= id) {
+      waiting.current = null;
+      wait.resolve();
+    }
+  }
+
+  // Starts an opener's exit and returns its number. A released swipe calls
+  // this on the UI thread in the frame the finger lifts, so the opener keeps
+  // moving from where it was let go instead of waiting for JavaScript.
+  const leave = (
+    direction: -1 | 1,
+    release?: { to: number; duration: number },
+  ) => {
+    'worklet';
+    const id = exits.get() + 1;
+    exits.set(id);
+    const timing = release
+      ? { duration: release.duration, easing: releaseEase }
+      : { duration: openerMotion.leave, easing: easeIn };
+    if (direction === 1) grow.set(withTiming(openerMotion.acceptGrow, timing));
+    else lift.set(withTiming(release?.to ?? openerMotion.skipTo, timing));
+    fade.set(
+      withTiming(0, timing, () => {
+        // Reduced Motion can cancel an exit in flight. Finish its wait so
+        // the action still finishes; unmount is fenced below.
+        scheduleOnRN(exitFinished, id);
+      }),
+    );
+    return id;
+  };
+
+  // `started` is the number of an exit the swipe already began, or 0.
+  async function commit(direction: -1 | 1, started = 0) {
     if (busy.current) return;
     if (disabled || !cards.length) {
       locked.set(false);
+      if (started) settle();
       return;
     }
     busy.current = true;
@@ -183,20 +231,13 @@ export function OpenerStage({
     onBusyChange?.(true);
     const from = turn;
     await new Promise<void>((resolve) => {
-      if (reduced) {
+      if (reduced && !started) {
         resolve();
         return;
       }
-      const leave = { duration: openerMotion.leave, easing: easeIn };
-      if (direction === 1) grow.set(withTiming(openerMotion.acceptGrow, leave));
-      else lift.set(withTiming(openerMotion.skipTo, leave));
-      fade.set(
-        withTiming(0, leave, () => {
-          // Reduced Motion can cancel an exit in flight. Resolve its wait so
-          // the action still finishes; unmount is fenced below.
-          scheduleOnRN(resolve);
-        }),
-      );
+      const id = started || leave(direction);
+      if (exitsDone.current >= id) resolve();
+      else waiting.current = { id, resolve };
     });
     if (!alive.current) return;
     let to = from;
@@ -237,7 +278,10 @@ export function OpenerStage({
       if (locked.get()) return;
       if (!event.canceled && swipedUp(event.translationY, event.velocityY)) {
         locked.set(true);
-        scheduleOnRN(commit, -1);
+        const started = reduced
+          ? 0
+          : leave(-1, releaseExit(event.translationY, event.velocityY));
+        scheduleOnRN(commit, -1, started);
       } else settle();
     },
     onFinalize: (event) => {
@@ -250,7 +294,7 @@ export function OpenerStage({
     onDeactivate: (event) => {
       if (event.canceled || locked.get()) return;
       locked.set(true);
-      scheduleOnRN(commit, 1);
+      scheduleOnRN(commit, 1, 0);
     },
   });
   const gestures = useCompetingGestures(swipe, doubleTap);

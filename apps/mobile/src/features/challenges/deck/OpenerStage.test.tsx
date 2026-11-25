@@ -2,7 +2,12 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Dimensions, StyleSheet } from 'react-native';
 import { cancelAnimation, withTiming } from 'react-native-reanimated';
 import { OpenerStage } from './OpenerStage';
-import { openerMotion, swipedUp } from './opener-motion';
+import {
+  openerMotion,
+  releaseExit,
+  releaseSlope,
+  swipedUp,
+} from './opener-motion';
 import { themes } from '../../../theme/palettes';
 import { AppearanceContext } from '../../../platform/appearance/appearance';
 
@@ -49,7 +54,7 @@ jest.mock('react-native-reanimated', () => {
     },
     useAnimatedStyle: () => ({}),
     cancelAnimation: jest.fn(),
-    Easing: { bezier: () => 0 },
+    Easing: { bezier: () => 0, out: () => 0, quad: 0 },
     withTiming: jest.fn(
       (to: unknown, _config: unknown, callback?: (done: boolean) => void) => {
         callback?.(true);
@@ -58,11 +63,16 @@ jest.mock('react-native-reanimated', () => {
     ),
   };
 });
+// Set to a list to hold JavaScript-thread calls until the test runs them.
+let mockQueuedOnRN: (() => void)[] | null = null;
 jest.mock('react-native-worklets', () => ({
   scheduleOnRN: (
     callback: (...mockArgs: unknown[]) => void,
     ...args: unknown[]
-  ) => callback(...args),
+  ) => {
+    if (mockQueuedOnRN) mockQueuedOnRN.push(() => callback(...args));
+    else callback(...args);
+  },
 }));
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../../test-support/svg'),
@@ -73,6 +83,7 @@ jest.mock('../../../platform/motion/motion', () => ({
 }));
 beforeEach(() => {
   mockReduceMotion = false;
+  mockQueuedOnRN = null;
   mockPan = {};
   mockTap = {};
   jest.mocked(withTiming).mockClear();
@@ -177,6 +188,35 @@ it.each([false, true])(
     expect(withTiming).toHaveBeenCalledTimes(reduced ? 0 : 5);
   },
 );
+
+it('starts a released skip in the release frame, from the finger, at its speed', async () => {
+  const onAction = jest.fn(async () => 1);
+  await render(
+    <OpenerStage {...base} cards={cards} turn={0} onAction={onAction} />,
+  );
+  const release = { translationY: -90, velocityY: -1000 };
+  mockQueuedOnRN = [];
+  mockPan.onUpdate!(release);
+  jest.mocked(withTiming).mockClear();
+  mockPan.onDeactivate!({ ...release, canceled: false });
+  // Before JavaScript hears of the release, the opener is already leaving:
+  // on up from where the finger let go and fading with the move, with no
+  // settle or return first.
+  const exit = releaseExit(release.translationY, release.velocityY);
+  const calls = jest.mocked(withTiming).mock.calls;
+  expect(calls.map(([to]) => to)).toEqual([exit.to, 0]);
+  expect(exit.to).toBeLessThan(release.translationY);
+  for (const [, config] of calls)
+    expect(config).toMatchObject({ duration: exit.duration });
+  expect(onAction).not.toHaveBeenCalled();
+  const queued = mockQueuedOnRN;
+  mockQueuedOnRN = null;
+  await act(async () => queued.forEach((run) => run()));
+  // The action does not start a second exit.
+  expect(withTiming).toHaveBeenCalledTimes(2);
+  expect(onAction).toHaveBeenCalledTimes(1);
+  expect(onAction).toHaveBeenCalledWith(-1);
+});
 
 it('does not skip on a pull down or a canceled drag', async () => {
   const onAction = jest.fn(async () => 1);
@@ -440,4 +480,22 @@ it.each([
   [80, -900, false],
 ])('treats a drag of %s at %s pt/s as a skip: %s', (y, velocity, skips) => {
   expect(swipedUp(y, velocity)).toBe(skips);
+});
+
+it.each([
+  [-90, -1000, -160, 140],
+  [-90, 0, -160, openerMotion.leave],
+  [-72, -300, -142, openerMotion.leave],
+  [-200, -500, -270, openerMotion.leave],
+  [-80, -5000, -150, openerMotion.flickLeave],
+])(
+  'continues a release at %s, %s pt/s up to %s over %s ms',
+  (y, velocity, to, duration) => {
+    expect(releaseExit(y, velocity)).toEqual({ to, duration });
+  },
+);
+
+it('starts a released exit at the finger speed when the timing allows', () => {
+  const { to, duration } = releaseExit(-90, -1000);
+  expect(((releaseSlope * (-90 - to)) / duration) * 1000).toBeCloseTo(1000);
 });
