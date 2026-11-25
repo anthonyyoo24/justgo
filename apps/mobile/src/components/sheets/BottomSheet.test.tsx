@@ -6,6 +6,7 @@ import {
   Easing,
   PanResponder,
   Keyboard,
+  Platform,
   ScrollView,
   Text as NativeText,
   StyleSheet,
@@ -613,3 +614,91 @@ it.each([
     }
   },
 );
+
+// Anthony's phone note on #652: with the keyboard up the sheet rose and was
+// hard to leave. A drag down on the content lowers the keyboard, following
+// the finger on iOS, and closing the sheet takes the keyboard with it. Web
+// has no software keyboard, and its on-drag fires on any scroll, the sheet's
+// own scroll to its end included, which let go of the field while typing.
+it.each([
+  { os: 'ios' as const, mode: 'interactive' },
+  { os: 'android' as const, mode: 'on-drag' },
+  { os: 'web' as const, mode: 'none' },
+])(
+  'lowers the keyboard on a content drag on $os ($mode)',
+  async ({ os, mode }) => {
+    jest.replaceProperty(Platform, 'OS', os);
+    const listeners = new Map<string, (() => void)[]>();
+    const emit = (event: string) =>
+      act(() => listeners.get(event)?.forEach((listener) => listener()));
+    const listen = Keyboard.addListener.bind(Keyboard);
+    const addListener = jest
+      .spyOn(Keyboard, 'addListener')
+      .mockImplementation((event, callback) => {
+        listeners.set(event, [
+          ...(listeners.get(event) ?? []),
+          callback as () => void,
+        ]);
+        return listen(event, callback);
+      });
+    try {
+      const screen = await render(inTheme('dark', placeSheet()));
+      const scroll = () => screen.getByTestId('bottom-sheet-scroll');
+      expect(scroll()).toHaveProp('keyboardDismissMode', mode);
+      // A tap on the sheet's empty area lowers the keyboard, and a tap on a
+      // chip or button still reaches it.
+      expect(scroll()).toHaveProp('keyboardShouldPersistTaps', 'handled');
+      // With no keyboard, the content stays still when it fits.
+      expect(scroll()).toHaveProp('alwaysBounceVertical', false);
+      // With the keyboard up, a drag registers even when the content fits,
+      // so it can always lower the keyboard.
+      await emit('keyboardWillShow');
+      expect(scroll()).toHaveProp('alwaysBounceVertical', true);
+      await emit('keyboardDidHide');
+      expect(scroll()).toHaveProp('alwaysBounceVertical', false);
+    } finally {
+      addListener.mockRestore();
+    }
+  },
+);
+
+it('lowers the keyboard as it closes, whatever closes it', async () => {
+  const dismiss = jest.spyOn(Keyboard, 'dismiss');
+  try {
+    const onClose = jest.fn();
+    const screen = await render(inTheme('dark', placeSheet(onClose)));
+    expect(dismiss).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('bottom-sheet-scrim', hidden));
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    const escape = await render(inTheme('dark', placeSheet()));
+    await fireEvent(escape.getByTestId('bottom-sheet'), 'accessibilityEscape');
+    expect(dismiss).toHaveBeenCalledTimes(2);
+
+    const back = await render(inTheme('dark', placeSheet()));
+    await act(() =>
+      back.container
+        .queryAll((node) => node.type === 'Modal')[0]!
+        .props.onRequestClose(),
+    );
+    expect(dismiss).toHaveBeenCalledTimes(3);
+
+    const button = await render(
+      inTheme(
+        'dark',
+        <BottomSheet title="Log an approach" onClose={jest.fn()}>
+          {({ close }) => (
+            <NativeText accessibilityRole="button" onPress={close}>
+              Log it
+            </NativeText>
+          )}
+        </BottomSheet>,
+      ),
+    );
+    await fireEvent.press(button.getByRole('button', { name: 'Log it' }));
+    expect(dismiss).toHaveBeenCalledTimes(4);
+  } finally {
+    dismiss.mockRestore();
+  }
+});
