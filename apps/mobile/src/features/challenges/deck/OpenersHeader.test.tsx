@@ -66,6 +66,8 @@ it.each(['light', 'dark'] as const)(
       backgroundColor: theme.openers.streakFill,
       borderColor: theme.openers.streakBorder,
       borderWidth: 1.5,
+      paddingLeft: 7.5,
+      paddingRight: 13.5,
       minHeight: 46,
     });
     expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveStyle({
