@@ -197,7 +197,7 @@ it('keeps the current slide when day data arrives and a show event arrives durin
     expect(timing).toHaveBeenCalledTimes(1);
     expect(reset).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByTestId('day-sheet-close'));
+    await fireEvent.press(screen.getByTestId('day-sheet-backdrop'));
     expect(timing).toHaveBeenCalledTimes(2);
     expect(timing.mock.calls[1]![1]).toMatchObject({ duration: 220 });
     await fireEvent(
@@ -258,7 +258,7 @@ it('starts a fresh slide for each active day and when reopening the same day', a
   }
 });
 
-it('centers the date heading in a wrapping title above the entry list', async () => {
+it('centers the date heading on one line above the entry list', async () => {
   const screen = await render(
     <ProgressView
       month="2026-09"
@@ -276,17 +276,24 @@ it('centers the date heading in a wrapping title above the entry list', async ()
   const title = screen.getByRole('header', {
     name: 'Wednesday, September 30',
   });
-  // Keep the month and number together instead of orphaning "30" on its own line.
-  expect(title.props.children).toBe('Wednesday, September\u00a030');
-  // A narrow screen or larger system text may wrap the date instead of cutting it.
-  expect(title.props.numberOfLines).toBeUndefined();
+  expect(title.props.children).toBe('Wednesday, September 30');
+  // Anthony: the date stays on one line at full size. It never shrinks to fit,
+  // and Dynamic Type grows it only as far as the longest date still fits a 375
+  // wide phone.
+  expect(title.props.numberOfLines).toBe(1);
+  expect(title.props.adjustsFontSizeToFit).toBeUndefined();
+  expect(title.props.minimumFontScale).toBeUndefined();
+  expect(title.props.maxFontSizeMultiplier).toBe(1.15);
+  // With no close button, the date spans the sheet's full content width.
+  expect(
+    StyleSheet.flatten(screen.getByTestId('day-title-text-layer').props.style),
+  ).toEqual({ marginTop: -6 });
   // Anthony: the date is 4pt bigger than board D2's 19.
   expect(title).toHaveStyle({
     fontSize: 23,
     lineHeight: 27,
     textAlign: 'center',
   });
-  expect(screen.getByTestId('day-title-text-layer')).toBeTruthy();
   expect(
     screen.queryByTestId('day-title-underline-layer', {
       includeHiddenElements: true,
@@ -332,7 +339,7 @@ it('clears the backdrop immediately when the sheet close button is pressed', asy
     backgroundColor: themes.dark.colors.groundSheet.scrim,
   });
 
-  await fireEvent.press(screen.getByTestId('day-sheet-close'));
+  await fireEvent.press(screen.getByTestId('day-sheet-backdrop'));
   expect(backdrop).toHaveStyle({ backgroundColor: 'transparent' });
   expect(actions.onCloseDay).not.toHaveBeenCalled();
   await waitFor(() => expect(actions.onCloseDay).toHaveBeenCalledTimes(1));
