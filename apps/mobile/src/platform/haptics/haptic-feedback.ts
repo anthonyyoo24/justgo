@@ -1,12 +1,24 @@
 import { AppState, Platform, TurboModuleRegistry } from 'react-native';
-import type { HapticAdapter } from './haptics';
+import type { HapticAdapter, HapticFeedback } from './haptics';
+
+type Pulsar = typeof import('react-native-pulsar');
+
+// The weight of each tap follows the weight of the action, so a changed choice
+// never feels like committing to a challenge. Real completion plays Batter;
+// `completed` here is only the four-tap development comparison.
+const systemTap = {
+  accept: 'impactHeavy',
+  completed: 'impactHeavy',
+  decline: 'impactSoft',
+  selection: 'selection',
+} as const satisfies Record<HapticFeedback, keyof Pulsar['Presets']['System']>;
 
 function loadPulsar() {
   if (Platform.OS !== 'ios' || !TurboModuleRegistry.get('RNPulsar'))
     return null;
   // Pulsar enforces its native module at import time. Older binaries must
   // remain usable without loading that SDK or producing tactile feedback.
-  return require('react-native-pulsar') as typeof import('react-native-pulsar');
+  return require('react-native-pulsar') as Pulsar;
 }
 
 export const hapticAdapter: HapticAdapter = {
@@ -18,8 +30,6 @@ export const hapticAdapter: HapticAdapter = {
     }
   },
   async play(feedback, stillAllowed) {
-    // One system heavy tap for deliberate input. The four-tap development
-    // comparison uses the same Pulsar call; real completion defaults to Batter.
     const pulses = feedback === 'completed' ? 4 : 1;
     for (let pulse = 0; pulse < pulses; pulse++) {
       if (
@@ -31,7 +41,7 @@ export const hapticAdapter: HapticAdapter = {
       const sdk = loadPulsar();
       if (!sdk) return;
       sdk.Settings.enableSound(false);
-      sdk.Presets.System.impactHeavy();
+      sdk.Presets.System[systemTap[feedback]]();
       if (pulse < pulses - 1)
         await new Promise<void>((resolve) => setTimeout(resolve, 70));
     }
