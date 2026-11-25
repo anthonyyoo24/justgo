@@ -28,11 +28,17 @@ export const openerRest = { lift: 0, fade: 1, grow: 1 } as const;
 const skipDistance = 72;
 const skipVelocity = 700;
 
+/** Whether a drag is far enough up that letting go skips at any speed. */
+export function pastSkipLine(translationY: number) {
+  'worklet';
+  return translationY <= -skipDistance;
+}
+
 /** Whether a released vertical drag skips: far enough up, or flicked up. */
 export function swipedUp(translationY: number, velocityY: number) {
   'worklet';
   return (
-    translationY <= -skipDistance ||
+    pastSkipLine(translationY) ||
     (translationY < -16 && velocityY <= -skipVelocity)
   );
 }
