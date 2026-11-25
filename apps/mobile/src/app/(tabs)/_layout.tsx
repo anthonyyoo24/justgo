@@ -78,6 +78,11 @@ export default function TabLayout() {
     // Every label, icon and the "+" stay white in both themes and both states,
     // in Inter; iOS still draws the glass and the selection.
     const content = baseColors.white;
+    // iOS 26 glass recolors unselected items to contrast with what is behind
+    // the bar. Its dark style keeps them light, so white reads everywhere.
+    const nativeProps = {
+      ios: { experimental_userInterfaceStyle: 'dark' },
+    } as const;
     return (
       <>
         <NativeTabs
@@ -88,7 +93,11 @@ export default function TabLayout() {
             selected: { color: content, fontFamily: fontFamilies.bold },
           }}
         >
-          <NativeTabs.Trigger name="index" contentStyle={contentStyle}>
+          <NativeTabs.Trigger
+            name="index"
+            contentStyle={contentStyle}
+            unstable_nativeProps={nativeProps}
+          >
             <NativeTabs.Trigger.Icon
               src={require('../../../assets/tab-icons/openers.png')}
               renderingMode="template"
@@ -97,7 +106,11 @@ export default function TabLayout() {
               {tabs.index.label}
             </NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="progress" contentStyle={contentStyle}>
+          <NativeTabs.Trigger
+            name="progress"
+            contentStyle={contentStyle}
+            unstable_nativeProps={nativeProps}
+          >
             <NativeTabs.Trigger.Icon
               src={require('../../../assets/tab-icons/progress.png')}
               renderingMode="template"
@@ -110,6 +123,7 @@ export default function TabLayout() {
             name="log"
             role="search"
             disabled
+            unstable_nativeProps={nativeProps}
             accessibilityLabel={logApproachLabel}
             testID="log-approach-tab"
             listeners={{ tabPress: () => setLogging(true) }}
