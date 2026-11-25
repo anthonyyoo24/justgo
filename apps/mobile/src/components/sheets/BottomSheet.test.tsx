@@ -4,6 +4,7 @@ import {
   Animated,
   Dimensions,
   Easing,
+  Keyboard,
   ScrollView,
   Text as NativeText,
   StyleSheet,
@@ -334,6 +335,78 @@ it.each([
       expect(press).toHaveBeenCalledTimes(1);
     } finally {
       scrollToEnd.mockRestore();
+    }
+  },
+);
+
+it.each([
+  { reduceMotion: false, animated: true },
+  { reduceMotion: true, animated: false },
+])(
+  'scrolls its end above the keyboard once the keyboard has opened, with Reduce Motion $reduceMotion',
+  async ({ reduceMotion, animated }) => {
+    mockReduceMotion = reduceMotion;
+    // The keyboard-avoiding view listens too, so each event calls every one.
+    const listeners = new Map<string, (() => void)[]>();
+    const emit = (event: string) =>
+      act(() => listeners.get(event)?.forEach((listener) => listener()));
+    let subscribed = 0;
+    let removed = 0;
+    const listen = Keyboard.addListener.bind(Keyboard);
+    const addListener = jest
+      .spyOn(Keyboard, 'addListener')
+      .mockImplementation((event, callback) => {
+        listeners.set(event, [
+          ...(listeners.get(event) ?? []),
+          callback as () => void,
+        ]);
+        subscribed += 1;
+        const subscription = listen(event, callback);
+        const unsubscribe = subscription.remove.bind(subscription);
+        jest.spyOn(subscription, 'remove').mockImplementation(() => {
+          removed += 1;
+          unsubscribe();
+        });
+        return subscription;
+      });
+    const scrollToEnd = jest
+      .spyOn(ScrollView.prototype, 'scrollToEnd')
+      .mockImplementation(() => {});
+    try {
+      const screen = await render(
+        inTheme(
+          'dark',
+          <BottomSheet title="Log an approach" onClose={jest.fn()}>
+            <NativeText accessibilityRole="button">Log it</NativeText>
+          </BottomSheet>,
+        ),
+      );
+      const content = () => style(screen.getByTestId('bottom-sheet-content'));
+      await fireEvent(screen.getByTestId('bottom-sheet-scroll'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 470 } },
+      });
+      expect(content().paddingBottom).toBe(34);
+
+      // On iOS the keyboard animates the sheet's frame, so the scroll waits
+      // until the keyboard has opened, whatever the layout reported first.
+      // The keyboard covers the home indicator, so only a small gap stays.
+      await emit('keyboardWillShow');
+      expect(content().paddingBottom).toBe(16);
+      expect(scrollToEnd).not.toHaveBeenCalled();
+      await emit('keyboardDidShow');
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+      expect(scrollToEnd).toHaveBeenLastCalledWith({ animated });
+
+      await emit('keyboardWillHide');
+      expect(content().paddingBottom).toBe(34);
+      await emit('keyboardDidHide');
+      expect(content().paddingBottom).toBe(34);
+
+      await screen.unmount();
+      expect(removed).toBe(subscribed);
+    } finally {
+      scrollToEnd.mockRestore();
+      addListener.mockRestore();
     }
   },
 );
