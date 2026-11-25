@@ -98,6 +98,79 @@ it('keeps typing and dirty-close state inside the editor without rendering its s
   await screen.unmount();
 });
 
+it('keeps editing on a tap outside the leave dialog, and not while it saves', async () => {
+  const leave = jest.fn();
+  function Fixture() {
+    const flow = useDayReflection(repository);
+    return (
+      <>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open"
+          onPress={() => flow.edit(attempt())}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reveal"
+          onPress={flow.onEditorOpened}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Leave"
+          onPress={() => flow.beforeClose(leave)}
+        />
+        {flow.editor}
+      </>
+    );
+  }
+  const screen = await render(<Fixture />);
+  const tapOutside = () =>
+    fireEvent.press(
+      screen.getByTestId('leave-reflection-scrim', {
+        includeHiddenElements: true,
+      }),
+    );
+  await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
+  await fireEvent.changeText(
+    screen.getByLabelText('Edit reflection. Your day reflection'),
+    'Unsent draft',
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Leave' }));
+  expect(screen.getByText('Leave your reflection?')).toBeTruthy();
+  // A tap outside does what Keep editing does.
+  await tapOutside();
+  expect(screen.queryByText('Leave your reflection?')).toBeNull();
+  expect(
+    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+  ).toBe('Unsent draft');
+  expect(leave).not.toHaveBeenCalled();
+  // While the save runs, a tap outside leaves the dialog alone.
+  await fireEvent.press(screen.getByRole('button', { name: 'Leave' }));
+  const save = deferred<void>();
+  const submit = repository.submitReflection.bind(repository);
+  jest
+    .spyOn(repository, 'submitReflection')
+    .mockImplementationOnce(async (...args) => {
+      await save.promise;
+      return submit(...args);
+    });
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Save Reflection' }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByTestId('leave-reflection-scrim', {
+        includeHiddenElements: true,
+      }),
+    ).toBeDisabled(),
+  );
+  await tapOutside();
+  expect(screen.getByText('Leave your reflection?')).toBeTruthy();
+  await act(async () => save.resolve());
+  await screen.unmount();
+});
+
 it.each(['android', 'web'] as const)(
   'retains the native placeholder on %s without a duplicate visible hint',
   async (platform) => {

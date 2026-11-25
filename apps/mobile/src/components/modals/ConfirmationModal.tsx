@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScaledText as Text } from '../typography/ScaledText';
+import { ModalScrim } from './ModalScrim';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
 import { useTheme } from '../../platform/appearance/appearance';
 import { fontFamilies, layout, radii, spacing } from '../../theme/tokens';
@@ -32,15 +33,17 @@ export function ConfirmationModal(props: ConfirmationProps) {
   // Read the existing window's insets before presenting the native modal.
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  // Back, Escape and a tap outside the dialog all do what Cancel does.
+  const cancel = () => {
+    if (!props.busy) props.onCancel();
+  };
   return (
     <Modal
       transparent
       visible
       presentationStyle="overFullScreen"
       animationType="none"
-      onRequestClose={() => {
-        if (!props.busy) props.onCancel();
-      }}
+      onRequestClose={cancel}
     >
       <View
         style={[
@@ -52,6 +55,11 @@ export function ConfirmationModal(props: ConfirmationProps) {
           },
         ]}
       >
+        <ModalScrim
+          testID="confirmation-scrim"
+          disabled={props.busy}
+          onPress={cancel}
+        />
         <ConfirmationContent {...props} />
       </View>
     </Modal>
