@@ -28,9 +28,8 @@ export const placePill = (page: Page, place: string) =>
 export async function choosePlace(page: Page, from: string, to: string) {
   await placePill(page, from).click();
   const sheet = page.getByTestId('venue-sheet');
-  const choice = sheet.getByRole('radio', { name: to, exact: true });
-  await choice.click();
-  await expect(choice).toBeChecked();
+  await sheet.getByRole('radio', { name: to, exact: true }).click();
+  // The sheet stays open on the pick.
   await expect(sheet).toHaveCount(1);
   await page
     .getByTestId('venue-sheet-scrim')

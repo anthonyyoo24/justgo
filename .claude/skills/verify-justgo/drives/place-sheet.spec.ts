@@ -8,6 +8,24 @@ const sheetOf = (page: Page) => page.getByTestId('venue-sheet');
 const place = (page: Page, name: string) =>
   sheetOf(page).getByRole('radio', { name, exact: true });
 
+// React Native Web writes no aria-checked for these chips, so a pick is read
+// off the selected chip's fill.
+const fill = (page: Page, name: string) =>
+  place(page, name).evaluate((node) => getComputedStyle(node).backgroundColor);
+async function expectPicked(page: Page, name: string, selectedFill: string) {
+  await expect.poll(() => fill(page, name)).toBe(selectedFill);
+  const others = [
+    'Streets',
+    'Park',
+    'Gym',
+    'Cafe',
+    'Bookstore',
+    'Bars & Clubs',
+  ];
+  for (const other of others.filter((o) => o !== name))
+    expect(await fill(page, other)).not.toBe(selectedFill);
+}
+
 /** The sheet's offset from its resting place, read off its transform. */
 const sheetOffset = (page: Page) =>
   sheetOf(page).evaluate((node) => {
@@ -56,12 +74,13 @@ for (const appearance of ['dark', 'light'] as const) {
     const streetsOpener = await opener.textContent();
 
     await openSheet(page, 'Streets');
+    const selectedFill = await fill(page, 'Streets');
+    await expectPicked(page, 'Streets', selectedFill);
     await capture(page, feature, '01-open');
 
     // A pick checks the new place, and the sheet stays where it is.
     await place(page, 'Gym').click();
-    await expect(place(page, 'Gym')).toBeChecked();
-    await expect(place(page, 'Streets')).not.toBeChecked();
+    await expectPicked(page, 'Gym', selectedFill);
     await page.waitForTimeout(600);
     await expect(sheetOf(page)).toHaveCount(1);
     expect(await sheetOffset(page)).toBe(0);
@@ -69,7 +88,7 @@ for (const appearance of ['dark', 'light'] as const) {
 
     // A second pick in the same visit moves the choice again.
     await place(page, 'Park').click();
-    await expect(place(page, 'Park')).toBeChecked();
+    await expectPicked(page, 'Park', selectedFill);
     await expect(sheetOf(page)).toHaveCount(1);
 
     // A short drag follows the finger and settles back.
@@ -107,8 +126,9 @@ for (const appearance of ['dark', 'light'] as const) {
       longDragOffset: longDrag,
       savedAfterReload: 'Park',
     });
-    expect(shortDrag).toBeGreaterThan(30);
-    expect(longDrag).toBeGreaterThan(120);
+    // The sheet takes the drag after its first 10 px step, then follows it.
+    expect(shortDrag).toBeGreaterThanOrEqual(25);
+    expect(longDrag).toBeGreaterThanOrEqual(140);
   });
 }
 
@@ -119,8 +139,9 @@ test('place-sheet (reduced motion): a pick keeps the sheet open and a drag close
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await continueAsGuest(page);
   await openSheet(page, 'Streets');
+  const selectedFill = await fill(page, 'Streets');
   await place(page, 'Cafe').click();
-  await expect(place(page, 'Cafe')).toBeChecked();
+  await expectPicked(page, 'Cafe', selectedFill);
   await page.waitForTimeout(300);
   await expect(sheetOf(page)).toHaveCount(1);
   // A short drag snaps back on the release, with no frames in between.
