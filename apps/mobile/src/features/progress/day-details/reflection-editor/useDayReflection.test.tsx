@@ -125,10 +125,11 @@ it('keeps editing on a tap outside the leave dialog, and not while it saves', as
   }
   const screen = await render(<Fixture />);
   const tapOutside = () =>
-    fireEvent.press(
+    fireEvent(
       screen.getByTestId('leave-reflection-scrim', {
         includeHiddenElements: true,
       }),
+      'responderRelease',
     );
   await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
@@ -159,11 +160,7 @@ it('keeps editing on a tap outside the leave dialog, and not while it saves', as
     screen.getByRole('button', { name: 'Save Reflection' }),
   );
   await waitFor(() =>
-    expect(
-      screen.getByTestId('leave-reflection-scrim', {
-        includeHiddenElements: true,
-      }),
-    ).toBeDisabled(),
+    expect(repository.submitReflection).toHaveBeenCalledTimes(1),
   );
   await tapOutside();
   expect(screen.getByText('Leave your reflection?')).toBeTruthy();

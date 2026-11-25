@@ -132,10 +132,11 @@ it('shows only a fixed storage identifier and native build in opt-in Dev details
     );
     expect(screen.queryByTestId('saving-storage-diagnostic')).toBeNull();
     // A tap outside the details closes them, like Close.
-    await fireEvent.press(
+    await fireEvent(
       screen.getByTestId('saving-details-scrim', {
         includeHiddenElements: true,
       }),
+      'responderRelease',
     );
     expect(screen.queryByLabelText('Saving details')).toBeNull();
     expect(

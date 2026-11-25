@@ -376,10 +376,11 @@ it('uses the shared modal and cancels safely through its button, native dismissa
     if (dismiss === 'button')
       await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     else if (dismiss === 'outside')
-      await fireEvent.press(
+      await fireEvent(
         screen.getByTestId('confirmation-scrim', {
           includeHiddenElements: true,
         }),
+        'responderRelease',
       );
     else
       await act(() =>
@@ -425,8 +426,9 @@ it('keeps deletion errors inside the modal and retries without overlapping delet
       .queryAll((node) => node.type === 'Modal')[0]!
       .props.onRequestClose(),
   );
-  await fireEvent.press(
+  await fireEvent(
     screen.getByTestId('confirmation-scrim', { includeHiddenElements: true }),
+    'responderRelease',
   );
   expect(screen.getByLabelText('Delete all saved data?')).toBeTruthy();
   await act(async () => deletion.resolve());

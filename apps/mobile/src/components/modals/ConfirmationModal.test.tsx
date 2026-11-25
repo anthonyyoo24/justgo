@@ -118,19 +118,20 @@ it('cancels on a tap outside the dialog, and not while busy', async () => {
   const screen = await render(<ConfirmationModal {...props} />);
   const scrim = () =>
     screen.getByTestId('confirmation-scrim', { includeHiddenElements: true });
-  // It fills the scrim behind the card and stays out of VoiceOver and focus.
+  // It fills the scrim behind the card and stays out of VoiceOver. It takes
+  // the touch as a plain View, so web renders it with no tabindex and the
+  // modal's first focus stays on Cancel (the account-deletion journey).
   expect(scrim()).toHaveStyle({ position: 'absolute', top: 0, bottom: 0 });
   expect(scrim().props).toMatchObject({
     accessible: false,
-    focusable: false,
     importantForAccessibility: 'no-hide-descendants',
   });
-  await fireEvent.press(scrim());
+  expect(scrim().props.onPress).toBeUndefined();
+  await fireEvent(scrim(), 'responderRelease');
   expect(cancel).toHaveBeenCalledTimes(1);
   expect(confirm).not.toHaveBeenCalled();
   await screen.rerender(<ConfirmationModal {...props} busy />);
-  expect(scrim()).toBeDisabled();
-  await fireEvent.press(scrim());
+  await fireEvent(scrim(), 'responderRelease');
   expect(cancel).toHaveBeenCalledTimes(1);
 });
 

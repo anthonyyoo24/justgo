@@ -91,8 +91,9 @@ beforeEach(() => {
 
 // A tap on the scrim, outside the dialog card.
 async function tapOutside(screen: Awaited<ReturnType<typeof render>>) {
-  await fireEvent.press(
+  await fireEvent(
     screen.getByTestId('confirmation-scrim', { includeHiddenElements: true }),
+    'responderRelease',
   );
 }
 
