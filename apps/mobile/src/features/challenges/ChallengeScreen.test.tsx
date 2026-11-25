@@ -145,6 +145,7 @@ jest.mock('./deck/OpenerStage', () => ({
     label,
     disabled,
     covered,
+    paused,
     onVisualReady,
   }: {
     onAction: (direction: -1 | 1) => Promise<void>;
@@ -152,11 +153,12 @@ jest.mock('./deck/OpenerStage', () => ({
     label: string;
     disabled: boolean;
     covered?: boolean;
+    paused?: boolean;
     onVisualReady?: () => void;
   }) => {
     const { useEffect } = require('react');
     const { View, Pressable, Text } = require('react-native');
-    mockDeckState({ covered, disabled });
+    mockDeckState({ covered, disabled, paused });
     useEffect(() => {
       mockMounted();
     }, []);
@@ -236,9 +238,17 @@ it('opens the place sheet from the pill, saves the pick and closes', async () =>
   expect(mockVenueSheet).toHaveBeenLastCalledWith(
     expect.objectContaining({ selected: 'cafe' }),
   );
+  // The stage's gestures stop under the sheet, so a pill tap never counts
+  // toward its double tap.
+  expect(mockDeckState).toHaveBeenLastCalledWith(
+    expect.objectContaining({ paused: true }),
+  );
   await fireEvent.press(screen.getByRole('radio', { name: 'Gym' }));
   expect(mockController.select).toHaveBeenCalledWith('gym');
   expect(screen.queryByTestId('mock-venue-sheet')).toBeNull();
+  expect(mockDeckState).toHaveBeenLastCalledWith(
+    expect.objectContaining({ paused: false }),
+  );
 });
 
 it('keeps the place sheet closed while an opener is busy', async () => {

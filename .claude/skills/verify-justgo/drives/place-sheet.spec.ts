@@ -193,3 +193,35 @@ for (const kind of ['scrim', 'drag'] as const) {
     expect(box).not.toBeNull();
   });
 }
+
+// A pill tap once counted as the first half of the stage's double tap, so a
+// quick second pill tap after closing the sheet accepted the opener.
+for (const close of ['scrim', 'escape'] as const) {
+  test(`place-sheet (${close}): a quick second pill tap reopens the sheet and never accepts`, async ({
+    page,
+  }) => {
+    const feature = `place-sheet-pill-retap-${close}`;
+    await page.emulateMedia({
+      reducedMotion: close === 'escape' ? 'reduce' : 'no-preference',
+    });
+    await continueAsGuest(page);
+    const pill = placePill(page, 'Streets');
+    await expect(pill).toBeVisible();
+    const first = Date.now();
+    await pill.click();
+    await expect(sheetOf(page)).toHaveCount(1);
+    if (close === 'scrim')
+      await page
+        .getByTestId('venue-sheet-scrim')
+        .click({ position: { x: 20, y: 20 } });
+    else await page.keyboard.press('Escape');
+    await expect(sheetOf(page)).toHaveCount(0);
+    await pill.click();
+    const gap = Date.now() - first;
+    await expect(sheetOf(page)).toHaveCount(1);
+    await capture(page, feature, '01-reopened');
+    await expect(page.getByText('Active challenge')).toHaveCount(0);
+    await writeProof(feature, { secondTapAfterMs: gap });
+    expect(gap).toBeLessThan(500);
+  });
+}
