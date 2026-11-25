@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  MAIN_AGENT_LIMIT,
+  SUBAGENT_LIMIT,
+  agentReason,
+  currentContext,
+  mainReason,
+} from '../../.claude/hooks/context-handoff.mjs';
+
+const hook = fileURLToPath(
+  new URL('../../.claude/hooks/context-handoff.mjs', import.meta.url),
+);
+
+const session = 'aa73327a-5c19-4d43-87c2-3224b7eca9ba';
+const agentId = 'ac5d76024b8b62e0c';
+
+// An assistant entry as Claude Code writes it, with the context split across
+// the three input counters.
+const assistant = (tokens, extra = {}) => ({
+  type: 'assistant',
+  ...extra,
+  message: {
+    role: 'assistant',
+    usage: {
+      input_tokens: 2,
+      cache_read_input_tokens: tokens - 1002,
+      cache_creation_input_tokens: 1000,
+      output_tokens: 50,
+    },
+  },
+});
+const toolResult = (bytes) => ({
+  type: 'user',
+  message: { content: [{ type: 'tool_result', content: 'x'.repeat(bytes) }] },
+});
+
+const write = (path, entries) =>
+  writeFileSync(
+    path,
+    entries.map((entry) => JSON.stringify(entry) + '\n').join(''),
+  );
+
+// A project folder laid out as Claude Code 2.1 writes it: the main transcript
+// <session>.jsonl and each subagent's <session>/subagents/agent-<id>.jsonl.
+function project({ main, agent }) {
+  const dir = mkdtempSync(join(tmpdir(), 'context-handoff-'));
+  const transcript = join(dir, `${session}.jsonl`);
+  if (main) write(transcript, main);
+  if (agent) {
+    mkdirSync(join(dir, session, 'subagents'), { recursive: true });
+    write(join(dir, session, 'subagents', `agent-${agentId}.jsonl`), agent);
+  }
+  return transcript;
+}
+
+// Runs the hook as Claude Code does, with the fields a real PreToolUse input
+// carried: agent_id only inside a subagent, and the main transcript_path.
+function run(transcript, tool, { inAgent = false } = {}) {
+  const event = {
+    session_id: session,
+    transcript_path: transcript,
+    cwd: tmpdir(),
+    hook_event_name: 'PreToolUse',
+    tool_name: tool,
+    tool_input: {},
+    tool_use_id: 'toolu_test',
+    ...(inAgent && { agent_id: agentId, agent_type: 'general-purpose' }),
+  };
+  const result = spawnSync('node', [hook], {
+    input: JSON.stringify(event),
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return {
+    decision: result.stdout ? JSON.parse(result.stdout) : undefined,
+    stderr: result.stderr,
+  };
+}
+
+const denial = (reason) => ({
+  hookSpecificOutput: {
+    hookEventName: 'PreToolUse',
+    permissionDecision: 'deny',
+    permissionDecisionReason: reason,
+  },
+});
+
+test('the main session starts agents below its limit', () => {
+  const transcript = project({ main: [assistant(MAIN_AGENT_LIMIT - 1)] });
+  assert.equal(run(transcript, 'Agent').decision, undefined);
+});
+
+test('the main session is denied new agents at its limit', () => {
+  const transcript = project({
+    main: [assistant(40_000), assistant(MAIN_AGENT_LIMIT)],
+  });
+  assert.deepEqual(
+    run(transcript, 'Agent').decision,
+    denial(mainReason(MAIN_AGENT_LIMIT)),
+  );
+  assert.match(mainReason(MAIN_AGENT_LIMIT), /context: "fresh"/);
+});
+
+test('the main session reads its newest usage, not an older peak', () => {
+  // After a compaction the newest message is small again.
+  const transcript = project({
+    main: [assistant(190_000), { type: 'system' }, assistant(60_000)],
+  });
+  assert.equal(run(transcript, 'Agent').decision, undefined);
+});
+
+test('the main session over its limit keeps every tool but Agent', () => {
+  const transcript = project({ main: [assistant(195_000)] });
+  for (const tool of [
+    'mcp__ccd_session__start_session',
+    'SendMessage',
+    'Bash',
+    'Edit',
+    'Read',
+  ])
+    assert.equal(run(transcript, tool).decision, undefined, tool);
+});
+
+test('the main session measures the main transcript, not a subagent', () => {
+  const transcript = project({
+    main: [assistant(30_000)],
+    agent: [assistant(SUBAGENT_LIMIT + 50_000)],
+  });
+  assert.equal(run(transcript, 'Agent').decision, undefined);
+  assert.equal(run(transcript, 'Bash').decision, undefined);
+});
+
+test('a subagent works below its limit', () => {
+  const transcript = project({
+    main: [assistant(MAIN_AGENT_LIMIT + 20_000)],
+    agent: [assistant(SUBAGENT_LIMIT - 1)],
+  });
+  for (const tool of ['Bash', 'Edit', 'Agent'])
+    assert.equal(
+      run(transcript, tool, { inAgent: true }).decision,
+      undefined,
+      tool,
+    );
+});
+
+test('a subagent at its limit is denied every tool but its handback', () => {
+  const transcript = project({
+    main: [assistant(20_000)],
+    agent: [assistant(SUBAGENT_LIMIT)],
+  });
+  for (const tool of [
+    'Bash',
+    'Edit',
+    'Read',
+    'Agent',
+    'SendMessage',
+    'mcp__ccd_session__start_session',
+  ])
+    assert.deepEqual(
+      run(transcript, tool, { inAgent: true }).decision,
+      denial(agentReason(SUBAGENT_LIMIT)),
+      tool,
+    );
+  assert.equal(
+    run(transcript, 'SubagentHandback', { inAgent: true }).decision,
+    undefined,
+  );
+});
+
+test('an unreadable or empty transcript allows the call', () => {
+  const missing = project({});
+  assert.equal(run(missing, 'Agent').decision, undefined);
+  assert.match(run(missing, 'Agent').stderr, /allowed, transcript unreadable/);
+  assert.equal(run(missing, 'Bash', { inAgent: true }).decision, undefined);
+
+  const locked = project({ main: [assistant(MAIN_AGENT_LIMIT + 1)] });
+  chmodSync(locked, 0o000);
+  assert.equal(run(locked, 'Agent').decision, undefined);
+
+  const noUsage = project({ main: [{ type: 'user' }], agent: [] });
+  assert.equal(run(noUsage, 'Agent').decision, undefined);
+  assert.equal(run(noUsage, 'Bash', { inAgent: true }).decision, undefined);
+});
+
+test('a malformed input allows the call', () => {
+  const result = spawnSync('node', [hook], {
+    input: 'not json',
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, '');
+});
+
+test('reads past a long tail and a half-written last line', () => {
+  const transcript = project({
+    main: [assistant(MAIN_AGENT_LIMIT + 5_000), toolResult(3 * 1024 * 1024)],
+  });
+  writeFileSync(transcript, '{"type":"assistant","message":{"usage":', {
+    flag: 'a',
+  });
+  assert.equal(currentContext(transcript), MAIN_AGENT_LIMIT + 5_000);
+  assert.deepEqual(
+    run(transcript, 'Agent').decision,
+    denial(mainReason(MAIN_AGENT_LIMIT + 5_000)),
+  );
+});
+
+test('skips synthetic messages that carry zero usage', () => {
+  const transcript = project({
+    main: [
+      assistant(MAIN_AGENT_LIMIT + 1),
+      {
+        type: 'assistant',
+        message: {
+          model: '<synthetic>',
+          usage: {
+            input_tokens: 0,
+            cache_read_input_tokens: 0,
+            cache_creation_input_tokens: 0,
+          },
+        },
+      },
+    ],
+  });
+  assert.equal(currentContext(transcript), MAIN_AGENT_LIMIT + 1);
+});
+
+test('settings run the hook before every tool call', () => {
+  const { hooks } = JSON.parse(
+    readFileSync(new URL('../../.claude/settings.json', import.meta.url)),
+  );
+  const command =
+    'node "$CLAUDE_PROJECT_DIR/.claude/hooks/context-handoff.mjs"';
+  const matchers = hooks.PreToolUse.filter((group) =>
+    group.hooks.some((entry) => entry.command === command),
+  ).map((group) => group.matcher);
+  assert.deepEqual(matchers, ['*']);
+});
