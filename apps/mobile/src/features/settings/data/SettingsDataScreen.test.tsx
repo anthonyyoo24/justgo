@@ -362,9 +362,9 @@ it('shows durable unfinished deletion on reopening and resumes it while import r
   expect(mockActivity.importData).not.toHaveBeenCalled();
 });
 
-it('uses the shared modal and cancels safely through its button or native dismissal', async () => {
+it('uses the shared modal and cancels safely through its button, native dismissal or a tap outside', async () => {
   const screen = await render(<SettingsDataScreen />);
-  for (const dismiss of ['button', 'native'] as const) {
+  for (const dismiss of ['button', 'native', 'outside'] as const) {
     await fireEvent.press(
       screen.getByRole('button', { name: 'Delete all my data' }),
     );
@@ -380,6 +380,13 @@ it('uses the shared modal and cancels safely through its button or native dismis
       jest.mocked(ConfirmationModal).mock.lastCall![0].onConfirm;
     if (dismiss === 'button')
       await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    else if (dismiss === 'outside')
+      await fireEvent(
+        screen.getByTestId('confirmation-scrim', {
+          includeHiddenElements: true,
+        }),
+        'responderRelease',
+      );
     else
       await act(() =>
         screen.container
@@ -423,6 +430,10 @@ it('keeps deletion errors inside the modal and retries without overlapping delet
     screen.container
       .queryAll((node) => node.type === 'Modal')[0]!
       .props.onRequestClose(),
+  );
+  await fireEvent(
+    screen.getByTestId('confirmation-scrim', { includeHiddenElements: true }),
+    'responderRelease',
   );
   expect(screen.getByLabelText('Delete all saved data?')).toBeTruthy();
   await act(async () => deletion.resolve());
