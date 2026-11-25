@@ -18,7 +18,7 @@ it('adds and edits a reflection inline while preserving its feeling and local sa
   );
   await waitFor(() =>
     expect(
-      screen.getByLabelText('Edit reflection. Your day reflection'),
+      screen.getByLabelText('Add reflection. Your day reflection'),
     ).toBeTruthy(),
   );
   const addSave = screen.getByRole('button', { name: 'Save reflection' });
@@ -32,13 +32,13 @@ it('adds and edits a reflection inline while preserving its feeling and local sa
     screen.getByRole('button', { name: 'Cancel reflection' }),
   ).toBeTruthy();
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'First day entry text.',
   );
   await fireEvent.press(addSave);
   await waitFor(() =>
     expect(
-      screen.queryByLabelText('Edit reflection. Your day reflection'),
+      screen.queryByLabelText('Add reflection. Your day reflection'),
     ).toBeNull(),
   );
   expect(harness.mockRepository!.getAttempt(uuid(1))?.reflection?.text).toBe(
@@ -79,26 +79,26 @@ it('opens Add from the row title and guards dirty input when the row is tapped a
   await fireEvent.press(screen.getByText('Say hello.'));
   await waitFor(() =>
     expect(
-      screen.getByLabelText('Edit reflection. Your day reflection'),
+      screen.getByLabelText('Add reflection. Your day reflection'),
     ).toBeTruthy(),
   );
   expect(screen.getByRole('button', { name: /Rep 1.*Cancel/ })).toBeTruthy();
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'Keep this unsent writing.',
   );
   await fireEvent.press(screen.getByText('No feeling yet'));
   expect(screen.getByText('Leave your reflection?')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
   expect(
-    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+    screen.getByLabelText('Add reflection. Your day reflection').props.value,
   ).toBe('Keep this unsent writing.');
   await fireEvent.press(screen.getByRole('button', { name: /Rep 1.*Cancel/ }));
   await fireEvent.press(
     screen.getByRole('button', { name: 'Discard changes' }),
   );
   expect(
-    screen.queryByLabelText('Edit reflection. Your day reflection'),
+    screen.queryByLabelText('Add reflection. Your day reflection'),
   ).toBeNull();
   expect(harness.mockRepository!.getAttempt(uuid(1))?.reflection).toBeNull();
   expect(screen.getByLabelText(/Rep 1.*Add reflection/)).toBeTruthy();
@@ -112,11 +112,11 @@ it('protects dirty input on sheet close and keeps editing without applying the c
   );
   await waitFor(() =>
     expect(
-      screen.getByLabelText('Edit reflection. Your day reflection'),
+      screen.getByLabelText('Add reflection. Your day reflection'),
     ).toBeTruthy(),
   );
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'Unfinished day text.',
   );
   await fireEvent.press(
@@ -125,14 +125,14 @@ it('protects dirty input on sheet close and keeps editing without applying the c
   expect(screen.getByText('Leave your reflection?')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
   expect(
-    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+    screen.getByLabelText('Add reflection. Your day reflection').props.value,
   ).toBe('Unfinished day text.');
   await fireEvent.press(
     screen.getByRole('button', { name: 'Save reflection' }),
   );
   await waitFor(() =>
     expect(
-      screen.queryByLabelText('Edit reflection. Your day reflection'),
+      screen.queryByLabelText('Add reflection. Your day reflection'),
     ).toBeNull(),
   );
   expect(screen.getByText('Unfinished day text.')).toBeTruthy();
@@ -146,11 +146,11 @@ it('discards only unsent editor changes and keeps the day sheet open', async () 
   );
   await waitFor(() =>
     expect(
-      screen.getByLabelText('Edit reflection. Your day reflection'),
+      screen.getByLabelText('Add reflection. Your day reflection'),
     ).toBeTruthy(),
   );
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'Discardable text.',
   );
   await fireEvent.press(
@@ -160,7 +160,7 @@ it('discards only unsent editor changes and keeps the day sheet open', async () 
     screen.getByRole('button', { name: 'Discard changes' }),
   );
   expect(
-    screen.queryByLabelText('Edit reflection. Your day reflection'),
+    screen.queryByLabelText('Add reflection. Your day reflection'),
   ).toBeNull();
   expect(harness.mockRepository!.getAttempt(uuid(1))?.reflection).toBeNull();
   expect(screen.getByLabelText(/Rep 1.*Add reflection/)).toBeTruthy();
@@ -174,14 +174,14 @@ it('blocks duplicate slow saves, retains newer typing and saves through dirty-cl
   );
   await waitFor(() =>
     expect(
-      screen.getByLabelText('Edit reflection. Your day reflection'),
+      screen.getByLabelText('Add reflection. Your day reflection'),
     ).toBeTruthy(),
   );
   await act(async () =>
     harness.mockRepository!.setEnvironment({ active: true, online: false }),
   );
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'Submitted day text.',
   );
   const pending = deferred<void>();
@@ -205,14 +205,14 @@ it('blocks duplicate slow saves, retains newer typing and saves through dirty-cl
     expect(button).toBeDisabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'Newer day text.',
   );
   await fireEvent.press(
     screen.getAllByRole('button', { name: 'Close day details' })[0]!,
   );
   expect(
-    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+    screen.getByLabelText('Add reflection. Your day reflection').props.value,
   ).toBe('Newer day text.');
   await act(async () => {
     memoryJournalBackend(harness.storage).beforeCommit = null;
@@ -231,7 +231,7 @@ it('blocks duplicate slow saves, retains newer typing and saves through dirty-cl
   );
   await waitFor(() =>
     expect(
-      screen.queryByLabelText('Edit reflection. Your day reflection'),
+      screen.queryByLabelText('Add reflection. Your day reflection'),
     ).toBeNull(),
   );
   expect(harness.mockRepository!.getAttempt(uuid(1))?.reflection?.text).toBe(
@@ -247,12 +247,12 @@ it('allows clean cancellation without a leave prompt', async () => {
   );
   await waitFor(() =>
     expect(
-      screen.getByLabelText('Edit reflection. Your day reflection'),
+      screen.getByLabelText('Add reflection. Your day reflection'),
     ).toBeTruthy(),
   );
   await fireEvent.press(screen.getByRole('button', { name: /Rep 1.*Cancel/ }));
   expect(
-    screen.queryByLabelText('Edit reflection. Your day reflection'),
+    screen.queryByLabelText('Add reflection. Your day reflection'),
   ).toBeNull();
   expect(screen.queryByText('Leave your reflection?')).toBeNull();
   expect(
@@ -279,19 +279,19 @@ it('calendar reflection creation and text clearing preserve an existing feeling 
   );
   await waitFor(() =>
     expect(
-      screen.getByLabelText('Edit reflection. Your day reflection'),
+      screen.getByLabelText('Add reflection. Your day reflection'),
     ).toBeTruthy(),
   );
   const addSave = screen.getByRole('button', { name: 'Save reflection' });
   expect(addSave).toBeDisabled();
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'Writing after a feeling-only submission.',
   );
   await fireEvent.press(addSave);
   await waitFor(() =>
     expect(
-      screen.queryByLabelText('Edit reflection. Your day reflection'),
+      screen.queryByLabelText('Add reflection. Your day reflection'),
     ).toBeNull(),
   );
   await waitFor(() =>
