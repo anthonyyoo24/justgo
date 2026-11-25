@@ -4,10 +4,14 @@ import {
   Animated,
   Dimensions,
   Easing,
+  PanResponder,
   Text as NativeText,
   StyleSheet,
+  type GestureResponderEvent,
+  type PanResponderCallbacks,
+  type PanResponderGestureState,
 } from 'react-native';
-import { BottomSheet } from './BottomSheet';
+import { BottomSheet, releaseCloses } from './BottomSheet';
 import { AppearanceContext } from '../../platform/appearance/appearance';
 import { themes, type Appearance } from '../../theme/palettes';
 import { stopPaint } from '../../theme/stop-paint';
@@ -281,4 +285,117 @@ it('opens and closes at once with Reduce Motion on', async () => {
   } finally {
     timing.mockRestore();
   }
+});
+
+describe('drag down', () => {
+  const event = {} as GestureResponderEvent;
+  const gesture = (dy: number, dx = 0, vy = 0) =>
+    ({ dx, dy, vx: 0, vy }) as PanResponderGestureState;
+  let handlers: PanResponderCallbacks = {};
+  beforeEach(() => {
+    handlers = {};
+    const create = PanResponder.create.bind(PanResponder);
+    jest.spyOn(PanResponder, 'create').mockImplementation((config) => {
+      handlers = config;
+      return create(config);
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const open = async (onClose = jest.fn()) => {
+    const screen = await render(inTheme('dark', placeSheet(onClose)));
+    await fireEvent(
+      screen.container.queryAll((node) => node.type === 'Modal')[0]!,
+      'show',
+    );
+    const offset = () =>
+      (
+        style(screen.getByTestId('bottom-sheet')).transform as {
+          translateY: number;
+        }[]
+      )[0]!.translateY;
+    const drag = async (dy: number, vy = 0) => {
+      await act(() => {
+        handlers.onPanResponderGrant?.(event, gesture(0));
+        handlers.onPanResponderMove?.(event, gesture(dy));
+      });
+      const during = offset();
+      await act(() =>
+        handlers.onPanResponderRelease?.(event, gesture(dy, 0, vy)),
+      );
+      return during;
+    };
+    return { screen, offset, drag, onClose };
+  };
+
+  it('takes only a downward drag, so taps and sideways moves reach the content', async () => {
+    await open();
+    const claims = (dy: number, dx = 0) => [
+      handlers.onMoveShouldSetPanResponder?.(event, gesture(dy, dx)),
+      handlers.onMoveShouldSetPanResponderCapture?.(event, gesture(dy, dx)),
+    ];
+    expect(handlers.onStartShouldSetPanResponder).toBeUndefined();
+    expect(claims(12)).toEqual([true, true]);
+    expect(claims(4)).toEqual([false, false]);
+    expect(claims(-30)).toEqual([false, false]);
+    expect(claims(12, 30)).toEqual([false, false]);
+  });
+
+  it('follows the finger down and closes once the drag passes 80', async () => {
+    const t = await open();
+    expect(await t.drag(100)).toBe(100);
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on a short downward flick', async () => {
+    const t = await open();
+    await t.drag(20, 0.8);
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles back on a short slow drag and never rises above its rest', async () => {
+    const t = await open();
+    expect(await t.drag(40)).toBe(40);
+    expect(t.offset()).toBe(0);
+    expect(await t.drag(-50)).toBe(0);
+    expect(t.offset()).toBe(0);
+    expect(t.onClose).not.toHaveBeenCalled();
+  });
+
+  it('slides back over 180 ms with motion on, and away like any close', async () => {
+    mockReduceMotion = false;
+    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+      (value, config) =>
+        ({
+          start: (done?: (result: { finished: boolean }) => void) => {
+            (value as Animated.Value).setValue(config.toValue as number);
+            done?.({ finished: true });
+          },
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as unknown as Animated.CompositeAnimation,
+    );
+    const t = await open();
+    timing.mockClear();
+    await t.drag(40);
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing.mock.calls[0]![1]).toMatchObject({
+      toValue: 0,
+      duration: 180,
+    });
+    expect(t.onClose).not.toHaveBeenCalled();
+    await t.drag(120);
+    expect(timing.mock.calls[1]![1]).toMatchObject({ duration: 220 });
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [79, 0, false],
+    [80, 0, true],
+    [6, 2, false],
+    [7, 0.5, true],
+    [40, 0.4, false],
+  ])('a release at %d with speed %d closes: %s', (dy, vy, closes) => {
+    expect(releaseCloses(dy, vy)).toBe(closes);
+  });
 });

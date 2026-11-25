@@ -1,9 +1,19 @@
-import { useRef, type ReactNode } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
+  type PanResponderInstance,
   Pressable,
   StyleSheet,
   View,
@@ -37,8 +47,8 @@ type Props = {
 /**
  * The boards' bottom sheet (W1S1L-VP2, Flow-O2-Sheet-phso): a scrim, then a
  * sheet with a rounded top, a grabber, a centered title and subtitle, and the
- * caller's content. Mount it to open it. A scrim tap, Escape, Android back
- * and the VoiceOver escape gesture close it.
+ * caller's content. Mount it to open it. A scrim tap, a drag down, Escape,
+ * Android back and the VoiceOver escape gesture close it.
  */
 export function BottomSheet(props: Props) {
   const insets = useSafeAreaInsets();
@@ -84,6 +94,7 @@ export function BottomSheet(props: Props) {
           offset={offset}
           onLayout={open}
           close={close}
+          reduceMotion={reduceMotion}
           bottomInset={insets.bottom}
         />
       </KeyboardAvoidingView>
@@ -100,18 +111,21 @@ function SheetPanel({
   offset,
   onLayout,
   close,
+  reduceMotion,
   bottomInset,
 }: Props & {
   testID: string;
   offset: Animated.Value;
   onLayout: () => void;
   close: () => void;
+  reduceMotion: boolean;
   bottomInset: number;
 }) {
   const surface = useRef<ViewInstance>(null);
   const { colors } = useTheme();
   const sheet = colors.bottomSheet;
   useModalIsolation(surface);
+  const { attach, panHandlers } = useDragToClose(offset, close, reduceMotion);
   return (
     <Animated.View
       ref={surface}
@@ -141,31 +155,102 @@ function SheetPanel({
           { borderColor: sheet.edge, borderTopWidth: sheet.edgeWidth },
         ]}
       />
-      <View
-        testID={`${testID}-grabber`}
-        aria-hidden
-        style={[styles.grabber, { backgroundColor: sheet.grabber }]}
-      />
-      {/* The boards keep 34 below the content, which a home indicator fills. */}
-      <View
-        testID={`${testID}-content`}
-        style={[styles.content, { paddingBottom: Math.max(34, bottomInset) }]}
-      >
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: sheet.title }]}
+      {/* The drag sits inside the dialog so its escape stays its own. */}
+      <View ref={attach} {...panHandlers}>
+        <View
+          testID={`${testID}-grabber`}
+          aria-hidden
+          style={[styles.grabber, { backgroundColor: sheet.grabber }]}
+        />
+        {/* The boards keep 34 below the content, which a home indicator fills. */}
+        <View
+          testID={`${testID}-content`}
+          style={[styles.content, { paddingBottom: Math.max(34, bottomInset) }]}
         >
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text style={[styles.subtitle, { color: sheet.subtitle }]}>
-            {subtitle}
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: sheet.title }]}
+          >
+            {title}
           </Text>
-        ) : null}
-        {typeof children === 'function' ? children({ close }) : children}
+          {subtitle ? (
+            <Text style={[styles.subtitle, { color: sheet.subtitle }]}>
+              {subtitle}
+            </Text>
+          ) : null}
+          {typeof children === 'function' ? children({ close }) : children}
+        </View>
       </View>
     </Animated.View>
   );
+}
+
+/** A drag down this far, or a downward flick, closes the sheet. */
+export const dragCloseDistance = 80;
+const flickSpeed = 0.5;
+const dragStart = 6;
+
+/** True when a release at this drag closes the sheet rather than settling it back. */
+export function releaseCloses(dy: number, vy: number) {
+  return dy >= dragCloseDistance || (dy > dragStart && vy >= flickSpeed);
+}
+
+/**
+ * The sheet follows a downward drag that starts anywhere on it, so a tap on
+ * its content still reaches the content. A long enough drag or a flick
+ * closes it, and a short one settles it back (at once with Reduce Motion).
+ */
+function useDragToClose(
+  offset: Animated.Value,
+  close: () => void,
+  reduceMotion: boolean,
+) {
+  const latest = useRef({ close, reduceMotion });
+  useLayoutEffect(() => {
+    latest.current = { close, reduceMotion };
+  }, [close, reduceMotion]);
+  // Built once the view mounts, so one responder keeps a drag's state.
+  const [responder, setResponder] = useState<PanResponderInstance | null>(null);
+  const attach = useCallback(
+    (view: ViewInstance | null) => {
+      if (view) setResponder((made) => made ?? dragResponder(offset, latest));
+    },
+    [offset],
+  );
+  return { attach, panHandlers: responder?.panHandlers ?? {} };
+}
+
+function dragResponder(
+  offset: Animated.Value,
+  latest: RefObject<{ close: () => void; reduceMotion: boolean }>,
+) {
+  const settle = () => {
+    if (latest.current.reduceMotion) {
+      offset.setValue(0);
+      return;
+    }
+    Animated.timing(offset, {
+      toValue: 0,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  };
+  const downward = (dx: number, dy: number) =>
+    dy > dragStart && dy > Math.abs(dx);
+  return PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, { dx, dy }) => downward(dx, dy),
+    onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) =>
+      downward(dx, dy),
+    onPanResponderGrant: () => offset.stopAnimation(),
+    onPanResponderMove: (_event, { dy }) => offset.setValue(Math.max(0, dy)),
+    onPanResponderRelease: (_event, { dy, vy }) => {
+      if (releaseCloses(dy, vy)) latest.current.close();
+      else settle();
+    },
+    onPanResponderTerminate: settle,
+    onPanResponderTerminationRequest: () => false,
+  });
 }
 
 const styles = StyleSheet.create({
