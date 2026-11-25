@@ -199,7 +199,7 @@ export type ThemeColors = {
    * The Openers page (W1S1LF, W1S1LFC): the round Settings button's fill, the
    * place pill's outline, and the one foreground for every text and icon on
    * the page. Anthony asked for that foreground in white in both themes, over
-   * the boards' ink and cream.
+   * the boards' ink and cream. The streak fire keeps the boards' colors.
    */
   openers: { control: string; pillBorder: string; foreground: string };
   /**
