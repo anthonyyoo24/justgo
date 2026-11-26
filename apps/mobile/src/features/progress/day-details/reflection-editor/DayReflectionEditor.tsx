@@ -16,6 +16,7 @@ import {
   type TextInputInstance,
   View,
 } from 'react-native';
+import { ModalScrim } from '../../../../components/modals/ModalScrim';
 import { caretStyle } from '../../../../platform/caret/caret';
 import { useReduceMotion } from '../../../../platform/motion/motion';
 import type {
@@ -298,6 +299,12 @@ export function DayReflectionEditor({
         onRequestClose={onKeepEditing}
       >
         <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
+          {/* A tap outside keeps editing, unless the save is already running. */}
+          <ModalScrim
+            testID="leave-reflection-scrim"
+            disabled={state.submitting}
+            onPress={onKeepEditing}
+          />
           <View
             accessibilityViewIsModal
             style={[styles.dialog, { backgroundColor: colors.dialog }]}
