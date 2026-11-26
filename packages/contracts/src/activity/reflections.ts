@@ -14,7 +14,7 @@ export type FeelingCode = Feeling;
 export const feelingChoices: { code: Feeling; label: string }[] = [
   { code: 'a_lot_worse', label: 'A lot worse' },
   { code: 'a_little_worse', label: 'A little bit worse' },
-  { code: 'about_the_same', label: 'Pretty much the same' },
+  { code: 'about_the_same', label: 'The same' },
   { code: 'a_little_better', label: 'A little bit better' },
   { code: 'a_lot_better', label: 'A lot better' },
 ];

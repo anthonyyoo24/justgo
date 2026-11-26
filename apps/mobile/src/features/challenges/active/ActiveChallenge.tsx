@@ -15,7 +15,6 @@ import { fontFamilies } from '../../../theme/tokens';
 import { challengeScale } from '../challenge-design';
 import type { ChallengeStart } from '../controller';
 import { remainingSeconds } from './countdown';
-import { streakLine, type StreakForecast } from './streak';
 import { TimerRing } from './TimerRing';
 import { ActiveChallengeCard } from './ActiveChallengeCard';
 // Longer than a typical double-tap interval. With reduced motion the active
@@ -24,15 +23,12 @@ import { ActiveChallengeCard } from './ActiveChallengeCard';
 export const outcomeArmDelayMs = 500;
 export function ActiveChallenge({
   attempt,
-  streak = null,
   savingVisible = false,
   disabled,
   giveUpDisabled = disabled,
   finish,
 }: {
   attempt: Pick<ChallengeStart, 'card' | 'startedAt'>;
-  /** What finishing does to the streak, or null while history loads. */
-  streak?: StreakForecast | null;
   savingVisible?: boolean;
   giveUpDisabled?: boolean;
   disabled: boolean;
@@ -64,13 +60,13 @@ export function ActiveChallenge({
     now,
     attempt.card.durationSeconds,
   );
-  // Board AC1 prints minutes without a leading zero, as in 4:32.
+  // Board AC1N prints minutes without a leading zero, as in 4:32.
   const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  // Board AC1 is drawn at the 1.2 scale cap, so its sizes divide by it.
+  // Board AC1N is drawn at the 1.2 scale cap, so its sizes divide by it.
   const board = scale / 1.2;
   return (
     <View style={styles.active}>
-      <Gap name="ring" min={0} max={12 * board} />
+      <Gap name="ring" min={0} max={40 * board} />
       <TimerRing
         size={Math.min(
           Math.min(width, 384) - 28 * scale,
@@ -84,7 +80,11 @@ export function ActiveChallenge({
             {
               color: colors.text,
               fontSize: 54 * board,
+              // Board AC1N sets the time at line height 1. The taller line
+              // keeps native glyphs unclipped, and the margins give the
+              // layout back the board's 54pt box.
               lineHeight: 60 * board,
+              marginVertical: -3 * board,
             },
           ]}
           accessibilityLabel={
@@ -99,22 +99,14 @@ export function ActiveChallenge({
           {seconds ? 'Time remaining' : "Time's up. Give it a go."}
         </Text>
       </TimerRing>
-      <Gap name="card" min={20} max={42 * board} />
+      <Gap name="card" min={12} max={20 * board} />
       <ActiveChallengeCard
         card={attempt.card}
         venue={attempt.card.venue}
         label={venues.find((v) => v.id === attempt.card.venue)!.label}
         board={board}
       />
-      {streak && (
-        <>
-          <Gap name="streak" min={20} max={26 * board} />
-          <Text style={[styles.streak, { color: colors.supportingText }]}>
-            {streakLine(streak)}
-          </Text>
-        </>
-      )}
-      <Gap name="outcomes" min={34} max={71 * board} />
+      <Gap name="outcomes" min={34} max={130 * board} />
       <View
         style={[
           styles.outcomes,
@@ -131,7 +123,8 @@ export function ActiveChallenge({
           style={[
             styles.outcomeTarget,
             {
-              // Board AC1 splits the row 142 : 196.
+              // Board AC1N writes flex 1 : 1.4, which its browser lays out
+              // at 142 : 196 because the Give up border keeps its 3pt.
               flex: fontScale > 1.4 ? undefined : 142,
               width: fontScale > 1.4 ? '100%' : undefined,
             },
@@ -189,7 +182,7 @@ export function ActiveChallenge({
               styles.outcome,
               {
                 backgroundColor: colors.primary,
-                // Boards AC1 and AC1C draw Completed as a fill with no border.
+                // Boards AC1N and AC1NC draw Completed as a fill with no border.
                 borderWidth: 0,
                 boxShadow: `0 4px 0 ${colors.primaryLip}`,
               },
@@ -232,7 +225,7 @@ export function ActiveChallenge({
   );
 }
 /**
- * Board AC1's space between two parts of the screen. A tall screen opens each
+ * Board AC1N's space between two parts of the screen. A tall screen opens each
  * gap to the board's size, and a short one closes it to `min` so the outcome
  * buttons stay in view.
  */
@@ -260,14 +253,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1.8,
     textTransform: 'uppercase',
     textAlign: 'center',
-    marginTop: 10,
+    // The board's 11pt line box, 10 below the time, from a 14pt line.
+    marginTop: 8.5,
+    marginBottom: -1.5,
     maxWidth: '80%',
-  },
-  streak: {
-    fontFamily: fontFamilies.medium,
-    fontSize: 13.5,
-    lineHeight: 19,
-    textAlign: 'center',
   },
   outcomes: {
     flexDirection: 'row',
