@@ -61,7 +61,7 @@ export async function signInFixture(
   if (options.catalogReady !== false)
     await expect(
       page.getByRole('button', {
-        name: "I'll do it, accept challenge",
+        name: 'Double tap to accept',
         exact: true,
       }),
     ).toBeVisible();
@@ -73,7 +73,7 @@ export async function continueAsGuest(page: Page) {
   await continueFromTerms(page);
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
@@ -107,7 +107,7 @@ export async function continueToReflection(page: Page) {
 }
 export async function completeChallenge(page: Page, text?: string) {
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   await page.getByRole('button', { name: 'Completed', exact: true }).click();
   await continueToReflection(page);
@@ -119,7 +119,7 @@ export async function completeChallenge(page: Page, text?: string) {
   } else await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
