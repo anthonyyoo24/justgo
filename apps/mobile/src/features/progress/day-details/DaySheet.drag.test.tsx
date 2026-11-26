@@ -222,7 +222,7 @@ it.each(['default', 'expanded'] as const)(
   },
 );
 
-it.each(['overlay', 'X'] as const)(
+it.each(['overlay', 'escape'] as const)(
   'preserves the dirty-close guard for the %s after resizing',
   async (control) => {
     let authorize: (() => void) | undefined;
@@ -233,11 +233,15 @@ it.each(['overlay', 'X'] as const)(
     await t.beginDrag(120);
     await t.releaseDrag(120);
     const resizedTop = t.panelTop();
-    const target =
-      control === 'overlay'
-        ? t.screen.getByTestId('day-sheet-backdrop')
-        : t.screen.getAllByRole('button', { name: 'Close day details' })[1]!;
-    await fireEvent.press(target);
+    if (control === 'overlay')
+      await fireEvent.press(t.screen.getByTestId('day-sheet-backdrop'));
+    else
+      await fireEvent(
+        t.screen.container.queryAll(
+          (node) => node.props.accessibilityViewIsModal === true,
+        )[0]!,
+        'accessibilityEscape',
+      );
     expect(guard).toHaveBeenCalledTimes(1);
     expect(t.exits).toHaveLength(0);
     expect(t.panelTop()).toBe(resizedTop);

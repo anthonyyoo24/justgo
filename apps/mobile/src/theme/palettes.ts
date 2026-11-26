@@ -147,7 +147,7 @@ export type ThemeColors = {
    * The Day sheet that rises from the Progress ground: the scrim behind it, its
    * top and bottom fill, top edge and its width, lift shadow (a CSS box
    * shadow), top glow (radial stops from the center out), grabber, the
-   * outline and fill of its round controls (Close, Cancel), the fill of its
+   * fill of its round Cancel control, the fill of its
    * feeling chips and edit box, the Edit pill outline and fill, and an empty
    * feeling chip's dashed outline, text and dashed circle.
    */
@@ -159,7 +159,6 @@ export type ThemeColors = {
     shadow: string;
     glow: readonly { offset: number; color: string }[];
     grabber: string;
-    controlBorder: string;
     controlFill: string;
     raisedFill: string;
     /** A recorded feeling chip's border width (1.5 in D2C, 1 in D2). */
@@ -442,7 +441,6 @@ const cream: ThemeColors = {
       { offset: 1, color: 'rgba(252, 225, 203, 0)' },
     ],
     grabber: '#D9C6B5',
-    controlBorder: '#E6D2C1',
     controlFill: '#FFFCF8',
     raisedFill: '#FFFCF8',
     chipBorderWidth: 1.5,
@@ -661,7 +659,6 @@ const navy: ThemeColors = {
       { offset: 1, color: 'rgba(252, 225, 203, 0)' },
     ],
     grabber: 'rgba(249, 239, 232, 0.28)',
-    controlBorder: 'rgba(249, 239, 232, 0.2)',
     controlFill: 'transparent',
     raisedFill: 'rgba(249, 239, 232, 0.08)',
     chipBorderWidth: 1,
