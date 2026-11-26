@@ -55,7 +55,7 @@ export function shellText(command) {
     /'[^']*'|"(?:[^"\\]|\\.)*"/g,
     (match) => {
       const inner = match.slice(1, -1);
-      return /^[\w./:@~+^-]+$/.test(inner) ? inner : '__quoted__';
+      return /^[\w./:@~+^*-]+$/.test(inner) ? inner : '__quoted__';
     },
   );
 }

@@ -5,7 +5,13 @@ import { resolve } from 'node:path';
 import pg from 'pg';
 
 // Dedicated loopback-only PostgreSQL cluster; never touches an existing server.
-const folder = resolve('.local');
+// A verify slot names its own folder and port, so its cluster leaves the
+// shared one and the apps' .env files alone.
+const slotFolder = process.env.JUSTGO_LOCAL_DATABASE_DIR;
+const folder = resolve(slotFolder ?? '.local');
+const port = process.env.JUSTGO_LOCAL_DATABASE_PORT ?? '54329';
+if (!/^\d{4,5}$/.test(port))
+  throw new Error('JUSTGO_LOCAL_DATABASE_PORT must be a port number');
 const data = resolve(folder, 'postgres');
 const bin = process.env.JUSTGO_PG_BIN ?? '/opt/homebrew/opt/postgresql@17/bin';
 // PostgreSQL 17 on macOS refuses to start from a shell with no locale
@@ -43,12 +49,12 @@ try {
     '-l',
     resolve(folder, 'postgres.log'),
     '-o',
-    '-p 54329 -h 127.0.0.1 -k /tmp',
+    `-p ${port} -h 127.0.0.1 -k /tmp`,
     'start',
   ]);
 }
 const pool = new pg.Pool({
-  connectionString: 'postgresql://postgres@127.0.0.1:54329/postgres',
+  connectionString: `postgresql://postgres@127.0.0.1:${port}/postgres`,
 });
 try {
   const db = await pool.query(
@@ -59,7 +65,7 @@ try {
   await pool.end();
 }
 const admin = new pg.Pool({
-  connectionString: 'postgresql://postgres@127.0.0.1:54329/justgo_test',
+  connectionString: `postgresql://postgres@127.0.0.1:${port}/justgo_test`,
 });
 try {
   const role = await admin.query(
@@ -72,16 +78,16 @@ try {
     await admin.query(
       `alter role justgo_runtime password '${runtimePassword}'; alter role justgo_migrator password '${migrationPassword}';`,
     );
-    const env = `DATABASE_URL=postgresql://justgo_runtime:${runtimePassword}@127.0.0.1:54329/justgo_test\nMIGRATION_DATABASE_URL=postgresql://justgo_migrator:${migrationPassword}@127.0.0.1:54329/justgo_test\nJUSTGO_TEST_ADMIN_DATABASE_URL=postgresql://postgres@127.0.0.1:54329/justgo_test\nDATABASE_SSL=disable\nDATABASE_POOL_MAX=1\nCORS_ORIGINS=http://localhost:8081\nPORT=3000\n`;
+    const env = `DATABASE_URL=postgresql://justgo_runtime:${runtimePassword}@127.0.0.1:${port}/justgo_test\nMIGRATION_DATABASE_URL=postgresql://justgo_migrator:${migrationPassword}@127.0.0.1:${port}/justgo_test\nJUSTGO_TEST_ADMIN_DATABASE_URL=postgresql://postgres@127.0.0.1:${port}/justgo_test\nDATABASE_SSL=disable\nDATABASE_POOL_MAX=1\nCORS_ORIGINS=http://localhost:8081\nPORT=3000\n`;
     writeFileSync(resolve(folder, 'database.env'), env, { mode: 0o600 });
   }
-  if (!existsSync('apps/api/.env'))
+  if (!slotFolder && !existsSync('apps/api/.env'))
     writeFileSync(
       'apps/api/.env',
       readFileSync(resolve(folder, 'database.env')),
       { mode: 0o600 },
     );
-  if (!existsSync('apps/mobile/.env'))
+  if (!slotFolder && !existsSync('apps/mobile/.env'))
     writeFileSync(
       'apps/mobile/.env',
       'EXPO_PUBLIC_API_URL=http://localhost:3000\n',
@@ -91,5 +97,5 @@ try {
   await admin.end();
 }
 console.info(
-  'JustGO local database ready on 127.0.0.1:54329. Existing .env files were preserved. Run pnpm run db:migrate.',
+  `JustGO local database ready on 127.0.0.1:${port}. Existing .env files were preserved. Run pnpm run db:migrate.`,
 );
