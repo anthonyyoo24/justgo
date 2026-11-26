@@ -1,4 +1,5 @@
 import { createElement, useState } from 'react';
+import { View } from 'react-native';
 
 // Jest cannot load Reanimated 4 or its worklets runtime. Screens that only
 // show an animation hold its first frame here: animated shapes render as
@@ -25,10 +26,14 @@ export function useSharedValue(initial: number) {
 }
 
 export const useAnimatedProps = (read: () => object) => read();
+export const useAnimatedStyle = (read: () => object) => read();
 export const withRepeat = (animation: unknown) => animation;
 export const withTiming = (to: number) => to;
 export const cancelAnimation = () => {};
-export const Easing = { linear: (t: number) => t };
+export const Easing = {
+  linear: (t: number) => t,
+  bezier: () => (t: number) => t,
+};
 
 const createAnimatedComponent = (component: { displayName?: string }) =>
   function AnimatedShape({
@@ -43,4 +48,4 @@ const createAnimatedComponent = (component: { displayName?: string }) =>
     });
   };
 
-export default { createAnimatedComponent };
+export default { createAnimatedComponent, View };
