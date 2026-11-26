@@ -134,7 +134,7 @@ it('keeps editing on a tap outside the leave dialog, and not while it saves', as
   await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'Unsent draft',
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Leave' }));
@@ -143,7 +143,7 @@ it('keeps editing on a tap outside the leave dialog, and not while it saves', as
   await tapOutside();
   expect(screen.queryByText('Leave your reflection?')).toBeNull();
   expect(
-    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+    screen.getByLabelText('Add reflection. Your day reflection').props.value,
   ).toBe('Unsent draft');
   expect(leave).not.toHaveBeenCalled();
   // While the save runs, a tap outside leaves the dialog alone.
