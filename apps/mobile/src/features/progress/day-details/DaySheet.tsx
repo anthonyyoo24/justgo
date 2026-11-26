@@ -208,7 +208,7 @@ export function DaySheet({
     topInset: insets?.top ?? 0,
     bottomInset: insets?.bottom ?? 0,
     keyboardVisible: keyboard.sheetLifted,
-    keyboardDropRest: keyboard.keyboardDropRest,
+    joinKeyboardDrop: keyboard.joinKeyboardDrop,
     fallbackHeight: connectionRequired || error ? 470 : 360,
     hasMore,
     reduceMotion,

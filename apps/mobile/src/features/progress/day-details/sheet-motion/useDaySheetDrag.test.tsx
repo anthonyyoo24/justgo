@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react-native';
 import {
   Animated,
   Keyboard,
-  LayoutAnimation,
   PanResponder,
   type GestureResponderEvent,
   type LayoutChangeEvent,
@@ -181,31 +180,32 @@ it.each([false, true])(
   'rides the keyboard down without settling to the space above it (Reduce Motion %s)',
   async (reduceMotion) => {
     const t = await setup(reduceMotion);
-    const configure = jest
-      .spyOn(LayoutAnimation, 'configureNext')
-      .mockImplementation(() => {});
-    const drop = { duration: 120, update: { type: 'easeOut' as const } };
-    const keyboardDropRest = jest.fn(() => drop as typeof drop | null);
+    const joinKeyboardDrop = jest.fn();
     expect(t.height()).toBe(580);
-    await t.rerender({ ...t.options, keyboardDropRest, keyboardVisible: true });
+    await t.rerender({ ...t.options, joinKeyboardDrop, keyboardVisible: true });
     await act(() => t.result.current.onAvailableLayout(layout(400)));
     expect(t.height()).toBe(580);
     // The keyboard starts down while the space still fits above it. Settling
     // to that space shrank the sheet in one frame before it grew back.
-    await t.rerender({ ...t.options, keyboardDropRest });
+    await t.rerender({ ...t.options, joinKeyboardDrop });
     expect(t.height()).toBe(580);
+    joinKeyboardDrop.mockClear();
+    // Each change that commits during the drop joins it, since a commit of
+    // its own would end it: here the freed space's measurement. The keyboard
+    // hook decides whether a drop runs, and Reduce Motion runs none.
     await act(() => t.result.current.onAvailableLayout(layout(860)));
     expect(t.height()).toBe(580);
-    expect(configure).not.toHaveBeenCalled();
-    // Content that shrinks during the drop resizes the sheet inside it, not in
-    // a commit of its own that would end it. Reduce Motion stays instant.
+    expect(joinKeyboardDrop).toHaveBeenCalledTimes(1);
+    // A repeated measurement commits nothing.
+    await act(() => t.result.current.onAvailableLayout(layout(860)));
+    expect(joinKeyboardDrop).toHaveBeenCalledTimes(1);
+    // Content that shrinks during the drop: its measurement, the sheet's
+    // height and its new resting height commit apart, and each joins.
     await act(() => t.result.current.onContentLayout(100, true));
     expect(t.height()).toBe(252);
-    expect(configure.mock.calls).toEqual(reduceMotion ? [] : [[drop]]);
-    keyboardDropRest.mockReturnValue(null);
-    await act(() => t.result.current.onContentLayout(1000, true));
-    expect(t.height()).toBe(580);
-    expect(configure.mock.calls).toEqual(reduceMotion ? [] : [[drop]]);
+    expect(joinKeyboardDrop).toHaveBeenCalledTimes(4);
+    await act(() => t.result.current.onHeaderLayout(layout(60)));
+    expect(joinKeyboardDrop.mock.calls.length).toBeGreaterThan(4);
     await t.cleanup();
   },
 );

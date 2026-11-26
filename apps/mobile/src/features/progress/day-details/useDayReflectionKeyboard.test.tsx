@@ -403,7 +403,9 @@ it("lifts the sheet on the keyboard's curve and drops it on the keyboard's way d
   // The same frame again changes nothing, so no animation waits on a commit.
   await act(() => listeners.get('keyboardWillShow')!(opening(500)));
   expect(configure).toHaveBeenCalledTimes(1);
-  expect(result.current.keyboardDropRest()).toBeNull();
+  // With no drop running, a layout change has nothing to join.
+  result.current.joinKeyboardDrop();
+  expect(configure).toHaveBeenCalledTimes(1);
   // Closing the editor leaves the sheet on the keyboard until it starts down.
   await rerender({ id: null });
   expect(result.current.keyboardVisible).toBe(false);
@@ -416,27 +418,36 @@ it("lifts the sheet on the keyboard's curve and drops it on the keyboard's way d
     duration: 200,
     update: { type: 'easeOut' },
   });
-  // A layout change during the drop joins it for the time left.
+  // A layout change during the drop joins it for the time left, so its
+  // commit continues the drop instead of ending it.
   now.mockReturnValue(10_120);
-  expect(result.current.keyboardDropRest()).toEqual({
+  await act(() => result.current.onViewportLayout(layout(300)));
+  expect(result.current.viewportHeight).toBe(300);
+  expect(configure).toHaveBeenCalledTimes(3);
+  expect(configure).toHaveBeenLastCalledWith({
     duration: 80,
     update: { type: 'easeOut' },
   });
+  // The same height again commits nothing, so it asks for no animation.
+  await act(() => result.current.onViewportLayout(layout(300)));
+  expect(configure).toHaveBeenCalledTimes(3);
+  // Too little of the drop is left to animate.
   now.mockReturnValue(10_190);
-  expect(result.current.keyboardDropRest()).toBeNull();
+  result.current.joinKeyboardDrop();
+  expect(configure).toHaveBeenCalledTimes(3);
   // A keyboard that appears without animating lifts the sheet without one.
   await act(() =>
     listeners.get('keyboardWillShow')!({ ...opening(520), duration: 0 }),
   );
   expect(result.current.keyboardInset).toBe(window - 520);
-  expect(configure).toHaveBeenCalledTimes(2);
+  expect(configure).toHaveBeenCalledTimes(3);
   // And one that hides without animating drops it without one.
   await act(() =>
     listeners.get('keyboardWillHide')!({ ...opening(844), duration: 0 }),
   );
   expect(result.current.keyboardInset).toBe(0);
-  expect(configure).toHaveBeenCalledTimes(2);
-  expect(result.current.keyboardDropRest()).toBeNull();
+  result.current.joinKeyboardDrop();
+  expect(configure).toHaveBeenCalledTimes(3);
 });
 
 it('drops the sheet at once under Reduce Motion', async () => {
@@ -449,6 +460,6 @@ it('drops the sheet at once under Reduce Motion', async () => {
   await act(() => listeners.get('keyboardWillHide')!(opening(844)));
   expect(result.current.keyboardInset).toBe(0);
   expect(result.current.sheetLifted).toBe(false);
+  result.current.joinKeyboardDrop();
   expect(configure).not.toHaveBeenCalled();
-  expect(result.current.keyboardDropRest()).toBeNull();
 });

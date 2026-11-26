@@ -54,6 +54,7 @@ export function useDayReflectionKeyboard(
   const pending = useRef(false);
   const reduced = useRef(reduceMotion);
   const [viewportHeight, setViewportHeight] = useState(0);
+  const viewportNow = useRef(0);
   const [keyboardVisible, setKeyboardVisible] = useState(
     () => Keyboard.isVisible?.() ?? false,
   );
@@ -81,6 +82,7 @@ export function useDayReflectionKeyboard(
       cancelReveal();
       scrollRef.current = scroll;
       scrollY.current = 0;
+      viewportNow.current = 0;
       setViewportHeight(0);
     },
     [cancelReveal],
@@ -169,12 +171,13 @@ export function useDayReflectionKeyboard(
     queueMeasurement();
   }, [queueMeasurement]);
   /**
-   * The rest of the sheet's drop, for a layout change that lands during it. A
-   * commit without its own animation would cut the drop short.
+   * While the sheet drops with the keyboard, has the next commit continue the
+   * drop. Any commit without an animation would end the drop at once, so call
+   * this just before each change that lands during it.
    */
-  const keyboardDropRest = useCallback((): LayoutAnimationConfig | null => {
+  const joinKeyboardDrop = useCallback(() => {
     const rest = dropEnds.current - Date.now();
-    return rest > 16 ? keyboardDrop(rest) : null;
+    if (rest > 16) LayoutAnimation.configureNext(keyboardDrop(rest));
   }, []);
   const onScrollOffsetChange = useCallback(
     (y: number) => {
@@ -260,11 +263,15 @@ export function useDayReflectionKeyboard(
       ? keyboardInset > 0
       : !!editingId && keyboardVisible,
     keyboardInset,
-    keyboardDropRest,
+    joinKeyboardDrop,
     revealEditor,
     cancelReveal,
     onViewportLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
-      setViewportHeight(layout.height);
+      if (layout.height !== viewportNow.current) {
+        viewportNow.current = layout.height;
+        joinKeyboardDrop();
+        setViewportHeight(layout.height);
+      }
       revealEditor();
     },
     onScrollOffsetChange,
