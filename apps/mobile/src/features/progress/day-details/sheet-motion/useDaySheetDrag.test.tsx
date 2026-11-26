@@ -135,8 +135,13 @@ it('consumes keyboard dismissal through layout changes and restores the chosen r
   const t = await setup();
   await t.drag(-120);
   expect(t.height()).toBe(700);
+  // Above a 300 keyboard only 528 of the 828 maximum is left.
+  expect(t.result.current.keyboardShrink(300)).toBe(172);
+  expect(t.result.current.keyboardShrink(100)).toBe(0);
+  // The keyboard's layout animation fits the sheet above it. A height change
+  // here would land mid-animation and cut it short.
   await t.rerender({ ...t.options, keyboardVisible: true });
-  expect(t.height()).toBe(828);
+  expect(t.height()).toBe(700);
   await act(() => {
     t.handlers.onPanResponderGrant?.(event, gesture());
     t.handlers.onPanResponderMove?.(event, gesture(120));
@@ -151,12 +156,12 @@ it('consumes keyboard dismissal through layout changes and restores the chosen r
   await t.cleanup();
 });
 
-it('retains expanded preference through the keyboard and cancels stale release after rotation', async () => {
+it('keeps its height while the keyboard moves the space and cancels stale release after rotation', async () => {
   const t = await setup();
   await act(() => t.result.current.expand());
   await t.rerender({ ...t.options, keyboardVisible: true });
   await act(() => t.result.current.onAvailableLayout(layout(400)));
-  expect(t.height()).toBe(368);
+  expect(t.height()).toBe(828);
   await t.rerender({ ...t.options, keyboardVisible: false });
   await act(() => t.result.current.onAvailableLayout(layout(860)));
   expect(t.height()).toBe(828);
@@ -221,7 +226,7 @@ it('supports accessible minimum/maximum resizing and resets the preference when 
   await t.rerender({ ...t.options, keyboardVisible: true });
   await act(() => t.result.current.collapse());
   expect(t.dismiss).toHaveBeenCalledTimes(1);
-  expect(t.height()).toBe(828);
+  expect(t.height()).toBe(252);
   await t.rerender({ ...t.options, visible: false });
   expect(t.result.current.expanded).toBe(false);
   expect(t.height()).toBe(580);

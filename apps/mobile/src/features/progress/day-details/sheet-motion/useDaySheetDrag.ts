@@ -68,6 +68,13 @@ export function useDaySheetDrag(options: Options) {
   );
   const [height] = useState(() => new Animated.Value(bounds.compact));
   const [restingHeight, setRestingHeight] = useState(bounds.compact);
+  const heightNow = useRef(bounds.compact);
+  useEffect(() => {
+    const id = height.addListener(({ value }) => {
+      heightNow.current = value;
+    });
+    return () => height.removeListener(id);
+  }, [height]);
   const preferred = useRef<number | null>(null);
   const suppressPress = useRef(false);
   const activeDrag = useRef<{
@@ -119,6 +126,12 @@ export function useDaySheetDrag(options: Options) {
       drag.keyboard === options.keyboardVisible
     )
       return;
+    // The KeyboardAvoidingView lifts the sheet in one layout animation, and
+    // the panel's maxHeight fits it above the keyboard in that same pass. A
+    // height change while the keyboard is up lands mid-animation and cuts it
+    // short: the sheet jumped to the top, dropped back and briefly uncovered
+    // the screen behind it. So the keyboard alone never resizes the sheet.
+    if (!drag && options.visible && options.keyboardVisible) return;
     activeDrag.current = null;
     if (!options.visible) preferred.current = null;
     settle(preferred.current, false);
@@ -276,8 +289,18 @@ export function useDaySheetDrag(options: Options) {
       value.firstRow === firstRow ? value : { ...value, firstRow },
     );
   }, []);
+  /** How much the sheet gives up to fit above a keyboard this tall. */
+  const keyboardShrink = useCallback(
+    (keyboardInset: number) =>
+      Math.max(
+        0,
+        heightNow.current - (current.current.bounds.maximum - keyboardInset),
+      ),
+    [],
+  );
   return {
     height,
+    keyboardShrink,
     expanded: restingHeight >= bounds.expanded - 1,
     canExpand: bounds.expanded - bounds.minimum > 1,
     attachHandle,

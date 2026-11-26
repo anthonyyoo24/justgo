@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react-native';
 import {
+  Dimensions,
   Keyboard,
+  type KeyboardEvent,
   type LayoutChangeEvent,
   type ScrollViewInstance,
   type ViewInstance,
@@ -11,6 +13,15 @@ const layout = (height: number) =>
   ({
     nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
   }) as LayoutChangeEvent;
+
+const opening = (screenY: number) =>
+  ({
+    duration: 250,
+    easing: 'keyboard',
+    isEventFromThisApp: true,
+    startCoordinates: { screenX: 0, screenY: 844, height: 0, width: 390 },
+    endCoordinates: { screenX: 0, screenY, height: 844 - screenY, width: 390 },
+  }) as KeyboardEvent;
 
 let frames = new Map<number, Parameters<typeof requestAnimationFrame>[0]>();
 beforeEach(() => {
@@ -32,12 +43,12 @@ async function flushFrame() {
 }
 
 async function setup(reduceMotion = false) {
-  const listeners = new Map<string, () => void>();
+  const listeners = new Map<string, (event?: KeyboardEvent) => void>();
   const remove = jest.fn();
   jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
   jest.spyOn(Keyboard, 'metrics').mockReturnValue(undefined);
   jest.spyOn(Keyboard, 'addListener').mockImplementation((name, callback) => {
-    listeners.set(name, callback as () => void);
+    listeners.set(name, callback as (event?: KeyboardEvent) => void);
     return { remove };
   });
   const hook = await renderHook(
@@ -91,6 +102,33 @@ it.each([
     expect(result.current.keyboardVisible).toBe(true);
   },
 );
+
+it('scrolls with an opening keyboard toward the list size the sheet will settle at', async () => {
+  const { result, bounds, listeners, scrollTo } = await setup();
+  // The sheet still reaches the screen's bottom, and will give up 300 to fit
+  // above the keyboard in the keyboard's own layout animation.
+  bounds.listHeight = 700;
+  bounds.editorTop = 500;
+  const predict = jest.fn(() => 300);
+  result.current.predictShrinkRef.current = predict;
+  await act(() => listeners.get('keyboardWillShow')!(opening(500)));
+  await flushFrame();
+  expect(predict).toHaveBeenCalledWith(Dimensions.get('window').height - 500);
+  // The form ends 12 above the list's final bottom, 180 + 700 - 300.
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 964, animated: true });
+  await act(() => result.current.onScrollOffsetChange(964));
+  // Once settled, the list sits 80 higher and the form is already in view.
+  bounds.listTop = 100;
+  bounds.listHeight = 400;
+  bounds.editorTop = 500 - 64 - 80;
+  jest
+    .spyOn(Keyboard, 'metrics')
+    .mockReturnValue({ screenY: 500, height: 344, screenX: 0, width: 390 });
+  await act(() => listeners.get('keyboardDidShow')!());
+  await flushFrame();
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+});
 
 it('retries fresh geometry when the keyboard and viewport settle in either order', async () => {
   const { result, bounds, listeners, scrollTo } = await setup(true);
@@ -186,7 +224,7 @@ it.each(['switch', 'close', 'scroll', 'unmount'] as const)(
 it('cleans up listeners and ignores focus/layout without an active editor', async () => {
   const { result, listeners, scrollTo, rerender, remove, unmount } =
     await setup();
-  await act(() => listeners.get('keyboardWillShow')!());
+  await act(() => listeners.get('keyboardWillShow')!(opening(500)));
   expect(result.current.keyboardVisible).toBe(true);
   await act(() => listeners.get('keyboardDidHide')!());
   expect(result.current.keyboardVisible).toBe(false);
@@ -199,7 +237,7 @@ it('cleans up listeners and ignores focus/layout without an active editor', asyn
   expect(scrollTo).not.toHaveBeenCalled();
   expect(result.current.keyboardVisible).toBe(false);
   await unmount();
-  expect(remove).toHaveBeenCalledTimes(4);
+  expect(remove).toHaveBeenCalledTimes(5);
   expect(frames.size).toBe(0);
 });
 
@@ -259,7 +297,7 @@ it('coalesces focus, viewport and keyboard notifications into one post-layout me
   await act(() => {
     result.current.revealEditor();
     result.current.onViewportLayout(layout(200));
-    listeners.get('keyboardWillShow')!();
+    listeners.get('keyboardWillShow')!(opening(500));
     listeners.get('keyboardDidShow')!();
   });
   expect(frames.size).toBe(1);

@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import {
+  Dimensions,
   Keyboard,
   type LayoutChangeEvent,
   type ScrollViewInstance,
@@ -32,6 +33,12 @@ export function useDayReflectionKeyboard(
   const [viewportHeight, setViewportHeight] = useState(0);
   const [keyboardVisible, setKeyboardVisible] = useState(
     () => Keyboard.isVisible?.() ?? false,
+  );
+  /** Where an opening keyboard's top lands, from its will-show event. */
+  const keyboardTop = useRef<number | null>(null);
+  /** How much the sheet gives up to fit above a keyboard of a given height. */
+  const predictShrinkRef = useRef<((keyboardInset: number) => number) | null>(
+    null,
   );
   const cancelReveal = useCallback(() => {
     pending.current = false;
@@ -87,10 +94,21 @@ export function useDayReflectionKeyboard(
           // scrolling must not start another reveal request.
           pending.current = false;
           if (editorHeight <= 0) return;
-          const bottom = Math.min(
-            top + height,
-            Keyboard.metrics?.()?.screenY ?? Infinity,
-          );
+          const keyboardY =
+            keyboardTop.current ?? Keyboard.metrics?.()?.screenY ?? Infinity;
+          const predictShrink = predictShrinkRef.current;
+          // At will-show the keyboard's layout animation may not have started,
+          // so the list still reaches under the keyboard. Measure against the
+          // list's final size, so it scrolls together with the keyboard instead
+          // of once the keyboard has settled.
+          const bottom =
+            top + height <= keyboardY + 1
+              ? top + height
+              : keyboardTop.current !== null && predictShrink
+                ? top +
+                  height -
+                  predictShrink(Dimensions.get('window').height - keyboardY)
+                : keyboardY;
           const overflow = editorTop + editorHeight - (bottom - edgeGap);
           const above = editorTop - (top + edgeGap);
           // If unusually large text cannot fit, start at the field and retain
@@ -136,11 +154,15 @@ export function useDayReflectionKeyboard(
   );
 
   useEffect(() => {
-    const willShow = Keyboard.addListener('keyboardWillShow', () => {
+    const willShow = Keyboard.addListener('keyboardWillShow', (event) => {
+      // Only an opening keyboard: the sheet's measured space still leaves it out.
+      if (!Keyboard.isVisible?.())
+        keyboardTop.current = event.endCoordinates.screenY;
       setKeyboardVisible(true);
       revealEditor();
     });
     const didShow = Keyboard.addListener('keyboardDidShow', () => {
+      keyboardTop.current = null;
       setKeyboardVisible(true);
       revealEditor();
     });
@@ -148,11 +170,16 @@ export function useDayReflectionKeyboard(
       'keyboardDidChangeFrame',
       revealEditor,
     );
-    const hidden = Keyboard.addListener('keyboardDidHide', () =>
-      setKeyboardVisible(false),
-    );
+    const willHide = Keyboard.addListener('keyboardWillHide', () => {
+      keyboardTop.current = null;
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      keyboardTop.current = null;
+      setKeyboardVisible(false);
+    });
     return () => {
       willShow.remove();
+      willHide.remove();
       didShow.remove();
       changed.remove();
       hidden.remove();
@@ -164,6 +191,7 @@ export function useDayReflectionKeyboard(
     attachScrollView,
     editorRef,
     viewportHeight,
+    predictShrinkRef,
     keyboardVisible: !!editingId && keyboardVisible,
     revealEditor,
     cancelReveal,

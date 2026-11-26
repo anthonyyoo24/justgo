@@ -206,7 +206,11 @@ export function DaySheet({
     hasMore,
     reduceMotion,
   });
-  const { onContentLayout, onFirstRowHeightChange } = drag;
+  const { onContentLayout, onFirstRowHeightChange, keyboardShrink } = drag;
+  const { predictShrinkRef } = keyboard;
+  useLayoutEffect(() => {
+    predictShrinkRef.current = keyboardShrink;
+  }, [predictShrinkRef, keyboardShrink]);
   const hasDayContent = !!day && !connectionRequired;
   useLayoutEffect(() => {
     if (!hasDayContent) {
@@ -317,6 +321,16 @@ export function DaySheet({
                 },
               ]}
             >
+              {/* The sheet's fill runs on below it, so no gap above the
+                  rising keyboard ever shows the screen behind. */}
+              <View
+                testID="day-sheet-skirt"
+                pointerEvents="none"
+                style={[
+                  styles.skirt,
+                  { height, backgroundColor: colors.groundSheet.fill[1] },
+                ]}
+              />
               <SheetMaterial
                 fill={colors.groundSheet.fill}
                 glow={colors.groundSheet.glow}
@@ -335,9 +349,11 @@ export function DaySheet({
                 ]}
               />
               {/* Keep JS-driven layout sizing off the native entrance/exit host. */}
+              {/* It shrinks to fit above the keyboard in the keyboard's own
+                  layout animation, so nothing resizes it partway through. */}
               <Animated.View
                 testID="day-sheet-size"
-                style={{ height: drag.height }}
+                style={[styles.size, { height: drag.height }]}
               >
                 <View onLayout={drag.onHeaderLayout} testID="day-sheet-header">
                   <DaySheetHandle controls={drag} />
@@ -533,7 +549,8 @@ const styles = StyleSheet.create({
   divider: { height: 1, marginTop: 17, marginBottom: 8, marginHorizontal: -2 },
   stateText: { ...typography.body, textAlign: 'center' },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
-  sheetSpace: { flex: 1, justifyContent: 'flex-end' },
+  // The top gap matches the 12 that daySheetHeights keeps below the top inset.
+  sheetSpace: { flex: 1, justifyContent: 'flex-end', paddingTop: 12 },
   backdrop: {
     position: 'absolute',
     top: 0,
@@ -548,6 +565,8 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     minHeight: 0,
   },
+  skirt: { position: 'absolute', top: '100%', left: 0, right: 0 },
+  size: { flexShrink: 1, minHeight: 0 },
   edge: {
     position: 'absolute',
     top: 0,
