@@ -207,7 +207,8 @@ export function DaySheet({
     windowHeight: height,
     topInset: insets?.top ?? 0,
     bottomInset: insets?.bottom ?? 0,
-    keyboardVisible: keyboard.keyboardVisible,
+    keyboardVisible: keyboard.sheetLifted,
+    keyboardDropRest: keyboard.keyboardDropRest,
     fallbackHeight: connectionRequired || error ? 470 : 360,
     hasMore,
     reduceMotion,
@@ -324,14 +325,15 @@ export function DaySheet({
                 inset natively as the keyboard lifted it. That native update
                 ended the lift's layout animation on its first frame, and the
                 sheet jumped to the top. Dropping the pad in the same render
-                as the lift keeps it inside that animation. */}
+                as the lift keeps it inside that animation, and bringing it
+                back with the keyboard's will-hide keeps it inside the drop. */}
             <Animated.View
               testID="day-sheet-panel"
               onLayout={open}
               style={[
                 styles.sheet,
                 {
-                  paddingBottom: keyboard.keyboardVisible ? 0 : homeIndicator,
+                  paddingBottom: keyboard.sheetLifted ? 0 : homeIndicator,
                   backgroundColor: colors.groundSheet.fill[1],
                   boxShadow: colors.groundSheet.shadow,
                   transform: [{ translateY: sheetOffset }],

@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import {
   Animated,
   Keyboard,
+  LayoutAnimation,
   PanResponder,
   type GestureResponderEvent,
   type LayoutChangeEvent,
@@ -37,7 +38,7 @@ async function setup(reduceMotion = true) {
       reset: jest.fn(),
     }));
   const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
-  const options = {
+  const options: Parameters<typeof useDaySheetDrag>[0] = {
     visible: true,
     windowHeight: 900,
     topInset: 40,
@@ -175,6 +176,39 @@ it('keeps its height while the keyboard moves the space and cancels stale releas
   expect(t.height()).toBe(468);
   await t.cleanup();
 });
+
+it.each([false, true])(
+  'rides the keyboard down without settling to the space above it (Reduce Motion %s)',
+  async (reduceMotion) => {
+    const t = await setup(reduceMotion);
+    const configure = jest
+      .spyOn(LayoutAnimation, 'configureNext')
+      .mockImplementation(() => {});
+    const drop = { duration: 120, update: { type: 'easeOut' as const } };
+    const keyboardDropRest = jest.fn(() => drop as typeof drop | null);
+    expect(t.height()).toBe(580);
+    await t.rerender({ ...t.options, keyboardDropRest, keyboardVisible: true });
+    await act(() => t.result.current.onAvailableLayout(layout(400)));
+    expect(t.height()).toBe(580);
+    // The keyboard starts down while the space still fits above it. Settling
+    // to that space shrank the sheet in one frame before it grew back.
+    await t.rerender({ ...t.options, keyboardDropRest });
+    expect(t.height()).toBe(580);
+    await act(() => t.result.current.onAvailableLayout(layout(860)));
+    expect(t.height()).toBe(580);
+    expect(configure).not.toHaveBeenCalled();
+    // Content that shrinks during the drop resizes the sheet inside it, not in
+    // a commit of its own that would end it. Reduce Motion stays instant.
+    await act(() => t.result.current.onContentLayout(100, true));
+    expect(t.height()).toBe(252);
+    expect(configure.mock.calls).toEqual(reduceMotion ? [] : [[drop]]);
+    keyboardDropRest.mockReturnValue(null);
+    await act(() => t.result.current.onContentLayout(1000, true));
+    expect(t.height()).toBe(580);
+    expect(configure.mock.calls).toEqual(reduceMotion ? [] : [[drop]]);
+    await t.cleanup();
+  },
+);
 
 it('retains finger ownership when progressive batches remeasure during a resize', async () => {
   const t = await setup();
