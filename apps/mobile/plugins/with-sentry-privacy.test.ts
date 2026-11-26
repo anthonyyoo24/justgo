@@ -144,7 +144,7 @@ function prefix(shellScript: string) {
 
 describe('native Sentry privacy config plugin', () => {
   it('initializes before React Native with the supported SDK and explicit public props', async () => {
-    expect(require('@sentry/react-native/package.json').version).toBe('8.28.0');
+    expect(require('@sentry/react-native/package.json').version).toBe('8.28.1');
     const contents = await evaluate();
     for (const framework of ['Sentry', 'Foundation', 'UIKit'])
       expect(contents).toContain(`import ${framework}`);
@@ -234,7 +234,7 @@ class ReactNativeDelegate:`,
         }));
         const plugin =
           require('./with-sentry-privacy.cjs') as typeof withSentryPrivacy;
-        expect(() => plugin(base, enabled)).toThrow('reviewed SDK 8.28.0');
+        expect(() => plugin(base, enabled)).toThrow('reviewed SDK 8.28.1');
       });
     } finally {
       jest.dontMock('@sentry/react-native/package.json');
@@ -293,7 +293,7 @@ class ReactNativeDelegate:`,
       'frame.instructionAddress = address(original.instructionAddress)',
       'image.codeFile = "image-\\(index)"',
       'user.ipAddress = "0.0.0.0"',
-      '"version": "9.29.0"',
+      '"version": "9.29.3"',
       'ExceptionsManager.reportException',
       '$0.type?.contains("Unhandled JS Exception") == true',
       '$0.value?.contains("ExceptionsManager.reportException") == true',
