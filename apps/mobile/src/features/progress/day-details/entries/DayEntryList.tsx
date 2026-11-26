@@ -67,9 +67,13 @@ export function DayEntryList({
     },
     [scrollRef],
   );
-  const geometry = useRef({ offset: 0, viewport: 0, content: 0 });
+  const geometry = useRef({ offset: 0, viewport: 0, content: 0, cover: 0 });
   const rowLayouts = useRef(new Map<string, { y: number; height: number }>());
   const expansion = useRef<Expansion | null>(null);
+  const reportOffset = useRef(onScrollOffsetChange);
+  useLayoutEffect(() => {
+    reportOffset.current = onScrollOffsetChange;
+  });
   // Scroll only as far as the content has grown so far, so the expanding
   // row's bottom stays pinned to the viewport edge while it opens. With
   // reduced motion the row opens in one step and this is a single jump.
@@ -77,8 +81,16 @@ export function DayEntryList({
     const goal = expansion.current;
     if (!goal) return;
     const row = rowLayouts.current.get(goal.id);
-    const { offset, viewport, content: contentHeight } = geometry.current;
-    if (!row || viewport <= 0) {
+    const {
+      offset,
+      viewport,
+      content: contentHeight,
+      cover,
+    } = geometry.current;
+    // Under a keyboard the viewport edge is hidden. The reflection editor's
+    // own reveal then owns scrolling, and a jump here would cut its
+    // animation short at a covered position.
+    if (!row || viewport <= 0 || cover > 0) {
       expansion.current = null;
       return;
     }
@@ -89,9 +101,15 @@ export function DayEntryList({
     if (reachable > offset + 0.5) {
       geometry.current.offset = reachable;
       scrollView.current?.scrollTo({ y: reachable, animated: false });
+      // A run of these jumps can outpace throttled scroll events.
+      reportOffset.current?.(reachable);
     }
     if (reachable >= target - 0.5) expansion.current = null;
   }, []);
+  useLayoutEffect(() => {
+    geometry.current.cover = bottomInset;
+    if (bottomInset > 0) expansion.current = null;
+  }, [bottomInset]);
   const expandRow = useCallback(
     (id: string, growth: number) => {
       const row = rowLayouts.current.get(id);

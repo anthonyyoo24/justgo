@@ -164,7 +164,7 @@ export function DaySheet({
   const { colors } = useTheme();
   const insets = useContext(SafeAreaInsetsContext);
   const keyboard = useDayReflectionKeyboard(editingId, reduceMotion);
-  const { editorRef, revealEditor } = keyboard;
+  const { editorRef, revealEditor, settleEditor } = keyboard;
   const visibleEditor = useMemo(
     () =>
       editor ? (
@@ -181,8 +181,8 @@ export function DaySheet({
   );
   const editorOpened = useCallback(() => {
     onEditorOpened?.();
-    revealEditor();
-  }, [onEditorOpened, revealEditor]);
+    settleEditor();
+  }, [onEditorOpened, settleEditor]);
   const {
     offset: sheetOffset,
     open,

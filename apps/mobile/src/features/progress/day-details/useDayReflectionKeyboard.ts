@@ -33,6 +33,10 @@ export function useDayReflectionKeyboard(
   const activeId = useRef(editingId);
   const frame = useRef<number | null>(null);
   const pending = useRef(false);
+  /** Whether this reveal answers a settled keyboard or a fully open editor. */
+  const settle = useRef(false);
+  /** Where the last reveal asked the list to go. */
+  const requested = useRef<number | null>(null);
   const reduced = useRef(reduceMotion);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [keyboardVisible, setKeyboardVisible] = useState(
@@ -46,6 +50,8 @@ export function useDayReflectionKeyboard(
   const coveredBottomRef = useRef(0);
   const cancelReveal = useCallback(() => {
     pending.current = false;
+    settle.current = false;
+    requested.current = null;
     revision.current += 1;
     if (frame.current !== null) {
       cancelAnimationFrame(frame.current);
@@ -85,38 +91,66 @@ export function useDayReflectionKeyboard(
       revision.current === measuredRevision &&
       scrollRef.current === scroll &&
       editorRef.current === editor;
+    const content = scroll.getInnerViewRef?.();
+    if (!content) {
+      pending.current = false;
+      return;
+    }
     scroll.measureInWindow((_x, top, _width, height) => {
       if (!current()) return;
       if (height <= 0) {
         pending.current = false;
         return;
       }
-      editor.measureInWindow(
-        (_editorX, editorTop, _editorWidth, editorHeight) => {
+      // Positions inside the content hold still while the list scrolls.
+      // Window positions and scroll events can trail a run of programmatic
+      // scrolls, and a reveal built on them can stop with the form covered.
+      editor.measureLayout(
+        content,
+        (_editorX, editorY, _editorWidth, editorHeight) => {
           if (!current()) return;
           // Once a fresh measurement finishes, ordinary manual/programmatic
           // scrolling must not start another reveal request.
           pending.current = false;
+          const settling = settle.current;
+          settle.current = false;
           if (editorHeight <= 0) return;
           // On iOS the sheet may still be rising with the keyboard. Its own
           // final cover is exact in any frame, while the keyboard's window
           // position would count the remaining lift twice.
-          const bottom = liftsSheet
-            ? top + height - coveredBottomRef.current
-            : Math.min(top + height, Keyboard.metrics?.()?.screenY ?? Infinity);
-          const overflow = editorTop + editorHeight - (bottom - edgeGap);
-          const above = editorTop - (top + edgeGap);
-          // If unusually large text cannot fit, start at the field and retain
-          // normal manual scrolling. Never jump to the end of the entire day.
-          const delta =
-            above < 0 || editorHeight > bottom - top - edgeGap * 2
-              ? above
-              : Math.max(0, overflow);
-          if (Math.abs(delta) > 0.5)
-            scroll.scrollTo({
-              y: Math.max(0, scrollY.current + delta),
-              animated: !reduced.current,
-            });
+          const covered = liftsSheet
+            ? coveredBottomRef.current
+            : Math.max(
+                0,
+                top + height - (Keyboard.metrics?.()?.screenY ?? Infinity),
+              );
+          const visible = height - covered;
+          // The smallest offset that shows the actions and the largest that
+          // still shows the field's top. If unusually large text cannot fit,
+          // start at the field and retain normal manual scrolling. Never jump
+          // to the end of the entire day.
+          const showsActions = editorY + editorHeight + edgeGap - visible;
+          const showsField = editorY - edgeGap;
+          const target = Math.max(
+            0,
+            showsActions > showsField
+              ? showsField
+              : Math.min(showsField, Math.max(showsActions, scrollY.current)),
+          );
+          // A settled keyboard or editor sends its position even when the
+          // list seems to be there already, which costs nothing if it is.
+          if (
+            !settling &&
+            (Math.abs(target - scrollY.current) <= 0.5 ||
+              Math.abs(target - (requested.current ?? NaN)) <= 0.5)
+          )
+            return;
+          requested.current = target;
+          scrollY.current = target;
+          scroll.scrollTo({ y: target, animated: !reduced.current });
+        },
+        () => {
+          if (current()) pending.current = false;
         },
       );
     });
@@ -128,13 +162,20 @@ export function useDayReflectionKeyboard(
       measureEditor();
     });
   }, [measureEditor]);
-  const revealEditor = useCallback(() => {
-    if (!activeId.current || !scrollRef.current || !editorRef.current) return;
-    pending.current = true;
-    revision.current += 1;
-    // Focus, keyboard and layout notifications can share one post-layout pass.
-    queueMeasurement();
-  }, [queueMeasurement]);
+  const requestReveal = useCallback(
+    (settled: boolean) => {
+      if (!activeId.current || !scrollRef.current || !editorRef.current) return;
+      if (settled) settle.current = true;
+      pending.current = true;
+      revision.current += 1;
+      // Focus, keyboard and layout notifications can share one post-layout pass.
+      queueMeasurement();
+    },
+    [queueMeasurement],
+  );
+  const revealEditor = useCallback(() => requestReveal(false), [requestReveal]);
+  /** Reveal once the keyboard or the opening editor has come to rest. */
+  const settleEditor = useCallback(() => requestReveal(true), [requestReveal]);
   const onScrollOffsetChange = useCallback(
     (y: number) => {
       if (scrollY.current === y) return;
@@ -183,11 +224,11 @@ export function useDayReflectionKeyboard(
     });
     const didShow = Keyboard.addListener('keyboardDidShow', () => {
       setKeyboardVisible(true);
-      revealEditor();
+      settleEditor();
     });
     const changed = Keyboard.addListener(
       'keyboardDidChangeFrame',
-      revealEditor,
+      settleEditor,
     );
     const hidden = Keyboard.addListener('keyboardDidHide', () =>
       setKeyboardVisible(false),
@@ -200,7 +241,7 @@ export function useDayReflectionKeyboard(
       changed.remove();
       hidden.remove();
     };
-  }, [revealEditor]);
+  }, [revealEditor, settleEditor]);
 
   return {
     scrollRef,
@@ -212,6 +253,7 @@ export function useDayReflectionKeyboard(
     keyboardDuration: keyboardFrame.duration,
     coveredBottomRef,
     revealEditor,
+    settleEditor,
     cancelReveal,
     onViewportLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
       setViewportHeight(layout.height);
