@@ -392,8 +392,9 @@ test('handle dragging keeps the chosen height and only X or overlay can request 
 test('four-attempt days fit their content and resist stretching into an empty expanded sheet', async ({
   page,
 }) => {
-  // Four 126-tall D2VB1 rows and the 118 header fit under 2/3 of 960, not 844.
-  const height = 960;
+  // Four D2VB1 rows and the header, with its 23pt date, fit under 2/3 of 1000.
+  // On 960 the bigger date pushes them to the 2/3 cap, so 960 no longer fits.
+  const height = 1000;
   await page.setViewportSize({ width: 390, height });
   const current = await account(page);
   await seed(page, current, 4);
