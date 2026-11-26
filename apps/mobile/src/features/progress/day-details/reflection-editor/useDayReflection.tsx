@@ -14,8 +14,6 @@ export function useDayReflection(repository: AccountRepository) {
   const controller = session?.controller ?? null;
   const editingId = session?.attemptId ?? null;
   const focusedController = useRef<ReflectionController | null>(null);
-  const [revealedController, setRevealedController] =
-    useState<ReflectionController | null>(null);
   const activeController = useRef<ReflectionController | null>(null);
   const preparationGeneration = useRef(0);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +30,6 @@ export function useDayReflection(repository: AccountRepository) {
   const finish = useCallback(() => {
     preparationGeneration.current += 1;
     setSession(null);
-    setRevealedController(null);
     // Pinning protects older rows during aggregate pruning; release owns errors.
     void repository.setFlowAttempt(null).catch(() => {
       if (alive.current) setError('Couldn’t close this reflection.');
@@ -116,25 +113,11 @@ export function useDayReflection(repository: AccountRepository) {
           opening.current = false;
         });
     });
-  const onEditorOpened = useCallback(() => {
+  const focusInput = useCallback(() => {
     if (
       !alive.current ||
       !repository.store.getState().active ||
       !controller ||
-      activeController.current !== controller ||
-      focusedController.current === controller
-    )
-      return;
-    setRevealedController(controller);
-  }, [controller, repository]);
-  useEffect(() => {
-    // Mounting the native input itself can stall the UI thread on first use.
-    // Reveal its lightweight layout first, then focus after the input commits.
-    if (
-      revealedController !== controller ||
-      !controller ||
-      !alive.current ||
-      !repository.store.getState().active ||
       activeController.current !== controller ||
       focusedController.current === controller ||
       !inputRef.current
@@ -142,7 +125,12 @@ export function useDayReflection(repository: AccountRepository) {
       return;
     focusedController.current = controller;
     inputRef.current.focus();
-  }, [controller, repository, revealedController]);
+  }, [controller, repository]);
+  // Focus as the row starts to open, so the keyboard rises with it in one
+  // motion rather than after it. The row's opened callback covers an input
+  // that was not mounted yet.
+  useEffect(focusInput, [focusInput]);
+  const onEditorOpened = focusInput;
   const onKeepEditing = useCallback(() => {
     afterClose.current = null;
     controller?.keepEditing();
@@ -155,12 +143,11 @@ export function useDayReflection(repository: AccountRepository) {
         <ConnectedDayReflectionEditor
           controller={controller}
           inputRef={inputRef}
-          inputReady={revealedController === controller}
           adding={adding}
           onKeepEditing={onKeepEditing}
         />
       ) : null,
-    [controller, revealedController, adding, onKeepEditing],
+    [controller, adding, onKeepEditing],
   );
   return {
     editingId,

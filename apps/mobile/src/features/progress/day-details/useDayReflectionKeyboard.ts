@@ -7,14 +7,19 @@ import {
   useState,
 } from 'react';
 import {
+  Dimensions,
   Keyboard,
+  type KeyboardEvent,
   type LayoutChangeEvent,
+  Platform,
   type ScrollViewInstance,
   type ViewInstance,
 } from 'react-native';
 
 export const DayReflectionViewport = createContext(0);
 const edgeGap = 12;
+// iOS lifts the day sheet itself, so the keyboard's place is known up front.
+const liftsSheet = Platform.OS === 'ios';
 
 /** Reveal the entire active form, including its actions, after native layout settles. */
 export function useDayReflectionKeyboard(
@@ -33,6 +38,12 @@ export function useDayReflectionKeyboard(
   const [keyboardVisible, setKeyboardVisible] = useState(
     () => Keyboard.isVisible?.() ?? false,
   );
+  const [keyboardFrame, setKeyboardFrame] = useState({
+    inset: 0,
+    duration: 0,
+  });
+  /** The part of the list's viewport the keyboard will cover once it settles. */
+  const coveredBottomRef = useRef(0);
   const cancelReveal = useCallback(() => {
     pending.current = false;
     revision.current += 1;
@@ -87,10 +98,12 @@ export function useDayReflectionKeyboard(
           // scrolling must not start another reveal request.
           pending.current = false;
           if (editorHeight <= 0) return;
-          const bottom = Math.min(
-            top + height,
-            Keyboard.metrics?.()?.screenY ?? Infinity,
-          );
+          // On iOS the sheet may still be rising with the keyboard. Its own
+          // final cover is exact in any frame, while the keyboard's window
+          // position would count the remaining lift twice.
+          const bottom = liftsSheet
+            ? top + height - coveredBottomRef.current
+            : Math.min(top + height, Keyboard.metrics?.()?.screenY ?? Infinity);
           const overflow = editorTop + editorHeight - (bottom - edgeGap);
           const above = editorTop - (top + edgeGap);
           // If unusually large text cannot fit, start at the field and retain
@@ -136,9 +149,37 @@ export function useDayReflectionKeyboard(
   );
 
   useEffect(() => {
-    const willShow = Keyboard.addListener('keyboardWillShow', () => {
+    const moveWith = (event: KeyboardEvent | undefined, shown: boolean) => {
+      if (!liftsSheet || (shown && !event?.endCoordinates)) return;
+      const inset =
+        shown && event
+          ? Math.max(
+              0,
+              Dimensions.get('window').height - event.endCoordinates.screenY,
+            )
+          : 0;
+      const duration = event?.duration ?? 0;
+      setKeyboardFrame((frame) =>
+        frame.inset === inset && frame.duration === duration
+          ? frame
+          : { inset, duration },
+      );
+    };
+    const willShow = Keyboard.addListener('keyboardWillShow', (event) => {
       setKeyboardVisible(true);
+      moveWith(event, true);
       revealEditor();
+    });
+    const willChange = Keyboard.addListener(
+      'keyboardWillChangeFrame',
+      (event) => {
+        if (Keyboard.isVisible?.()) moveWith(event, true);
+      },
+    );
+    const willHide = Keyboard.addListener('keyboardWillHide', (event) => {
+      // The sheet settles back down together with the keyboard.
+      setKeyboardVisible(false);
+      moveWith(event, false);
     });
     const didShow = Keyboard.addListener('keyboardDidShow', () => {
       setKeyboardVisible(true);
@@ -153,6 +194,8 @@ export function useDayReflectionKeyboard(
     );
     return () => {
       willShow.remove();
+      willChange.remove();
+      willHide.remove();
       didShow.remove();
       changed.remove();
       hidden.remove();
@@ -165,6 +208,9 @@ export function useDayReflectionKeyboard(
     editorRef,
     viewportHeight,
     keyboardVisible: !!editingId && keyboardVisible,
+    keyboardInset: keyboardFrame.inset,
+    keyboardDuration: keyboardFrame.duration,
+    coveredBottomRef,
     revealEditor,
     cancelReveal,
     onViewportLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {

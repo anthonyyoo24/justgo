@@ -40,6 +40,7 @@ export function DayEntryList({
   onScrollOffsetChange,
   onContentLayout,
   onScrollBeginDrag,
+  bottomInset = 0,
 }: {
   entries: ProgressEntry[];
   renderEntry: (item: { item: ProgressEntry; index: number }) => ReactNode;
@@ -50,6 +51,8 @@ export function DayEntryList({
   onScrollOffsetChange?: (y: number) => void;
   onContentLayout?: (height: number, complete: boolean) => void;
   onScrollBeginDrag?: () => void;
+  /** The keyboard's cover over the list's bottom, as scrollable room. */
+  bottomInset?: number;
 }) {
   const [visibleCount, setVisibleCount] = useState(rowBatch);
   const fillingAhead = useRef(false);
@@ -140,6 +143,9 @@ export function DayEntryList({
       style={styles.scroll}
       contentContainerStyle={styles.entries}
       scrollEventThrottle={16}
+      // An inset, not padding: the last row still meets the viewport edge.
+      contentInset={{ bottom: bottomInset }}
+      scrollIndicatorInsets={{ bottom: bottomInset }}
       keyboardShouldPersistTaps="handled"
       onScrollBeginDrag={() => {
         // A finger on the list owns scrolling from here on.
