@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useIsFocused, useRouter } from 'expo-router';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDelayedBusy } from '../../lib/useDelayedBusy';
 import { venues } from '@justgo/contracts';
 import { Ground } from '../../components/Ground';
-import { useFloatingTabBarSpace } from '../../components/FloatingTabBar';
+import { TabBarClearView } from '../../components/FloatingTabBar';
 import { useTheme } from '../../platform/appearance/appearance';
 import {
   useIdentity,
@@ -101,7 +101,6 @@ function ChallengeFlow() {
   const deckIdentity = `${owner}:${venue.id}`;
   const progress = useDeckProgress();
   const { colors } = useTheme();
-  const tabBarSpace = useFloatingTabBarSpace();
   const busy = preparation.active || !!active || state.saving || !focused;
   return (
     <>
@@ -111,9 +110,10 @@ function ChallengeFlow() {
         style={[styles.safe, { backgroundColor: colors.background }]}
       >
         <Ground bloom="openers" />
-        <View
+        <TabBarClearView
           testID="openers-page"
-          style={[styles.page, { paddingBottom: openersBottom + tabBarSpace }]}
+          clearance={openersBottom}
+          style={styles.page}
         >
           <OpenersHeader
             streak={progress.streak}
@@ -141,7 +141,7 @@ function ChallengeFlow() {
               preparation.active ? preparation.markReady : undefined
             }
           />
-        </View>
+        </TabBarClearView>
       </SafeAreaView>
       {placing && (
         <VenueSheet
@@ -167,7 +167,7 @@ function ChallengeFlow() {
     </>
   );
 }
-// The boards keep 62 between the gestures and the floating tab bar.
+// The boards keep 62 between the gestures and the tab bar.
 const openersBottom = 62;
 const styles = StyleSheet.create({
   safe: { flex: 1 },
