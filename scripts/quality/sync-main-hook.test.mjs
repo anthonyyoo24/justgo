@@ -562,8 +562,10 @@ test('settings run the hook before Agent and Bash calls without blocking them', 
     readFileSync(new URL('../../.claude/settings.json', import.meta.url)),
   );
   for (const tool of ['Agent', 'Bash']) {
-    const hooks = settings.hooks.PreToolUse.filter((entry) =>
-      new RegExp(`^(?:${entry.matcher})$`).test(tool),
+    const hooks = settings.hooks.PreToolUse.filter(
+      (entry) =>
+        entry.matcher === '*' ||
+        new RegExp(`^(?:${entry.matcher})$`).test(tool),
     ).flatMap((entry) => entry.hooks);
     const entry = hooks.find((h) => h.command.includes('sync-main.mjs'));
     assert.ok(entry, `PreToolUse ${tool} runs sync-main.mjs`);
