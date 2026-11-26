@@ -8,6 +8,10 @@ import { fontFamilies } from '../../theme/tokens';
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../test-support/svg'),
 );
+const mockFeedback = jest.fn();
+jest.mock('../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 
 const originalWindow = Dimensions.get('window');
 beforeEach(async () => {
@@ -74,6 +78,7 @@ it.each([
       'Cafe',
       'Bookstore',
       'Bars & Clubs',
+      'Campus',
     ]);
     const streets = screen.getByRole('radio', { name: 'Streets' });
     const park = screen.getByRole('radio', { name: 'Park' });
@@ -129,7 +134,7 @@ it('draws the log sheet chips smaller, left-aligned and with none checked', asyn
     screen
       .getAllByRole('radio')
       .map((radio) => radio.props.accessibilityState.checked),
-  ).toEqual([false, false, false, false, false, false]);
+  ).toEqual(Array(7).fill(false));
   const cafe = screen.getByRole('radio', { name: 'Cafe' });
   expect(style(cafe)).toMatchObject({
     minHeight: 38,
@@ -148,4 +153,14 @@ it('reports the chosen place', async () => {
   const screen = await draw('light', { onSelect });
   await fireEvent.press(screen.getByRole('radio', { name: 'Bars & Clubs' }));
   expect(onSelect).toHaveBeenCalledWith('bars');
+});
+it('ticks for a changed place and stays quiet for the picked one', async () => {
+  mockFeedback.mockClear();
+  const onSelect = jest.fn();
+  const screen = await draw('light', { onSelect, selected: 'bars' });
+  await fireEvent.press(screen.getByRole('radio', { name: 'Bars & Clubs' }));
+  expect(mockFeedback).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Gym' }));
+  expect(mockFeedback.mock.calls).toEqual([['selection']]);
+  expect(onSelect).toHaveBeenLastCalledWith('gym');
 });

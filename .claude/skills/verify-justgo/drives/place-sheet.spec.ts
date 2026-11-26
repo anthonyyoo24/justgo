@@ -21,6 +21,7 @@ async function expectPicked(page: Page, name: string, selectedFill: string) {
     'Cafe',
     'Bookstore',
     'Bars & Clubs',
+    'Campus',
   ];
   for (const other of others.filter((o) => o !== name))
     expect(await fill(page, other)).not.toBe(selectedFill);

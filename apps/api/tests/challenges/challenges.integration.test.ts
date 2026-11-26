@@ -82,12 +82,12 @@ afterAll(async () => {
   await Promise.all([db.pool.end(), admin.end()]);
 });
 describe('canonical catalog and final route cutover', () => {
-  it('keeps exactly the reviewed 105 placements, all six venues and current Level 1 wording', async () => {
+  it('keeps exactly the reviewed 121 placements, all seven venues and current Level 1 wording', async () => {
     const a = await account();
     const response = await request(a.sessionToken, '');
     expect(response.statusCode, response.body).toBe(200);
     const { cards } = response.json<Catalog>();
-    expect(cards).toHaveLength(105);
+    expect(cards).toHaveLength(121);
     const perVenue: Record<string, number> = {
       streets: 18,
       park: 19,
@@ -95,6 +95,7 @@ describe('canonical catalog and final route cutover', () => {
       cafe: 17,
       bookstore: 17,
       bars: 19,
+      campus: 16,
     };
     for (const venue of venues) {
       const selected = cards.filter((card) => card.venue === venue.id);
@@ -141,8 +142,8 @@ describe('canonical catalog and final route cutover', () => {
       'mv-01': exceptGym,
       'mv-02': exceptGym,
       'mv-03': exceptGym,
-      'mv-04': [...venues.map((venue) => venue.id)].sort(),
-      'mv-05': [...venues.map((venue) => venue.id)].sort(),
+      'mv-04': [...exceptGym, 'gym'].sort(),
+      'mv-05': [...exceptGym, 'gym'].sort(),
       'mv-06': ['bars', 'gym', 'park', 'streets'],
       'mv-07': ['bars', 'gym', 'park'],
       'mv-08': exceptGym,
@@ -158,6 +159,18 @@ describe('canonical catalog and final route cutover', () => {
       challengeId: 'mv-04',
       position: 12,
       text: 'Tell someone they have great energy.',
+    });
+    expect(placements('pk-08')).toEqual(['campus', 'park']);
+    expect(cards.find((card) => card.id === 'CA-12')).toMatchObject({
+      challengeId: 'pk-08',
+      position: 12,
+      text: 'Give someone a compliment on something they’re wearing.',
+    });
+    expect(cards.find((card) => card.id === 'CA-16')).toMatchObject({
+      challengeId: 'ca-16',
+      position: 16,
+      text: 'Ask someone at a club meeting or event if it’s their first time.',
+      subtext: null,
     });
   });
   it('ships the migrated catalog in the app, with exactly the served openers active', async () => {

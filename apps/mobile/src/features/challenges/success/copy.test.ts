@@ -13,6 +13,7 @@ it.each([
   ['streets', 'You did an approach on the street.'],
   ['gym', 'You did an approach at the gym.'],
   ['bars', 'You did an approach at a bar.'],
+  ['campus', 'You did an approach on campus.'],
 ] as const)(
   'names the place of a logged %s approach, which has no opener',
   (venue, line) => {

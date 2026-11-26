@@ -136,8 +136,8 @@ Decisions Anthony made on 2026-11-24:
   server no longer checks that an opener id is in the catalog.
 - The opener catalog ships in the app, so the Openers page never shows a spinner
   or an error. The app refreshes it quietly at most once a day.
-- The log sheet offers the six existing venues only, not Campus or Somewhere
-  else. The Openers page shows the streak fire, not the "9/30" ring, and there
+- The log sheet offers the seven catalog venues, Campus included, but not
+  Somewhere else. The Openers page shows the streak fire, not the "9/30" ring, and there
   are no multi-day programs.
 - The streak page shows once a day after the first finish, day 1 included, and a
   logged approach counts the same way as an opener.

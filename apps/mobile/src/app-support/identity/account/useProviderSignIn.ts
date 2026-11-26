@@ -7,6 +7,7 @@ import type {
 import type { SignInProvider } from '../auth/types';
 import { useCancelWelcomeEntry } from '../welcome/WelcomeTransition';
 import { useSignInHandoff } from './useSignInHandoff';
+import { useHapticFeedback } from '../../../platform/haptics/haptics';
 
 type DirectFailure = {
   message: string;
@@ -46,6 +47,7 @@ export function useProviderSignIn(
     returnToData,
   );
   const cancelWelcomeEntry = useCancelWelcomeEntry();
+  const feedback = useHapticFeedback();
   const [failure, setFailure] = useState<DirectFailure | null>(null);
   const [pendingProvider, setPendingProvider] = useState<SignInProvider | null>(
     null,
@@ -99,8 +101,11 @@ export function useProviderSignIn(
     // active after a failed switch is still this visit's failure.
     const landed =
       !!result.account && (!switchProvider || result.provider === selected);
+    const failed = !landed && result.directSignInFailure && result.message;
+    if (landed) feedback('success');
+    else if (failed) feedback('error');
     setFailure(
-      !landed && result.directSignInFailure && result.message
+      failed
         ? {
             message: result.message,
             reference: result.connectionReference,

@@ -24,6 +24,7 @@ jest.mock('../../platform/motion/motion', () => ({
   useMotionPreferences: () => ({ loading: mockMotionLoading }),
 }));
 jest.mock('../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => () => {},
   useHapticPreferences: () => ({ loading: false }),
 }));
 jest.mock('./native-splash', () => ({ hideNativeSplash: jest.fn() }));

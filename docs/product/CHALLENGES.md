@@ -65,7 +65,7 @@ in this version. A nullable model field and the authoring drafts below do not
 make those UI requirements. Existing respectful-content principles still apply.
 Levels and progression are deferred. Retain Level 1 history without thresholds,
 and omit the “3 / 12” indicator or any equivalent progress line. Decks cycle, so
-there is no normal exhausted state. Validate all six nonempty venues and render
+there is no normal exhausted state. Validate all seven nonempty venues and render
 real downloaded cards. A missing initial catalog uses loading, failure or offline
 recovery.
 
@@ -214,6 +214,29 @@ Situations: the entrance line, waiting at the bar, nearby tables, and the dance 
 | BC-09 | Ask someone near the bar what drink they’re going to order.    | “What are you thinking of getting?”               |
 | BC-10 | Comment on the song to someone beside you on the dance floor.  | Smile and say, “This is a good one!”              |
 
+## Campus — 16 cards
+
+Situations: before class, studying nearby, finding your way, the dining hall, residence floors, and club tables and events. CA-12 reuses the PK-08 challenge. No card has subtext drafted yet.
+
+| Card  | Challenge text                                                   | Subtext |
+| ----- | ---------------------------------------------------------------- | ------- |
+| CA-01 | Say hi to the person sitting next to you before class.           |         |
+| CA-02 | Ask someone whether the seat beside them is free.                |         |
+| CA-03 | Ask a classmate about something you missed in the lecture.       |         |
+| CA-04 | Ask a classmate if they’ve started the assignment yet.           |         |
+| CA-05 | Ask a classmate if they’re ready for the exam.                   |         |
+| CA-06 | Ask a classmate if there are any fun events coming up.           |         |
+| CA-07 | Introduce yourself to someone you often see in your class.       |         |
+| CA-08 | Ask someone studying nearby what they’re working on.             |         |
+| CA-09 | Ask someone what they’re studying.                               |         |
+| CA-10 | Ask someone for directions to a building on campus.              |         |
+| CA-11 | Ask someone wearing a team or club shirt about it.               |         |
+| CA-12 | Give someone a compliment on something they’re wearing.          |         |
+| CA-13 | Ask someone in the dining hall if you can join their table.      |         |
+| CA-14 | Introduce yourself to someone who lives on your floor.           |         |
+| CA-15 | Stop at a club or event table and ask what it’s about.           |         |
+| CA-16 | Ask someone at a club meeting or event if it’s their first time. |         |
+
 ## Cross-venue overlap index
 
 These groups make related actions easy to review. Wording and situations can differ by venue, and this index does not merge them into one text. Card labels match `venue_cards.id` in the seed. A challenge can supply several venue cards, and each placement keeps its own order.
@@ -225,7 +248,7 @@ These groups make related actions easy to review. Wording and situations can dif
 | Compliment a dog                              | ST-06, PK-03                                                       |
 | Ask where someone got an item                 | ST-09, PK-05; BC-04 also includes this question after a compliment |
 | Ask for a nearby coffee recommendation        | ST-04, PK-07                                                       |
-| Compliment someone's clothing or an item      | ST-02, ST-10, PK-08, CF-06, BC-04                                  |
+| Compliment someone's clothing or an item      | ST-02, ST-10, PK-08, CF-06, BC-04, CA-12                           |
 | Ask how someone's day is going                | PK-06, GY-01, CF-01, BK-01                                         |
 | Ask a staff member for a drink recommendation | CF-02, BC-03                                                       |
 | Ask what someone is going to order            | CF-03, BC-09                                                       |

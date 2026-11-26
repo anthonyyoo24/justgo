@@ -21,9 +21,17 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const venues = ['Streets', 'Park', 'Gym', 'Cafe', 'Bookstore', 'Bars & Clubs'];
+const venues = [
+  'Streets',
+  'Park',
+  'Gym',
+  'Cafe',
+  'Bookstore',
+  'Bars & Clubs',
+  'Campus',
+];
 
-it('asks where you are and offers the six places', async () => {
+it('asks where you are and offers the seven places', async () => {
   const screen = await render(
     <VenueSheet selected="cafe" onSelect={() => {}} onClose={() => {}} />,
   );
