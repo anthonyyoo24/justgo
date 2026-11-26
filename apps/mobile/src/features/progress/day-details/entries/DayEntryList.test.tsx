@@ -10,6 +10,7 @@ const entries = (count: number): ProgressEntry[] =>
   Array.from({ length: count }, (_, index) => ({
     attemptId: `entry-${index}`,
     instruction: `Entry ${index + 1}`,
+    venue: 'streets',
     startedAt: '2026-10-14T12:00:00Z',
     timeZone: 'UTC',
     reflectionStatus: 'none',
