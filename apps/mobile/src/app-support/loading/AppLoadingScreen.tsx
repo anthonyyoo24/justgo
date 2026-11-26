@@ -152,50 +152,53 @@ export function AppLoadingScreen({
           <Rect width="1" height="1" fill={`url(#${id}-ground)`} />
         </Svg>
       ) : null}
-      <Svg
-        testID="loading-mark"
-        width={markWidth}
-        height={markHeight}
-        viewBox={markViewBox}
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          <ClipPath id={`${id}-g`}>
-            <Path d={gOutline} />
-          </ClipPath>
-          <ClipPath id={`${id}-o`}>
-            <Path d={oOutline} />
-          </ClipPath>
-        </Defs>
-        <G clipPath={`url(#${id}-g)`}>
-          <AnimatedPath
-            testID="loading-mark-g"
-            d={gPen}
-            fill="none"
-            stroke={ink}
-            strokeWidth={penWidth}
-            strokeDasharray={[gPenLength, gPenLength]}
-            animatedProps={gProps}
-          />
-        </G>
-        <G clipPath={`url(#${id}-o)`}>
-          <AnimatedPath
-            testID="loading-mark-o"
-            d={oPen}
-            fill="none"
-            stroke={ink}
-            strokeWidth={penWidth}
-            strokeDasharray={[oPenLength, oPenLength]}
-            animatedProps={oProps}
-          />
-          <AnimatedRect
-            testID="loading-mark-cap"
-            {...capRect}
-            fill={ink}
-            animatedProps={capProps}
-          />
-        </G>
-      </Svg>
+      {/* A positioned layer paints above the absolute ground on web too. */}
+      <View testID="loading-mark-layer" style={styles.mark}>
+        <Svg
+          testID="loading-mark"
+          width={markWidth}
+          height={markHeight}
+          viewBox={markViewBox}
+          preserveAspectRatio="none"
+        >
+          <Defs>
+            <ClipPath id={`${id}-g`}>
+              <Path d={gOutline} />
+            </ClipPath>
+            <ClipPath id={`${id}-o`}>
+              <Path d={oOutline} />
+            </ClipPath>
+          </Defs>
+          <G clipPath={`url(#${id}-g)`}>
+            <AnimatedPath
+              testID="loading-mark-g"
+              d={gPen}
+              fill="none"
+              stroke={ink}
+              strokeWidth={penWidth}
+              strokeDasharray={[gPenLength, gPenLength]}
+              animatedProps={gProps}
+            />
+          </G>
+          <G clipPath={`url(#${id}-o)`}>
+            <AnimatedPath
+              testID="loading-mark-o"
+              d={oPen}
+              fill="none"
+              stroke={ink}
+              strokeWidth={penWidth}
+              strokeDasharray={[oPenLength, oPenLength]}
+              animatedProps={oProps}
+            />
+            <AnimatedRect
+              testID="loading-mark-cap"
+              {...capRect}
+              fill={ink}
+              animatedProps={capProps}
+            />
+          </G>
+        </Svg>
+      </View>
     </View>
   );
 }
@@ -206,4 +209,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  mark: { position: 'relative' },
 });

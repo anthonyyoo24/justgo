@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react-native';
+import { act, render, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Platform } from 'react-native';
 import {
@@ -133,6 +133,29 @@ it('draws the navy theme as the cream mark on the navy gradient', async () => {
     '#142F46',
     '#0B2133',
   ]);
+});
+
+it('paints the mark above the navy gradient, which web stacks over unpositioned siblings', async () => {
+  const screen = await render(inApp(<AppLoadingScreen />, { theme: 'dark' }));
+  const canvas = screen.getByRole('progressbar');
+  // Web paints an absolute box above earlier and unpositioned boxes, so the
+  // mark must be a positioned layer after the ground.
+  expect(
+    canvas.children.map((layer) =>
+      typeof layer === 'string' ? layer : layer.props.testID,
+    ),
+  ).toEqual(['loading-ground', 'loading-mark-layer']);
+  expect(screen.getByTestId('loading-ground')).toHaveStyle({
+    position: 'absolute',
+  });
+  expect(screen.getByTestId('loading-mark-layer')).toHaveStyle({
+    position: 'relative',
+  });
+  expect(
+    within(screen.getByTestId('loading-mark-layer')).getByTestId(
+      'loading-mark',
+    ),
+  ).toBeTruthy();
 });
 
 it('draws the cream theme as the navy mark on flat cream, like the native splash', async () => {
