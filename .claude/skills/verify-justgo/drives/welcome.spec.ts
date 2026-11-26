@@ -94,7 +94,7 @@ test('welcome-catalog-failure: a sign-in opens the shipped openers with no spinn
     .getByRole('button', { name: 'Sign in with Google', exact: true })
     .click();
   const accept = page.getByRole('button', {
-    name: "I'll do it, accept challenge",
+    name: 'Double tap to accept',
     exact: true,
   });
   await expect(accept).toBeEnabled();
@@ -128,7 +128,7 @@ test('welcome-guest-offline: a first-launch guest gets the shipped openers with 
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeEnabled();
