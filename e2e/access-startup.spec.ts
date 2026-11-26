@@ -25,7 +25,7 @@ async function failEveryApiRequest(page: Page) {
 async function expectHome(page: Page) {
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();

@@ -31,7 +31,7 @@ test('account-switch and account-logout: a signed-in fixture switches provider f
     .click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
