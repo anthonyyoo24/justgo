@@ -3,8 +3,8 @@ import { test, expect } from '../../../../e2e/support/fixtures';
 import { signInFixture } from '../../../../e2e/support/managed-account';
 import { capture, writeProof } from './evidence';
 
-// Board B3 bottom: the saving card floats above the bottom controls of each
-// screen, never over them.
+// Board B3 bottom: the saving card floats right above the tab bar, or above
+// a screen's own bottom buttons, never over them.
 const feature = 'saving-card';
 const accept = (page: Page) =>
   page.getByRole('button', {
@@ -38,8 +38,11 @@ for (const colorScheme of ['light', 'dark'] as const)
       card.getByRole('button', { name: 'Get help', exact: true }),
     ).toBeVisible();
     const gaps: Record<string, number> = {};
-    // On Openers the card clears the stage's gesture row, above the tabs.
-    gaps.openers = await gapAbove(card, accept(page));
+    // On Openers the card sits right above the tab bar.
+    gaps.openers = await gapAbove(
+      card,
+      page.getByTestId('floating-tab-bar-pill'),
+    );
     await capture(page, feature, `${colorScheme}-01-openers`);
 
     await accept(page).click();

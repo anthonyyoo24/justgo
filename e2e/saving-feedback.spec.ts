@@ -52,14 +52,12 @@ for (const width of [320, 390]) {
       'Your entries didn’t load. Close and reopen JustGO.',
     );
     await expect(notice.getByRole('button', { name: /close/i })).toHaveCount(0);
-    // The card floats just above the deck's buttons and never covers them
-    // or the tab bar below them.
+    // On Openers the card sits right above the tab bar and never covers it.
     const card = await notice.boundingBox();
-    const buttons = await accept.boundingBox();
-    if (!card || !buttons)
-      throw new Error('Card and buttons must be measurable');
-    expect(card.y + card.height).toBeLessThanOrEqual(buttons.y);
-    expect(buttons.y - (card.y + card.height)).toBeLessThanOrEqual(20);
+    const bar = await page.getByTestId('floating-tab-bar-pill').boundingBox();
+    if (!card || !bar) throw new Error('Card and tab bar must be measurable');
+    expect(card.y + card.height).toBeLessThanOrEqual(bar.y);
+    expect(bar.y - (card.y + card.height)).toBeLessThanOrEqual(20);
     await dismissWithHelp(page);
     await expect(notice).toBeHidden();
     await unchanged();

@@ -21,7 +21,6 @@ import { ScaledText as Text } from '../../../components/typography/ScaledText';
 import { useReduceMotion } from '../../../platform/motion/motion';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
-import { useNoticeAnchor } from '../../../components/notice/clearance';
 import {
   openerMotion,
   openerRest,
@@ -59,7 +58,6 @@ export function OpenerStage({
   disabled = false,
   covered = false,
   paused = false,
-  showing = true,
   onBusyChange,
   onAction,
   onChangePlace,
@@ -76,8 +74,6 @@ export function OpenerStage({
    * pill tap the double tap would otherwise count as its first tap.
    */
   paused?: boolean;
-  /** Whether the stage is the screen on top, so notices clear its gestures. */
-  showing?: boolean;
   onBusyChange?: (busy: boolean) => void;
   // Resolve with the authoritative queue version, even when it did not advance.
   onAction: (direction: -1 | 1) => Promise<number | void>;
@@ -86,8 +82,6 @@ export function OpenerStage({
 }) {
   const { colors } = useTheme();
   const reduced = useReduceMotion();
-  const { setAnchor: anchorNotices, onLayout: measureNoticeAnchor } =
-    useNoticeAnchor(showing && !covered);
   const lift = useSharedValue(0);
   const fade = useSharedValue(1);
   const grow = useSharedValue(1);
@@ -398,13 +392,7 @@ export function OpenerStage({
             </Text>
           </Animated.View>
         )}
-        <View
-          ref={anchorNotices}
-          onLayout={measureNoticeAnchor}
-          role="list"
-          aria-label="Gestures"
-          style={styles.gestures}
-        >
+        <View role="list" aria-label="Gestures" style={styles.gestures}>
           <GestureRow
             label={accept}
             icon={heart}

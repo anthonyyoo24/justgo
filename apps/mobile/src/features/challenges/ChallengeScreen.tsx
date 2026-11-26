@@ -132,7 +132,6 @@ function ChallengeFlow() {
             disabled={busy}
             covered={!!active}
             paused={placing}
-            showing={focused}
             onBusyChange={setMoving}
             onAction={onAction}
             onChangePlace={() => {
