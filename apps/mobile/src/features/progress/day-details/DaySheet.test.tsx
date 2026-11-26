@@ -1,6 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import {
   Animated,
+  Dimensions,
   Keyboard,
   StyleSheet,
   TextInput,
@@ -111,7 +112,12 @@ it('expands above the keyboard while keeping the header below the top safe area'
             height: 344,
             width: 390,
           },
-          endCoordinates: { screenX: 0, screenY: 500, height: 344, width: 390 },
+          endCoordinates: {
+            screenX: 0,
+            screenY: Dimensions.get('window').height - 344,
+            height: 344,
+            width: 390,
+          },
         });
     });
     expect(
@@ -119,9 +125,21 @@ it('expands above the keyboard while keeping the header below the top safe area'
         screen.getByTestId('day-sheet-keyboard-viewport').props.style,
       ).paddingTop,
     ).toBe(59);
-    expect(
-      StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style),
-    ).toMatchObject({ maxHeight: '100%', minHeight: 0 });
+    const panel = StyleSheet.flatten(
+      screen.getByTestId('day-sheet-panel').props.style,
+    );
+    expect(panel).toMatchObject({ maxHeight: '100%', minHeight: 0 });
+    // The panel rides above the keyboard on a lift added to its own offset,
+    // in place of a KeyboardAvoidingView whose padding animation another
+    // commit could interrupt into a jump that uncovered the screen behind.
+    expect(panel.transform).toEqual([{ translateY: -344 }]);
+    // A skirt in the sheet's fill hangs below it, so no lift can show a gap.
+    const skirt = StyleSheet.flatten(
+      screen.getByTestId('day-sheet-skirt', { includeHiddenElements: true })
+        .props.style,
+    );
+    expect(skirt).toMatchObject({ position: 'absolute', top: '100%' });
+    expect(skirt.backgroundColor).toBe(panel.backgroundColor);
     await screen.unmount();
   } finally {
     spy.mockRestore();

@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react-native';
 import {
+  Dimensions,
   Keyboard,
+  type KeyboardEvent,
   type LayoutChangeEvent,
   type ScrollViewInstance,
   type ViewInstance,
@@ -94,14 +96,14 @@ it.each([
 
 it('retries fresh geometry when the keyboard and viewport settle in either order', async () => {
   const { result, bounds, listeners, scrollTo } = await setup(true);
+  // On iOS the keyboard covers the list's bottom until the sheet lifts it out.
   bounds.listHeight = 500;
-  jest
-    .spyOn(Keyboard, 'metrics')
-    .mockReturnValue({ screenY: 500, height: 344, screenX: 0, width: 390 });
+  result.current.coveredBottomRef.current = 180;
   await act(() => listeners.get('keyboardDidShow')!());
   await flushFrame();
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 944, animated: false });
   bounds.listHeight = 200;
+  result.current.coveredBottomRef.current = 0;
   await act(() => result.current.onViewportLayout(layout(200)));
   await flushFrame();
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 1064, animated: false });
@@ -199,7 +201,7 @@ it('cleans up listeners and ignores focus/layout without an active editor', asyn
   expect(scrollTo).not.toHaveBeenCalled();
   expect(result.current.keyboardVisible).toBe(false);
   await unmount();
-  expect(remove).toHaveBeenCalledTimes(4);
+  expect(remove).toHaveBeenCalledTimes(6);
   expect(frames.size).toBe(0);
 });
 
@@ -343,4 +345,39 @@ it('cancels its queued frame when the editor unmounts', async () => {
   expect(cancelAnimationFrame).toHaveBeenCalledTimes(1);
   await flushFrame();
   expect(scrollTo).not.toHaveBeenCalled();
+});
+
+it('hands the sheet the iOS keyboard frame and timing as the keyboard starts to move', async () => {
+  const { result, listeners } = await setup();
+  const window = Dimensions.get('window').height;
+  const frame = (height: number, duration: number) =>
+    ({
+      duration,
+      easing: 'keyboard',
+      endCoordinates: {
+        screenX: 0,
+        screenY: window - height,
+        width: 390,
+        height,
+      },
+    }) as unknown as KeyboardEvent;
+  const send = (name: string, event: KeyboardEvent) =>
+    (listeners.get(name) as unknown as (event: KeyboardEvent) => void)(event);
+  // A frame change before the keyboard is visible is the show's own echo.
+  await act(() => send('keyboardWillChangeFrame', frame(336, 250)));
+  expect(result.current.keyboardInset).toBe(0);
+  await act(() => send('keyboardWillShow', frame(336, 250)));
+  expect(result.current.keyboardVisible).toBe(true);
+  expect(result.current.keyboardInset).toBe(336);
+  expect(result.current.keyboardDuration).toBe(250);
+  // A suggestion bar resizes the visible keyboard.
+  jest.mocked(Keyboard.isVisible).mockReturnValue(true);
+  await act(() => send('keyboardWillChangeFrame', frame(380, 100)));
+  expect(result.current.keyboardInset).toBe(380);
+  expect(result.current.keyboardDuration).toBe(100);
+  // The sheet settles as the keyboard starts down, not after it is gone.
+  await act(() => send('keyboardWillHide', frame(380, 250)));
+  expect(result.current.keyboardVisible).toBe(false);
+  expect(result.current.keyboardInset).toBe(0);
+  expect(result.current.keyboardDuration).toBe(250);
 });
