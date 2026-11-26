@@ -138,11 +138,12 @@ it('opens a centered confirmation, cancels safely and requires a fresh explicit 
     'aria-modal',
     true,
   );
-  expect(
-    s.getByText(
-      'Your account, progress and journal on this phone, in JustGO’s cloud and in associated iCloud copies will be permanently deleted. Downloaded files you saved elsewhere remain under your control.\n\nDeleting your account does not cancel an App Store subscription. Manage subscriptions separately in your device’s Settings.',
-    ),
-  ).toBeTruthy();
+  // Boards U1D and U1DC set the subscription note as its own paragraph.
+  const paragraphs = [
+    'Your account, progress and journal on this phone, in JustGO’s cloud and in associated iCloud copies will be permanently deleted. Downloaded files you saved elsewhere remain under your control.',
+    'Deleting your account does not cancel an App Store subscription. Manage subscriptions separately in your device’s Settings.',
+  ].map((paragraph) => s.getByText(paragraph));
+  expect(paragraphs[0]!.parent).toBe(paragraphs[1]!.parent);
   expect(mockDelete).not.toHaveBeenCalled();
   await fireEvent.press(s.getByRole('button', { name: 'Cancel' }));
   expect(s.queryByLabelText('Delete your account?')).toBeNull();

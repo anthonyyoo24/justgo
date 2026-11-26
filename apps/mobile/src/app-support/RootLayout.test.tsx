@@ -12,6 +12,7 @@ let mockIdentity = {
 };
 const mockRefreshChallenges = jest.fn(async () => {});
 const mockStackScreenOptions = new Map<string, unknown>();
+let mockRootScreenOptions: Record<string, unknown> = {};
 let mockFontsLoaded = true;
 let mockFontError: Error | null = null;
 let mockInitialized = true;
@@ -19,6 +20,7 @@ let mockJournalOwner: string | null = 'existing-account';
 let mockJournalReady = true;
 let mockJournalError: string | null = null;
 let mockMotionLoading = false;
+let mockReduceMotion = false;
 let mockHapticsLoading = false;
 let mockAppearance: 'light' | 'dark' = 'light';
 let mockAppearanceLoading = false;
@@ -40,6 +42,7 @@ jest.mock('./diagnostics/start', () => ({
 jest.mock('../platform/motion/motion', () => ({
   ...jest.requireActual('../platform/motion/motion'),
   useMotionPreferences: () => ({ loading: mockMotionLoading }),
+  useReduceMotion: () => mockReduceMotion,
 }));
 jest.mock('../platform/haptics/haptics', () => ({
   useHapticPreferences: () => ({ loading: mockHapticsLoading }),
@@ -113,11 +116,14 @@ jest.mock('expo-router', () => {
       }: {
         children: ReactNode;
         screenOptions: { contentStyle: { backgroundColor: string } };
-      }) => (
-        <View testID="navigation" style={screenOptions.contentStyle}>
-          {children}
-        </View>
-      ),
+      }) => {
+        mockRootScreenOptions = screenOptions;
+        return (
+          <View testID="navigation" style={screenOptions.contentStyle}>
+            {children}
+          </View>
+        );
+      },
       {
         Screen: ({ name, options }: { name: string; options?: unknown }) => {
           mockStackScreenOptions.set(name, options);
@@ -152,6 +158,7 @@ beforeEach(() => {
   mockJournalReady = true;
   mockJournalError = null;
   mockMotionLoading = false;
+  mockReduceMotion = false;
   mockHapticsLoading = false;
   mockAppearance = 'light';
   mockAppearanceLoading = false;
@@ -180,6 +187,8 @@ it('keeps the branded loading screen until fonts are ready', async () => {
     Inter_700Bold: expect.anything(),
     Inter_800ExtraBold: expect.anything(),
   });
+  // iOS keeps its built-in Baskerville; only web loads a display family.
+  expect(mockFontMap).toHaveBeenCalledWith([]);
 });
 
 it('leaves loading for a font error so launch cannot get stuck behind the logo', async () => {
@@ -294,6 +303,59 @@ it.each([
     });
   },
 );
+
+function animationOf(name: string) {
+  expect(mockStackScreenOptions.has(name)).toBe(true);
+  return {
+    ...mockRootScreenOptions,
+    ...(mockStackScreenOptions.get(name) as object | undefined),
+  }.animation;
+}
+const settingsPages = [
+  'settings',
+  'data',
+  'recovery',
+  'account/sign-in',
+  'preview',
+];
+
+it.each(settingsPages)(
+  'pushes %s with the native iOS page slide and edge swipe',
+  async (name) => {
+    await render(<RootLayout />);
+    expect(animationOf(name)).toBe('default');
+    expect(mockStackScreenOptions.get(name)).not.toMatchObject({
+      gestureEnabled: false,
+    });
+  },
+);
+
+it.each([
+  'access',
+  'acceptance',
+  'auth/callback',
+  'welcome',
+  'delete-account',
+  'account/recover',
+  'account/keys',
+  'account/devices',
+  'account/transfer',
+  'account/troubleshooting',
+  '(tabs)',
+  '(challenge)/challenge',
+  '(challenge)/success',
+  '(challenge)/streak',
+  '(challenge)/reflection',
+])('keeps %s without a page slide', async (name) => {
+  await render(<RootLayout />);
+  expect(animationOf(name)).toBe('none');
+});
+
+it('turns the Settings page slide off under Reduce Motion', async () => {
+  mockReduceMotion = true;
+  await render(<RootLayout />);
+  for (const name of settingsPages) expect(animationOf(name)).toBe('none');
+});
 
 it('removes old account routes after deletion and keeps them removed through replacement loading or failure', async () => {
   const screen = await render(<RootLayout />);

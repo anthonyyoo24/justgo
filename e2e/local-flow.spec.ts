@@ -305,7 +305,7 @@ test('a failed first download opens the shipped openers and a later failed refre
   await expect(page.getByRole('progressbar')).toHaveCount(0);
   expect(authorizations).toBe(1);
   await page.getByRole('tab', { name: 'Progress', exact: true }).click();
-  await page.getByRole('tab', { name: 'Home', exact: true }).click();
+  await page.getByRole('tab', { name: 'Openers', exact: true }).click();
   await expect(
     page.getByRole('button', {
       name: "I'll do it, accept challenge",
@@ -329,7 +329,7 @@ test('active challenges hide all page navigation and reset after reload while th
   const account = await openAccount(page);
   await page.getByRole('tab', { name: 'Gym', exact: true }).click();
   await page.getByRole('tab', { name: 'Progress', exact: true }).click();
-  await page.getByRole('tab', { name: 'Home', exact: true }).click();
+  await page.getByRole('tab', { name: 'Openers', exact: true }).click();
   await expect(
     page.getByRole('tab', { name: 'Gym', exact: true }),
   ).toHaveAttribute('aria-selected', 'true');
@@ -337,7 +337,7 @@ test('active challenges hide all page navigation and reset after reload while th
     .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
     .click();
   await expect(
-    page.getByRole('heading', { name: 'Active challenge', exact: true }),
+    page.getByRole('heading', { name: 'Active opener', exact: true }),
   ).toBeVisible();
   await expect(openSettingsLink(page)).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveCount(0);

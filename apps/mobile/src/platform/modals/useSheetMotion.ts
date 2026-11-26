@@ -37,7 +37,10 @@ export function useSheetMotion(
 
   const open = useCallback(() => {
     // Layout/show may both fire; never reset a slide that's already started.
-    if (!alive.current || !visible || openingStarted.current) return;
+    // They may also arrive after a close began. Starting the slide in then
+    // would cut off the close, so onClose would never run.
+    if (!alive.current || !visible || openingStarted.current || closing.current)
+      return;
     openingStarted.current = true;
     if (reduceMotion) {
       offset.setValue(0);
@@ -54,6 +57,7 @@ export function useSheetMotion(
   const close = useCallback(() => {
     if (!alive.current || closing.current) return;
     closing.current = true;
+    openingStarted.current = true;
     setBackdropVisible(false);
     if (reduceMotion) {
       offset.setValue(height);

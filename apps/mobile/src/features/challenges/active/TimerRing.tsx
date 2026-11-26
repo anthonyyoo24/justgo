@@ -1,5 +1,5 @@
-import { useContext, useEffect, useState, type PropsWithChildren } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import type { PropsWithChildren } from 'react';
+import { StyleSheet, View } from 'react-native';
 import Svg, {
   Circle,
   Defs,
@@ -9,29 +9,27 @@ import Svg, {
   RadialGradient,
   Stop,
 } from 'react-native-svg';
-import { MotionContext } from '../../../platform/motion/motion';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { useSvgId } from '../success/scene';
 import { stopPaint } from '../../../theme/stop-paint';
 
-// Board AC1 draws a 236pt ring of radius 113 with a 10pt stroke.
+// Board AC1N draws a 236pt ring of radius 113 with a 10pt stroke.
 const box = 236;
 const radius = 113;
 const stroke = 10;
 // The cream board fills the ring with a 216pt light disc that fades out.
 const discRadius = 108;
-// AC1C rings the timer with a soft 380pt halo sharing its center.
+// AC1NC rings the timer with a soft 380pt halo sharing its center.
 const haloBox = 380;
 const circumference = 2 * Math.PI * radius;
 // The glow layer reaches past the ring by this share of its size on each
 // side, room for the widest drop-shadow (16pt) to fade out.
 const spill = 0.22;
-export const glowBreathMs = 1300;
 
 /**
  * Draw the countdown inside a ring whose arc shows the time left, lit by the
- * theme's drop-shadows (boards AC1 and AC1C). The glow breathes unless reduced motion is on, and it holds
- * still when no motion preference is available.
+ * theme's drop-shadows (boards AC1N and AC1NC). The boards' glow is still and
+ * the arc steps with the countdown, so nothing here animates.
  */
 export function TimerRing({
   size,
@@ -43,27 +41,6 @@ export function TimerRing({
   const discId = useSvgId('active-ring-disc');
   const haloId = useSvgId('active-ring-halo');
   const halo = (size * haloBox) / box;
-  const reduceMotion = useContext(MotionContext)?.reduceMotion ?? true;
-  const [breath] = useState(() => new Animated.Value(1));
-  useEffect(() => {
-    if (reduceMotion) {
-      breath.setValue(1);
-      return;
-    }
-    const step = (toValue: number) =>
-      Animated.timing(breath, {
-        toValue,
-        duration: glowBreathMs,
-        easing: Easing.inOut(Easing.sin),
-        useNativeDriver: Platform.OS !== 'web',
-      });
-    const loop = Animated.loop(Animated.sequence([step(0.6), step(1)]));
-    loop.start();
-    return () => {
-      loop.stop();
-      breath.setValue(1);
-    };
-  }, [reduceMotion, breath]);
   const left = Math.min(1, Math.max(0, progress));
   const arc = left * circumference;
   const glowBox = box * (1 + 2 * spill);
@@ -109,7 +86,7 @@ export function TimerRing({
           <Circle cx={50} cy={50} r={50} fill={`url(#${haloId})`} />
         </Svg>
       )}
-      <Animated.View
+      <View
         testID="active-timer-glow"
         aria-hidden
         style={[
@@ -119,7 +96,6 @@ export function TimerRing({
             left: -size * spill,
             width: size * (1 + 2 * spill),
             height: size * (1 + 2 * spill),
-            opacity: breath,
           },
         ]}
       >
@@ -176,7 +152,7 @@ export function TimerRing({
             )}
           </G>
         </Svg>
-      </Animated.View>
+      </View>
       <Svg
         aria-hidden
         style={StyleSheet.absoluteFill}

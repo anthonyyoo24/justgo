@@ -11,13 +11,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScaledText as Text } from '../typography/ScaledText';
+import { ModalScrim } from './ModalScrim';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
 import { useTheme } from '../../platform/appearance/appearance';
 import { fontFamilies, layout, radii, spacing } from '../../theme/tokens';
 
 type ConfirmationProps = {
   title: string;
-  message: string;
+  message: string | readonly string[];
   confirmLabel: string;
   progressLabel: string;
   busy: boolean;
@@ -32,15 +33,17 @@ export function ConfirmationModal(props: ConfirmationProps) {
   // Read the existing window's insets before presenting the native modal.
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  // Back, Escape and a tap outside the dialog all do what Cancel does.
+  const cancel = () => {
+    if (!props.busy) props.onCancel();
+  };
   return (
     <Modal
       transparent
       visible
       presentationStyle="overFullScreen"
       animationType="none"
-      onRequestClose={() => {
-        if (!props.busy) props.onCancel();
-      }}
+      onRequestClose={cancel}
     >
       <View
         style={[
@@ -52,6 +55,11 @@ export function ConfirmationModal(props: ConfirmationProps) {
           },
         ]}
       >
+        <ModalScrim
+          testID="confirmation-scrim"
+          disabled={props.busy}
+          onPress={cancel}
+        />
         <ConfirmationContent {...props} />
       </View>
     </Modal>
@@ -99,9 +107,14 @@ function ConfirmationContent({
         >
           {title}
         </Text>
-        <Text style={[styles.message, { color: colors.dialogMessage }]}>
-          {message}
-        </Text>
+        {[message].flat().map((paragraph) => (
+          <Text
+            key={paragraph}
+            style={[styles.message, { color: colors.dialogMessage }]}
+          >
+            {paragraph}
+          </Text>
+        ))}
         {error && (
           <Text
             accessibilityRole="alert"
@@ -190,16 +203,17 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     gap: 10,
   },
+  // The boards set the title at 23/1.2 and the message at 14/1.45.
   title: {
     fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 23,
-    lineHeight: 28,
+    lineHeight: 27.6,
   },
   message: {
     fontFamily: fontFamilies.medium,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 20.3,
   },
   actions: {
     flexDirection: 'row',

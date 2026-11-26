@@ -15,7 +15,9 @@ import { challengeScale } from './challenge-design';
  * Lay out the challenge header and content with caller-controlled safe-area edges.
  * Pass an empty edge list when the parent already owns all inset padding.
  * A `header` replaces the shared title row. Pass `ground={false}` when the
- * parent paints the ground under its own inset padding.
+ * parent paints the ground under its own inset padding. `bottomSpace` keeps
+ * the content clear of something that floats over the bottom, such as the tab
+ * bar.
  */
 export function ChallengeLayout({
   title,
@@ -26,6 +28,7 @@ export function ChallengeLayout({
   showSettings = true,
   header,
   ground = true,
+  bottomSpace = 0,
 }: PropsWithChildren<{
   title: string;
   insetTop?: boolean;
@@ -34,6 +37,7 @@ export function ChallengeLayout({
   showSettings?: boolean;
   header?: ReactNode;
   ground?: boolean;
+  bottomSpace?: number;
 }>) {
   const { width } = useWindowDimensions();
   const { colors } = useTheme();
@@ -53,10 +57,14 @@ export function ChallengeLayout({
         keyboardShouldPersistTaps="handled"
       >
         <View
+          testID="challenge-screen-content"
           style={[
             styles.content,
             fillContent && styles.fillContent,
-            { paddingHorizontal: 14 * scale },
+            {
+              paddingHorizontal: 14 * scale,
+              paddingBottom: (fillContent ? 0 : 16) + bottomSpace,
+            },
           ]}
         >
           {header ?? (
@@ -79,8 +87,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 384,
     paddingTop: 4,
-    paddingBottom: 16,
     gap: 12,
   },
-  fillContent: { flexGrow: 1, paddingBottom: 0 },
+  fillContent: { flexGrow: 1 },
 });

@@ -27,12 +27,23 @@ export type GroundBloomName = keyof ThemeColors['groundBloom'];
 
 /**
  * The theme's ground, drawn behind a whole screen: its gradient, its top glow
- * and, where the screen's board draws one, a bloom behind the hero.
+ * (the stronger settings glow where the screen's board draws it) and, where
+ * the board draws one, a bloom behind the hero.
  */
-export function Ground({ bloom }: { bloom?: GroundBloomName }) {
+export function Ground({
+  bloom,
+  glow: glowName = 'screen',
+}: {
+  bloom?: GroundBloomName;
+  glow?: 'screen' | 'settings';
+}) {
   const { colors } = useTheme();
   const id = `ground-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
-  const { backgroundGradient: gradient, backgroundGlow: glow } = colors;
+  const gradient = colors.backgroundGradient;
+  const { color: glow, reach } =
+    glowName === 'settings'
+      ? colors.settingsGlow
+      : { color: colors.backgroundGlow, reach: colors.backgroundGlowReach };
   const shape = bloom ? colors.groundBloom[bloom] : null;
   return (
     <View
@@ -62,7 +73,7 @@ export function Ground({ bloom }: { bloom?: GroundBloomName }) {
             r={glowRadius}
           >
             <Stop offset="0" {...stopPaint(glow)} />
-            <Stop offset={colors.backgroundGlowReach} {...stopPaint(glow, 0)} />
+            <Stop offset={reach} {...stopPaint(glow, 0)} />
           </RadialGradient>
         </Defs>
         <Rect

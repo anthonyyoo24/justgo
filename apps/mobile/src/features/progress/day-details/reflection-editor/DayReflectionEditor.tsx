@@ -16,6 +16,7 @@ import {
   type TextInputInstance,
   View,
 } from 'react-native';
+import { ModalScrim } from '../../../../components/modals/ModalScrim';
 import { caretStyle } from '../../../../platform/caret/caret';
 import { useReduceMotion } from '../../../../platform/motion/motion';
 import type {
@@ -298,6 +299,12 @@ export function DayReflectionEditor({
         onRequestClose={onKeepEditing}
       >
         <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
+          {/* A tap outside keeps editing, unless the save is already running. */}
+          <ModalScrim
+            testID="leave-reflection-scrim"
+            disabled={state.submitting}
+            onPress={onKeepEditing}
+          />
           <View
             accessibilityViewIsModal
             style={[styles.dialog, { backgroundColor: colors.dialog }]}
@@ -394,6 +401,11 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     lineHeight: 20,
+    // Boards D2E and D2EC mark focus with the box's 4 ring alone. This drops
+    // the browser's own focus outline on web and does nothing on native. The
+    // style must be set too: Chrome draws its `auto` focus ring at any width.
+    outlineStyle: 'solid',
+    outlineWidth: 0,
   },
   actions: { marginTop: 12, flexDirection: 'row', gap: 10 },
   cancel: {

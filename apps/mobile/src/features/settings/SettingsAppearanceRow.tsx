@@ -1,9 +1,18 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutRectangle,
+} from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ScaledText as Text } from '../../components/typography/ScaledText';
 import { SettingsRowContent } from '../../components/settings/SettingsRows';
+import { useToggleProgress } from '../../components/settings/toggle-motion';
 import { useAppearancePreferences } from '../../platform/appearance/appearance';
 import { useHapticFeedback } from '../../platform/haptics/haptics';
+import { useReduceMotion } from '../../platform/motion/motion';
 import type { Appearance } from '../../theme/palettes';
 import { fontFamilies, spacing, typography } from '../../theme/tokens';
 
@@ -17,6 +26,15 @@ export function SettingsAppearanceRow() {
   const { appearance, colors, loading, saving, error, setAppearance } =
     useAppearancePreferences();
   const disabled = loading || saving;
+  // The chosen pill slides between the segments like the Settings switches'
+  // thumb. Until both segments are measured, the chosen one draws its own.
+  const progress = useToggleProgress(appearance === 'dark', useReduceMotion());
+  const [slots, setSlots] = useState<
+    Partial<Record<Appearance, Pick<LayoutRectangle, 'x' | 'width'>>>
+  >({});
+  const { light, dark } = slots;
+  // Both segments take the wider one's width, so the pill keeps one size.
+  const segmentWidth = light && dark ? Math.max(light.width, dark.width) : null;
   return (
     <View>
       <SettingsRowContent
@@ -28,6 +46,27 @@ export function SettingsAppearanceRow() {
             accessibilityLabel="Appearance"
             style={[styles.track, { backgroundColor: colors.segmentTrack }]}
           >
+            {light && dark && segmentWidth !== null && (
+              <Animated.View
+                testID="appearance-selection"
+                pointerEvents="none"
+                style={[
+                  styles.selection,
+                  {
+                    width: segmentWidth,
+                    backgroundColor: colors.toggleOn,
+                    transform: [
+                      {
+                        translateX: progress.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [light.x, dark.x],
+                        }),
+                      },
+                    ],
+                  },
+                ]}
+              />
+            )}
             {choices.map(({ value, label }) => {
               const selected = appearance === value;
               const tint = selected
@@ -41,6 +80,14 @@ export function SettingsAppearanceRow() {
                   accessibilityState={{ checked: selected, disabled }}
                   aria-checked={selected}
                   disabled={disabled}
+                  onLayout={({ nativeEvent: { layout } }) => {
+                    setSlots((current) => {
+                      const slot = current[value];
+                      return slot?.x === layout.x && slot.width === layout.width
+                        ? current
+                        : { ...current, [value]: layout };
+                    });
+                  }}
                   onPress={() => {
                     if (selected) return;
                     feedback('selection');
@@ -49,7 +96,11 @@ export function SettingsAppearanceRow() {
                   }}
                   style={[
                     styles.choice,
-                    selected && { backgroundColor: colors.toggleOn },
+                    segmentWidth !== null && { minWidth: segmentWidth },
+                    selected &&
+                      segmentWidth === null && {
+                        backgroundColor: colors.toggleOn,
+                      },
                     disabled && !selected && styles.disabled,
                   ]}
                 >
@@ -133,6 +184,13 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bold,
     fontSize: 12.5,
     lineHeight: 16,
+  },
+  selection: {
+    position: 'absolute',
+    top: 4,
+    bottom: 4,
+    left: 0,
+    borderRadius: 999,
   },
   disabled: { opacity: 0.5 },
   notice: {

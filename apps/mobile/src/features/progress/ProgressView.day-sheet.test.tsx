@@ -95,6 +95,8 @@ it('shows a full-screen backdrop while only the day sheet slides', async () => {
   expect(panelStyle.transform[0]).toHaveProperty('translateY');
 });
 
+// The sheet cases below count Animated.timing calls. They keep the calendar
+// unfocused, so a joined-day band that changes jumps and only the sheet animates.
 it.each(['layout', 'show'])(
   'starts on %s and ignores repeated layout/show events midway through opening',
   async (firstEvent) => {
@@ -108,6 +110,7 @@ it.each(['layout', 'show'])(
           month="2026-09"
           data={month}
           selectedDate="2026-09-18"
+          focused={false}
           {...callbacks()}
         />,
       );
@@ -166,6 +169,7 @@ it('keeps the current slide when day data arrives and a show event arrives durin
         month="2026-09"
         data={month}
         selectedDate="2026-09-18"
+        focused={false}
         dayLoading
         {...actions}
       />,
@@ -181,6 +185,7 @@ it('keeps the current slide when day data arrives and a show event arrives durin
         month="2026-09"
         data={month}
         selectedDate="2026-09-18"
+        focused={false}
         day={{
           date: '2026-09-18',
           totalReps: 1,
@@ -224,6 +229,7 @@ it('starts a fresh slide for each active day and when reopening the same day', a
         month="2026-09"
         data={month}
         selectedDate={selectedDate}
+        focused={false}
         {...actions}
       />
     );
@@ -375,12 +381,17 @@ it('keeps a past active day ringed while its details sheet is open', async () =>
     includeHiddenElements: true,
   });
   const navy = themes.dark.colors;
-  expect(pastDay).toHaveStyle({
+  expect(
+    screen.getByTestId('streak-band-pill-2026-09-18', {
+      includeHiddenElements: true,
+    }),
+  ).toHaveStyle({
     backgroundColor: navy.chip,
     borderColor: navy.ring,
   });
+  expect(pastDay).toHaveStyle({ borderWidth: undefined });
   expect(screen.getByText('18', { includeHiddenElements: true })).toHaveStyle({
-    color: navy.text,
+    color: navy.progress.calendarText,
   });
   expect(today).toHaveStyle({ borderColor: navy.primary });
 });

@@ -9,13 +9,11 @@ import {
 import { SafeAreaView, type EdgeInsets } from 'react-native-safe-area-context';
 import { Ground } from '../../../components/Ground';
 import { useModalIsolation } from '../../../platform/modals/useModalIsolation';
-import { useActivityState } from '../../../app-support/providers/AppProvider';
 import { SavingSheetSurface } from '../../../app-support/saving/SavingFeedback';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { typography } from '../../../theme/tokens';
 import { ChallengeLayout } from '../ChallengeLayout';
 import { ActiveChallenge } from './ActiveChallenge';
-import { streakForecast } from './streak';
 import type { ChallengeStart } from '../controller';
 
 export type ActiveChallengeProps = {
@@ -56,7 +54,6 @@ export function ActiveChallengeContent({
   }, [laidOut, onVisualReady]);
   const surface = useRef<ViewInstance>(null);
   const { colors } = useTheme();
-  const streak = streakForecast(useActivityState().state);
   // Android's default dialog can exclude system bars, unlike its root window.
   // Preserve its modal-owned inset measurement rather than padding twice.
   const android = Platform.OS === 'android';
@@ -86,8 +83,13 @@ export function ActiveChallengeContent({
         toastHostEnabled={toastHostEnabled}
       />
       <ChallengeLayout
-        title="Active challenge"
-        showSettings={false}
+        title="Active opener"
+        // Board AC1NNT keeps the title for screen readers only.
+        header={
+          <Text accessibilityRole="header" style={styles.title}>
+            Active opener
+          </Text>
+        }
         fillContent
         ground={false}
         {...(!android ? { safeAreaEdges: [] } : {})}
@@ -102,7 +104,6 @@ export function ActiveChallengeContent({
         )}
         <ActiveChallenge
           attempt={start}
-          streak={streak}
           disabled={saving || completed}
           giveUpDisabled={saving || completionStarted || completed}
           savingVisible={savingVisible}
@@ -115,4 +116,11 @@ export function ActiveChallengeContent({
 const styles = StyleSheet.create({
   surface: { flex: 1 },
   error: typography.body,
+  title: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+    color: 'transparent',
+  },
 });

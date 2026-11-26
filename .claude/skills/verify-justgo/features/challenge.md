@@ -1,6 +1,6 @@
 # Challenge completion
 
-On Home a user accepts the front card of a venue deck, marks it completed, sees the success screen and saves or skips a reflection. The completion syncs to the account. The reflection stays in the phone's journal and syncs as a journal version, never as attempt text.
+On Openers a user accepts the front card of a venue deck, marks it completed, sees the success screen and saves or skips a reflection. The completion syncs to the account. The reflection stays in the phone's journal and syncs as a journal version, never as attempt text.
 
 ## Sub-features
 
@@ -12,7 +12,7 @@ On Home a user accepts the front card of a venue deck, marks it completed, sees 
 
 ## How to get to it (user POV)
 
-- Home deck, button `I'll do it, accept challenge` (visually labelled `I'll do it`).
+- Openers deck, button `I'll do it, accept challenge` (visually labelled `I'll do it`).
 - A venue chip in the `Challenge venues` row picks the deck first.
 
 ## Driving it with Playwright

@@ -1,52 +1,26 @@
 import type { ColorValue } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
-// Boards A5 and A6 draw both tab icons at 28 points. The selected Challenges
-// card is filled with its check cut out in the tab bar color; P1 draws the
-// unselected card and both Progress states as 1.7 outlines.
+// W1S1LF and W1S1LFC draw both tab icons as 24 point outlines at a 1.8
+// stroke: a speech bubble for Openers and three bars for Progress.
 export function NavigationIcon({
   name,
   color,
-  active = false,
-  cutout,
 }: {
-  name: 'home' | 'progress';
+  name: 'openers' | 'progress';
   color: ColorValue;
-  active?: boolean;
-  /** The color of the check cut out of the selected Challenges card. */
-  cutout: ColorValue;
 }) {
+  const stroke = {
+    fill: 'none',
+    stroke: color,
+    strokeWidth: 1.8,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+  } as const;
   return (
-    <Svg width={28} height={28} viewBox="0 0 24 24" aria-hidden={true}>
-      {name === 'home' ? (
-        <>
-          <Path
-            d="M5 6.5v11A2.5 2.5 0 0 0 7.5 20H15"
-            fill="none"
-            stroke={color}
-            strokeWidth={active ? 1.9 : 1.7}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <Rect
-            x={7}
-            y={3}
-            width={12}
-            height={16}
-            rx={2.5}
-            fill={active ? color : 'none'}
-            stroke={active ? 'none' : color}
-            strokeWidth={1.7}
-          />
-          <Path
-            d="M10 11l2 2 4-4"
-            fill="none"
-            stroke={active ? cutout : color}
-            strokeWidth={active ? 2 : 1.7}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
+    <Svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+      {name === 'openers' ? (
+        <Path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" {...stroke} />
       ) : (
         <>
           {[
@@ -61,9 +35,7 @@ export function NavigationIcon({
               width={4}
               height={height}
               rx={1}
-              fill="none"
-              stroke={color}
-              strokeWidth={1.7}
+              {...stroke}
             />
           ))}
         </>

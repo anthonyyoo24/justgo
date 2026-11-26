@@ -21,6 +21,7 @@ const savedEntry: ProgressEntry = {
   startedAt: '2026-09-18T13:15:00.000Z',
   timeZone: 'America/Toronto',
   instruction: 'Say hello to someone',
+  venue: 'streets',
   reflectionStatus: 'none',
   feeling: null,
   reflectionText: null,
@@ -576,7 +577,7 @@ it.each([
     expect(screen.getByText(time!)).toBeTruthy();
     expect(
       screen.getByLabelText(
-        `Rep 1. Say hello to someone. ${time}. No feeling yet`,
+        `Rep 1. Say hello to someone. ${time}. Venue: Streets. No feeling yet`,
       ),
     ).toBeTruthy();
   },
@@ -602,7 +603,7 @@ it('uses the captured start time when displaying saved reflection controls', asy
   expect(screen.getByText('8:05 AM')).toBeTruthy();
   expect(screen.queryByText('9:15 AM')).toBeNull();
   const row = screen.getByRole('button', {
-    name: 'Rep 1. Say hello to someone. 8:05 AM. No feeling yet. View Reflection',
+    name: 'Rep 1. Say hello to someone. 8:05 AM. Venue: Streets. No feeling yet. View Reflection',
   });
   await fireEvent.press(row);
   expect(onToggle).toHaveBeenCalledTimes(1);
@@ -698,9 +699,17 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
     borderColor: 'rgba(249, 239, 232, 0.14)',
     borderWidth: 1,
     borderRadius: 999,
-    height: 32,
+    paddingVertical: 4,
   });
-  expect(style(emptyChip!)).toMatchObject({ height: 33, borderRadius: 999 });
+  // Board D2 sizes each pill 30 inside its border, so padding fills the
+  // content to 30 and the border adds what it renders. A fixed outer height
+  // drew 33 in Chrome, which floors the 1.5 dashed border to 1.
+  expect(style(chip!).height).toBeUndefined();
+  expect(style(emptyChip!)).toMatchObject({
+    paddingVertical: 5,
+    borderRadius: 999,
+  });
+  expect(style(emptyChip!).height).toBeUndefined();
   expect(style(within(emptyChip!).getByText('No feeling yet')).color).toBe(
     'rgba(249, 239, 232, 0.64)',
   );
@@ -720,9 +729,12 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
   ).toMatchObject({
     borderColor: 'rgba(249, 239, 232, 0.2)',
     borderRadius: 999,
-    height: 33,
+    paddingVertical: 6.5,
     marginTop: 8,
   });
+  expect(
+    style(screen.getByRole('button', { name: 'Edit reflection' })).height,
+  ).toBeUndefined();
   const [timeline] = screen.getAllByTestId('entry-timeline', {
     includeHiddenElements: true,
   });
@@ -771,7 +783,7 @@ it('draws the cream Edit pill and feeling chips with board D2C colors', async ()
     borderColor: '#E6D2C1',
     backgroundColor: '#FFFCF8',
     borderRadius: 999,
-    height: 33,
+    paddingVertical: 6.5,
   });
   const [chip, emptyChip] = screen.getAllByTestId('entry-feeling');
   // D2C draws the recorded chip with a 1.5 border around its 30pt pill.
@@ -780,10 +792,108 @@ it('draws the cream Edit pill and feeling chips with board D2C colors', async ()
     borderColor: '#E6D2C1',
     borderWidth: 1.5,
     borderRadius: 999,
-    height: 33,
+    paddingVertical: 4,
   });
+  expect(style(chip!).height).toBeUndefined();
   expect(style(emptyChip!).borderColor).toBe('#E6D2C1');
   expect(style(within(emptyChip!).getByText('No feeling yet')).color).toBe(
     '#4A5E72',
   );
+});
+
+it.each([
+  [
+    'navy',
+    themes.dark,
+    {
+      backgroundColor: 'rgba(252, 225, 203, 0.14)',
+      borderColor: 'rgba(252, 225, 203, 0.34)',
+    },
+    '#FCE1CB',
+  ],
+  [
+    'cream',
+    themes.light,
+    { backgroundColor: '#FCE1CB', borderColor: '#F2CBAE' },
+    '#102C49',
+  ],
+])(
+  'draws the %s venue badge before the feeling, as board D2VB1 does, and names the venue',
+  async (_name, theme, fill, icon) => {
+    const screen = await render(
+      <AppearanceContext.Provider
+        value={{
+          ...theme,
+          loading: false,
+          saving: false,
+          error: null,
+          setAppearance: async () => {},
+        }}
+      >
+        <ProgressEntryRow
+          entry={{ ...savedEntry, venue: 'cafe' }}
+          index={0}
+          expanded={false}
+          onToggle={jest.fn()}
+          reduceMotion
+        />
+      </AppearanceContext.Provider>,
+    );
+    expect(
+      screen.getByLabelText(
+        'Rep 1. Say hello to someone. 9:15 AM. Venue: Cafe. No feeling yet',
+      ),
+    ).toBeTruthy();
+    const row = screen.getByTestId('entry-metadata-row');
+    const [badge, chip] = row.children as ReturnType<
+      typeof screen.getByTestId
+    >[];
+    expect(badge!.props.testID).toBe('entry-venue');
+    expect(chip!.props.testID).toBe('entry-feeling');
+    expect(StyleSheet.flatten(badge!.props.style as never) ?? {}).toMatchObject(
+      {
+        ...fill,
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        borderWidth: 1.5,
+        marginRight: -4,
+      },
+    );
+    expect(within(badge!).queryByText(/Cafe/)).toBeNull();
+    const [svg] = badge!.queryAll((node) => node.type === 'Svg');
+    expect(svg!.props).toMatchObject({ width: 16, height: 16 });
+    const [path] = badge!.queryAll((node) => node.type === 'Path');
+    expect(path!.props).toMatchObject({
+      d: 'M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm12 1h2a3 3 0 0 1 0 6h-2M2 22h18M7 2v4m4-4v4m4-4v4',
+      stroke: icon,
+      strokeWidth: 1.8,
+    });
+  },
+);
+
+it('hides the venue badge on the rep being edited and keeps its feeling chip, as boards D2E and D2EC do', async () => {
+  const screen = await render(
+    <ProgressEntryRow
+      entry={{ ...savedEntry, venue: 'bars' }}
+      index={0}
+      expanded={false}
+      onToggle={jest.fn()}
+      onEdit={jest.fn()}
+      reduceMotion
+      editor={<TextInput />}
+    />,
+  );
+  expect(
+    screen.getByRole('button', {
+      name: 'Rep 1. Say hello to someone. 9:15 AM. Venue: Bars & Clubs. No feeling yet. Cancel',
+    }),
+  ).toBeTruthy();
+  const meta = within(screen.getByTestId('entry-metadata-row'));
+  expect(
+    meta.queryByTestId('entry-venue', { includeHiddenElements: true }),
+  ).toBeNull();
+  expect(
+    meta.getByText('No feeling yet', { includeHiddenElements: true }),
+  ).toBeTruthy();
 });

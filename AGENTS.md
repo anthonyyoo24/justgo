@@ -87,12 +87,19 @@ these rules:
 - Drive a user-facing change through `verify-justgo`. Read an API or data change
   back from the database or the response.
 - A UI change Anthony asks for while he checks the app on his phone goes to his
-  phone first. Run the mobile typecheck and the tests beside the changed files,
-  commit locally, and cherry-pick the commit into the worktree whose Metro
-  serves his dev build (port 8081) without restarting that Metro. Then tell him
-  to reload. Push, open the PR, run a Simulator or browser drive and start a
-  verifier only after he says go. Lint and formatting run before that push, as
-  [Choosing checks](#choosing-checks) asks, and CI runs the full suites.
+  phone first. A UI change here is anything he sees or feels on the phone,
+  including motion and haptics. API, data, docs and tooling changes never go to
+  his phone. Build on your own branch, run the mobile typecheck and the tests
+  beside the changed files, and commit locally. Then cherry-pick the commit into
+  the Mac mini's `preview-8081` worktree (branch `preview/8081`), whose Metro
+  serves his dev build on port 8081, without restarting that Metro. Never work,
+  push or open a PR in `preview-8081`, never start a second port for him, and
+  revert your commit there when it is dropped. Before you tell him to reload,
+  fetch the iOS bundle from port 8081 and find a string your change adds, so you
+  know Metro serves it. Push, open the PR, run a Simulator or browser drive and
+  start a verifier only after he says go. Lint and formatting run before that
+  push, as [Choosing checks](#choosing-checks) asks, and CI runs the full
+  suites.
 - Give each claim one verdict and name its surface. **Verified** means the check
   ran on the real surface and showed the claimed behavior. **Not verified** means
   it ran and showed something else. **Inconclusive** means it could not run or

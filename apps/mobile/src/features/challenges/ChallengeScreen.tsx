@@ -17,6 +17,7 @@ import {
 import { useDelayedBusy } from '../../lib/useDelayedBusy';
 import { venues } from '@justgo/contracts';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { useFloatingTabBarSpace } from '../../components/FloatingTabBar';
 import { typography } from '../../theme/tokens';
 import { useTheme } from '../../platform/appearance/appearance';
 import {
@@ -56,6 +57,7 @@ export function ChallengeScreen() {
 function ChallengeFlow() {
   const { width } = useWindowDimensions();
   const scale = challengeScale(width);
+  const tabBarSpace = useFloatingTabBarSpace();
   const { challenges } = useRuntime();
   const identity = useIdentity();
   const owner =
@@ -128,6 +130,7 @@ function ChallengeFlow() {
       <ChallengeLayout
         title="Find a challenge"
         fillContent
+        bottomSpace={tabBarSpace}
         header={
           <DeckHeader
             title="Find a challenge"
@@ -163,7 +166,7 @@ function ChallengeFlow() {
               ]}
             >
               <ActivityIndicator
-                accessibilityLabel="Loading challenges"
+                accessibilityLabel="Loading openers"
                 size="large"
                 color={colors.text}
               />

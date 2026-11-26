@@ -20,9 +20,9 @@ it('labels each day by what happened, with today and the days ahead', () => {
     new Set(['2026-11-23', '2026-11-25', '2026-11-26']),
   );
   expect(week.map(weekDayLabel)).toEqual([
-    'SUN 22, no challenge',
+    'SUN 22, no opener',
     'MON 23, went out',
-    'TUE 24, no challenge',
+    'TUE 24, no opener',
     'WED 25, today, went out',
     'THU 26',
     'FRI 27',
