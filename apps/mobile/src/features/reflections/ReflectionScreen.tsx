@@ -55,16 +55,21 @@ export function ReflectionScreen() {
   if (!controller || !state || state.phase === 'missing')
     return (
       <Screen title="Reflection">
-        <Text>Open a completed challenge to add or edit its reflection.</Text>
+        <Text>
+          Open a completed opener or approach to add or edit its reflection.
+        </Text>
         <PrimaryButton
           label="Back to Home"
           onPress={() => router.dismissTo('/(tabs)')}
         />
       </Screen>
     );
+  // A logged approach names no opener, so the screen asks about the approach.
+  const attempt = attemptId ? repository?.getAttempt(attemptId) : undefined;
   // The controller owns validation/errors; background uploads belong to the repository.
   return (
     <ReflectionView
+      kind={attempt?.challengeId ? 'opener' : 'approach'}
       feeling={state.feeling}
       text={state.text}
       editing={state.editing}

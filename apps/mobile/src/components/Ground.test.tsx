@@ -86,9 +86,10 @@ it.each([
   ['light', 'progress', -6, 300, [0.74, 0.49]],
   ['dark', 'progress', 40, 300, [0.2]],
   ['light', 'active', -40, 540, [0.5, 0.33]],
-  ['dark', 'active', 70, 420, [0.2]],
+  // AC1NNT, the no-title board, draws the navy bloom at 42.
+  ['dark', 'active', 42, 420, [0.2]],
   ['light', 'reflection', -60, 500, [0.5, 0.33]],
-  ['dark', 'reflection', 60, 380, [0.18]],
+  ['dark', 'reflection', 32, 380, [0.18]],
 ] as const)(
   'draws the %s %s bloom where its board does, 470pt wide and centered',
   async (appearance, bloom, top, height, alphas) => {

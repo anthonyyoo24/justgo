@@ -412,3 +412,33 @@ it('bounds long writing to leave room for measured actions and errors as the vie
   await screen.unmount();
   controller.dispose();
 });
+
+it('marks focus with the edit box ring alone, with no browser outline on the field, as boards D2E and D2EC do', async () => {
+  function Fixture() {
+    const flow = useDayReflection(repository);
+    return (
+      <>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open"
+          onPress={() => flow.edit(attempt())}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reveal"
+          onPress={flow.onEditorOpened}
+        />
+        {flow.editor}
+      </>
+    );
+  }
+  const screen = await render(<Fixture />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
+  const field = screen.getByLabelText('Edit reflection. Your day reflection');
+  expect(StyleSheet.flatten(field.props.style)).toMatchObject({
+    outlineStyle: 'solid',
+    outlineWidth: 0,
+    fontSize: 14,
+  });
+});

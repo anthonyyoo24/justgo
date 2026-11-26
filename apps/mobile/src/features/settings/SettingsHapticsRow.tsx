@@ -6,7 +6,7 @@ import { useReduceMotion } from '../../platform/motion/motion';
 import { fontFamilies, spacing } from '../../theme/tokens';
 import { useTheme } from '../../platform/appearance/appearance';
 
-const description = 'Touch feedback for challenges and feeling selections.';
+const description = 'Touch feedback for openers and feeling selections.';
 
 export function SettingsHapticsRow() {
   const { colors } = useTheme();

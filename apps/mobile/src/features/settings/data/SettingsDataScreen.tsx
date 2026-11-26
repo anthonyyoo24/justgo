@@ -231,7 +231,7 @@ function DataSession() {
     }
   };
   return (
-    <SettingsPage title="Data" backHref="/settings">
+    <SettingsPage title="Data" titleHidden backHref="/settings">
       <SavingRecoveryPanel />
       <SettingsGroup title="Your data" rowPadding={11} chevron="dataChevron">
         <SettingsICloudRow
@@ -273,8 +273,8 @@ function DataSession() {
           </Text>
           <Text style={[styles.body, { color: settings.label }]}>
             {preview.legacyJournalOnly
-              ? 'This older file contains journal entries only. Challenge history and preferences are not included.'
-              : `${preview.attempts.length} saved challenges, ${preview.journal.entries.length} journal entries and your preferences.`}
+              ? 'This older file contains journal entries only. Opener history and preferences are not included.'
+              : `${preview.attempts.length} saved openers, ${preview.journal.entries.length} journal entries and your preferences.`}
           </Text>
           <Text style={[styles.body, { color: settings.label }]}>
             Missing data will be added. Existing differing journal entries will
@@ -334,8 +334,8 @@ function DataSession() {
           }
           message={
             owner?.kind === 'guest'
-              ? 'Your challenge history, feelings and reflections on this phone and in associated iCloud copies will be deleted. Backup files you saved remain. This cannot be undone.'
-              : 'Your challenge history, feelings and reflections on this phone, in your JustGO account and in associated iCloud copies will be deleted. Your account, login methods and downloaded files remain. This cannot be undone.'
+              ? 'Your opener history, feelings and reflections on this phone and in associated iCloud copies will be deleted. Backup files you saved remain. This cannot be undone.'
+              : 'Your opener history, feelings and reflections on this phone, in your JustGO account and in associated iCloud copies will be deleted. Your account, login methods and downloaded files remain. This cannot be undone.'
           }
           confirmLabel="Delete"
           progressLabel="Deleting saved data"

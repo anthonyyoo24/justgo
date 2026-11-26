@@ -28,6 +28,7 @@ const layout = (height: number) => ({
 const entries: ProgressEntry[] = Array.from({ length: 41 }, (_, index) => ({
   attemptId: `synthetic-drag-attempt-${index}`,
   instruction: `Synthetic challenge ${index + 1}`,
+  venue: 'streets',
   startedAt: '2026-10-10T16:00:00Z',
   timeZone: 'UTC',
   reflectionStatus: 'none',

@@ -13,6 +13,7 @@ export type ProgressDisplay = {
 export type ProgressEntry = {
   attemptId: string;
   instruction: string;
+  venue: Attempt['venue'];
   startedAt: string;
   timeZone: string;
   reflectionStatus: 'submitted' | 'none';
@@ -26,6 +27,7 @@ export type ProgressEntry = {
 export const displayEntry = (attempt: Attempt): ProgressEntry => ({
   attemptId: attempt.id,
   instruction: attempt.instruction,
+  venue: attempt.venue,
   startedAt: attempt.startedAt,
   timeZone: attempt.displayTimeZone,
   reflectionStatus: attempt.reflection ? 'submitted' : 'none',

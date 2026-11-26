@@ -20,7 +20,7 @@ export function DeleteAccountScreen() {
           {state.account || pending ? (
             <>
               <Text style={styles.body}>
-                Permanently delete your JustGO account, completed challenges,
+                Permanently delete your JustGO account, completed openers,
                 feelings and reflections on this phone, in JustGO’s cloud and in
                 associated iCloud copies. This includes completions still
                 waiting to upload. Files you downloaded to Files or iCloud Drive
