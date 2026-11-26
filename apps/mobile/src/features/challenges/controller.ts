@@ -12,6 +12,7 @@ import type { AccountClient } from '../../lib/network/account-client';
 import type { AccountRepository } from '../../data/activity/repository';
 import { readChallengeCatalog } from './api';
 import { reconcileDeckOrder } from './deck/deck-order';
+import { bundledCatalog, type BundledCatalog } from './catalog/bundled';
 import type { DeckPreferences } from '../../data/activity/persistence/deck-preferences';
 
 export type ChallengeStart = {
@@ -53,6 +54,9 @@ export class ChallengeController {
   private completion: Promise<void> | undefined;
   private completionInput: CreateAttempt | undefined;
   private currentCatalog: Catalog | null = null;
+  private savedCatalog: Catalog | null = null;
+  private readonly bundled: BundledCatalog;
+  private readonly retired: ReadonlySet<string>;
   private readonly id: () => string;
   private readonly random: () => number;
   private preferences: DeckPreferences | null = null;
@@ -66,10 +70,13 @@ export class ChallengeController {
       id?: () => string;
       random?: () => number;
       readCatalog?: (signal: AbortSignal) => Promise<Catalog>;
+      bundled?: BundledCatalog;
     },
   ) {
     this.id = options.id ?? randomUUID;
     this.random = options.random ?? Math.random;
+    this.bundled = options.bundled ?? bundledCatalog;
+    this.retired = new Set(this.bundled.retired.map((card) => card.id));
   }
   private update = (value: Partial<ChallengeSnapshot>) =>
     this.store.setState(value);
@@ -83,6 +90,7 @@ export class ChallengeController {
     this.completion = undefined;
     this.completionInput = undefined;
     this.currentCatalog = null;
+    this.savedCatalog = null;
     this.preferences = null;
     this.preferencesRead = undefined;
     this.preferencesReady = false;
@@ -91,11 +99,14 @@ export class ChallengeController {
     const repository = this.options.repository();
     if (userId && repository?.accountId === userId) {
       const generation = this.generation;
+      // The saved copy wins; the bundled catalog covers a phone with none.
       const read = () => {
         if (!this.preferencesReady || generation !== this.generation) return;
-        const catalog = repository.store.getState().catalog;
-        if (catalog && catalog !== this.currentCatalog)
-          this.adoptCatalog(catalog);
+        const saved = repository.store.getState().catalog;
+        if (saved === this.savedCatalog && this.currentCatalog) return;
+        this.savedCatalog = saved;
+        if (!(saved && this.adoptCatalog(saved)) && !this.currentCatalog)
+          this.adoptCatalog(this.bundled);
       };
       this.unsubscribe = repository.store.subscribe(read);
       this.preferencesRead = repository.deckPreferences.read().then((saved) => {
@@ -110,17 +121,21 @@ export class ChallengeController {
       });
     }
   }
+  private deckCards(catalog: Catalog) {
+    const cards = catalog.cards.filter((card) => !this.retired.has(card.id));
+    // A catalog that leaves a venue empty is malformed, never an empty venue.
+    return venues.every(({ id }) => cards.some((card) => card.venue === id))
+      ? cards
+      : null;
+  }
   private adoptCatalog(catalog: Catalog) {
-    // A malformed cache/download is a fetch failure, never a normal empty venue.
-    if (
-      venues.some(({ id }) => !catalog.cards.some((card) => card.venue === id))
-    )
-      return false;
+    const deck = this.deckCards(catalog);
+    if (!deck) return false;
     const queues: Partial<Record<Venue, Queue>> = {};
     for (const { id } of venues) {
       const prior = this.getSnapshot().queues[id];
       const cards = reconcileDeckOrder(
-        catalog.cards.filter((card) => card.venue === id),
+        deck.filter((card) => card.venue === id),
         prior?.cards.map((card) => card.id) ?? this.preferences?.orders[id],
         this.random,
       );
@@ -130,10 +145,22 @@ export class ChallengeController {
       };
     }
     this.currentCatalog = catalog;
-    this.update({ queues, error: '' });
+    this.update({ queues });
     this.savePreferences();
     return true;
   }
+  /** Resolves any opener the app has known, retired ones included. */
+  findChallenge(challengeId: string) {
+    return [
+      ...(this.currentCatalog?.cards ?? []),
+      ...this.bundled.cards,
+      ...this.bundled.retired,
+    ].find((card) => card.challengeId === challengeId);
+  }
+  /**
+   * Quietly refreshes the saved copy at most once a day. A failure keeps the
+   * deck it has, so the catalog never shows a loading or error state.
+   */
   refresh = (): Promise<void> => {
     if (this.catalogRead) return this.catalogRead;
     const repository = this.options.repository();
@@ -142,37 +169,23 @@ export class ChallengeController {
     const abort = new AbortController();
     this.catalogAbort = abort;
     const work = async () => {
-      this.update({ loading: true });
       try {
         await repository.hydrate();
         await this.preferencesRead;
-        if (generation !== this.generation) return;
-        const cached = repository.store.getState().catalog;
-        if (cached) this.adoptCatalog(cached);
-        if (repository.store.getState().online === false) {
-          if (!this.currentCatalog)
-            this.update({
-              error: 'You’re offline. Connect to download your challenges.',
-            });
+        if (
+          generation !== this.generation ||
+          repository.store.getState().online === false ||
+          !repository.catalogNeedsRefresh()
+        )
           return;
-        }
         const catalog = await (this.options.readCatalog?.(abort.signal) ??
           readChallengeCatalog(this.client, abort.signal));
-        if (generation !== this.generation) return;
-        if (!this.adoptCatalog(catalog)) throw new Error('INVALID_CATALOG');
-        await repository.cacheCatalog(catalog);
+        if (generation === this.generation && this.deckCards(catalog))
+          await repository.cacheCatalog(catalog);
       } catch {
-        // Optional refresh/cache failure never disables previously downloaded cards.
-        if (generation === this.generation && !this.currentCatalog)
-          this.update({
-            error:
-              'Your challenges couldn’t load. Check your connection and try again.',
-          });
+        // The saved or bundled deck stays; the next focus tries again.
       } finally {
-        if (generation === this.generation) {
-          this.catalogRead = undefined;
-          this.update({ loading: false });
-        }
+        if (generation === this.generation) this.catalogRead = undefined;
       }
     };
     this.catalogRead = work();

@@ -245,6 +245,8 @@ test('the brief names the PRs and carries the verifier rules', () => {
     assert.match(text, /gh pr checks <n>/);
     assert.match(text, /Do not rerun install/);
     assert.match(text, /no fuzzer/);
+    assert.match(text, /evidence\.mjs reuse --pr <n>/);
+    assert.match(text, /evidence\.mjs save --pr <n> --by verifier/);
     assert.match(text, /never real programs such as `say`/);
     assert.match(text, /File no issues/);
     assert.match(

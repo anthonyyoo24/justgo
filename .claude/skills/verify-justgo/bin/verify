@@ -7,24 +7,37 @@ if ! grep -q '"name": "justgo"' package.json 2>/dev/null; then
   echo "Run bin/verify from the JustGO repository root" >&2
   exit 2
 fi
+command=${1:-}
+[ $# -gt 0 ] && shift
+if [ "$command" = slot ]; then
+  exec node "$skill/bin/slots.ts" "$@"
+fi
+# A held slot moves this checkout's ports, cluster and serve state off the
+# shared instance. With no slot, the defaults below are the shared instance.
+held=$(node "$skill/bin/slots.ts" env)
+if [ -n "$held" ]; then
+  while IFS= read -r line; do export "$line"; done <<EOF
+$held
+EOF
+fi
 pg_bin=${JUSTGO_PG_BIN:-/opt/homebrew/opt/postgresql@17/bin}
-db_marker=.local/verify-justgo/database-started
+state=${JUSTGO_VERIFY_STATE:-.local/verify-justgo}
+serving=$state/serving.json
+db_marker=$state/database-started
 tsx_node() {
   node --import tsx --env-file-if-exists=apps/api/.env "$@"
 }
 database() {
-  mkdir -p .local/verify-justgo
-  if ! "$pg_bin/pg_ctl" -D .local/postgres status >/dev/null 2>&1; then
+  mkdir -p "$state"
+  if ! "$pg_bin/pg_ctl" -D "${JUSTGO_LOCAL_DATABASE_DIR:-.local}/postgres" status >/dev/null 2>&1; then
     : >"$db_marker"
   fi
   pnpm run db:local
 }
 run_id() {
-  echo "${JUSTGO_VERIFY_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$1}"
+  echo "${JUSTGO_VERIFY_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-${JUSTGO_VERIFY_SLOT:+slot$JUSTGO_VERIFY_SLOT-}$1}"
 }
 
-command=${1:-}
-[ $# -gt 0 ] && shift
 case "$command" in
 doctor)
   tsx_node "$skill/bin/doctor.ts" "$@"
@@ -82,13 +95,13 @@ native)
   ;;
 stop)
   status=0
-  if [ -f .local/verify-justgo/serving.json ]; then
+  if [ -f "$serving" ]; then
     if tsx_node "$skill/bin/doctor.ts" 2>/dev/null | node -e '
       let s = "";
       process.stdin.on("data", (d) => (s += d));
       process.stdin.on("end", () => process.exit(JSON.parse(s).state === "serving" ? 0 : 1));
     '; then
-      id=$(node -p 'require("./.local/verify-justgo/serving.json").runId')
+      id=$(node -p 'require(require("node:path").resolve(process.argv[1])).runId' "$serving")
       JUSTGO_VERIFY_RUN_ID=$id JUSTGO_VERIFY_ATTACH=1 node \
         --env-file-if-exists=apps/api/.env node_modules/@playwright/test/cli.js \
         test "--config=$skill/verify.config.ts" || status=$?
@@ -141,8 +154,8 @@ worktree)
     ;;
   teardown)
     here=$(pwd -P)
-    if [ -f .local/verify-justgo/serving.json ] &&
-      [ "$(node -p 'require("./.local/verify-justgo/serving.json").root')" = "$here" ]; then
+    if [ -f "$serving" ] &&
+      [ "$(node -p 'require(require("node:path").resolve(process.argv[1])).root' "$serving")" = "$here" ]; then
       echo "This checkout is serving. Run bin/verify stop first." >&2
       exit 1
     fi
@@ -159,7 +172,7 @@ worktree)
   esac
   ;;
 *)
-  echo "Usage: bin/verify doctor | drive <feature> | serve [--native] | native build|drive|clean | stop | worktree prepare|teardown" >&2
+  echo "Usage: bin/verify doctor | drive <feature> | serve [--native] | native build|drive|clean | stop | worktree prepare|teardown | slot acquire [--wait <minutes>]|release" >&2
   exit 2
   ;;
 esac
