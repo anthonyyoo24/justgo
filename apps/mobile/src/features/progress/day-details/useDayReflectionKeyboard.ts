@@ -18,6 +18,8 @@ import {
 
 export const DayReflectionViewport = createContext(0);
 const edgeGap = 12;
+// The actions end well clear of the keyboard's top edge, not just touching it.
+const actionsGap = 24;
 // iOS lifts the day sheet itself, so the keyboard's place is known up front.
 const liftsSheet = Platform.OS === 'ios';
 
@@ -129,7 +131,7 @@ export function useDayReflectionKeyboard(
           // still shows the field's top. If unusually large text cannot fit,
           // start at the field and retain normal manual scrolling. Never jump
           // to the end of the entire day.
-          const showsActions = editorY + editorHeight + edgeGap - visible;
+          const showsActions = editorY + editorHeight + actionsGap - visible;
           const showsField = editorY - edgeGap;
           const target = Math.max(
             0,

@@ -97,11 +97,12 @@ it.each([
     bounds.editorY = y as number;
     await act(() => listeners.get('keyboardDidShow')!());
     await flushFrame();
-    const expectedY = bounds.editorY + bounds.editorHeight + 12 - 200;
+    // The actions end 24 above the keyboard.
+    const expectedY = bounds.editorY + bounds.editorHeight + 24 - 200;
     expect(scrollTo).toHaveBeenLastCalledWith({ y: expectedY, animated: true });
     const movedTop = 180 + bounds.editorY - expectedY;
     expect(movedTop).toBeGreaterThanOrEqual(180 + 12);
-    expect(movedTop + bounds.editorHeight).toBe(180 + 200 - 12);
+    expect(movedTop + bounds.editorHeight).toBe(180 + 200 - 24);
     expect(result.current.keyboardVisible).toBe(true);
   },
 );
@@ -113,16 +114,16 @@ it('retries fresh geometry when the keyboard and viewport settle in either order
   result.current.coveredBottomRef.current = 180;
   await act(() => listeners.get('keyboardDidShow')!());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 944, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 956, animated: false });
   bounds.listHeight = 200;
   result.current.coveredBottomRef.current = 0;
   await act(() => result.current.onViewportLayout(layout(200)));
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1064, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1076, animated: false });
   scrollTo.mockClear();
   await act(() => listeners.get('keyboardDidChangeFrame')!());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1064, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1076, animated: false });
   expect(result.current.viewportHeight).toBe(200);
 });
 
@@ -138,7 +139,7 @@ it('keeps visible forms still and permits manual scrolling, then reveals on refo
   // Focusing an input while the keyboard is already present has no show event.
   await act(() => result.current.revealEditor());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 864, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 876, animated: false });
 });
 
 it('brings a form above the viewport down and clamps offsets at zero', async () => {
@@ -225,7 +226,7 @@ it('resets the old day offset when a new list mounts at the top', async () => {
   bounds.editorY = 220;
   await act(() => result.current.revealEditor());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 164, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 176, animated: false });
 });
 
 it('supports browser keyboard adapters without native metrics or visibility APIs', async () => {
@@ -259,7 +260,7 @@ it('supports browser keyboard adapters without native metrics or visibility APIs
     } as unknown as ViewInstance;
     await act(() => hook.result.current.revealEditor());
     await flushFrame();
-    expect(scrollTo).toHaveBeenCalledWith({ y: 164, animated: false });
+    expect(scrollTo).toHaveBeenCalledWith({ y: 176, animated: false });
     expect(hook.result.current.keyboardVisible).toBe(false);
     await hook.unmount();
   } finally {
@@ -283,7 +284,7 @@ it('coalesces focus, viewport and keyboard notifications into one post-layout me
   await flushFrame();
   expect(measureEditor).toHaveBeenCalledTimes(1);
   expect(scrollTo).toHaveBeenCalledTimes(1);
-  expect(scrollTo).toHaveBeenCalledWith({ y: 1064, animated: false });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 1076, animated: false });
 });
 
 it('does not discard a pending reveal for an unchanged scroll-end offset', async () => {
@@ -298,7 +299,7 @@ it('does not discard a pending reveal for an unchanged scroll-end offset', async
   await act(() => result.current.onScrollOffsetChange(900));
   expect(frames.size).toBe(0);
   await act(() => finish!(0, 1120, 340, 132));
-  expect(scrollTo).toHaveBeenCalledWith({ y: 1064, animated: false });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 1076, animated: false });
 });
 
 it('retries pending geometry after automatic focus scrolling without starting a scroll loop', async () => {
@@ -323,9 +324,9 @@ it('retries pending geometry after automatic focus scrolling without starting a 
   expect(finishes).toHaveLength(2);
   await act(() => finishes[1]!(0, 1120, 340, 132));
   expect(scrollTo).toHaveBeenCalledTimes(1);
-  expect(scrollTo).toHaveBeenCalledWith({ y: 1064, animated: false });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 1076, animated: false });
   await act(() => {
-    result.current.onScrollOffsetChange(1064);
+    result.current.onScrollOffsetChange(1076);
     result.current.onScrollOffsetChange(1000);
   });
   expect(frames.size).toBe(0);
@@ -346,7 +347,7 @@ it('relinquishes a queued reveal for explicit user scrolling and can reveal agai
   expect(scrollTo).not.toHaveBeenCalled();
   await act(() => result.current.revealEditor());
   await flushFrame();
-  expect(scrollTo).toHaveBeenCalledWith({ y: 1064, animated: false });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 1076, animated: false });
 });
 
 it('reveals from content positions when scroll events trail programmatic scrolls', async () => {
@@ -358,7 +359,7 @@ it('reveals from content positions when scroll events trail programmatic scrolls
   bounds.editorY = 1120;
   await act(() => result.current.revealEditor());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1064, animated: true });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1076, animated: true });
   // Scroll events from that animation, and the sheet still growing, ask
   // again. The list is already on its way, so the animation is not restarted.
   await act(() => result.current.onScrollOffsetChange(1000));
@@ -370,7 +371,7 @@ it('reveals from content positions when scroll events trail programmatic scrolls
   await act(() => listeners.get('keyboardDidShow')!());
   await flushFrame();
   expect(scrollTo).toHaveBeenCalledTimes(2);
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1064, animated: true });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1076, animated: true });
 });
 
 it('sends a settled position even when the form already looks visible', async () => {
