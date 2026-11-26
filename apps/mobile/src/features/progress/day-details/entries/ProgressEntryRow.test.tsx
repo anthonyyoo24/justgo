@@ -741,7 +741,7 @@ it('draws the navy chips, saved reflection, Edit pill and timeline with board D2
   expect(style(timeline!).bottom).toBe(-6);
 });
 
-it('draws the cream Edit pill and feeling chips with board D2C colors', async () => {
+it('draws the cream Edit pill with board D2C colors and the feeling chip with a see-through veil like navy', async () => {
   const screen = await render(
     <AppearanceContext.Provider
       value={{
@@ -787,8 +787,10 @@ it('draws the cream Edit pill and feeling chips with board D2C colors', async ()
   });
   const [chip, emptyChip] = screen.getAllByTestId('entry-feeling');
   // D2C draws the recorded chip with a 1.5 border around its 30pt pill.
+  // Anthony asked for navy's effect in place of the board's solid white: a
+  // see-through light veil, so the cream sheet shows through the chip.
   expect(style(chip!)).toMatchObject({
-    backgroundColor: '#FFFCF8',
+    backgroundColor: 'rgba(255, 252, 248, 0.08)',
     borderColor: '#E6D2C1',
     borderWidth: 1.5,
     borderRadius: 999,
