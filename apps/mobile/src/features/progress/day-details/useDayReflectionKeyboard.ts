@@ -9,13 +9,28 @@ import {
 import {
   Dimensions,
   Keyboard,
+  type KeyboardEvent,
+  LayoutAnimation,
   type LayoutChangeEvent,
+  Platform,
   type ScrollViewInstance,
   type ViewInstance,
 } from 'react-native';
 
 export const DayReflectionViewport = createContext(0);
 const edgeGap = 12;
+// iOS lifts the day sheet above the keyboard the way KeyboardAvoidingView
+// does, with padding in one layout animation, but on the keyboard's own curve.
+// React Native's new architecture plays the "keyboard" curve that
+// KeyboardAvoidingView asks for as linear, so the sheet trailed the keyboard.
+// Its "spring" at damping 4 is 1 - 2^(-10t) cos(πt/2), an ease-out with no
+// overshoot. Over 440ms it follows the iOS keyboard, which a phone recording
+// showed 58% up after 55ms, 82% after 105ms and 99% after 255ms.
+const liftsSheet = Platform.OS === 'ios';
+const keyboardLift = {
+  duration: 440,
+  update: { type: LayoutAnimation.Types.spring, springDamping: 4 },
+};
 
 /** Reveal the entire active form, including its actions, after native layout settles. */
 export function useDayReflectionKeyboard(
@@ -34,6 +49,9 @@ export function useDayReflectionKeyboard(
   const [keyboardVisible, setKeyboardVisible] = useState(
     () => Keyboard.isVisible?.() ?? false,
   );
+  /** How far the keyboard reaches up the window, which the sheet rises by. */
+  const [keyboardInset, setKeyboardInset] = useState(0);
+  const insetNow = useRef(0);
   /** Where an opening keyboard's top lands, from its will-show event. */
   const keyboardTop = useRef<number | null>(null);
   /** How much the sheet gives up to fit above a keyboard of a given height. */
@@ -154,10 +172,26 @@ export function useDayReflectionKeyboard(
   );
 
   useEffect(() => {
+    const lift = (event: KeyboardEvent | null) => {
+      if (!liftsSheet) return;
+      const screenY = event?.endCoordinates.screenY ?? 0;
+      const inset =
+        screenY > 0
+          ? Math.max(0, Dimensions.get('window').height - screenY)
+          : 0;
+      if (inset === insetNow.current) return;
+      insetNow.current = inset;
+      // A configured animation runs on the next commit, so only a real change
+      // asks for one. Like KeyboardAvoidingView, the sheet drops back at once
+      // when the keyboard hides.
+      if (event?.duration) LayoutAnimation.configureNext(keyboardLift);
+      setKeyboardInset(inset);
+    };
     const willShow = Keyboard.addListener('keyboardWillShow', (event) => {
       // Only an opening keyboard: the sheet's measured space still leaves it out.
       if (!Keyboard.isVisible?.())
         keyboardTop.current = event.endCoordinates.screenY;
+      lift(event);
       setKeyboardVisible(true);
       revealEditor();
     });
@@ -172,6 +206,7 @@ export function useDayReflectionKeyboard(
     );
     const willHide = Keyboard.addListener('keyboardWillHide', () => {
       keyboardTop.current = null;
+      lift(null);
     });
     const hidden = Keyboard.addListener('keyboardDidHide', () => {
       keyboardTop.current = null;
@@ -193,6 +228,7 @@ export function useDayReflectionKeyboard(
     viewportHeight,
     predictShrinkRef,
     keyboardVisible: !!editingId && keyboardVisible,
+    keyboardInset,
     revealEditor,
     cancelReveal,
     onViewportLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {

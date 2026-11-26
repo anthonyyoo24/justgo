@@ -1,6 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import {
   Animated,
+  Dimensions,
   Keyboard,
   StyleSheet,
   TextInput,
@@ -118,11 +119,12 @@ it('expands above the keyboard while keeping the header below the top safe area'
           endCoordinates: { screenX: 0, screenY: 500, height: 344, width: 390 },
         });
     });
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId('day-sheet-keyboard-viewport').props.style,
-      ).paddingTop,
-    ).toBe(59);
+    const viewport = StyleSheet.flatten(
+      screen.getByTestId('day-sheet-keyboard-viewport').props.style,
+    );
+    expect(viewport.paddingTop).toBe(59);
+    // The sheet rises by the keyboard's reach up the window.
+    expect(viewport.paddingBottom).toBe(Dimensions.get('window').height - 500);
     // The pad goes in the render the keyboard lifts the sheet in, so no
     // native inset update cuts the lift's animation short.
     expect(

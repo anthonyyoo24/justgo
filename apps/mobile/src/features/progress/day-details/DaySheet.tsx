@@ -11,7 +11,6 @@ import {
   ActivityIndicator,
   Animated,
   Image,
-  KeyboardAvoidingView,
   Modal,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -25,7 +24,10 @@ import {
 } from 'react-native';
 import { useSheetMotion } from '../../../platform/modals/useSheetMotion';
 import { useReduceMotion } from '../../../platform/motion/motion';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import {
+  SafeAreaInsetsContext,
+  initialWindowMetrics,
+} from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { SheetMaterial } from '../../../components/sheets/SheetMaterial';
 import type { ProgressEntry } from '../types';
@@ -161,6 +163,14 @@ export function DaySheet({
   const reduceMotion = useReduceMotion();
   const { colors } = useTheme();
   const insets = useContext(SafeAreaInsetsContext);
+  // Expo Router's native tabs give each tab its own safe-area provider, whose
+  // bottom inset counts the tab bar (83pt). This Modal covers the tab bar, so
+  // on iOS the panel pads only the window's home indicator. The tab's inset
+  // left a 49pt band under the last entry.
+  const homeIndicator =
+    (Platform.OS === 'ios' ? initialWindowMetrics?.insets.bottom : undefined) ??
+    insets?.bottom ??
+    0;
   const keyboard = useDayReflectionKeyboard(editingId, reduceMotion);
   const { editorRef, revealEditor } = keyboard;
   const visibleEditor = useMemo(
@@ -275,10 +285,15 @@ export function DaySheet({
         onAccessibilityEscape={close}
       >
         {topAccessory}
-        <KeyboardAvoidingView
+        <View
           testID="day-sheet-keyboard-viewport"
-          style={[styles.modalRoot, { paddingTop: insets?.top ?? 0 }]}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[
+            styles.modalRoot,
+            {
+              paddingTop: insets?.top ?? 0,
+              paddingBottom: keyboard.keyboardInset,
+            },
+          ]}
         >
           <Pressable
             testID="day-sheet-backdrop"
@@ -316,9 +331,7 @@ export function DaySheet({
               style={[
                 styles.sheet,
                 {
-                  paddingBottom: keyboard.keyboardVisible
-                    ? 0
-                    : (insets?.bottom ?? 0),
+                  paddingBottom: keyboard.keyboardVisible ? 0 : homeIndicator,
                   backgroundColor: colors.groundSheet.fill[1],
                   boxShadow: colors.groundSheet.shadow,
                   transform: [{ translateY: sheetOffset }],
@@ -524,7 +537,7 @@ export function DaySheet({
               </Animated.View>
             </Animated.View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </View>
     </Modal>
   );

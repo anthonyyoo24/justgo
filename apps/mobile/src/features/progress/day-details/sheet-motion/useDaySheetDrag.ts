@@ -126,7 +126,7 @@ export function useDaySheetDrag(options: Options) {
       drag.keyboard === options.keyboardVisible
     )
       return;
-    // The KeyboardAvoidingView lifts the sheet in one layout animation, and
+    // The keyboard lifts the sheet in one layout animation, and
     // the panel's maxHeight fits it above the keyboard in that same pass. A
     // height change while the keyboard is up lands mid-animation and cuts it
     // short: the sheet jumped to the top, dropped back and briefly uncovered

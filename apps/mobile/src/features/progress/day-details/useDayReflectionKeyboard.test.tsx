@@ -3,6 +3,7 @@ import {
   Dimensions,
   Keyboard,
   type KeyboardEvent,
+  LayoutAnimation,
   type LayoutChangeEvent,
   type ScrollViewInstance,
   type ViewInstance,
@@ -381,4 +382,31 @@ it('cancels its queued frame when the editor unmounts', async () => {
   expect(cancelAnimationFrame).toHaveBeenCalledTimes(1);
   await flushFrame();
   expect(scrollTo).not.toHaveBeenCalled();
+});
+
+it("lifts the sheet on the keyboard's curve and drops it at once when the keyboard hides", async () => {
+  const configure = jest
+    .spyOn(LayoutAnimation, 'configureNext')
+    .mockImplementation(() => {});
+  const { result, listeners } = await setup();
+  const window = Dimensions.get('window').height;
+  await act(() => listeners.get('keyboardWillShow')!(opening(500)));
+  expect(result.current.keyboardInset).toBe(window - 500);
+  expect(configure).toHaveBeenCalledTimes(1);
+  expect(configure).toHaveBeenCalledWith({
+    duration: 440,
+    update: { type: 'spring', springDamping: 4 },
+  });
+  // The same frame again changes nothing, so no animation waits on a commit.
+  await act(() => listeners.get('keyboardWillShow')!(opening(500)));
+  expect(configure).toHaveBeenCalledTimes(1);
+  await act(() => listeners.get('keyboardWillHide')!());
+  expect(result.current.keyboardInset).toBe(0);
+  expect(configure).toHaveBeenCalledTimes(1);
+  // A keyboard that appears without animating lifts the sheet without one.
+  await act(() =>
+    listeners.get('keyboardWillShow')!({ ...opening(520), duration: 0 }),
+  );
+  expect(result.current.keyboardInset).toBe(window - 520);
+  expect(configure).toHaveBeenCalledTimes(1);
 });
