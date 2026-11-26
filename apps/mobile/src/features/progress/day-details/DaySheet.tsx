@@ -11,11 +11,9 @@ import {
   ActivityIndicator,
   Animated,
   Image,
-  KeyboardAvoidingView,
   Modal,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -202,11 +200,21 @@ export function DaySheet({
     topInset: insets?.top ?? 0,
     bottomInset: insets?.bottom ?? 0,
     keyboardVisible: keyboard.keyboardVisible,
+    keyboardInset: keyboard.keyboardInset,
+    keyboardDuration: keyboard.keyboardDuration,
     fallbackHeight: connectionRequired || error ? 470 : 360,
     hasMore,
     reduceMotion,
   });
   const { onContentLayout, onFirstRowHeightChange } = drag;
+  const { coveredBottomRef } = keyboard;
+  useLayoutEffect(() => {
+    coveredBottomRef.current = drag.listInset;
+  }, [coveredBottomRef, drag.listInset]);
+  const panelOffset = useMemo(
+    () => Animated.add(sheetOffset, drag.lift),
+    [sheetOffset, drag.lift],
+  );
   const hasDayContent = !!day && !connectionRequired;
   useLayoutEffect(() => {
     if (!hasDayContent) {
@@ -275,10 +283,12 @@ export function DaySheet({
         onAccessibilityEscape={close}
       >
         {topAccessory}
-        <KeyboardAvoidingView
+        {/* The sheet lifts itself with the keyboard (useDaySheetDrag). A
+            padding-based keyboard view snapped here when other layout
+            interrupted its animation, uncovering the screen behind. */}
+        <View
           testID="day-sheet-keyboard-viewport"
           style={[styles.modalRoot, { paddingTop: insets?.top ?? 0 }]}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <Pressable
             testID="day-sheet-backdrop"
@@ -313,10 +323,20 @@ export function DaySheet({
                 {
                   backgroundColor: colors.groundSheet.fill[1],
                   boxShadow: colors.groundSheet.shadow,
-                  transform: [{ translateY: sheetOffset }],
+                  transform: [{ translateY: panelOffset }],
                 },
               ]}
             >
+              {/* While the sheet rises with the keyboard, its fill continues
+                  below it, so no frame shows the screen behind. */}
+              <View
+                testID="day-sheet-skirt"
+                pointerEvents="none"
+                style={[
+                  styles.skirt,
+                  { height, backgroundColor: colors.groundSheet.fill[1] },
+                ]}
+              />
               <SheetMaterial
                 fill={colors.groundSheet.fill}
                 glow={colors.groundSheet.glow}
@@ -446,6 +466,7 @@ export function DaySheet({
                       onViewportLayout={keyboard.onViewportLayout}
                       onScrollOffsetChange={keyboard.onScrollOffsetChange}
                       onContentLayout={onContentLayout}
+                      bottomInset={drag.listInset}
                       onScrollBeginDrag={keyboard.cancelReveal}
                       onScroll={loadNearEnd}
                       footer={
@@ -504,7 +525,7 @@ export function DaySheet({
               </Animated.View>
             </AnimatedSafeAreaView>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </View>
     </Modal>
   );
@@ -548,6 +569,7 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     minHeight: 0,
   },
+  skirt: { position: 'absolute', top: '100%', left: 0, right: 0 },
   edge: {
     position: 'absolute',
     top: 0,
