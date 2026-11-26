@@ -20,7 +20,7 @@ import { fontFamilies, layout } from '../../theme/tokens';
 export function AcceptanceView({
   busy = false,
   error = '',
-  busyLabel = 'Preparing your challenges',
+  busyLabel = 'Preparing your openers',
   actionLabel = 'Continue',
   insets: measuredInsets,
   termsUrl,

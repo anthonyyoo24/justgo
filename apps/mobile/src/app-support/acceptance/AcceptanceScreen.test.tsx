@@ -130,7 +130,7 @@ it('keeps Continue busy until the native deck preparation cover is shown', async
   expect(screen.getByRole('header', { name: 'Terms & Privacy' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
   expect(
-    screen.getByRole('progressbar', { name: 'Preparing your challenges' }),
+    screen.getByRole('progressbar', { name: 'Preparing your openers' }),
   ).toBeTruthy();
   expect(screen.queryByText('Redirect: /access')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
@@ -161,7 +161,7 @@ it.each(['initialization', 'guest entry'] as const)(
     const button = screen.getByRole('button', { name: 'Continue' });
     expect(button).toBeDisabled();
     expect(
-      screen.getByRole('progressbar', { name: 'Preparing your challenges' }),
+      screen.getByRole('progressbar', { name: 'Preparing your openers' }),
     ).toBeTruthy();
     await fireEvent.press(button);
     expect(mockContinueAsGuest).not.toHaveBeenCalled();

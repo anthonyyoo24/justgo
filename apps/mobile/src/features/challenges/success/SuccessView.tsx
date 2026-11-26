@@ -332,9 +332,27 @@ function Badge({
             <Stop offset="1" {...stopPaint(art.badgeBottom)} />
           </LinearGradient>
         </Defs>
-        <Path d={badge.rim} fill={art.badgeRim} />
-        <Path d={badge.shadow} fill={art.check} fillOpacity={0.12} />
-        <Path d={badge.face} fill="url(#success-badge-face)" />
+        <Path
+          d={badge.shadow}
+          fill={art.badgeBottom}
+          stroke={art.badgeBottom}
+          strokeWidth={badge.edgeWidth}
+          strokeLinejoin="round"
+        />
+        <Path
+          d={badge.face}
+          fill="url(#success-badge-face)"
+          stroke="url(#success-badge-face)"
+          strokeWidth={badge.edgeWidth}
+          strokeLinejoin="round"
+        />
+        <Path
+          d={badge.outline}
+          fill="none"
+          stroke={art.badgeOutline}
+          strokeWidth={badge.outlineWidth}
+          strokeLinejoin="round"
+        />
       </Svg>
       <Animated.View
         testID="success-check"
@@ -376,7 +394,7 @@ function Badge({
               d={badge.check}
               fill="none"
               stroke={art.check}
-              strokeWidth={8}
+              strokeWidth={badge.checkWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
