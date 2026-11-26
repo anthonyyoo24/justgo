@@ -86,6 +86,13 @@ these rules:
 
 - Drive a user-facing change through `verify-justgo`. Read an API or data change
   back from the database or the response.
+- A UI change Anthony asks for while he checks the app on his phone goes to his
+  phone first. Run the mobile typecheck and the tests beside the changed files,
+  commit locally, and cherry-pick the commit into the worktree whose Metro
+  serves his dev build (port 8081) without restarting that Metro. Then tell him
+  to reload. Push, open the PR, run a Simulator or browser drive and start a
+  verifier only after he says go. Lint and formatting run before that push, as
+  [Choosing checks](#choosing-checks) asks, and CI runs the full suites.
 - Give each claim one verdict and name its surface. **Verified** means the check
   ran on the real surface and showed the claimed behavior. **Not verified** means
   it ran and showed something else. **Inconclusive** means it could not run or
