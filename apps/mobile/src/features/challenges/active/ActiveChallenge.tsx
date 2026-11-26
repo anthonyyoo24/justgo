@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,9 +12,10 @@ import { venues } from '@justgo/contracts';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
+import { useHapticFeedback } from '../../../platform/haptics/haptics';
 import { challengeScale } from '../challenge-design';
 import type { ChallengeStart } from '../controller';
-import { remainingSeconds } from './countdown';
+import { countdownSeconds, remainingSeconds } from './countdown';
 import { TimerRing } from './TimerRing';
 import { ActiveChallengeCard } from './ActiveChallengeCard';
 // Longer than a typical double-tap interval. With reduced motion the active
@@ -55,11 +56,8 @@ export function ActiveChallenge({
       listener.remove();
     };
   }, []);
-  const seconds = remainingSeconds(
-    attempt.startedAt,
-    now,
-    attempt.card.durationSeconds,
-  );
+  const seconds = remainingSeconds(attempt.startedAt, now);
+  useTimeUpFeedback(seconds, attempt.startedAt);
   // Board AC1N prints minutes without a leading zero, as in 4:32.
   const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   // Board AC1N is drawn at the 1.2 scale cap, so its sizes divide by it.
@@ -72,7 +70,7 @@ export function ActiveChallenge({
           Math.min(width, 384) - 28 * scale,
           236 * board * Math.max(1, fontScale),
         )}
-        progress={seconds / attempt.card.durationSeconds}
+        progress={seconds / countdownSeconds}
       >
         <Text
           style={[
@@ -223,6 +221,26 @@ export function ActiveChallenge({
       </View>
     </View>
   );
+}
+/**
+ * One success tap when the countdown reaches zero while the screen is open, so
+ * the phone tells a user who looked away that it is time. Opening an attempt
+ * that already ran out, or returning to it long after, stays quiet.
+ */
+export const timeUpFeedbackWindowMs = 2000;
+function useTimeUpFeedback(seconds: number, startedAt: string) {
+  const feedback = useHapticFeedback();
+  const counting = useRef(seconds > 0);
+  useEffect(() => {
+    if (seconds > 0) {
+      counting.current = true;
+      return;
+    }
+    if (!counting.current) return;
+    counting.current = false;
+    const late = Date.now() - (Date.parse(startedAt) + countdownSeconds * 1000);
+    if (late < timeUpFeedbackWindowMs) feedback('success');
+  }, [seconds, startedAt, feedback]);
 }
 /**
  * Board AC1N's space between two parts of the screen. A tall screen opens each

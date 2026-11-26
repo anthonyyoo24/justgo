@@ -4,6 +4,10 @@ jest.mock('react-native-svg', () =>
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: unknown }) => children,
 }));
+const mockFeedback = jest.fn();
+jest.mock('../../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Animated, StyleSheet } from 'react-native';
@@ -15,7 +19,7 @@ import {
 import { themes, type Appearance } from '../../../theme/palettes';
 import { flame, streakMotionEnd } from './motion';
 import { flameArt, weekArt } from './palette';
-import { DeckHeader } from '../deck/DeckHeader';
+import { OpenersHeader } from '../deck/OpenersHeader';
 import { challengeWeek } from '../deck/week';
 import { StreakView } from './StreakView';
 
@@ -61,6 +65,30 @@ const opacityOf = (element: { props: { style?: unknown } }) =>
 afterEach(() => {
   jest.restoreAllMocks();
   jest.useRealTimers();
+  mockFeedback.mockClear();
+});
+
+it('taps once as today joins the week, and plays Fanfare on a milestone', async () => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+  const first = await render(
+    <MotionContext.Provider value={motion(false)}>
+      <StreakView days={4} week={week} onContinue={() => {}} />
+    </MotionContext.Provider>,
+  );
+  await act(async () => jest.advanceTimersByTime(3100));
+  expect(mockFeedback).not.toHaveBeenCalled();
+  await act(async () => jest.advanceTimersByTime(100));
+  expect(mockFeedback.mock.calls).toEqual([['selection']]);
+  await act(async () => jest.advanceTimersByTime(streakMotionEnd));
+  expect(mockFeedback).toHaveBeenCalledTimes(1);
+  await first.unmount();
+  mockFeedback.mockClear();
+  await render(
+    <MotionContext.Provider value={motion(true)}>
+      <StreakView days={7} week={week} onContinue={() => {}} />
+    </MotionContext.Provider>,
+  );
+  expect(mockFeedback.mock.calls).toEqual([['milestone']]);
 });
 
 it('starts the streak on day 1 with one Continue button that calls back', async () => {
@@ -239,12 +267,12 @@ it.each<Appearance>(['light', 'dark'])(
   },
 );
 
-it('gives every gradient its own id beside the deck header and a second streak', async () => {
-  // Web keeps the deck in the DOM under the streak screen, so a shared id
-  // would paint the flame with the deck chip's gradient.
+it('gives every gradient its own id beside the Openers header and a second streak', async () => {
+  // Web keeps the Openers page in the DOM under the streak screen, so a shared id
+  // would paint one flame with the other's gradient.
   const screen = await render(
     <>
-      <DeckHeader title="Gym" streak={1} scale={1} />
+      <OpenersHeader streak={1} onStreak={() => {}} />
       <StreakView days={1} week={week} onContinue={() => {}} />
       <StreakView days={2} week={week} onContinue={() => {}} />
     </>,

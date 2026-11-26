@@ -65,7 +65,7 @@ it('shuffles once then resumes every saved venue and last selection on an offlin
   const first = setup();
   await download(first);
   expect(order(first.controller)).toEqual(['streets-1', 'streets-0']);
-  expect(first.random).toHaveBeenCalledTimes(6);
+  expect(first.random).toHaveBeenCalledTimes(7);
   first.controller.skip();
   first.controller.select('gym');
   first.controller.skip();

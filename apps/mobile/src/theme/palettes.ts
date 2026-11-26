@@ -35,7 +35,10 @@ export type ThemeColors = {
   /** The top glow boards S1, U1 and V1 draw behind Settings, Account and Data. */
   settingsGlow: { color: string; reach: number };
   /** Each screen's bloom over the ground, or `null` where its board draws none. */
-  groundBloom: Record<'progress' | 'active' | 'reflection', GroundBloom | null>;
+  groundBloom: Record<
+    'progress' | 'active' | 'reflection' | 'openers',
+    GroundBloom | null
+  >;
   text: string;
   mutedText: string;
   sectionLabel: string;
@@ -47,13 +50,8 @@ export type ThemeColors = {
 
   card: string;
   cardBorder: string;
-  /** Box shadows for the front deck card and the cards behind it. */
-  cardShadow: string;
-  cardBackShadow: string;
   cardText: string;
   cardMutedText: string;
-  /** The venue name on a deck card. */
-  cardLabel: string;
   divider: string;
   iconChip: string;
   danger: string;
@@ -96,14 +94,6 @@ export type ThemeColors = {
   /** A quiet pill beside the primary one, such as Skip, Give up or an unselected tab. */
   secondary: string;
   secondaryBorder: string;
-  /** An unselected venue tab's outline, a shade quieter than Skip's in navy (A5). */
-  venueBorder: string;
-  /** A day ring with nothing in it, such as a past day with no challenge. */
-  emptyRing: string;
-  /** The glow around today in the deck's week row. */
-  todayGlow: string;
-  /** The soft light behind the deck's cards, drawn only in navy (board A5). */
-  deckGlow: string;
 
   /** The active challenge's countdown ring: arc, track, light and caption. */
   timerRing: string;
@@ -222,6 +212,25 @@ export type ThemeColors = {
     placeholder: string;
   };
   /**
+   * The Openers page (W1S1LF, W1S1LFC): the round Settings button's fill, the
+   * place pill's outline, and the one foreground for every text and icon on
+   * the page. Anthony asked for that foreground in white in navy only; cream
+   * keeps the board's ink. The streak fire keeps the boards' colors.
+   * `sheetText` is the place sheet's title and unpicked chips: white in navy
+   * (Anthony's note), the board's ink in cream.
+   * `streakFill` and `streakBorder` hold the streak pill behind the fire. In
+   * cream the board's peach pill vanished into the peach glow, so Anthony
+   * asked for it to stand apart; it takes the Settings gear's fill.
+   */
+  openers: {
+    control: string;
+    pillBorder: string;
+    foreground: string;
+    sheetText: string;
+    streakFill: string;
+    streakBorder: string;
+  };
+  /**
    * Settings, Account and Data (boards S1, U1, V1): the group label, the card
    * with its border, shadow and row divider, the chip behind each row icon and
    * the delete chip, row label and subtitle, the trailing chevron and the
@@ -331,6 +340,16 @@ const cream: ThemeColors = {
         { offset: 1, color: 'rgba(252, 225, 203, 0)' },
       ],
     },
+    // W1S1LFC blooms behind the opener as AC1C does behind the timer.
+    openers: {
+      top: -40,
+      height: 540,
+      stops: [
+        { offset: 0, color: 'rgba(241, 164, 113, 0.50)' },
+        { offset: 0.64, color: 'rgba(246, 192, 152, 0.33)' },
+        { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+      ],
+    },
   },
   text: colors.ink,
   mutedText: '#6A7B8C',
@@ -341,11 +360,8 @@ const cream: ThemeColors = {
 
   card: '#FFFCF8',
   cardBorder: '#E6D2C1',
-  cardShadow: '0px 16px 34px rgba(110, 70, 40, 0.16)',
-  cardBackShadow: '-3px 5px 12px rgba(110, 70, 40, 0.12)',
   cardText: colors.ink,
   cardMutedText: '#6B809B',
-  cardLabel: '#6A7B8C',
   divider: colors.border,
   iconChip: colors.peach,
   danger: '#B3261E',
@@ -380,10 +396,6 @@ const cream: ThemeColors = {
   supportingText: '#4A5E72',
   secondary: '#FFFCF8',
   secondaryBorder: '#E0D2C5',
-  venueBorder: '#E0D2C5',
-  emptyRing: '#E0D2C5',
-  todayGlow: 'rgba(233, 140, 106, 0.45)',
-  deckGlow: 'rgba(252, 225, 203, 0)',
 
   timerRing: colors.navy,
   timerRingTrack: '#EAD9C9',
@@ -476,6 +488,14 @@ const cream: ThemeColors = {
     text: colors.ink,
     placeholder: '#7A8A9B',
   },
+  openers: {
+    control: 'rgba(16, 44, 73, 0.07)',
+    pillBorder: 'rgba(16, 44, 73, 0.22)',
+    foreground: colors.ink,
+    sheetText: colors.ink,
+    streakFill: 'rgba(16, 44, 73, 0.07)',
+    streakBorder: 'rgba(16, 44, 73, 0)',
+  },
   settings: {
     sectionLabel: '#C8603F',
     card: '#FFFCF8',
@@ -559,6 +579,8 @@ const navy: ThemeColors = {
         { offset: 1, color: 'rgba(252, 225, 203, 0)' },
       ],
     },
+    // W1S1LF draws no bloom.
+    openers: null,
   },
   text: colors.cream,
   mutedText: 'rgba(249, 239, 232, 0.58)',
@@ -569,11 +591,8 @@ const navy: ThemeColors = {
 
   card: colors.cream,
   cardBorder: '#DDBFA6',
-  cardShadow: '0px 18px 40px rgba(5, 18, 30, 0.35)',
-  cardBackShadow: '-4px 6px 14px rgba(5, 18, 30, 0.28)',
   cardText: colors.ink,
   cardMutedText: '#4A5E72',
-  cardLabel: '#40546A',
   divider: '#E0D2C5',
   iconChip: colors.peach,
   danger: '#B3261E',
@@ -606,10 +625,6 @@ const navy: ThemeColors = {
   supportingText: 'rgba(249, 239, 232, 0.72)',
   secondary: 'transparent',
   secondaryBorder: 'rgba(249, 239, 232, 0.24)',
-  venueBorder: 'rgba(249, 239, 232, 0.22)',
-  emptyRing: 'rgba(249, 239, 232, 0.18)',
-  todayGlow: 'rgba(252, 225, 203, 0.42)',
-  deckGlow: 'rgba(252, 225, 203, 0.16)',
 
   timerRing: colors.peach,
   timerRingTrack: 'rgba(249, 239, 232, 0.12)',
@@ -690,6 +705,14 @@ const navy: ThemeColors = {
     border: 'rgba(249, 239, 232, 0.16)',
     text: colors.cream,
     placeholder: '#8FA3B6',
+  },
+  openers: {
+    control: 'rgba(249, 239, 232, 0.10)',
+    pillBorder: 'rgba(249, 239, 232, 0.26)',
+    foreground: '#FFFFFF',
+    sheetText: '#FFFFFF',
+    streakFill: 'rgba(252, 225, 203, 0.14)',
+    streakBorder: 'rgba(252, 225, 203, 0)',
   },
   settings: {
     sectionLabel: colors.peach,

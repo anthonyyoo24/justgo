@@ -18,6 +18,7 @@ import Svg, {
 } from 'react-native-svg';
 import type { ProgressDisplay as ProgressResponse } from '../types';
 import { useTheme } from '../../../platform/appearance/appearance';
+import { useHapticFeedback } from '../../../platform/haptics/haptics';
 import {
   themes,
   type Appearance,
@@ -74,6 +75,7 @@ export function ProgressCalendar({
   onRetryMonth,
 }: ProgressCalendarProps) {
   const { appearance, colors } = useTheme();
+  const feedback = useHapticFeedback();
   const styles = stylesFor[appearance];
   const tabBarSpace = useFloatingTabBarSpace();
   const cells = useMemo(() => calendarCells(month), [month]);
@@ -293,7 +295,10 @@ export function ProgressCalendar({
                     }}
                     disabled={!active || future}
                     hitSlop={6}
-                    onPress={() => onOpenDay(date)}
+                    onPress={() => {
+                      feedback('selection');
+                      onOpenDay(date);
+                    }}
                     style={[
                       styles.day,
                       today && styles.today,

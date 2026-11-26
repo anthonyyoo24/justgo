@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -20,6 +20,7 @@ import Svg, {
 import { Ground } from '../../../components/Ground';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { MotionContext } from '../../../platform/motion/motion';
+import { useHapticFeedback } from '../../../platform/haptics/haptics';
 import { fontFamilies, layout } from '../../../theme/tokens';
 import type { WeekDay } from '../deck/week';
 import { CelebrationButton } from './CelebrationButton';
@@ -55,6 +56,29 @@ const particleHeight = 420;
  * and Continue follows. The flame settles to rest when the scene ends. With
  * reduced motion it shows that final frame, with no particles.
  */
+/** Streak lengths that earn Fanfare instead of a tap. */
+export const streakMilestones: readonly number[] = [7, 30, 100];
+/**
+ * One tap as today's dot pops into the week, or at once with reduced motion.
+ * A milestone streak plays Fanfare instead.
+ */
+function useStreakFeedback(days: number, reduceMotion: boolean) {
+  const feedback = useHapticFeedback();
+  const played = useRef(false);
+  useEffect(() => {
+    if (played.current) return;
+    const play = () => {
+      played.current = true;
+      feedback(streakMilestones.includes(days) ? 'milestone' : 'selection');
+    };
+    if (reduceMotion) {
+      play();
+      return;
+    }
+    const timer = setTimeout(play, streakTimeline.todayScale.start);
+    return () => clearTimeout(timer);
+  }, [days, reduceMotion, feedback]);
+}
 export function StreakView({
   days,
   week,
@@ -90,6 +114,8 @@ export function StreakView({
     show.start();
     return () => show.stop();
   }, [clock, reduceMotion]);
+
+  useStreakFeedback(days, reduceMotion);
 
   const rise = (track: Track, distance: number) => ({
     opacity: along(clock, track),

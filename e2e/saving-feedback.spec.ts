@@ -8,14 +8,14 @@ for (const width of [320, 390]) {
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await signInFixture(page);
-    const surface = page.getByTestId('challenge-screen-surface');
+    const surface = page.getByTestId('openers-screen');
     const accept = page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     });
     await expect(accept).toBeEnabled();
     const baseline = await surface.boundingBox();
-    if (!baseline) throw new Error('Challenge surface must be measurable');
+    if (!baseline) throw new Error('Openers screen must be measurable');
     // The existing guarded storage fixture fails reads without changing saved bytes.
     await page.goto('/?storageRead=unreadable');
     const notice = page.getByTestId('saving-notice-overlay');
@@ -86,7 +86,7 @@ test('a dismissed storage notice stays closed when the active challenge opens ov
     .click();
   await expect(notices).toHaveCount(0);
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   await expect(
     page.getByRole('button', { name: 'Completed', exact: true }),

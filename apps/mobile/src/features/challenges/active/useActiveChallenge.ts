@@ -68,6 +68,7 @@ export function useActiveChallenge(
       if (!alive.current || !start) return;
       if (outcome === 'given_up') {
         if (controller.getSnapshot().completionStarted) return;
+        feedback('decline');
         controller.skip(start.card.venue, start.card.id);
         clear();
       } else {

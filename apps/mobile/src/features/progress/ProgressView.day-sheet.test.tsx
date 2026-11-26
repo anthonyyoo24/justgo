@@ -286,7 +286,12 @@ it('centers the date heading in a wrapping title above the entry list', async ()
   expect(title.props.children).toBe('Wednesday, September\u00a030');
   // A narrow screen or larger system text may wrap the date instead of cutting it.
   expect(title.props.numberOfLines).toBeUndefined();
-  expect(title).toHaveStyle({ fontSize: 19, textAlign: 'center' });
+  // Anthony: the date is 4pt bigger than board D2's 19.
+  expect(title).toHaveStyle({
+    fontSize: 23,
+    lineHeight: 27,
+    textAlign: 'center',
+  });
   expect(screen.getByTestId('day-title-text-layer')).toBeTruthy();
   expect(
     screen.queryByTestId('day-title-underline-layer', {

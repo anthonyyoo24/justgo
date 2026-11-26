@@ -68,16 +68,14 @@ it('captures one local start, freezes its card/duration, and gives up without a 
       cards: catalog.cards.map((c) => ({
         ...c,
         text: 'Updated',
-        durationSeconds: 60,
       })),
     }),
   );
   expect(screen.result.current.active?.card).toMatchObject({
     text: 'Say hello.',
-    durationSeconds: 300,
   });
   await act(async () => screen.result.current.finish('given_up'));
-  expect(mockFeedback).toHaveBeenCalledTimes(1);
+  expect(mockFeedback.mock.calls).toEqual([['accept'], ['decline']]);
   expect(screen.result.current.active).toBeNull();
   expect(controller.getSnapshot().queues.streets?.turn).toBe(1);
   expect(repository.store.getState().journal.operations).toEqual([]);

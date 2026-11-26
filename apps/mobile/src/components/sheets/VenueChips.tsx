@@ -4,6 +4,7 @@ import { ScaledText as Text } from '../typography/ScaledText';
 import { VenueIcon } from '../VenueIcon';
 import { useTheme } from '../../platform/appearance/appearance';
 import { fontFamilies } from '../../theme/tokens';
+import { useHapticFeedback } from '../../platform/haptics/haptics';
 
 // VP2 draws the large chips, centered; the log sheet (phso) the small ones.
 const sizes = {
@@ -30,7 +31,7 @@ const sizes = {
 } as const;
 
 /**
- * The six places as one radio group of pill chips. The selected chip fills
+ * The seven places as one radio group of pill chips. The selected chip fills
  * with the theme's selected color. `selected` may be null, so none is checked.
  */
 export function VenueChips({
@@ -39,6 +40,7 @@ export function VenueChips({
   onSelect,
   size = 'large',
   testID = 'venue-chips',
+  textColor,
 }: {
   /** The radio group's name: "Place" in VP2, "Where?" in the log sheet. */
   label: string;
@@ -46,8 +48,11 @@ export function VenueChips({
   onSelect: (venue: Venue) => void;
   size?: keyof typeof sizes;
   testID?: string;
+  /** The unpicked chips' text and icon, when a sheet asks for its own. */
+  textColor?: string;
 }) {
   const { colors } = useTheme();
+  const feedback = useHapticFeedback();
   const chip = colors.venueChip;
   const metrics = sizes[size];
   const slop = Math.max(0, (44 - metrics.height) / 2);
@@ -64,7 +69,7 @@ export function VenueChips({
     >
       {venues.map((venue) => {
         const checked = venue.id === selected;
-        const color = checked ? chip.selectedText : chip.text;
+        const color = checked ? chip.selectedText : (textColor ?? chip.text);
         return (
           <Pressable
             key={venue.id}
@@ -75,7 +80,11 @@ export function VenueChips({
             aria-checked={checked}
             accessibilityLabel={venue.label}
             hitSlop={{ top: slop, bottom: slop }}
-            onPress={() => onSelect(venue.id)}
+            onPress={() => {
+              // A changed place ticks; pressing the picked one stays quiet.
+              if (!checked) feedback('selection');
+              onSelect(venue.id);
+            }}
             style={[
               styles.chip,
               {

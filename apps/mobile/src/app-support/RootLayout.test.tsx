@@ -40,10 +40,12 @@ jest.mock('./diagnostics/start', () => ({
   errorReporter: { capture: jest.fn() },
 }));
 jest.mock('../platform/motion/motion', () => ({
+  ...jest.requireActual('../platform/motion/motion'),
   useMotionPreferences: () => ({ loading: mockMotionLoading }),
   useReduceMotion: () => mockReduceMotion,
 }));
 jest.mock('../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => () => {},
   useHapticPreferences: () => ({ loading: mockHapticsLoading }),
 }));
 jest.mock('../platform/appearance/appearance', () => {

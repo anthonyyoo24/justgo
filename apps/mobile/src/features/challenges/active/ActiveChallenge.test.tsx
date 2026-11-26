@@ -19,6 +19,10 @@ import { themes, type Appearance } from '../../../theme/palettes';
 import { ActiveChallenge, outcomeArmDelayMs } from './ActiveChallenge';
 import { stopPaint } from '../../../theme/stop-paint';
 jest.mock('expo-router', () => ({ Link: () => null }));
+const mockFeedback = jest.fn();
+jest.mock('../../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 jest.mock('../../../app-support/providers/AppProvider', () => ({}));
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../../test-support/svg'),
@@ -32,7 +36,6 @@ const attempt: ChallengeStart = {
     levelId: 'level-1',
     venue: 'gym',
     text: 'Say hello to someone between sets.',
-    durationSeconds: 300,
   },
   startedAt: '2026-09-24T20:00:00Z',
   startTimeZone: 'America/Toronto',
@@ -42,7 +45,51 @@ beforeEach(() => {
   jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
   jest.setSystemTime(new Date('2026-09-24T20:06:00Z'));
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  mockFeedback.mockClear();
+});
+it('taps success once when the countdown reaches zero on screen', async () => {
+  jest.setSystemTime(new Date('2026-09-24T20:04:58Z'));
+  const screen = await render(
+    <ActiveChallenge
+      attempt={attempt}
+      disabled={false}
+      finish={async () => {}}
+    />,
+  );
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(mockFeedback).not.toHaveBeenCalled();
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(screen.getByText("Time's up. Give it a go.")).toBeTruthy();
+  expect(mockFeedback.mock.calls).toEqual([['success']]);
+  await act(async () => jest.advanceTimersByTime(5000));
+  expect(mockFeedback).toHaveBeenCalledTimes(1);
+});
+it('stays quiet for an attempt that ran out before it opened or long ago', async () => {
+  // Opened after its deadline.
+  await render(
+    <ActiveChallenge
+      attempt={attempt}
+      disabled={false}
+      finish={async () => {}}
+    />,
+  );
+  await act(async () => jest.advanceTimersByTime(3000));
+  // Counting when the phone slept, then foregrounded a minute late.
+  jest.setSystemTime(new Date('2026-09-24T20:04:50Z'));
+  const late = await render(
+    <ActiveChallenge
+      attempt={attempt}
+      disabled={false}
+      finish={async () => {}}
+    />,
+  );
+  jest.setSystemTime(new Date('2026-09-24T20:06:00Z'));
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(late.getByText("Time's up. Give it a go.")).toBeTruthy();
+  expect(mockFeedback).not.toHaveBeenCalled();
+});
 it('shows time remaining before the deadline', async () => {
   jest.setSystemTime(new Date('2026-09-24T20:03:00Z'));
   const screen = await render(
