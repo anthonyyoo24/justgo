@@ -26,12 +26,13 @@ function activityDate(startedAt: string, timeZone: string) {
 export function addCompletion(
   journal: Journal,
   input: CreateAttempt,
-  card: ChallengeCard,
+  // A logged approach has no opener card and brings its own opening words.
+  card?: ChallengeCard,
 ): Attempt {
   const attempt = attemptSchema.parse({
     ...input,
-    levelId: card.levelId,
-    instruction: card.text,
+    levelId: card?.levelId ?? 'level-1',
+    instruction: input.instruction ?? card?.text,
     displayTimeZone: input.startTimeZone,
     activityDate: activityDate(input.startedAt, input.startTimeZone),
     reflection: null,

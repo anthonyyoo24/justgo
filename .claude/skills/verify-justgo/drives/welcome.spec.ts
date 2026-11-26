@@ -77,60 +77,67 @@ test('welcome-guest: Welcome and Terms lead a guest to the deck without creating
   ).toEqual([]);
 });
 
-test('welcome-small-failure: Continue stays in view on small screens when challenges fail to load', async ({
+test('welcome-catalog-failure: a sign-in opens the shipped openers with no spinner or error when challenges fail to load', async ({
   page,
 }) => {
-  await page.goto('/welcome');
-  const continueButton = page.getByRole('button', {
-    name: 'Continue',
-    exact: true,
-  });
-  await expect(continueButton).toBeEnabled();
-  for (let step = 0; step < 3; step++) await page.keyboard.press('Tab');
-  await expect(continueButton).toBeFocused();
-
-  await page.route(`${journeyApiUrl}/v1/challenges`, (route) =>
-    route.fulfill({
+  const catalogRequests: number[] = [];
+  await page.route(`${journeyApiUrl}/v1/challenges`, (route) => {
+    catalogRequests.push(Date.now());
+    return route.fulfill({
       status: 503,
       contentType: 'application/json',
       body: JSON.stringify({ code: 'UNAVAILABLE', requestId: 'drive-fixture' }),
-    }),
-  );
+    });
+  });
+  await page.goto('/welcome');
   await page
     .getByRole('button', { name: 'Sign in with Google', exact: true })
     .click();
-  const retry = page.getByRole('button', {
-    name: 'Retry connection',
+  const accept = page.getByRole('button', {
+    name: "I'll do it, accept challenge",
     exact: true,
   });
-  const google = page.getByRole('button', {
-    name: 'Sign in with Google',
-    exact: true,
-  });
-  await expect(retry).toBeEnabled();
-  const placement: Record<string, object> = {};
-  for (const viewport of [
-    { width: 320, height: 611 },
-    { width: 375, height: 667 },
-  ]) {
-    const size = `${viewport.width}x${viewport.height}`;
-    await page.setViewportSize(viewport);
-    await expect(continueButton).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
-    await expect(retry).toBeInViewport({ ratio: 1 });
-    await capture(page, 'welcome', `04-failure-${size}`);
-    await google.evaluate((button) =>
-      button.scrollIntoView({ block: 'center' }),
-    );
-    // The last row meets the scroll edge, where a subpixel can stay clipped.
-    await expect(google).toBeInViewport({ ratio: 0.99 });
-    await expect(continueButton).toBeInViewport({ ratio: 1 });
-    await capture(page, 'welcome', `05-failure-${size}-scrolled`);
-    placement[size] = {
-      continue: await continueButton.boundingBox(),
-      google: await google.boundingBox(),
-    };
-  }
+  await expect(accept).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await expect(page.getByText(/couldn’t load/)).toHaveCount(0);
+  await capture(page, 'welcome', '04-catalog-failure-deck');
   await page.unroute(`${journeyApiUrl}/v1/challenges`);
-  await writeProof('welcome-small-failure', { viewport: placement });
+  await writeProof('welcome-catalog-failure', {
+    catalogRequests: catalogRequests.length,
+  });
+  expect(catalogRequests.length).toBeGreaterThan(0);
+});
+
+test('welcome-guest-offline: a first-launch guest gets the shipped openers with no spinner or error when challenges fail to load', async ({
+  page,
+}) => {
+  const catalog = (url: URL) =>
+    url.href.startsWith(journeyApiUrl) &&
+    /\/v1\/(guest\/)?challenges$/.test(url.pathname);
+  const catalogRequests: string[] = [];
+  await page.route(catalog, (route) => {
+    catalogRequests.push(new URL(route.request().url()).pathname);
+    return route.abort('internetdisconnected');
+  });
+  await page.goto('/welcome');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Terms & Privacy', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(
+    page.getByRole('button', {
+      name: "I'll do it, accept challenge",
+      exact: true,
+    }),
+  ).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await capture(page, 'welcome', '05-guest-offline-deck');
+  await page.unroute(catalog);
+  await writeProof('welcome-guest-offline', {
+    catalogRequests,
+  });
+  expect(catalogRequests.length).toBeGreaterThan(0);
 });

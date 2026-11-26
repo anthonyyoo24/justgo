@@ -1,4 +1,5 @@
 import { apiRequest } from '../request.js';
+import { readFile } from 'node:fs/promises';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { Pool } from 'pg';
@@ -7,6 +8,11 @@ import { createDatabase, poolOptions } from '../../src/db/client.js';
 import { readConfig } from '../../src/config.js';
 import { IdentityService } from '../../src/identity/service.js';
 import { buildApp } from '../../src/build-app.js';
+import {
+  bundledCatalogPath,
+  formatOpenerCatalog,
+  readOpenerCatalog,
+} from '../../scripts/opener-catalog.js';
 const config = readConfig({ ...process.env, DATABASE_POOL_MAX: '3' });
 for (const url of [config.DATABASE_URL, process.env.MIGRATION_DATABASE_URL])
   if (
@@ -153,6 +159,16 @@ describe('canonical catalog and final route cutover', () => {
       position: 12,
       text: 'Tell someone they have great energy.',
     });
+  });
+  it('ships the migrated catalog in the app, with exactly the served openers active', async () => {
+    const bundled = await readFile(bundledCatalogPath, 'utf8');
+    const migrated = await readOpenerCatalog(admin);
+    // A catalog migration needs a fresh bundle:
+    // pnpm --filter @justgo/api exec tsx --env-file=.env scripts/opener-catalog.ts
+    expect(bundled).toBe(formatOpenerCatalog(migrated));
+    const a = await account();
+    const response = await request(a.sessionToken, '');
+    expect(response.json<Catalog>().cards).toEqual(migrated.cards);
   });
   it('rejects every obsolete product route without creating state', async () => {
     const a = await account();

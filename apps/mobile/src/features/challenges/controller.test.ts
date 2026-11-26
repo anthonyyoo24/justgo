@@ -1,16 +1,36 @@
 import { venues, type Catalog } from '@justgo/contracts';
 import { ChallengeController, type ChallengeStart } from './controller';
+import type { BundledCatalog } from './catalog/bundled';
 import { AccountRepository } from '../../data/activity/repository';
 import {
   MemoryStorage,
   deferred,
   owner,
+  otherOwner,
   today,
   uuid,
   zone,
 } from '../../../test-support/journal';
 
 import { catalog } from '../../../test-support/challenge-catalog';
+const day = 24 * 60 * 60 * 1000;
+const retired = {
+  ...catalog.cards[0]!,
+  id: 'streets-retired',
+  challengeId: 'retired-opener',
+  text: 'Retired wording',
+};
+const bundled: BundledCatalog = {
+  cards: catalog.cards.map((card) => ({ ...card, text: 'Shipped wording' })),
+  retired: [retired],
+};
+let now: number;
+const clock = {
+  now: () => now,
+  setTimeout: (callback: () => void, delay: number) =>
+    setTimeout(callback, delay),
+  clearTimeout: (timer: ReturnType<typeof setTimeout>) => clearTimeout(timer),
+};
 let storage: MemoryStorage;
 let repository: AccountRepository;
 let current: AccountRepository | null;
@@ -19,12 +39,14 @@ let request: jest.Mock;
 let ids: jest.Mock;
 let start: ChallengeStart;
 beforeEach(async () => {
+  now = Date.parse(`${today}T12:00:00.000Z`);
   storage = new MemoryStorage();
   repository = new AccountRepository({
     accountId: owner,
     storage,
     today,
     timeZone: zone,
+    clock,
   });
   repository.setEnvironment({ active: true, online: false });
   await repository.hydrate();
@@ -38,6 +60,7 @@ beforeEach(async () => {
       repository: () => current,
       id: ids,
       random: () => 0.99,
+      bundled,
     },
   );
   controller.changeAccount(owner);
@@ -135,50 +158,124 @@ it('keeps the completion retryable when the phone save fails', async () => {
   expect(controller.getSnapshot().success?.id).toBe(uuid(1));
   expect(ids).toHaveBeenCalledTimes(1);
 });
-it('shows a first-download recovery state and clears it after a successful download', async () => {
+const texts = () =>
+  new Set(
+    venues.flatMap(
+      ({ id }) =>
+        controller.getSnapshot().queues[id]?.cards.map((card) => card.text) ??
+        [],
+    ),
+  );
+it('opens the bundled catalog on first launch with no network and never shows loading or an error', async () => {
   await controller.refresh();
-  expect(controller.getSnapshot().error).toMatch(/offline/);
+  for (const { id } of venues)
+    expect(controller.getSnapshot().queues[id]?.cards).toHaveLength(2);
+  expect(texts()).toEqual(new Set(['Shipped wording']));
+  expect(request).not.toHaveBeenCalled();
   repository.setEnvironment({ online: true, active: true });
   request.mockRejectedValueOnce(new Error('outage'));
   await controller.refresh();
-  expect(controller.getSnapshot().error).toMatch(/couldn’t load/);
+  request.mockResolvedValueOnce({ cards: [] });
   await controller.refresh();
-  expect(controller.getSnapshot().queues.streets?.cards).toHaveLength(2);
-  expect(controller.getSnapshot().error).toBe('');
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(texts()).toEqual(new Set(['Shipped wording']));
+  expect(controller.getSnapshot()).toMatchObject({ loading: false, error: '' });
 });
-it('coalesces downloads and leaves a cached deck usable during failed or incomplete refresh', async () => {
+it('refreshes a saved copy at most once a day and saves each download', async () => {
+  repository.setEnvironment({ online: true, active: true });
+  await controller.refresh();
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(texts()).toEqual(new Set(['Say hello.']));
+  expect(
+    JSON.parse(storage.values.get(`justgo:v1:${owner}:catalog`)!),
+  ).toMatchObject({ savedAt: now });
+  now += day - 1;
+  await controller.refresh();
+  expect(request).toHaveBeenCalledTimes(1);
+  now += 1;
+  request.mockResolvedValueOnce({
+    cards: catalog.cards.map((card) => ({ ...card, text: 'Next wording' })),
+  });
+  await controller.refresh();
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(texts()).toEqual(new Set(['Next wording']));
+  now += day / 2;
+  await controller.refresh();
+  expect(request).toHaveBeenCalledTimes(2);
+});
+it('keeps the saved copy and its deck when a due refresh fails', async () => {
   await downloaded();
   repository.setEnvironment({ online: true, active: true });
+  controller.skip();
+  now += day;
   const read = deferred<Catalog>();
   request.mockReturnValueOnce(read.promise);
   const first = controller.refresh();
   expect(controller.refresh()).toBe(first);
-  controller.skip();
-  expect(controller.getSnapshot().queues.streets?.turn).toBe(1);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(controller.getSnapshot()).toMatchObject({ loading: false, error: '' });
   read.reject(new Error('outage'));
   await first;
-  expect(controller.getSnapshot().error).toBe('');
+  expect(controller.getSnapshot()).toMatchObject({ error: '', loading: false });
+  expect(controller.getSnapshot().queues.streets?.turn).toBe(1);
+  expect(texts()).toEqual(new Set(['Say hello.']));
+  expect(repository.store.getState().catalog).toEqual(catalog);
   request.mockResolvedValueOnce({
     cards: catalog.cards.filter((c) => c.venue === 'cafe'),
   });
   await controller.refresh();
   expect(controller.getSnapshot().queues.gym?.cards).toHaveLength(2);
+  expect(repository.store.getState().catalog).toEqual(catalog);
 });
-it('rejects an incomplete first catalog and ignores late results after account change', async () => {
+it('gives a new account on the same phone the catalog at once', async () => {
+  await downloaded();
+  const next = new AccountRepository({
+    accountId: otherOwner,
+    storage,
+    today,
+    timeZone: zone,
+    clock,
+  });
+  next.setEnvironment({ active: true, online: false });
+  current = next;
+  controller.changeAccount(otherOwner);
+  await next.deckPreferences.settled();
+  await Promise.resolve();
+  for (const { id } of venues)
+    expect(controller.getSnapshot().queues[id]?.cards).toHaveLength(2);
+  expect(texts()).toEqual(new Set(['Shipped wording']));
+  expect(controller.getSnapshot()).toMatchObject({ loading: false, error: '' });
+  expect(request).not.toHaveBeenCalled();
+  next.dispose();
+});
+it('hides retired openers from every deck but still resolves them for history', async () => {
   repository.setEnvironment({ online: true, active: true });
-  request.mockResolvedValueOnce({ cards: [] });
+  request.mockResolvedValueOnce({ cards: [...catalog.cards, retired] });
   await controller.refresh();
-  expect(controller.getSnapshot().queues).toEqual({});
-  expect(controller.getSnapshot().error).toMatch(/couldn’t load/);
+  const shown = venues.flatMap(
+    ({ id }) => controller.getSnapshot().queues[id]?.cards ?? [],
+  );
+  expect(shown).toHaveLength(catalog.cards.length);
+  expect(shown.map((card) => card.id)).not.toContain(retired.id);
+  expect(controller.findChallenge('retired-opener')).toMatchObject({
+    text: 'Retired wording',
+  });
+  expect(controller.findChallenge(catalog.cards[0]!.challengeId)).toMatchObject(
+    { text: 'Say hello.' },
+  );
+});
+it('ignores late results after an account change', async () => {
+  repository.setEnvironment({ online: true, active: true });
   const read = deferred<Catalog>();
   request.mockReturnValueOnce(read.promise);
   const refresh = controller.refresh();
-  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
   controller.changeAccount(null);
   read.resolve(catalog);
   await refresh;
   expect(controller.getSnapshot().queues).toEqual({});
-  expect(controller.getSnapshot().loading).toBe(false);
+  expect(repository.store.getState().catalog).toBeNull();
 });
 it('fences a slow save when the account changes and clears account completion context', async () => {
   await downloaded();

@@ -73,18 +73,11 @@ export class CompletionRestoreService {
           continue;
         }
         validateHistoricalContext(attempt, this.now());
-        // Historical membership, including inactive placements, is valid; requests cannot create catalog entries.
-        const card = (
-          await tx.execute(
-            sql`select c.id from justgo.challenges c where c.id=${attempt.challengeId} and c.level_id=${attempt.levelId} and exists(select 1 from justgo.venue_cards v where v.challenge_id=c.id and v.venue_id=${attempt.venue})`,
-          )
-        ).rows[0];
-        if (!card) throw new ApiError('INVALID_REQUEST', 400);
         // One budget entry per bounded batch; fully identical retries stay available.
         if (added === 0)
           await this.identity.rateLimitAccount(tx, session.userId, 'write');
         await tx.execute(
-          sql`insert into justgo.attempts(user_id,id,challenge_id,venue_id,level_id,started_at,start_time_zone,legacy_display_time_zone,instruction_snapshot,activity_date) values(${session.userId},${attempt.id},${attempt.challengeId},${attempt.venue},${attempt.levelId},${attempt.startedAt}::timestamptz,${attempt.startTimeZone},${attempt.startTimeZone === null ? attempt.displayTimeZone : null},${attempt.instruction},${attempt.activityDate})`,
+          sql`insert into justgo.attempts(user_id,id,challenge_id,venue_id,level_id,started_at,start_time_zone,legacy_display_time_zone,instruction_snapshot,activity_date) values(${session.userId},${attempt.id},${attempt.challengeId ?? null},${attempt.venue},${attempt.levelId},${attempt.startedAt}::timestamptz,${attempt.startTimeZone},${attempt.startTimeZone === null ? attempt.displayTimeZone : null},${attempt.instruction},${attempt.activityDate})`,
         );
         const inserted = await readAttempt(tx, session.userId, attempt.id);
         if (!inserted) throw new ApiError('UNAVAILABLE', 503);
