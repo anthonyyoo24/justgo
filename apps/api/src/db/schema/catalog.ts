@@ -4,7 +4,6 @@ import {
   integer,
   index,
   uniqueIndex,
-  check,
   pgPolicy,
   boolean,
 } from 'drizzle-orm/pg-core';
@@ -50,14 +49,9 @@ export const challenges = appSchema
         .references(() => levels.id),
       text: text().notNull(),
       subtext: text(),
-      durationSeconds: integer('duration_seconds').notNull(),
       active: boolean().notNull().default(true),
     },
-    (t) => [
-      ...catalogPolicies(),
-      check('challenge_positive_duration', sql`${t.durationSeconds} > 0`),
-      index('challenges_level_idx').on(t.levelId),
-    ],
+    (t) => [...catalogPolicies(), index('challenges_level_idx').on(t.levelId)],
   )
   .enableRLS();
 export const venueCards = appSchema

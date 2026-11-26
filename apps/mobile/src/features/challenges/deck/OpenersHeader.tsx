@@ -49,7 +49,13 @@ export function OpenersHeader({
         accessibilityRole="button"
         accessibilityLabel={`${streak}-day streak`}
         onPress={onStreak}
-        style={[styles.streak, { backgroundColor: colors.chip }]}
+        style={[
+          styles.streak,
+          {
+            backgroundColor: colors.openers.streakFill,
+            borderColor: colors.openers.streakBorder,
+          },
+        ]}
       >
         <Svg
           testID="streak-flame"
@@ -131,10 +137,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: control,
-    paddingLeft: 9,
-    paddingRight: 15,
+    // The 1.5 outline sits inside the board's 9 and 15 padding, so the navy
+    // pill, whose outline is clear, keeps the board's size.
+    paddingLeft: 7.5,
+    paddingRight: 13.5,
     gap: 2,
     borderRadius: 999,
+    borderWidth: 1.5,
   },
   count: { fontFamily: fontFamilies.extrabold, fontSize: 19, lineHeight: 23 },
   // A 1pt clip, as the board's visually hidden h1. Zero opacity would also

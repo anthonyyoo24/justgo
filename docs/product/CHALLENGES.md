@@ -1,11 +1,10 @@
 # JustGO — Level 1 challenges
 
-The seed migrations own the live catalog: venues, card IDs, order, challenge text
-and the five-minute duration. `apps/api/drizzle/0004_challenge_loop.sql` seeds it,
-and later migrations such as `0006_bc10_copy.sql` revise it. The seed leaves
-subtext null. This doc keeps the product rules, the subtext drafts and the overlap
-index. Its challenge text mirrors the seed for review, and the seed wins a
-conflict.
+The seed migrations own the live catalog: venues, card IDs, order and challenge
+text. `apps/api/drizzle/0004_challenge_loop.sql` seeds it, and later migrations
+such as `0006_bc10_copy.sql` revise it. The seed leaves subtext null. This doc
+keeps the product rules, the subtext drafts and the overlap index. Its challenge
+text mirrors the seed for review, and the seed wins a conflict.
 
 Screens say "Opener" and "Openers". Code, the API and the database keep
 "challenge".
@@ -44,21 +43,22 @@ preferences fall back to a fresh shuffle. Failed preference writes leave the liv
 deck usable without activity saving or loss-risk warnings. A venue change cannot
 restart an active attempt.
 
-Start captures the selected challenge, start timestamp, named time zone and
-original duration in React memory. The full-screen active view hides Settings and
-tabs and exits only through Completed or Give up. Locking the phone or moving the
-app to the background preserves the attempt while the app stays alive. A fresh
-mount, account change or process restart discards unfinished activity. When the
-timer reaches zero, the attempt still waits for an explicit outcome. Start and
-Give up create no saved attempt. Completed allocates one UUID, waits for phone
-saving before Success, and then uploads in the background. Retries preserve that
-UUID, and another deliberate completion earns a distinct rep. Reflection and
-Progress are integrated through the same account journal.
+Every opener runs on one five-minute countdown that the app owns. Start captures
+the selected challenge, start timestamp and named time zone in React memory. The
+full-screen active view hides Settings and tabs and exits only through Completed
+or Give up. Locking the phone or moving the app to the background preserves the
+attempt while the app stays alive. A fresh mount, account change or process
+restart discards unfinished activity. When the timer reaches zero, the attempt
+still waits for an explicit outcome. Start and Give up create no saved attempt.
+Completed allocates one UUID, waits for phone saving before Success, and then
+uploads in the background. Retries preserve that UUID, and another deliberate
+completion earns a distinct rep. Reflection and Progress are integrated through
+the same account journal.
 
-Differing durations are outside this version. Minor wording edits show in
-historical entries. Substantially different activities need a new ID. Retain
-inactive content for history and pending references. No separate JSON catalog/import
-workflow or admin dashboard is required.
+Minor wording edits show in historical entries. Substantially different
+activities need a new ID. Retain inactive content for history and pending
+references. No separate JSON catalog/import workflow or admin dashboard is
+required.
 
 Do not show subtext, hints, per-challenge illustrations or safety-guideline fields
 in this version. A nullable model field and the authoring drafts below do not

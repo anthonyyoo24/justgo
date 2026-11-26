@@ -70,7 +70,6 @@ export function DeckPreview({
                   subtext: null,
                   levelId: 'level-1',
                   venue: selected,
-                  durationSeconds: 300,
                 },
                 startedAt: new Date(started).toISOString(),
                 startTimeZone: 'America/Toronto',

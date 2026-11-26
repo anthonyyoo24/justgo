@@ -36,7 +36,6 @@ const attempt: ChallengeStart = {
     levelId: 'level-1',
     venue: 'gym',
     text: 'Say hello to someone between sets.',
-    durationSeconds: 300,
   },
   startedAt: '2026-09-24T20:00:00Z',
   startTimeZone: 'America/Toronto',

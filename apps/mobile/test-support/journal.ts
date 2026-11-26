@@ -13,7 +13,6 @@ export const card: ChallengeCard = {
   position: 0,
   text: 'Say hello.',
   subtext: null,
-  durationSeconds: 300,
 };
 export const uuid = (n: number) =>
   `20000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

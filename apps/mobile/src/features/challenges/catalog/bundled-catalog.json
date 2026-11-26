@@ -7,8 +7,7 @@
       "venue": "bars",
       "position": 1,
       "text": "Introduce yourself to someone nearby.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-02",
@@ -17,8 +16,7 @@
       "venue": "bars",
       "position": 2,
       "text": "Ask someone nearby what drink they ordered.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-03",
@@ -27,8 +25,7 @@
       "venue": "bars",
       "position": 3,
       "text": "Ask the bartender to recommend a drink.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-04",
@@ -37,8 +34,7 @@
       "venue": "bars",
       "position": 4,
       "text": "Give someone nearby a genuine compliment.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-05",
@@ -47,8 +43,7 @@
       "venue": "bars",
       "position": 5,
       "text": "Ask someone in the entrance line whether it’s been moving.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-06",
@@ -57,8 +52,7 @@
       "venue": "bars",
       "position": 6,
       "text": "Ask someone near you on the dance floor if they know the song.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-07",
@@ -67,8 +61,7 @@
       "venue": "bars",
       "position": 7,
       "text": "Raise your drink and say cheers to someone nearby.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-08",
@@ -77,8 +70,7 @@
       "venue": "bars",
       "position": 8,
       "text": "Ask someone nearby if they’re celebrating anything tonight.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-09",
@@ -87,8 +79,7 @@
       "venue": "bars",
       "position": 9,
       "text": "Ask someone near the bar what drink they’re going to order.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-10",
@@ -97,8 +88,7 @@
       "venue": "bars",
       "position": 10,
       "text": "Comment on the song to someone beside you on the dance floor.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-11",
@@ -107,8 +97,7 @@
       "venue": "bars",
       "position": 11,
       "text": "Tell someone they look beautiful.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-12",
@@ -117,8 +106,7 @@
       "venue": "bars",
       "position": 12,
       "text": "Tell someone they look cute.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-13",
@@ -127,8 +115,7 @@
       "venue": "bars",
       "position": 13,
       "text": "Tell someone they have a really interesting look.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-14",
@@ -137,8 +124,7 @@
       "venue": "bars",
       "position": 14,
       "text": "Tell someone they have great energy.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-15",
@@ -147,8 +133,7 @@
       "venue": "bars",
       "position": 15,
       "text": "Make eye contact with someone and smile.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-16",
@@ -157,8 +142,7 @@
       "venue": "bars",
       "position": 16,
       "text": "Give someone a fist bump.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-17",
@@ -167,8 +151,7 @@
       "venue": "bars",
       "position": 17,
       "text": "Give someone a high five.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-18",
@@ -177,8 +160,7 @@
       "venue": "bars",
       "position": 18,
       "text": "Tell someone you have a very important question, then improvise a silly one.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BC-19",
@@ -187,8 +169,7 @@
       "venue": "bars",
       "position": 19,
       "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-01",
@@ -197,8 +178,7 @@
       "venue": "bookstore",
       "position": 1,
       "text": "Smile and ask a staff member how their day is going.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-02",
@@ -207,8 +187,7 @@
       "venue": "bookstore",
       "position": 2,
       "text": "Ask someone for a book recommendation.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-03",
@@ -217,8 +196,7 @@
       "venue": "bookstore",
       "position": 3,
       "text": "Ask a staff member to help you find a book.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-04",
@@ -227,8 +205,7 @@
       "venue": "bookstore",
       "position": 4,
       "text": "Ask a staff member what they’re currently reading.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-05",
@@ -237,8 +214,7 @@
       "venue": "bookstore",
       "position": 5,
       "text": "Ask someone beside you whether they’ve read a book you’re considering.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-06",
@@ -247,8 +223,7 @@
       "venue": "bookstore",
       "position": 6,
       "text": "Ask someone nearby to help you choose between two books.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-07",
@@ -257,8 +232,7 @@
       "venue": "bookstore",
       "position": 7,
       "text": "Ask someone browsing an unfamiliar genre where you should start.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-08",
@@ -267,8 +241,7 @@
       "venue": "bookstore",
       "position": 8,
       "text": "Ask a staff member to help you find a section you want to explore.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-09",
@@ -277,8 +250,7 @@
       "venue": "bookstore",
       "position": 9,
       "text": "Ask someone reading nearby what book they’re reading.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-10",
@@ -287,8 +259,7 @@
       "venue": "bookstore",
       "position": 10,
       "text": "Ask someone browsing beside you what kind of books they enjoy.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-11",
@@ -297,8 +268,7 @@
       "venue": "bookstore",
       "position": 11,
       "text": "Tell someone they look beautiful.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-12",
@@ -307,8 +277,7 @@
       "venue": "bookstore",
       "position": 12,
       "text": "Tell someone they look cute.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-13",
@@ -317,8 +286,7 @@
       "venue": "bookstore",
       "position": 13,
       "text": "Tell someone they have a really interesting look.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-14",
@@ -327,8 +295,7 @@
       "venue": "bookstore",
       "position": 14,
       "text": "Tell someone they have great energy.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-15",
@@ -337,8 +304,7 @@
       "venue": "bookstore",
       "position": 15,
       "text": "Make eye contact with someone and smile.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-16",
@@ -347,8 +313,7 @@
       "venue": "bookstore",
       "position": 16,
       "text": "Tell someone you have a very important question, then improvise a silly one.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "BK-17",
@@ -357,8 +322,7 @@
       "venue": "bookstore",
       "position": 17,
       "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-01",
@@ -367,8 +331,7 @@
       "venue": "cafe",
       "position": 1,
       "text": "Smile and ask the barista how it’s going.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-02",
@@ -377,8 +340,7 @@
       "venue": "cafe",
       "position": 2,
       "text": "Ask the barista to recommend a drink.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-03",
@@ -387,8 +349,7 @@
       "venue": "cafe",
       "position": 3,
       "text": "Ask someone in line what they’re going to order.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-04",
@@ -397,8 +358,7 @@
       "venue": "cafe",
       "position": 4,
       "text": "Ask someone at the pickup counter what drink they got.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-05",
@@ -407,8 +367,7 @@
       "venue": "cafe",
       "position": 5,
       "text": "Ask someone sitting beside you to watch your things while you use the bathroom.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-06",
@@ -417,8 +376,7 @@
       "venue": "cafe",
       "position": 6,
       "text": "Give someone a genuine compliment as you’re leaving.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-07",
@@ -427,8 +385,7 @@
       "venue": "cafe",
       "position": 7,
       "text": "Ask someone sitting nearby what they’re working on.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-08",
@@ -437,8 +394,7 @@
       "venue": "cafe",
       "position": 8,
       "text": "Ask someone in line whether they’ve tried an item on the menu.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-09",
@@ -447,8 +403,7 @@
       "venue": "cafe",
       "position": 9,
       "text": "Ask the barista which pastry they’d pick.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-10",
@@ -457,8 +412,7 @@
       "venue": "cafe",
       "position": 10,
       "text": "Ask someone sitting beside you if they know the Wi-Fi password.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-11",
@@ -467,8 +421,7 @@
       "venue": "cafe",
       "position": 11,
       "text": "Tell someone they look beautiful.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-12",
@@ -477,8 +430,7 @@
       "venue": "cafe",
       "position": 12,
       "text": "Tell someone they look cute.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-13",
@@ -487,8 +439,7 @@
       "venue": "cafe",
       "position": 13,
       "text": "Tell someone they have a really interesting look.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-14",
@@ -497,8 +448,7 @@
       "venue": "cafe",
       "position": 14,
       "text": "Tell someone they have great energy.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-15",
@@ -507,8 +457,7 @@
       "venue": "cafe",
       "position": 15,
       "text": "Make eye contact with someone and smile.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-16",
@@ -517,8 +466,7 @@
       "venue": "cafe",
       "position": 16,
       "text": "Tell someone you have a very important question, then improvise a silly one.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CF-17",
@@ -527,8 +475,7 @@
       "venue": "cafe",
       "position": 17,
       "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-01",
@@ -537,8 +484,7 @@
       "venue": "campus",
       "position": 1,
       "text": "Say hi to the person sitting next to you before class.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-02",
@@ -547,8 +493,7 @@
       "venue": "campus",
       "position": 2,
       "text": "Ask someone whether the seat beside them is free.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-03",
@@ -557,8 +502,7 @@
       "venue": "campus",
       "position": 3,
       "text": "Ask a classmate about something you missed in the lecture.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-04",
@@ -567,8 +511,7 @@
       "venue": "campus",
       "position": 4,
       "text": "Ask a classmate if they’ve started the assignment yet.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-05",
@@ -577,8 +520,7 @@
       "venue": "campus",
       "position": 5,
       "text": "Ask a classmate if they’re ready for the exam.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-06",
@@ -587,8 +529,7 @@
       "venue": "campus",
       "position": 6,
       "text": "Ask a classmate if there are any fun events coming up.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-07",
@@ -597,8 +538,7 @@
       "venue": "campus",
       "position": 7,
       "text": "Introduce yourself to someone you often see in your class.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-08",
@@ -607,8 +547,7 @@
       "venue": "campus",
       "position": 8,
       "text": "Ask someone studying nearby what they’re working on.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-09",
@@ -617,8 +556,7 @@
       "venue": "campus",
       "position": 9,
       "text": "Ask someone what they’re studying.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-10",
@@ -627,8 +565,7 @@
       "venue": "campus",
       "position": 10,
       "text": "Ask someone for directions to a building on campus.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-11",
@@ -637,8 +574,7 @@
       "venue": "campus",
       "position": 11,
       "text": "Ask someone wearing a team or club shirt about it.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-12",
@@ -647,8 +583,7 @@
       "venue": "campus",
       "position": 12,
       "text": "Give someone a compliment on something they’re wearing.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-13",
@@ -657,8 +592,7 @@
       "venue": "campus",
       "position": 13,
       "text": "Ask someone in the dining hall if you can join their table.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-14",
@@ -667,8 +601,7 @@
       "venue": "campus",
       "position": 14,
       "text": "Introduce yourself to someone who lives on your floor.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-15",
@@ -677,8 +610,7 @@
       "venue": "campus",
       "position": 15,
       "text": "Stop at a club or event table and ask what it’s about.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "CA-16",
@@ -687,8 +619,7 @@
       "venue": "campus",
       "position": 16,
       "text": "Ask someone at a club meeting or event if it’s their first time.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-01",
@@ -697,8 +628,7 @@
       "venue": "gym",
       "position": 1,
       "text": "Smile and ask someone at the front desk how it’s going.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-02",
@@ -707,8 +637,7 @@
       "venue": "gym",
       "position": 2,
       "text": "Ask someone whether they’re using a piece of equipment you need.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-03",
@@ -717,8 +646,7 @@
       "venue": "gym",
       "position": 3,
       "text": "Ask someone how many sets they have left.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-04",
@@ -727,8 +655,7 @@
       "venue": "gym",
       "position": 4,
       "text": "Ask someone how to use a machine you’re unfamiliar with.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-05",
@@ -737,8 +664,7 @@
       "venue": "gym",
       "position": 5,
       "text": "Ask someone what an exercise they’re doing is called.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-06",
@@ -747,8 +673,7 @@
       "venue": "gym",
       "position": 6,
       "text": "Ask someone where to find a piece of equipment.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-07",
@@ -757,8 +682,7 @@
       "venue": "gym",
       "position": 7,
       "text": "Ask someone whether they’ve tried one of the gym’s classes.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-08",
@@ -767,8 +691,7 @@
       "venue": "gym",
       "position": 8,
       "text": "Ask someone at the front desk when the gym is least busy.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-09",
@@ -777,8 +700,7 @@
       "venue": "gym",
       "position": 9,
       "text": "Introduce yourself to someone you recognize between sets.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-10",
@@ -787,8 +709,7 @@
       "venue": "gym",
       "position": 10,
       "text": "Ask someone nearby how their workout is going.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-11",
@@ -797,8 +718,7 @@
       "venue": "gym",
       "position": 11,
       "text": "Ask someone if you can take turns using their machine.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-12",
@@ -807,8 +727,7 @@
       "venue": "gym",
       "position": 12,
       "text": "Tell someone they have great energy.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-13",
@@ -817,8 +736,7 @@
       "venue": "gym",
       "position": 13,
       "text": "Make eye contact with someone and smile.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-14",
@@ -827,8 +745,7 @@
       "venue": "gym",
       "position": 14,
       "text": "Give someone a fist bump.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "GY-15",
@@ -837,8 +754,7 @@
       "venue": "gym",
       "position": 15,
       "text": "Give someone a high five.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-01",
@@ -847,8 +763,7 @@
       "venue": "park",
       "position": 1,
       "text": "Say hello to someone passing on the path.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-02",
@@ -857,8 +772,7 @@
       "venue": "park",
       "position": 2,
       "text": "Make a friendly comment about the weather to someone nearby.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-03",
@@ -867,8 +781,7 @@
       "venue": "park",
       "position": 3,
       "text": "Tell someone their dog is cute.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-04",
@@ -877,8 +790,7 @@
       "venue": "park",
       "position": 4,
       "text": "Ask someone on a bench whether you can sit beside them.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-05",
@@ -887,8 +799,7 @@
       "venue": "park",
       "position": 5,
       "text": "Ask someone where they got an item they’re wearing or carrying.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-06",
@@ -897,8 +808,7 @@
       "venue": "park",
       "position": 6,
       "text": "Ask someone sitting nearby how their day is going.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-07",
@@ -907,8 +817,7 @@
       "venue": "park",
       "position": 7,
       "text": "Ask someone to recommend a nearby coffee place.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-08",
@@ -917,8 +826,7 @@
       "venue": "park",
       "position": 8,
       "text": "Give someone a compliment on something they’re wearing.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-09",
@@ -927,8 +835,7 @@
       "venue": "park",
       "position": 9,
       "text": "Ask a dog owner what kind of dog they have.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-10",
@@ -937,8 +844,7 @@
       "venue": "park",
       "position": 10,
       "text": "Ask someone where the nearest washroom is.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-11",
@@ -947,8 +853,7 @@
       "venue": "park",
       "position": 11,
       "text": "Tell someone they look beautiful.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-12",
@@ -957,8 +862,7 @@
       "venue": "park",
       "position": 12,
       "text": "Tell someone they look cute.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-13",
@@ -967,8 +871,7 @@
       "venue": "park",
       "position": 13,
       "text": "Tell someone they have a really interesting look.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-14",
@@ -977,8 +880,7 @@
       "venue": "park",
       "position": 14,
       "text": "Tell someone they have great energy.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-15",
@@ -987,8 +889,7 @@
       "venue": "park",
       "position": 15,
       "text": "Make eye contact with someone and smile.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-16",
@@ -997,8 +898,7 @@
       "venue": "park",
       "position": 16,
       "text": "Give someone a fist bump.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-17",
@@ -1007,8 +907,7 @@
       "venue": "park",
       "position": 17,
       "text": "Give someone a high five.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-18",
@@ -1017,8 +916,7 @@
       "venue": "park",
       "position": 18,
       "text": "Tell someone you have a very important question, then improvise a silly one.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "PK-19",
@@ -1027,8 +925,7 @@
       "venue": "park",
       "position": 19,
       "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-01",
@@ -1037,8 +934,7 @@
       "venue": "streets",
       "position": 1,
       "text": "Say hello to someone you pass.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-02",
@@ -1047,8 +943,7 @@
       "venue": "streets",
       "position": 2,
       "text": "Give someone a compliment on their outfit.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-03",
@@ -1057,8 +952,7 @@
       "venue": "streets",
       "position": 3,
       "text": "Ask someone for directions to a place you want to visit.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-04",
@@ -1067,8 +961,7 @@
       "venue": "streets",
       "position": 4,
       "text": "Ask someone to recommend a coffee place nearby.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-05",
@@ -1077,8 +970,7 @@
       "venue": "streets",
       "position": 5,
       "text": "Make a friendly comment about the weather to someone nearby.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-06",
@@ -1087,8 +979,7 @@
       "venue": "streets",
       "position": 6,
       "text": "Tell someone their dog is cute.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-07",
@@ -1097,8 +988,7 @@
       "venue": "streets",
       "position": 7,
       "text": "Ask someone where they’d recommend getting lunch.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-08",
@@ -1107,8 +997,7 @@
       "venue": "streets",
       "position": 8,
       "text": "Ask someone where the nearest convenience store is.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-09",
@@ -1117,8 +1006,7 @@
       "venue": "streets",
       "position": 9,
       "text": "Ask someone where they got an item they’re wearing or carrying.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-10",
@@ -1127,8 +1015,7 @@
       "venue": "streets",
       "position": 10,
       "text": "Give someone a compliment on their shoes.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-11",
@@ -1137,8 +1024,7 @@
       "venue": "streets",
       "position": 11,
       "text": "Tell someone they look beautiful.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-12",
@@ -1147,8 +1033,7 @@
       "venue": "streets",
       "position": 12,
       "text": "Tell someone they look cute.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-13",
@@ -1157,8 +1042,7 @@
       "venue": "streets",
       "position": 13,
       "text": "Tell someone they have a really interesting look.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-14",
@@ -1167,8 +1051,7 @@
       "venue": "streets",
       "position": 14,
       "text": "Tell someone they have great energy.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-15",
@@ -1177,8 +1060,7 @@
       "venue": "streets",
       "position": 15,
       "text": "Make eye contact with someone and smile.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-16",
@@ -1187,8 +1069,7 @@
       "venue": "streets",
       "position": 16,
       "text": "Give someone a fist bump.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-17",
@@ -1197,8 +1078,7 @@
       "venue": "streets",
       "position": 17,
       "text": "Tell someone you have a very important question, then improvise a silly one.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     },
     {
       "id": "ST-18",
@@ -1207,8 +1087,7 @@
       "venue": "streets",
       "position": 18,
       "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
-      "subtext": null,
-      "durationSeconds": 300
+      "subtext": null
     }
   ],
   "retired": []
