@@ -10,8 +10,6 @@ import {
   Animated,
   Easing,
   Keyboard,
-  LayoutAnimation,
-  type LayoutAnimationConfig,
   PanResponder,
   type LayoutChangeEvent,
   type ViewInstance,
@@ -23,6 +21,21 @@ import {
   type SheetHeights,
 } from './day-sheet-geometry';
 
+type Measurements = {
+  available: number;
+  header: number;
+  firstRow: number;
+  content: number;
+  complete: boolean;
+};
+const noMeasurements: Measurements = {
+  available: 0,
+  header: 0,
+  firstRow: 0,
+  content: 0,
+  complete: false,
+};
+
 type Options = {
   visible: boolean;
   windowHeight: number;
@@ -30,8 +43,8 @@ type Options = {
   bottomInset: number;
   /** Whether the sheet sits on the keyboard. */
   keyboardVisible: boolean;
-  /** The rest of the drop back down with a hiding keyboard, if one runs. */
-  keyboardDropRest?: () => LayoutAnimationConfig | null;
+  /** Has the next commit continue the sheet's drop with a hiding keyboard. */
+  joinKeyboardDrop?: () => void;
   fallbackHeight: number;
   hasMore: boolean;
   reduceMotion: boolean;
@@ -41,13 +54,8 @@ type Options = {
 export function useDaySheetDrag(options: Options) {
   const { windowHeight, topInset, bottomInset, fallbackHeight, hasMore } =
     options;
-  const [measurements, setMeasurements] = useState({
-    available: 0,
-    header: 0,
-    firstRow: 0,
-    content: 0,
-    complete: false,
-  });
+  const [measurements, setMeasurements] = useState(noMeasurements);
+  const measured = useRef(noMeasurements);
   const bounds = useMemo(
     () =>
       daySheetHeights({
@@ -73,6 +81,7 @@ export function useDaySheetDrag(options: Options) {
   );
   const [height] = useState(() => new Animated.Value(bounds.compact));
   const [restingHeight, setRestingHeight] = useState(bounds.compact);
+  const restingNow = useRef(bounds.compact);
   const heightNow = useRef(bounds.compact);
   useEffect(() => {
     const id = height.addListener(({ value }) => {
@@ -102,16 +111,14 @@ export function useDaySheetDrag(options: Options) {
       const target = latest.keyboardVisible
         ? limits.expanded
         : daySheetRelease(preference ?? limits.compact, 0, limits);
-      setRestingHeight(target);
       if (!animate || latest.reduceMotion) {
-        // Each Animated update is its own commit. One that lands while the
-        // sheet drops with the keyboard joins the drop instead of ending it.
-        const drop = latest.reduceMotion
-          ? null
-          : (latest.keyboardDropRest?.() ?? null);
-        if (drop && Math.abs(target - heightNow.current) > 0.5)
-          LayoutAnimation.configureNext(drop);
+        // The Animated update and the render of the new resting height are
+        // separate commits. Each one that lands while the sheet drops with
+        // the keyboard joins the drop instead of ending it.
+        const join = latest.joinKeyboardDrop;
+        if (Math.abs(target - heightNow.current) > 0.5) join?.();
         height.setValue(target);
+        if (target !== restingNow.current) join?.();
       } else
         Animated.timing(height, {
           toValue: target,
@@ -119,6 +126,8 @@ export function useDaySheetDrag(options: Options) {
           easing: Easing.out(Easing.cubic),
           useNativeDriver: false,
         }).start();
+      restingNow.current = target;
+      setRestingHeight(target);
     },
     [height],
   );
@@ -278,38 +287,40 @@ export function useDaySheetDrag(options: Options) {
     [beginDrag, moveDrag, releaseDrag, cancelDrag, preparePress, toggle],
   );
 
+  /** Records a measurement. A change that lands during a drop joins it. */
+  const measure = useCallback((change: Partial<Measurements>) => {
+    const before = measured.current;
+    const next = { ...before, ...change };
+    if (
+      next.available === before.available &&
+      next.header === before.header &&
+      next.firstRow === before.firstRow &&
+      next.content === before.content &&
+      next.complete === before.complete
+    )
+      return;
+    measured.current = next;
+    current.current.options.joinKeyboardDrop?.();
+    setMeasurements(next);
+  }, []);
   const onAvailableLayout = useCallback(
-    ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
-      setMeasurements((value) =>
-        value.available === layout.height
-          ? value
-          : { ...value, available: layout.height },
-      );
-    },
-    [],
+    ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
+      measure({ available: layout.height }),
+    [measure],
   );
   const onHeaderLayout = useCallback(
-    ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
-      setMeasurements((value) =>
-        value.header === layout.height
-          ? value
-          : { ...value, header: layout.height },
-      );
-    },
-    [],
+    ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
+      measure({ header: layout.height }),
+    [measure],
   );
-  const onContentLayout = useCallback((content: number, complete: boolean) => {
-    setMeasurements((value) =>
-      value.content === content && value.complete === complete
-        ? value
-        : { ...value, content, complete },
-    );
-  }, []);
-  const onFirstRowHeightChange = useCallback((firstRow: number) => {
-    setMeasurements((value) =>
-      value.firstRow === firstRow ? value : { ...value, firstRow },
-    );
-  }, []);
+  const onContentLayout = useCallback(
+    (content: number, complete: boolean) => measure({ content, complete }),
+    [measure],
+  );
+  const onFirstRowHeightChange = useCallback(
+    (firstRow: number) => measure({ firstRow }),
+    [measure],
+  );
   /** How much the sheet gives up to fit above a keyboard this tall. */
   const keyboardShrink = useCallback((keyboardInset: number) => {
     const { options: latest, bounds: limits } = current.current;
