@@ -86,6 +86,13 @@ these rules:
 
 - Drive a user-facing change through `verify-justgo`. Read an API or data change
   back from the database or the response.
+- A UI change Anthony asks for while he checks the app on his phone goes to his
+  phone first. Run the mobile typecheck and the tests beside the changed files,
+  commit locally, and cherry-pick the commit into the worktree whose Metro
+  serves his dev build (port 8081) without restarting that Metro. Then tell him
+  to reload. Push, open the PR, run a Simulator or browser drive and start a
+  verifier only after he says go. Lint and formatting run before that push, as
+  [Choosing checks](#choosing-checks) asks, and CI runs the full suites.
 - Give each claim one verdict and name its surface. **Verified** means the check
   ran on the real surface and showed the claimed behavior. **Not verified** means
   it ran and showed something else. **Inconclusive** means it could not run or
@@ -329,8 +336,8 @@ works and updates this list.
   - Enforced by (test, written): `known-bugs.test.mjs`
 - Long or step-away runs keep a decision trail at `.local/decision-trails/<run>.tsv` and end with an audit and a separate review in `<run>.review.md`. A run writes only to its own trail and records other sessions' events there, never into another session's trail.
   - Enforced by (written): Nothing.
-- Hand work to another session with a brief that names the goal and points at the PRs and the decision trail (pstack's session-pickup playbook). Pause with pstack's pause-safely playbook: a `wip:` commit and a short resume note that points at the trail. A long coordinator hands itself off to a fresh session at a milestone, and multi-step browser walkthroughs run in their own short session, without waiting for Anthony to ask, as [Agent effort](#agent-effort) says. A main session at 150k context starts no more agents, and a subagent at 170k stops and returns a hand-over note.
-  - Enforced by (hook, test, written): `context-handoff.mjs`, with cases in `context-handoff-hook.test.mjs`. It allows the call when it cannot read the transcript. Choosing the milestone and the resume note are judgment calls.
+- Hand work to another session with a brief that names the goal and points at the PRs and the decision trail (pstack's session-pickup playbook). Pause with pstack's pause-safely playbook: a `wip:` commit and a short resume note that points at the trail. A long coordinator hands itself off to a fresh session at a milestone, and multi-step browser walkthroughs run in their own short session, without waiting for Anthony to ask, as [Agent effort](#agent-effort) says. A manager session at 150k context starts no more agents but verifiers, a builder session keeps starting agents and relies on auto-compaction, and a subagent at 170k stops and returns a hand-over note.
+  - Enforced by (hook, test, written): `context-handoff.mjs`, with cases in `context-handoff-hook.test.mjs`. It counts a main session as a manager once its transcript shows a `start_session` that is not an `own_initiative` card, or a `merge:pr` run without `--auto` or `--disable-auto`. It allows the call when it cannot read the transcript. Choosing the milestone and the resume note are judgment calls.
 - Verifiers run on Opus. A verifier whose PRs are all small by the `verify-batch.mjs` rule, where a sensitive file whose patch only rewords user-facing strings in mobile TypeScript does not count as sensitive, and a re-check of one named, docs- or tests-only, non-sensitive PR, run on Sonnet. Decision-trail reviews and non-sensitive audits run on Sonnet. Any other `Agent` helper keeps Sonnet only when its description starts with a routine kind (Research, Inventory, Docs pass, Docs-only, Lint fix, Format, Formatting fix, Copy change) or a pstack Sonnet role name, and other non-Opus models are rewritten to Opus. A hook failure blocks the call.
   - Enforced by (hook, test): The `PreToolUse` hook `verifier-model.mjs`, with `copy-only.mjs` for copy-only patches
 - Agents never set the `model` of a session they start. A session inherits its parent's model, and Anthony picks another one himself. A saved `preset` can carry a model, so start a session with a preset only when Anthony names it. A session on the Mac mini (the `Mac mini` SSH connection) starts inside its JustGO checkout, `/Users/anthony/Documents/apps/justgo` or a worktree in it, never the home folder, so JustGO's settings, hooks and compaction window load.
@@ -532,9 +539,13 @@ Agents work in pstack's Autopilot-full model, with these JustGO limits.
   verifiers, merges PRs or tracks a phase. A milestone is a merged PR stack, a
   finished phase step, or a decision made with its work handed out. Hand off at
   the first milestone after the session has compacted once or its context, from
-  `get_usage`, passes about 150k. Never hand off in the middle of a change, with
-  uncommitted work, or while Anthony waits on an answer from this session. To
-  hand off:
+  `get_usage`, passes about 150k. Past 150k, `context-handoff.mjs` denies a
+  manager every new agent but a verifier. A turn that another session's report
+  or an automated event started can only propose a session card, so a
+  coordinator past the limit hands off on Anthony's next message. A
+  single-task builder does not hand off: it keeps starting agents and relies on
+  auto-compaction. Never hand off in the middle of a change, with uncommitted
+  work, or while Anthony waits on an answer from this session. To hand off:
   1. Write a resume note of at most about 40 lines: the goal, what landed with
      PR links, open PRs and their verdict state, decisions and who made them,
      the sessions still running with their links, the next steps and the
