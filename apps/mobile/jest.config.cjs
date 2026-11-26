@@ -21,6 +21,12 @@ module.exports = {
       '<rootDir>/../../node_modules/expo-superwall/build/src/index.js',
     '^(\\.{1,2}/)+SuperwallExpoModule$':
       '<rootDir>/test-support/superwall-native.ts',
+    // Jest cannot load Reanimated 4's ESM build or its worklets runtime, and
+    // Expo Router's test mocks swap in `react-native-reanimated/mock`, which
+    // loads both. Every test gets a still-frame stub instead, unless it mocks
+    // Reanimated itself to drive an animation.
+    '^react-native-reanimated$': '<rootDir>/test-support/reanimated-entry.ts',
+    '^react-native-reanimated/mock$': '<rootDir>/test-support/reanimated.ts',
     '^(\\.{1,2}/.*)\\.js$': '$1',
     // Hoisted Expo Router tests must use this workspace's installed renderer.
     '^@testing-library/react-native$':
