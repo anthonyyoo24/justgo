@@ -1,16 +1,21 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import {
   Animated,
+  Easing,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
+  type PanResponderInstance,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -46,8 +51,8 @@ type Props = {
 /**
  * The boards' bottom sheet (W1S1L-VP2, Flow-O2-Sheet-phso): a scrim, then a
  * sheet with a rounded top, a grabber, a centered title and subtitle, and the
- * caller's content. Mount it to open it. A scrim tap, Escape, Android back
- * and the VoiceOver escape gesture close it.
+ * caller's content. Mount it to open it. A scrim tap, a drag down, Escape,
+ * Android back and the VoiceOver escape gesture close it.
  */
 export function BottomSheet(props: Props) {
   const insets = useSafeAreaInsets();
@@ -57,6 +62,7 @@ export function BottomSheet(props: Props) {
     offset,
     open,
     close: slideAway,
+    isClosing,
     backdropVisible,
   } = useSheetMotion(true, props.onClose, reduceMotion);
   // The keyboard leaves with the sheet, so no closing sheet keeps it up.
@@ -100,6 +106,7 @@ export function BottomSheet(props: Props) {
           offset={offset}
           onLayout={open}
           close={close}
+          isClosing={isClosing}
           bottomInset={insets.bottom}
         />
       </KeyboardAvoidingView>
@@ -117,6 +124,7 @@ function SheetPanel({
   offset,
   onLayout,
   close,
+  isClosing,
   bottomInset,
 }: Props & {
   testID: string;
@@ -124,6 +132,7 @@ function SheetPanel({
   offset: Animated.Value;
   onLayout: () => void;
   close: () => void;
+  isClosing: () => boolean;
   bottomInset: number;
 }) {
   const surface = useRef<ViewInstance>(null);
@@ -150,6 +159,12 @@ function SheetPanel({
     ];
     return () => subscriptions.forEach((subscription) => subscription.remove());
   }, [reduceMotion]);
+  const { attach, panHandlers } = useDragToClose(
+    offset,
+    close,
+    isClosing,
+    reduceMotion,
+  );
   return (
     <Animated.View
       ref={surface}
@@ -179,60 +194,145 @@ function SheetPanel({
           { borderColor: sheet.edge, borderTopWidth: sheet.edgeWidth },
         ]}
       />
-      <View
-        testID={`${testID}-grabber`}
-        aria-hidden
-        style={[styles.grabber, { backgroundColor: sheet.grabber }]}
-      />
-      {/*
-       * The keyboard leaves the panel only the space above it, which can be
-       * shorter than the content (the log sheet's chips wrap to three rows).
-       * The content then shrinks into that space and scrolls to its end, so
-       * the sheet's last button rises above the keyboard. Taps reach the
-       * content while the keyboard is up, and a tap on its empty area lowers
-       * the keyboard. A drag does not lower it: the scrim and the sheet's
-       * close do.
-       */}
-      <ScrollView
-        ref={scroll}
-        testID={`${testID}-scroll`}
-        style={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        alwaysBounceVertical={false}
-        onLayout={(event) => {
-          const height = event.nativeEvent.layout.height;
-          if (height < viewport.current)
-            scroll.current?.scrollToEnd({ animated: !reduceMotion });
-          viewport.current = height;
-        }}
-      >
-        {/*
-         * The boards keep 34 below the content, which a home indicator fills.
-         * The keyboard covers the indicator, so only a small gap stays then.
-         */}
+      {/* The drag sits inside the dialog so its escape stays its own. */}
+      <View ref={attach} {...panHandlers} style={styles.drag}>
         <View
-          testID={`${testID}-content`}
-          style={[
-            styles.content,
-            { paddingBottom: keyboardShown ? 16 : Math.max(34, bottomInset) },
-          ]}
+          testID={`${testID}-grabber`}
+          aria-hidden
+          style={[styles.grabber, { backgroundColor: sheet.grabber }]}
+        />
+        {/*
+         * The keyboard leaves the panel only the space above it, which can be
+         * shorter than the content (the log sheet's chips wrap to three rows).
+         * The content then shrinks into that space and scrolls to its end, so
+         * the sheet's last button rises above the keyboard. Taps reach the
+         * content while the keyboard is up, and a tap on its empty area lowers
+         * the keyboard. A drag does not lower it: the scrim and the sheet's
+         * close do.
+         */}
+        <ScrollView
+          ref={scroll}
+          testID={`${testID}-scroll`}
+          style={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          alwaysBounceVertical={false}
+          onLayout={(event) => {
+            const height = event.nativeEvent.layout.height;
+            if (height < viewport.current)
+              scroll.current?.scrollToEnd({ animated: !reduceMotion });
+            viewport.current = height;
+          }}
         >
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color: sheet.title }]}
+          {/*
+           * The boards keep 34 below the content, which a home indicator fills.
+           * The keyboard covers the indicator, so only a small gap stays then.
+           */}
+          <View
+            testID={`${testID}-content`}
+            style={[
+              styles.content,
+              { paddingBottom: keyboardShown ? 16 : Math.max(34, bottomInset) },
+            ]}
           >
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text style={[styles.subtitle, { color: sheet.subtitle }]}>
-              {subtitle}
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: sheet.title }]}
+            >
+              {title}
             </Text>
-          ) : null}
-          {typeof children === 'function' ? children({ close }) : children}
-        </View>
-      </ScrollView>
+            {subtitle ? (
+              <Text style={[styles.subtitle, { color: sheet.subtitle }]}>
+                {subtitle}
+              </Text>
+            ) : null}
+            {typeof children === 'function' ? children({ close }) : children}
+          </View>
+        </ScrollView>
+      </View>
     </Animated.View>
   );
+}
+
+/** A drag down this far, or a downward flick, closes the sheet. */
+export const dragCloseDistance = 80;
+const flickSpeed = 0.5;
+const dragStart = 6;
+
+/** True when a release at this drag closes the sheet rather than settling it back. */
+export function releaseCloses(dy: number, vy: number) {
+  return dy >= dragCloseDistance || (dy > dragStart && vy >= flickSpeed);
+}
+
+/**
+ * The sheet follows a downward drag that starts anywhere on it, so a tap on
+ * its content still reaches the content. A long enough drag or a flick
+ * closes it, and a short one settles it back (at once with Reduce Motion).
+ * Once the sheet is closing, a drag does nothing, so the slide away always
+ * finishes and calls `onClose`.
+ */
+function useDragToClose(
+  offset: Animated.Value,
+  close: () => void,
+  isClosing: () => boolean,
+  reduceMotion: boolean,
+) {
+  const latest = useRef({ close, isClosing, reduceMotion });
+  useLayoutEffect(() => {
+    latest.current = { close, isClosing, reduceMotion };
+  }, [close, isClosing, reduceMotion]);
+  // Built once the view mounts, so one responder keeps a drag's state.
+  const [responder, setResponder] = useState<PanResponderInstance | null>(null);
+  const attach = useCallback(
+    (view: ViewInstance | null) => {
+      if (view) setResponder((made) => made ?? dragResponder(offset, latest));
+    },
+    [offset],
+  );
+  return { attach, panHandlers: responder?.panHandlers ?? {} };
+}
+
+function dragResponder(
+  offset: Animated.Value,
+  latest: RefObject<{
+    close: () => void;
+    isClosing: () => boolean;
+    reduceMotion: boolean;
+  }>,
+) {
+  const closing = () => latest.current.isClosing();
+  const settle = () => {
+    if (closing()) return;
+    if (latest.current.reduceMotion) {
+      offset.setValue(0);
+      return;
+    }
+    Animated.timing(offset, {
+      toValue: 0,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  };
+  const downward = (dx: number, dy: number) =>
+    !closing() && dy > dragStart && dy > Math.abs(dx);
+  return PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, { dx, dy }) => downward(dx, dy),
+    onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) =>
+      downward(dx, dy),
+    onPanResponderGrant: () => {
+      if (!closing()) offset.stopAnimation();
+    },
+    onPanResponderMove: (_event, { dy }) => {
+      if (!closing()) offset.setValue(Math.max(0, dy));
+    },
+    onPanResponderRelease: (_event, { dy, vy }) => {
+      if (closing()) return;
+      if (releaseCloses(dy, vy)) latest.current.close();
+      else settle();
+    },
+    onPanResponderTerminate: settle,
+    onPanResponderTerminationRequest: () => false,
+  });
 }
 
 const styles = StyleSheet.create({
@@ -259,6 +359,7 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: 9,
   },
+  drag: { flexShrink: 1 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingTop: 18, paddingHorizontal: 24 },
   title: {

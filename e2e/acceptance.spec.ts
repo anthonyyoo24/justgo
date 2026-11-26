@@ -98,7 +98,7 @@ test('Welcome shows provider logos above Continue, opens direct documents and co
   await continueFromTerms(page);
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
@@ -136,7 +136,7 @@ test('Welcome shows provider logos above Continue, opens direct documents and co
   await page.reload();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
@@ -174,7 +174,7 @@ for (const provider of ['apple', 'google'] as const)
     await page.getByRole('button', { name, exact: true }).click();
     await expect(
       page.getByRole('button', {
-        name: "I'll do it, accept challenge",
+        name: 'Double tap to accept',
         exact: true,
       }),
     ).toBeVisible();

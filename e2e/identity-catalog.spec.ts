@@ -204,7 +204,7 @@ test('provider login, logout and a different account’s login keep one phone jo
   await page.reload();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
@@ -405,7 +405,7 @@ test('login switches show one active provider, link the other through sign-in to
   expect(linked.sessionId).not.toBe(account.sessionId);
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
