@@ -1,8 +1,8 @@
 // Only the exception/attachment boundaries are represented; this is not an iOS build.
-// Cocoa 9.29.0 SentryException.h declares type/value nullable (Swift String?).
+// Cocoa 9.29.3 SentryException.h declares type/value nullable (Swift String?).
 // Its Hint.attachments list is authoritative after beforeSendWithHint returns.
-// https://github.com/getsentry/sentry-cocoa/blob/9.29.0/Sources/Sentry/Public/SentryException.h
-// https://github.com/getsentry/sentry-cocoa/blob/9.29.0/Sources/Swift/Protocol/SentryHint.swift
+// https://github.com/getsentry/sentry-cocoa/blob/9.29.3/Sources/Sentry/Public/SentryException.h
+// https://github.com/getsentry/sentry-cocoa/blob/9.29.3/Sources/Swift/Protocol/SentryHint.swift
 final class Exception {
   var value: String?
   var type: String?
