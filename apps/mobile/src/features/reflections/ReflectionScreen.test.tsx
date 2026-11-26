@@ -108,7 +108,7 @@ it('replaces the missing-activity message with a working editor after a slow jou
   const screen = await render(<ReflectionScreen />);
   expect(
     screen.getByText(
-      'Open a completed challenge to add or edit its reflection.',
+      'Open a completed opener or approach to add or edit its reflection.',
     ),
   ).toBeTruthy();
   await act(async () => {
@@ -117,7 +117,7 @@ it('replaces the missing-activity message with a working editor after a slow jou
   });
   expect(
     screen.queryByText(
-      'Open a completed challenge to add or edit its reflection.',
+      'Open a completed opener or approach to add or edit its reflection.',
     ),
   ).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: 'A lot better' }));
@@ -128,6 +128,20 @@ it('replaces the missing-activity message with a working editor after a slow jou
   expect(mockRepository.getAttempt(uuid(1))?.reflection?.feeling).toBe(
     'a_lot_better',
   );
+});
+it('asks about the opener for a completed opener and about the approach for a logged one', async () => {
+  const screen = await render(<ReflectionScreen />);
+  expect(screen.getByText('Compared to before the opener.')).toBeTruthy();
+  await screen.unmount();
+  const read = mockRepository!.getAttempt.bind(mockRepository);
+  // A logged approach carries no challengeId once openers become optional.
+  jest.spyOn(mockRepository!, 'getAttempt').mockImplementation((id) => {
+    const attempt = read(id);
+    return attempt && { ...attempt, challengeId: undefined as never };
+  });
+  const logged = await render(<ReflectionScreen />);
+  expect(logged.getByText('Compared to before the approach.')).toBeTruthy();
+  expect(logged.getByRole('header', { name: 'How do you feel?' })).toBeTruthy();
 });
 it('opens a local reflection immediately and saves without HTTP gating', async () => {
   const screen = await render(<ReflectionScreen />);
@@ -231,7 +245,7 @@ it('handles missing local activity without a server lookup', async () => {
   const screen = await render(<ReflectionScreen />);
   expect(
     screen.getByText(
-      'Open a completed challenge to add or edit its reflection.',
+      'Open a completed opener or approach to add or edit its reflection.',
     ),
   ).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to Home' }));

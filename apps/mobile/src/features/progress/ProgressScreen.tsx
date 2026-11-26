@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useIsFocused } from 'expo-router';
 import { Text } from 'react-native';
 import { useActivityState } from '../../app-support/providers/AppProvider';
 import { SavingSheetSurface } from '../../app-support/saving/SavingFeedback';
@@ -23,6 +24,7 @@ export function ProgressScreen() {
 }
 function AccountProgress({ repository }: { repository: AccountRepository }) {
   const { state } = useActivityState();
+  const focused = useIsFocused();
   const currentMonth = state!.period.today.slice(0, 7);
   const [month, setMonth] = useState(currentMonth);
   const previousMonth = useRef(currentMonth);
@@ -71,6 +73,7 @@ function AccountProgress({ repository }: { repository: AccountRepository }) {
         days: calendar.days,
       }}
       selectedDate={selectedDate}
+      focused={focused}
       day={
         shownDay
           ? { ...shownDay, entries: shownDay.entries.map(displayEntry) }

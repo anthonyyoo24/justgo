@@ -89,10 +89,24 @@ beforeEach(() => {
   };
 });
 
+// A tap on the scrim, outside the dialog card.
+async function tapOutside(screen: Awaited<ReturnType<typeof render>>) {
+  await fireEvent(
+    screen.getByTestId('confirmation-scrim', { includeHiddenElements: true }),
+    'responderRelease',
+  );
+}
+
 it('shows two branded login switches while signed out without a separate guest or status section', async () => {
   mockState.collectionKind = 'account';
   mockState.linkedProviders = ['google']; // Retained metadata never implies a current login.
   const screen = await render(<RecoveryRoute />);
+  // Board U1NT keeps the title for screen readers only.
+  expect(screen.getByRole('header', { name: 'Account' })).toHaveStyle({
+    position: 'absolute',
+    width: 1,
+    height: 1,
+  });
   expect(screen.getByRole('header', { name: 'Login methods' })).toBeTruthy();
   for (const label of ['Apple', 'Google']) {
     expect(screen.getByRole('switch', { name: label })).toHaveProp(
@@ -225,6 +239,15 @@ it('opens logout in the shared modal, cancels without signing out and closes aft
   await fireEvent.press(dialog.getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByLabelText('Log out?')).toBeNull();
   expect(mockIdentity.signOut).not.toHaveBeenCalled();
+  // A tap outside the dialog does the same as Cancel.
+  await fireEvent.press(screen.getByRole('switch', { name: 'Apple' }));
+  await tapOutside(screen);
+  expect(screen.queryByLabelText('Log out?')).toBeNull();
+  expect(mockIdentity.signOut).not.toHaveBeenCalled();
+  expect(screen.getByRole('switch', { name: 'Apple' })).toHaveProp(
+    'accessibilityState',
+    expect.objectContaining({ checked: true }),
+  );
   await fireEvent.press(screen.getByRole('switch', { name: 'Apple' }));
   dialog = within(screen.getByLabelText('Log out?'));
   await act(
@@ -265,6 +288,8 @@ it('holds the modal and disables repeated logout and cancellation while logout i
   expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   await fireEvent.press(dialog.getByRole('button', { name: 'Log out' }));
   await fireEvent.press(dialog.getByRole('button', { name: 'Cancel' }));
+  await tapOutside(screen);
+  expect(screen.getByLabelText('Log out?')).toBeTruthy();
   expect(mockIdentity.signOut).toHaveBeenCalledTimes(1);
   await act(async () => finish());
   expect(screen.queryByLabelText('Log out?')).toBeNull();
@@ -416,6 +441,32 @@ it('opens account deletion directly in the shared modal and cancels without navi
   expect(screen.queryByLabelText('Delete your account?')).toBeNull();
   expect(screen.getByRole('button', { name: 'Delete account' })).toBeEnabled();
   expect(mockIdentity.deleteAccount).not.toHaveBeenCalled();
+  // A tap outside the dialog does the same as Cancel.
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+  await tapOutside(screen);
+  expect(screen.queryByLabelText('Delete your account?')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Delete account' })).toBeEnabled();
+  expect(mockIdentity.deleteAccount).not.toHaveBeenCalled();
+  expect(mockRouter.push).not.toHaveBeenCalled();
+});
+
+it('keeps the Delete dialog open on a tap outside while deletion is in flight', async () => {
+  mockState.account = { userId: 'owner' };
+  let finish = () => {};
+  mockIdentity.deleteAccount.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const screen = await render(<RecoveryRoute />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+  const dialog = within(screen.getByLabelText('Delete your account?'));
+  await fireEvent.press(dialog.getByRole('button', { name: 'Delete' }));
+  await tapOutside(screen);
+  expect(screen.getByLabelText('Delete your account?')).toBeTruthy();
+  expect(mockIdentity.deleteAccount).toHaveBeenCalledTimes(1);
+  await act(async () => finish());
 });
 
 it('confirms deletion from Account and keeps a failure inside its modal', async () => {
@@ -451,6 +502,11 @@ it('keeps a pending deletion available after the authenticated account is cleare
   expect(screen.queryByRole('button', { name: 'Retry connection' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
   expect(screen.getByRole('switch', { name: 'Apple' })).toBeDisabled();
+  // A tap outside leaves the unfinished deletion just as Cancel did.
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+  await tapOutside(screen);
+  expect(screen.queryByLabelText('Delete your account?')).toBeNull();
+  expect(mockIdentity.retry).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
   dialog = within(screen.getByLabelText('Delete your account?'));
   await act(

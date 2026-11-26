@@ -1,4 +1,9 @@
-import { progressCalendar, progressDay, progressMetrics } from './progress';
+import {
+  lastVenue,
+  progressCalendar,
+  progressDay,
+  progressMetrics,
+} from './progress';
 import { AccountRepository } from '../repository';
 import { journalEntry } from '../private-journal';
 import {
@@ -10,6 +15,7 @@ import {
   zone,
   uuid,
   attempt,
+  loggedInput,
 } from '../../../../test-support/journal';
 const repositories: AccountRepository[] = [];
 async function setup(storage = new MemoryStorage()) {
@@ -142,4 +148,17 @@ it('shows the newest private writing on its day and counts only completions', as
     entries: [expect.objectContaining({ id: uuid(2) })],
   });
   expect(progressMetrics(repo.store.getState()).totalReps).toBe(1);
+});
+it('names the place of the latest completion, opener or logged approach', async () => {
+  const { repo } = await setup();
+  expect(lastVenue(repo.store.getState())).toBeNull();
+  await repo.complete({ ...loggedInput(1), venue: 'park' });
+  await repo.complete(on(2, '2026-10-04'), card);
+  expect(lastVenue(repo.store.getState())).toBe('park');
+  await repo.complete({ ...loggedInput(3), venue: 'cafe' });
+  await repo.complete(
+    { ...input(4), startedAt: `${today}T15:00:00.000Z` },
+    card,
+  );
+  expect(lastVenue(repo.store.getState())).toBe(card.venue);
 });

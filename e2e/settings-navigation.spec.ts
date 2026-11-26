@@ -25,9 +25,9 @@ test('Settings keeps its title and Back button fixed while scrolling to the last
     initialTitle.y + initialTitle.height,
     initialBack.y + initialBack.height,
   );
-  // Board S1 puts the first group label 22pt under the 24pt header row, which
-  // is 12pt under the Back button's 44pt touch target.
-  expect(Math.abs(initialSection.y - headerBottom - 12)).toBeLessThanOrEqual(1);
+  // Board S1NT draws no title and puts the first group label 10pt under the
+  // 24pt header row, which is the bottom of the Back button's 44pt touch target.
+  expect(Math.abs(initialSection.y - headerBottom)).toBeLessThanOrEqual(1);
   const lastRow = page.getByRole('button', {
     name: 'Terms of use',
     exact: true,

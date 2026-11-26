@@ -1,7 +1,6 @@
 import {
   useCallback,
   useContext,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -30,14 +29,8 @@ import {
   SafeAreaView,
   SafeAreaInsetsContext,
 } from 'react-native-safe-area-context';
-import Svg, {
-  Defs,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Rect,
-  Stop,
-} from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
+import { SheetMaterial } from '../../../components/sheets/SheetMaterial';
 import type { ProgressEntry } from '../types';
 import { fontFamilies, spacing, typography } from '../../../theme/tokens';
 import { useTheme } from '../../../platform/appearance/appearance';
@@ -50,7 +43,6 @@ import {
 } from './useDayReflectionKeyboard';
 import { useDaySheetDrag } from './sheet-motion/useDaySheetDrag';
 import { DaySheetHandle } from './sheet-motion/DaySheetHandle';
-import { stopPaint } from '../../../theme/stop-paint';
 export type ProgressDay = {
   date: string;
   totalReps: number | null;
@@ -86,49 +78,6 @@ function DisconnectedPlugs() {
       resizeMode="contain"
       aria-hidden
     />
-  );
-}
-
-/** The board's fill and the soft peach glow near the top edge. */
-function SheetMaterial() {
-  const { colors } = useTheme();
-  const id = useId().replace(/:/g, '');
-  const { fill, glow } = colors.groundSheet;
-  return (
-    <View
-      testID="day-sheet-material"
-      aria-hidden
-      pointerEvents="none"
-      style={styles.material}
-    >
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={`fill-${id}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" {...stopPaint(fill[0])} />
-            <Stop offset="1" {...stopPaint(fill[1])} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#fill-${id})`} />
-      </Svg>
-      {/* The box carries the board's offsets, so the glow centers on the
-          sheet. A sized Svg would keep the sheet's width and sit 40 left. */}
-      <View testID="day-sheet-glow" style={styles.glow}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <RadialGradient id={`glow-${id}`} cx="50%" cy="50%" r="50%">
-              {glow.map((stop) => (
-                <Stop
-                  key={stop.offset}
-                  offset={stop.offset}
-                  {...stopPaint(stop.color)}
-                />
-              ))}
-            </RadialGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#glow-${id})`} />
-        </Svg>
-      </View>
-    </View>
   );
 }
 
@@ -194,6 +143,21 @@ export function DaySheet({
   paginationKey?: string | null | undefined;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
+  // Boards D2E and D2EC hide every venue badge while a rep is edited. The rep
+  // that leaves edit keeps them hidden until its panel settles, so the badges
+  // return as the collapse ends instead of popping in partway through it.
+  const [seenEdit, setSeenEdit] = useState({ date, id: editingId ?? null });
+  const [leavingEdit, setLeavingEdit] = useState<string | null>(null);
+  if (seenEdit.date !== date || seenEdit.id !== (editingId ?? null)) {
+    setLeavingEdit(seenEdit.date === date && !editingId ? seenEdit.id : null);
+    setSeenEdit({ date, id: editingId ?? null });
+  }
+  // A rep that leaves the list can never settle, so it stops holding them.
+  const venueHidden =
+    !!editingId ||
+    (leavingEdit !== null &&
+      !!day?.entries.some((entry) => entry.attemptId === leavingEdit));
+  const finishLeavingEdit = useCallback(() => setLeavingEdit(null), []);
   const actions = useRef({ beforeClose, onEditReflection });
   useLayoutEffect(() => {
     actions.current = { beforeClose, onEditReflection };
@@ -289,8 +253,12 @@ export function DaySheet({
         onEdit={canEdit ? editEntry : undefined}
         editor={editingId === entry.attemptId ? visibleEditor : undefined}
         editing={editingId === entry.attemptId}
+        showVenue={!venueHidden}
         onEditorOpened={
           editingId === entry.attemptId ? editorOpened : undefined
+        }
+        onDetailsSettled={
+          leavingEdit === entry.attemptId ? finishLeavingEdit : undefined
         }
         onToggle={toggleEntry}
         onSummaryHeightChange={index === 0 ? onFirstRowHeightChange : undefined}
@@ -301,6 +269,9 @@ export function DaySheet({
       hasMore,
       expanded,
       editingId,
+      venueHidden,
+      leavingEdit,
+      finishLeavingEdit,
       reduceMotion,
       canEdit,
       editEntry,
@@ -359,7 +330,11 @@ export function DaySheet({
                 },
               ]}
             >
-              <SheetMaterial />
+              <SheetMaterial
+                fill={colors.groundSheet.fill}
+                glow={colors.groundSheet.glow}
+                testID="day-sheet"
+              />
               {/* The edge draws over the panel so it adds no layout height. */}
               <View
                 testID="day-sheet-edge"
@@ -621,18 +596,6 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     minHeight: 0,
   },
-  material: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    overflow: 'hidden',
-  },
-  // The board's glow box: 40 past each side, 90 above the edge, 260 tall.
-  glow: { position: 'absolute', top: -90, left: -40, right: -40, height: 260 },
   edge: {
     position: 'absolute',
     top: 0,

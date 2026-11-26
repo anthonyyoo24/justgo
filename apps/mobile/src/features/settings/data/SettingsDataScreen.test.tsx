@@ -157,7 +157,12 @@ beforeEach(() => {
 
 it('shows only the requested data controls without extra journal sections', async () => {
   const screen = await render(<SettingsDataScreen />);
-  expect(screen.getByRole('header', { name: 'Data' })).toBeTruthy();
+  // Board V1NT keeps the title for screen readers only.
+  expect(screen.getByRole('header', { name: 'Data' })).toHaveStyle({
+    position: 'absolute',
+    width: 1,
+    height: 1,
+  });
   expect(screen.getByRole('switch', { name: 'iCloud Sync' })).toBeTruthy();
   for (const label of ['Export data', 'Import data', 'Delete all my data'])
     expect(screen.getByRole('button', { name: label })).toBeTruthy();
@@ -294,12 +299,12 @@ it.each(['blur', 'owner'] as const)(
 const deletionCopy = {
   guest: {
     confirmation:
-      'Your challenge history, feelings and reflections on this phone and in associated iCloud copies will be deleted. Backup files you saved remain. This cannot be undone.',
+      'Your opener history, feelings and reflections on this phone and in associated iCloud copies will be deleted. Backup files you saved remain. This cannot be undone.',
     result: 'All saved data was deleted. Backup files you saved were kept.',
   },
   account: {
     confirmation:
-      'Your challenge history, feelings and reflections on this phone, in your JustGO account and in associated iCloud copies will be deleted. Your account, login methods and downloaded files remain. This cannot be undone.',
+      'Your opener history, feelings and reflections on this phone, in your JustGO account and in associated iCloud copies will be deleted. Your account, login methods and downloaded files remain. This cannot be undone.',
     result:
       'All saved data was deleted. Your account and downloaded files were kept.',
   },
@@ -357,9 +362,9 @@ it('shows durable unfinished deletion on reopening and resumes it while import r
   expect(mockActivity.importData).not.toHaveBeenCalled();
 });
 
-it('uses the shared modal and cancels safely through its button or native dismissal', async () => {
+it('uses the shared modal and cancels safely through its button, native dismissal or a tap outside', async () => {
   const screen = await render(<SettingsDataScreen />);
-  for (const dismiss of ['button', 'native'] as const) {
+  for (const dismiss of ['button', 'native', 'outside'] as const) {
     await fireEvent.press(
       screen.getByRole('button', { name: 'Delete all my data' }),
     );
@@ -375,6 +380,13 @@ it('uses the shared modal and cancels safely through its button or native dismis
       jest.mocked(ConfirmationModal).mock.lastCall![0].onConfirm;
     if (dismiss === 'button')
       await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    else if (dismiss === 'outside')
+      await fireEvent(
+        screen.getByTestId('confirmation-scrim', {
+          includeHiddenElements: true,
+        }),
+        'responderRelease',
+      );
     else
       await act(() =>
         screen.container
@@ -418,6 +430,10 @@ it('keeps deletion errors inside the modal and retries without overlapping delet
     screen.container
       .queryAll((node) => node.type === 'Modal')[0]!
       .props.onRequestClose(),
+  );
+  await fireEvent(
+    screen.getByTestId('confirmation-scrim', { includeHiddenElements: true }),
+    'responderRelease',
   );
   expect(screen.getByLabelText('Delete all saved data?')).toBeTruthy();
   await act(async () => deletion.resolve());

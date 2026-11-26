@@ -42,5 +42,5 @@ export function weekDayLabel(day: WeekDay) {
   if (day.today)
     return day.done ? `${name}, today, went out` : `${name}, today`;
   if (day.future) return name;
-  return day.done ? `${name}, went out` : `${name}, no challenge`;
+  return day.done ? `${name}, went out` : `${name}, no opener`;
 }

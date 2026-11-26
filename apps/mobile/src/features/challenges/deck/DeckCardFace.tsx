@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Venue } from '@justgo/contracts';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
-import { VenueIcon } from './VenueIcon';
+import { VenueIcon } from '../../../components/VenueIcon';
 
 /** The one-color deck card face from boards A5 and A6. */
 export function DeckCardFace({

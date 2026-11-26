@@ -39,6 +39,7 @@ export function ProgressView({
   updatingMonth = false,
   error = false,
   selectedDate,
+  focused,
   day,
   dayLoading = false,
   dayError = false,
@@ -81,6 +82,7 @@ export function ProgressView({
         updatingMonth={updatingMonth}
         error={error}
         selectedDate={selectedDate}
+        focused={focused ?? true}
         onMonth={onMonth}
         onOpenDay={onOpenDay}
         onRetryMonth={onRetryMonth}

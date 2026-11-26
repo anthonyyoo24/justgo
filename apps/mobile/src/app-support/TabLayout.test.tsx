@@ -1,66 +1,59 @@
-import { render } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
-import { Dimensions, StyleSheet } from 'react-native';
-import { Tabs } from 'expo-router/js-tabs';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  BottomTabBarHeightCallbackContext,
+  Tabs,
+  type BottomTabBarProps,
+} from 'expo-router/js-tabs';
 import TabLayout from '../app/(tabs)/_layout';
 import { AppearanceContext } from '../platform/appearance/appearance';
 import { themes } from '../theme/palettes';
 
 jest.mock('expo-router/js-tabs', () => {
+  const actual = jest.requireActual<typeof import('expo-router/js-tabs')>(
+    'expo-router/js-tabs',
+  );
   const Tabs = Object.assign(
     jest.fn(({ children }: { children: ReactNode }) => children),
     { Screen: jest.fn(() => null) },
   );
-  return { Tabs };
+  return {
+    Tabs,
+    BottomTabBarHeightCallbackContext: actual.BottomTabBarHeightCallbackContext,
+    BottomTabBarHeightContext: actual.BottomTabBarHeightContext,
+  };
 });
-jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: jest.fn(),
-}));
+// The sheet reads the account's journal, which this test does not mount.
+jest.mock('../features/approaches/LogApproachSheet', () => {
+  const { Text } =
+    jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    LogApproachSheet: ({ onClose }: { onClose: () => void }) => (
+      <Text testID="log-sheet-stand-in" onPress={onClose}>
+        Log sheet
+      </Text>
+    ),
+  };
+});
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../test-support/svg'),
 );
 
-type ScreenOptions = {
-  tabBarActiveTintColor: string;
-  tabBarInactiveTintColor: string;
-  tabBarLabelPosition: string;
-  tabBarLabel: (props: {
-    focused: boolean;
-    color: string;
-    children: string;
-  }) => ReactElement;
-  tabBarStyle: {
-    backgroundColor: string;
-    height: number;
-    paddingTop: number;
-    paddingBottom: number;
-    paddingHorizontal: number;
+type LayoutProps = {
+  tabBar: (props: BottomTabBarProps) => ReactElement;
+  screenOptions: {
+    headerShown: boolean;
+    sceneStyle: { backgroundColor: string };
   };
-  tabBarIconStyle: object;
-  sceneStyle: { backgroundColor: string };
 };
-type TabIcon = (props: { color: string; focused: boolean }) => ReactElement;
 
-function lastOptions() {
-  return (Tabs as unknown as jest.Mock).mock.lastCall?.[0]
-    .screenOptions as ScreenOptions;
+function layoutProps() {
+  return (Tabs as unknown as jest.Mock).mock.lastCall?.[0] as LayoutProps;
 }
-function screenOptions(name: string) {
+function screens() {
   return (Tabs.Screen as unknown as jest.Mock).mock.calls
-    .map(
-      ([props]) =>
-        props as {
-          name: string;
-          options: {
-            tabBarIcon: TabIcon;
-            tabBarAccessibilityLabel: string;
-            title: string;
-          };
-        },
-    )
-    .filter((props) => props.name === name)
-    .at(-1)!.options;
+    .slice(-2)
+    .map(([props]) => props as { name: string; options: { title: string } });
 }
 function inTheme(appearance: 'dark' | 'light', ui: ReactElement) {
   return (
@@ -78,112 +71,116 @@ function inTheme(appearance: 'dark' | 'light', ui: ReactElement) {
   );
 }
 
-// The label grows with the user's text size up to 1.3 times, and the bar grows
-// with it.
-const labelScale = Math.min(Dimensions.get('window').fontScale, 1.3);
+function navigator(index: number, defaultPrevented = false) {
+  const emit = jest.fn(() => ({ defaultPrevented }));
+  const navigateToTab = jest.fn();
+  const props = {
+    state: {
+      index,
+      routes: [
+        { key: 'index-key', name: 'index' },
+        { key: 'progress-key', name: 'progress' },
+      ],
+    },
+    descriptors: {},
+    emitter: { emit },
+    navigateToTab,
+    insets: { top: 0, right: 0, bottom: 34, left: 0 },
+  } as unknown as BottomTabBarProps;
+  return { props, emit, navigateToTab };
+}
 
-// Boards A5 and A6 draw a 92 point bar on a phone with a 34 point home
-// indicator: the icon 12 below the top edge and the label under it.
-it.each([
-  { bottom: 0, height: 52.5, paddingBottom: 8 },
-  { bottom: 34, height: 76.5, paddingBottom: 32 },
-])(
-  'places the icon 12 below the bar top and the label under it with bottom inset $bottom',
-  async ({ bottom, height, paddingBottom }) => {
-    jest.mocked(useSafeAreaInsets).mockReturnValue({
-      bottom,
-      top: 0,
-      left: 0,
-      right: 0,
+async function drawBar(
+  appearance: 'dark' | 'light',
+  index: number,
+  defaultPrevented = false,
+) {
+  await render(inTheme(appearance, <TabLayout />));
+  const nav = navigator(index, defaultPrevented);
+  const onHeightChange = jest.fn();
+  const screen = await render(
+    inTheme(
+      appearance,
+      <BottomTabBarHeightCallbackContext.Provider value={onHeightChange}>
+        {layoutProps().tabBar(nav.props)}
+      </BottomTabBarHeightCallbackContext.Provider>,
+    ),
+  );
+  return { screen, onHeightChange, ...nav };
+}
+
+it.each(['dark', 'light'] as const)(
+  'names the tabs Openers and Progress and paints the %s scenes',
+  async (appearance) => {
+    await render(inTheme(appearance, <TabLayout />));
+    expect(layoutProps().screenOptions).toMatchObject({
+      headerShown: false,
+      sceneStyle: { backgroundColor: themes[appearance].colors.background },
     });
-    await render(<TabLayout />);
-    const options = lastOptions();
-    expect(options.tabBarStyle).toMatchObject({
-      height: height + 16 * labelScale,
-      paddingTop: 7,
-      paddingBottom,
-    });
-    expect(options.tabBarIconStyle).toEqual({ width: 28, height: 28 });
-    expect(options.tabBarLabelPosition).toBe('below-icon');
-    expect(options.sceneStyle.backgroundColor).toBe(
-      themes.dark.colors.background,
+    expect(screens().map(({ name, options }) => [name, options.title])).toEqual(
+      [
+        ['index', 'Openers'],
+        ['progress', 'Progress'],
+      ],
     );
   },
 );
 
-it('centers the two tabs 139 points apart on any width', async () => {
-  jest.mocked(useSafeAreaInsets).mockReturnValue({
-    bottom: 0,
-    top: 0,
-    left: 0,
-    right: 0,
-  });
-  await render(<TabLayout />);
-  // The test window is 750 wide.
-  expect(lastOptions().tabBarStyle.paddingHorizontal).toBe((750 - 278) / 2);
+it('replaces the stock bar with the floating pill, which reports the space it covers', async () => {
+  const { screen, onHeightChange } = await drawBar('dark', 0);
+  expect(screen.getByTestId('floating-tab-bar-pill')).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Openers' })).toBeSelected();
+  expect(screen.getByRole('tab', { name: 'Progress' })).not.toBeSelected();
+  expect(screen.getByRole('button', { name: 'Log an approach' })).toBeTruthy();
+  expect(onHeightChange).toHaveBeenLastCalledWith(94);
 });
 
-it.each([
-  {
-    appearance: 'dark' as const,
-    bar: '#0B2133',
-    active: '#F9EFE8',
-    inactive: 'rgba(249, 239, 232, 0.5)',
-  },
-  {
-    appearance: 'light' as const,
-    bar: '#142F46',
-    active: '#F9EFE8',
-    inactive: 'rgba(249, 239, 232, 0.5)',
-  },
-])(
-  'labels the $appearance tabs with board colors, bold when selected, and keeps their names',
-  async ({ appearance, bar, active, inactive }) => {
-    jest.mocked(useSafeAreaInsets).mockReturnValue({
-      bottom: 0,
-      top: 0,
-      left: 0,
-      right: 0,
-    });
-    await render(inTheme(appearance, <TabLayout />));
-    const options = lastOptions();
-    expect(options.tabBarStyle.backgroundColor).toBe(bar);
-    expect(options.tabBarActiveTintColor).toBe(active);
-    expect(options.tabBarInactiveTintColor).toBe(inactive);
+it('opens the log sheet from the "+" and drops it when the sheet closes', async () => {
+  // The bar renders beside the layout, from the props the layout gave Tabs.
+  const Bar = () => layoutProps().tabBar(navigator(0).props);
+  await render(
+    inTheme(
+      'dark',
+      <>
+        <TabLayout />
+        <Bar />
+      </>,
+    ),
+  );
+  expect(screen.queryByTestId('log-sheet-stand-in')).toBeNull();
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Log an approach' }),
+  );
+  expect(screen.getByTestId('log-sheet-stand-in')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('log-sheet-stand-in'));
+  expect(screen.queryByTestId('log-sheet-stand-in')).toBeNull();
+});
 
-    const label = (focused: boolean) =>
-      render(
-        options.tabBarLabel({
-          focused,
-          color: focused ? active : inactive,
-          children: 'Progress',
-        }),
-      );
-    const selected = await label(true);
-    expect(
-      StyleSheet.flatten(selected.getByText('Progress').props.style),
-    ).toMatchObject({
-      color: active,
-      fontFamily: 'Inter_700Bold',
-      fontSize: 13 * labelScale,
-      letterSpacing: 0.1,
-    });
-    const unselected = await label(false);
-    expect(
-      StyleSheet.flatten(unselected.getByText('Progress').props.style),
-    ).toMatchObject({ color: inactive, fontFamily: 'Inter_500Medium' });
+it('emits tabPress and moves to an unselected tab', async () => {
+  const { screen, emit, navigateToTab } = await drawBar('light', 1);
+  expect(screen.getByRole('tab', { name: 'Progress' })).toBeSelected();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Openers' }));
+  expect(emit).toHaveBeenCalledWith({
+    type: 'tabPress',
+    target: 'index-key',
+    canPreventDefault: true,
+  });
+  expect(navigateToTab).toHaveBeenCalledWith('index-key');
 
-    const home = screenOptions('index');
-    expect(home.title).toBe('Home');
-    expect(home.tabBarAccessibilityLabel).toBe('Home');
-    expect(screenOptions('progress').tabBarAccessibilityLabel).toBe('Progress');
-    // The selected Challenges card cuts its check out in the bar color.
-    const icon = await render(
-      home.tabBarIcon({ color: active, focused: true }),
-    );
-    expect(
-      icon.container.queryAll((node) => node.type === 'Path').at(-1)!.props
-        .stroke,
-    ).toBe(bar);
-  },
-);
+  navigateToTab.mockClear();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Progress' }));
+  expect(navigateToTab).not.toHaveBeenCalled();
+  await act(() =>
+    fireEvent(screen.getByRole('tab', { name: 'Progress' }), 'longPress'),
+  );
+  expect(emit).toHaveBeenLastCalledWith({
+    type: 'tabLongPress',
+    target: 'progress-key',
+  });
+});
+
+it('stays put when a listener prevents the tab press', async () => {
+  const { screen, navigateToTab } = await drawBar('dark', 0, true);
+  await fireEvent.press(screen.getByRole('tab', { name: 'Progress' }));
+  expect(navigateToTab).not.toHaveBeenCalled();
+});

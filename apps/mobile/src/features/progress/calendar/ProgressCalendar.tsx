@@ -7,7 +7,6 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import Svg, {
   Circle,
@@ -18,8 +17,6 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import type { ProgressDisplay as ProgressResponse } from '../types';
-import { ScreenHeader } from '../../../components/ScreenHeader';
-import { challengeScale } from '../../challenges/challenge-design';
 import { useTheme } from '../../../platform/appearance/appearance';
 import {
   themes,
@@ -30,6 +27,10 @@ import { colors as palette, fontFamilies, layout } from '../../../theme/tokens';
 import { ProgressSkeleton, useProgressShimmer } from './ProgressSkeleton';
 import { calendarCells, dayLabel, monthLabel } from '../calendar-dates';
 import { stopPaint } from '../../../theme/stop-paint';
+import { useFloatingTabBarSpace } from '../../../components/FloatingTabBar';
+import { SettingsGearCorner } from '../../../components/SettingsGear';
+import { DAY, StreakBand } from './StreakBand';
+import { streakBands } from './streak-bands';
 export type ProgressCalendarProps = {
   month: string;
   journalDates?: string[] | undefined;
@@ -42,6 +43,8 @@ export type ProgressCalendarProps = {
   summaryError?: boolean;
   waitingForSync?: boolean;
   selectedDate: string | null;
+  /** False while another tab covers the screen, so a run that changes there jumps to its new length. */
+  focused?: boolean;
   onMonth: (offset: number) => void;
   onOpenDay: (date: string) => void;
   onRetryMonth?: (() => void) | undefined;
@@ -65,14 +68,14 @@ export function ProgressCalendar({
   summaryError = false,
   waitingForSync = false,
   selectedDate,
+  focused = true,
   onMonth,
   onOpenDay,
   onRetryMonth,
 }: ProgressCalendarProps) {
-  const { width } = useWindowDimensions();
   const { appearance, colors } = useTheme();
   const styles = stylesFor[appearance];
-  const headerScale = challengeScale(width);
+  const tabBarSpace = useFloatingTabBarSpace();
   const cells = useMemo(() => calendarCells(month), [month]);
   const calendarAvailable = data?.days !== undefined;
   const summaryIsLoading = summaryLoading && !waitingForSync;
@@ -88,17 +91,19 @@ export function ProgressCalendar({
     [data],
   );
   const streak = data?.currentStreak ?? null;
+  const isActive = (date: string) =>
+    (calendarAvailable && (counts.get(date) ?? 0) > 0) ||
+    (journalDates?.includes(date) ?? false);
+  const bands = skeletonLoading ? [] : streakBands(cells, isActive);
 
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
-      <View style={styles.content}>
-        <View
-          style={[
-            styles.header,
-            { width: Math.min(width, 384) - 28 * headerScale },
-          ]}
-        >
-          <ScreenHeader title="Progress" scale={headerScale} />
+      <View
+        testID="progress-calendar-content"
+        style={[styles.content, { paddingBottom: 32 + tabBarSpace }]}
+      >
+        <View style={styles.hiddenHeading}>
+          <Text accessibilityRole="header">Progress</Text>
         </View>
         <View
           testID="progress-calendar-card"
@@ -110,7 +115,9 @@ export function ProgressCalendar({
           <View testID="progress-streak" style={styles.streak}>
             <Text style={styles.streakLabel}>Current streak</Text>
             <View style={styles.streakValueRow}>
-              <Flame />
+              <View testID="progress-flame" style={styles.flame}>
+                <Flame />
+              </View>
               {summaryIsLoading ? (
                 <View>
                   <Text
@@ -203,7 +210,7 @@ export function ProgressCalendar({
                 <>
                   <Text accessibilityRole="alert" style={styles.stateText}>
                     {connectionRequired
-                      ? 'You’re offline. Saved journal entries are available; connect to refresh challenge counts.'
+                      ? 'You’re offline. Saved journal entries are available; connect to refresh Opener counts.'
                       : 'We couldn’t load your progress.'}
                   </Text>
                   {!connectionRequired && (
@@ -243,6 +250,9 @@ export function ProgressCalendar({
                 styles.unavailableCalendar,
             ]}
           >
+            {bands.map((band) => (
+              <StreakBand key={band.start} band={band} visible={focused} />
+            ))}
             {cells.map((date, index) => {
               if (skeletonLoading)
                 return (
@@ -258,7 +268,7 @@ export function ProgressCalendar({
                 return <View key={`gap-${index}`} style={styles.cell} />;
               const count = counts.get(date) ?? 0;
               const journalSaved = journalDates?.includes(date) ?? false;
-              const active = (calendarAvailable && count > 0) || journalSaved;
+              const active = isActive(date);
               const today = date === data?.today;
               const selected = date === selectedDate;
               const future = !data || date > data.today;
@@ -286,8 +296,8 @@ export function ProgressCalendar({
                     onPress={() => onOpenDay(date)}
                     style={[
                       styles.day,
-                      active && styles.activeDay,
                       today && styles.today,
+                      today && !active && styles.todayAlone,
                     ]}
                   >
                     {today && <TodayFill />}
@@ -304,7 +314,10 @@ export function ProgressCalendar({
                       {Number(date.slice(-2))}
                     </Text>
                     {active && count > 0 && (
-                      <View testID={`rep-badge-${date}`} style={styles.badge}>
+                      <View
+                        testID={`rep-badge-${date}`}
+                        style={[styles.badge, today && styles.todayBadge]}
+                      >
                         <Text style={styles.badgeText}>{count}</Text>
                       </View>
                     )}
@@ -375,28 +388,34 @@ export function ProgressCalendar({
         {(calendarAvailable || skeletonLoading) && (
           <Text style={styles.instruction}>
             {skeletonLoading
-              ? 'Tap an active day to see your challenges'
+              ? 'Tap an active day to see your Openers'
               : data!.totalReps === 0
-                ? 'Your first completed challenge will appear here.'
+                ? 'Your first completed Opener will appear here.'
                 : data!.monthlyReps
-                  ? 'Tap an active day to see your challenges'
-                  : 'No completed challenges this month yet.'}
+                  ? 'Tap an active day to see your Openers'
+                  : 'No completed Openers this month yet.'}
           </Text>
         )}
       </View>
+      {/* After the content so VoiceOver reads the heading first. */}
+      <SettingsGearCorner testID="progress-settings" />
     </ScrollView>
   );
 }
 type Styles = (typeof stylesFor)[Appearance];
+// Board P1B-S6 lets the 68pt flame reach 8pt past its 40pt box, toward the
+// number. Web flex would otherwise shrink the svg to the box.
+const flameGlyph = { flexShrink: 0, marginVertical: -5, marginRight: -8 };
 function Flame() {
   const gradient = `progress-flame-${useId().replace(/:/g, '')}`;
   return (
     <Svg
-      width={40}
-      height={40}
+      width={68}
+      height={68}
       viewBox="0 0 24 24"
       testID="progress-metric-icon-streak"
       aria-hidden
+      style={flameGlyph}
     >
       <Defs>
         <LinearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
@@ -554,7 +573,6 @@ function TodayFill() {
   );
 }
 
-const DAY = 38;
 const todayFillPosition = { position: 'absolute', top: 0, left: 0 } as const;
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
@@ -563,16 +581,29 @@ const createStyles = (colors: ThemeColors) =>
       width: '100%',
       maxWidth: layout.maxContentWidth,
       paddingHorizontal: 20,
-      paddingBottom: 32,
     },
-    header: { alignSelf: 'center', paddingTop: 4 },
+    // Board P1B-S6FNT keeps the title for screen readers only.
+    hiddenHeading: {
+      position: 'absolute',
+      width: 1,
+      height: 1,
+      overflow: 'hidden',
+    },
     streak: {
       flexDirection: 'column-reverse',
       alignItems: 'center',
-      marginTop: 2,
+      marginTop: 22,
     },
     streakValueRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    flame: {
+      width: 40,
+      height: 58,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+    },
     streakValue: {
+      left: -4,
       fontFamily: fontFamilies.display,
       fontWeight: '700',
       fontSize: 58,
@@ -619,8 +650,8 @@ const createStyles = (colors: ThemeColors) =>
     metricValue: {
       fontFamily: fontFamilies.display,
       fontWeight: '700',
-      fontSize: 22,
-      lineHeight: 26,
+      fontSize: 26,
+      lineHeight: 30,
       color: colors.text,
       textAlign: 'center',
     },
@@ -634,10 +665,10 @@ const createStyles = (colors: ThemeColors) =>
     },
     monthTitle: {
       fontFamily: fontFamilies.display,
-      fontSize: 20,
+      fontSize: 24,
       fontWeight: '700',
       letterSpacing: -0.3,
-      color: colors.text,
+      color: colors.progress.calendarText,
     },
     monthButtons: {
       flexDirection: 'row',
@@ -690,21 +721,20 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    activeDay: {
-      borderWidth: 2,
-      borderColor: colors.ring,
-      backgroundColor: colors.chip,
-    },
     today: {
       borderWidth: 3,
       borderColor: colors.primary,
-      backgroundColor: colors.chip,
       boxShadow: colors.progress.todayGlow,
     },
+    // On a joined run the band already fills today.
+    todayAlone: { backgroundColor: colors.chip },
     dayNumber: { fontFamily: fontFamilies.medium, fontSize: 14 },
     idleNumber: { color: colors.progress.idleDay },
     futureNumber: { color: colors.faintText },
-    activeNumber: { color: colors.text, fontFamily: fontFamilies.bold },
+    activeNumber: {
+      color: colors.progress.calendarText,
+      fontFamily: fontFamilies.bold,
+    },
     badge: {
       position: 'absolute',
       top: -4,
@@ -714,9 +744,12 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 9,
       paddingHorizontal: 4,
       backgroundColor: colors.primary,
+      boxShadow: `0 0 0 2px ${colors.background}`,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // Today's 3pt ring moves the badge's origin in, so it sits where the others do.
+    todayBadge: { top: -7, right: -7 },
     badgeText: {
       color: colors.onPrimary,
       fontFamily: fontFamilies.bold,

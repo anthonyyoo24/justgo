@@ -18,6 +18,8 @@ import { MotionPreferencesProvider } from '../platform/motion/MotionPreferencesP
 import { HapticsPreferencesProvider } from '../platform/haptics/HapticsPreferencesProvider';
 import { AppearancePreferencesProvider } from '../platform/appearance/AppearancePreferencesProvider';
 import { useTheme } from '../platform/appearance/appearance';
+import { displayFontFamilies } from '../platform/fonts/display-font';
+import { useReduceMotion } from '../platform/motion/motion';
 import { welcomeBackgroundColor } from '../app-support/identity/welcome/welcome-artwork';
 import {
   WelcomeTransition,
@@ -43,13 +45,17 @@ export const unstable_settings = { anchor: 'access' };
 export default function RootLayout() {
   // Embedded iOS fonts use their PostScript names. Register the established
   // theme aliases here as well, preserving native and web text styling.
-  const [loaded, error] = useFonts({
+  const [interLoaded, interError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
     Inter_800ExtraBold,
   });
+  // Web loads Libre Baskerville for display text. Native loads nothing here.
+  const [displayLoaded, displayError] = useFonts(displayFontFamilies);
+  const loaded = interLoaded && displayLoaded;
+  const error = interError ?? displayError;
   if (error)
     return (
       <StartupSurface ready>
@@ -97,6 +103,7 @@ function ThemedStatusBar() {
 function Navigation() {
   const identity = useIdentity();
   const theme = useTheme();
+  const reduceMotion = useReduceMotion();
   const deleted = identity.deletionStatus === 'deleted';
   const awaitingAccess = useWelcomeTransition();
   const welcome = deleted || identity.needsWelcome;
@@ -104,6 +111,13 @@ function Navigation() {
   // destination. Otherwise a cold local-history link is pruned as a new install.
   if (!identity.initialized)
     return <AppLoadingScreen label="Loading saved data" />;
+  // Settings and the pages it opens push like iOS pages: the native slide in
+  // from the right, back to the right on pop, with the edge swipe. UIKit keeps
+  // that slide under the phone's Reduce Motion, so either Reduce Motion setting
+  // turns it off here. Gates, Welcome, the tabs and openers keep no motion, as
+  // do the old account tools, which only redirect, and Delete account, which a
+  // pending deletion reaches by redirect from a gate, not from Settings.
+  const page = { animation: reduceMotion ? 'none' : 'default' } as const;
   return (
     <Stack
       screenOptions={{
@@ -118,7 +132,7 @@ function Navigation() {
     >
       <Stack.Screen name="access" />
       <Stack.Screen name="acceptance" options={{ gestureEnabled: false }} />
-      <Stack.Screen name="account/sign-in" />
+      <Stack.Screen name="account/sign-in" options={page} />
       <Stack.Screen name="auth/callback" />
       {/* Welcome owns its sign-in handoff until access and challenges are ready. */}
       <Stack.Protected
@@ -128,10 +142,10 @@ function Navigation() {
       </Stack.Protected>
       {/* Removing these routes also removes the deleted account's Back history. */}
       <Stack.Protected guard={!deleted && !awaitingAccess}>
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="data" />
+        <Stack.Screen name="settings" options={page} />
+        <Stack.Screen name="data" options={page} />
         <Stack.Screen name="delete-account" />
-        <Stack.Screen name="recovery" />
+        <Stack.Screen name="recovery" options={page} />
         <Stack.Screen name="account/recover" />
         <Stack.Screen name="account/keys" />
         <Stack.Screen name="account/devices" />
@@ -176,7 +190,7 @@ function Navigation() {
         />
       </Stack.Protected>
       <Stack.Protected guard={!welcome && __DEV__}>
-        <Stack.Screen name="preview" />
+        <Stack.Screen name="preview" options={page} />
       </Stack.Protected>
     </Stack>
   );

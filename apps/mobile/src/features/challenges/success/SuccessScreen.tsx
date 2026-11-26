@@ -4,6 +4,7 @@ import {
   MissingCompletion,
   useOwnedAttempt,
 } from './owned-attempt';
+import { successMessage } from './copy';
 import { SuccessView } from './SuccessView';
 import { useSuccessContinue } from './useSuccessContinue';
 
@@ -18,7 +19,10 @@ export function SuccessScreen() {
       return <MissingCompletion />;
     case 'found':
       return (
-        <SuccessView onContinue={() => continueFromSuccess(owned.attempt.id)} />
+        <SuccessView
+          message={successMessage(owned.attempt)}
+          onContinue={() => continueFromSuccess(owned.attempt.id)}
+        />
       );
   }
 }
