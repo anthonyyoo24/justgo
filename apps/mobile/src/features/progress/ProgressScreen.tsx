@@ -94,7 +94,7 @@ function AccountProgress({ repository }: { repository: AccountRepository }) {
           setSelectedDate(null);
           setMonth((current) => moveMonth(current, offset));
           // Ticks only once the month really changes, not while a save blocks it.
-          feedback('tick');
+          feedback('selection');
         })
       }
       onOpenDay={setSelectedDate}

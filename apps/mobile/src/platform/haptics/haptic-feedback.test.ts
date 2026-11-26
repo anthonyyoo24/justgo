@@ -107,19 +107,6 @@ it.each([
     expect(mockPreset).not.toHaveBeenCalled();
   },
 );
-it('pages months with one half-strength tick, lighter than a selection', async () => {
-  await hapticAdapter.play('tick', () => true);
-  expect(played()).toEqual(['tick']);
-  const amplitude = (pattern: Pattern) =>
-    Math.max(...pattern.discretePattern.map((hit) => hit.amplitude));
-  expect(hapticPatterns.tick.discretePattern).toHaveLength(1);
-  expect(amplitude(hapticPatterns.tick)).toBe(0.5);
-  expect(amplitude(hapticPatterns.tick)).toBeLessThan(
-    amplitude(hapticPatterns.selection),
-  );
-  expect(mockSound).toHaveBeenCalledWith(false);
-  expect(mockImpact).not.toHaveBeenCalled();
-});
 it('parses a pattern once and replays it by id', async () => {
   await hapticAdapter.play('warning', () => true);
   await hapticAdapter.play('warning', () => true);

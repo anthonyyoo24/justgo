@@ -17,8 +17,7 @@ type PatternFeedback = Exclude<HapticFeedback, 'completed' | 'milestone'>;
 // Times are milliseconds. Amplitude and frequency run from 0 to 1, and a low
 // frequency feels duller. iOS's system taps felt too faint on a real phone, so
 // every action plays a full-strength Core Haptics hit with a short buzz behind
-// it. The weight still follows the action: paging a month is a half-strength
-// tick, since people page several in a row, a changed choice is one short hit,
+// it. The weight still follows the action: a changed choice is one short hit,
 // committing is a long one, and a problem repeats.
 const hit = (time: number, amplitude = 1, frequency = 0.5) => ({
   time,
@@ -40,10 +39,6 @@ const buzz = (
   ],
 });
 export const hapticPatterns = {
-  tick: {
-    discretePattern: [hit(0, 0.5, 0.8)],
-    continuousPattern: buzz(0.25, 20, 0.6),
-  },
   selection: {
     discretePattern: [hit(0, 1, 0.7)],
     continuousPattern: buzz(0.6, 40, 0.5),
