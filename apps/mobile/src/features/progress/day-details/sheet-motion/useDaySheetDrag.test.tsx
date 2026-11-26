@@ -380,6 +380,60 @@ it('lifts a short sheet above the keyboard in one native motion and back down wi
   await t.cleanup();
 });
 
+it('reaches the expanded top of a long day by lifting, not by a JS height change', async () => {
+  const t = await setup(false);
+  let lift = 0;
+  t.result.current.lift.addListener(({ value }) => {
+    lift = value;
+  });
+  const resting = t.height();
+  t.timing.mockClear();
+  await t.rerender({
+    ...t.options,
+    keyboardVisible: true,
+    keyboardInset: 336,
+    keyboardDuration: 250,
+  });
+  // The height stays put, so nothing runs on the JS thread to snap or step;
+  // the native lift alone carries the sheet's top to the expanded top.
+  expect(t.height()).toBe(resting);
+  expect(
+    t.timing.mock.calls.filter(
+      ([value, config]) =>
+        value === t.result.current.height && config.toValue !== resting,
+    ),
+  ).toHaveLength(0);
+  expect(lift).toBe(-(828 - resting));
+  expect(t.result.current.listInset).toBe(336 - (828 - resting) - 20);
+  t.timing.mockClear();
+  await t.rerender({
+    ...t.options,
+    keyboardVisible: false,
+    keyboardInset: 0,
+    keyboardDuration: 250,
+  });
+  expect(lift).toBe(0);
+  expect(t.height()).toBe(resting);
+  await t.cleanup();
+});
+
+it('grows only where lifting alone falls short of the expanded top', async () => {
+  const t = await setup(false);
+  await t.drag(2000);
+  expect(t.height()).toBe(252);
+  await t.rerender({
+    ...t.options,
+    keyboardVisible: true,
+    keyboardInset: 336,
+    keyboardDuration: 250,
+  });
+  // A full lift of 336 still leaves the top short, so the height makes up
+  // the rest: the sheet reaches the same top as before, 828 - 336 tall.
+  expect(t.height()).toBe(828 - 336);
+  expect(t.result.current.listInset).toBe(0);
+  await t.cleanup();
+});
+
 it('retargets a remeasure during the keyboard motion with its remaining time', async () => {
   const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
   const t = await setup(false);

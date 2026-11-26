@@ -97,6 +97,22 @@ it('expands above the keyboard while keeping the header below the top safe area'
           fetching={false}
           onClose={() => {}}
           editingId="attempt-1"
+          day={{
+            date: '2026-10-10',
+            totalReps: 1,
+            entries: [
+              {
+                attemptId: 'attempt-1',
+                instruction: 'Synthetic challenge',
+                venue: 'streets',
+                startedAt: '2026-10-10T16:00:00Z',
+                timeZone: 'America/Toronto',
+                reflectionStatus: 'none',
+                feeling: null,
+                reflectionText: null,
+              },
+            ],
+          }}
         />
       </SafeAreaInsetsContext.Provider>,
     );
@@ -133,6 +149,15 @@ it('expands above the keyboard while keeping the header below the top safe area'
     // in place of a KeyboardAvoidingView whose padding animation another
     // commit could interrupt into a jump that uncovered the screen behind.
     expect(panel.transform).toEqual([{ translateY: -344 }]);
+    // Lifted past the home indicator, a SafeAreaView's own bottom inset fell
+    // to zero mid-motion and dropped the list 34 under the keyboard. The panel
+    // keeps the root's bottom inset instead.
+    expect(panel.paddingBottom).toBe(34);
+    expect(screen.getByTestId('day-sheet-panel').props.edges).toBeUndefined();
+    // The last entry gets room to scroll its actions clear of the keyboard.
+    expect(
+      screen.getByTestId('day-sheet-entry-list').props.contentInset.bottom,
+    ).toBeGreaterThanOrEqual(64);
     // A skirt in the sheet's fill hangs below it, so no lift can show a gap.
     const skirt = StyleSheet.flatten(
       screen.getByTestId('day-sheet-skirt', { includeHiddenElements: true })

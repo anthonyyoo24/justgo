@@ -14,6 +14,7 @@ import {
   Modal,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -37,6 +38,7 @@ import { ProgressEntryRow } from './entries/ProgressEntryRow';
 import { DayEntryList } from './entries/DayEntryList';
 import {
   DayReflectionViewport,
+  reflectionActionsGap,
   useDayReflectionKeyboard,
 } from './useDayReflectionKeyboard';
 import { useDaySheetDrag } from './sheet-motion/useDaySheetDrag';
@@ -52,6 +54,11 @@ const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
 // fits the 331 a 375 wide phone leaves at up to about 27.6pt, so Dynamic Type
 // may grow it 15% (26.5pt, 317 wide) and keeps a margin for rounding.
 const dayTitleMaxScale = 1.15;
+// On iOS the keyboard lifts the panel past the home indicator, where its own
+// safe area drops to zero. That moved the list 34pt mid-motion and under the
+// keyboard, so the panel keeps the bottom inset measured at the root instead.
+const liftsPanel = Platform.OS === 'ios';
+const SheetPanel = liftsPanel ? Animated.View : AnimatedSafeAreaView;
 function RetryArrow({ color }: { color: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 20 20" aria-hidden>
@@ -314,10 +321,10 @@ export function DaySheet({
             onLayout={drag.onAvailableLayout}
             style={styles.sheetSpace}
           >
-            <AnimatedSafeAreaView
+            <SheetPanel
               testID="day-sheet-panel"
               onLayout={open}
-              edges={['bottom']}
+              {...(liftsPanel ? {} : { edges: ['bottom'] as const })}
               style={[
                 styles.sheet,
                 {
@@ -325,6 +332,7 @@ export function DaySheet({
                   boxShadow: colors.groundSheet.shadow,
                   transform: [{ translateY: panelOffset }],
                 },
+                liftsPanel && { paddingBottom: insets?.bottom ?? 0 },
               ]}
             >
               {/* While the sheet rises with the keyboard, its fill continues
@@ -467,6 +475,11 @@ export function DaySheet({
                       onScrollOffsetChange={keyboard.onScrollOffsetChange}
                       onContentLayout={onContentLayout}
                       bottomInset={drag.listInset}
+                      // Room past the last entry, so its actions can still
+                      // end clear of the keyboard's top edge.
+                      trailingRoom={
+                        keyboard.keyboardVisible ? reflectionActionsGap : 0
+                      }
                       onScrollBeginDrag={keyboard.cancelReveal}
                       onScroll={loadNearEnd}
                       footer={
@@ -523,7 +536,7 @@ export function DaySheet({
                   </DayReflectionViewport.Provider>
                 ) : null}
               </Animated.View>
-            </AnimatedSafeAreaView>
+            </SheetPanel>
           </View>
         </View>
       </View>

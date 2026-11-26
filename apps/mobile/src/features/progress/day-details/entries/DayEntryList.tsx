@@ -41,6 +41,7 @@ export function DayEntryList({
   onContentLayout,
   onScrollBeginDrag,
   bottomInset = 0,
+  trailingRoom = 0,
 }: {
   entries: ProgressEntry[];
   renderEntry: (item: { item: ProgressEntry; index: number }) => ReactNode;
@@ -53,6 +54,8 @@ export function DayEntryList({
   onScrollBeginDrag?: () => void;
   /** The keyboard's cover over the list's bottom, as scrollable room. */
   bottomInset?: number;
+  /** Extra scrollable room past the last row that the keyboard doesn't cover. */
+  trailingRoom?: number;
 }) {
   const [visibleCount, setVisibleCount] = useState(rowBatch);
   const fillingAhead = useRef(false);
@@ -162,7 +165,7 @@ export function DayEntryList({
       contentContainerStyle={styles.entries}
       scrollEventThrottle={16}
       // An inset, not padding: the last row still meets the viewport edge.
-      contentInset={{ bottom: bottomInset }}
+      contentInset={{ bottom: bottomInset + trailingRoom }}
       scrollIndicatorInsets={{ bottom: bottomInset }}
       keyboardShouldPersistTaps="handled"
       onScrollBeginDrag={() => {

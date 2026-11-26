@@ -171,6 +171,27 @@ it('keeps trailing padding at zero, so the last row meets the viewport and the s
     expect([key, style[key] ?? 0]).toEqual([key, 0]);
 });
 
+it('adds trailing room as scrollable inset only, past the keyboard cover', async () => {
+  const screen = await render(
+    <DayEntryList
+      entries={entries(2)}
+      renderEntry={renderEntry}
+      onScroll={jest.fn()}
+      footer={null}
+      bottomInset={300}
+      trailingRoom={64}
+    />,
+  );
+  const list = screen.getByTestId('day-sheet-entry-list');
+  // The last entry's actions can scroll 64 clear of the keyboard, while the
+  // scroll bar still ends at the keyboard and no padding is added.
+  expect(list.props.contentInset).toEqual({ bottom: 364 });
+  expect(list.props.scrollIndicatorInsets).toEqual({ bottom: 300 });
+  expect(
+    StyleSheet.flatten(list.props.contentContainerStyle).paddingBottom ?? 0,
+  ).toBe(0);
+});
+
 describe('scrolling an opening row into view', () => {
   // Four 100-point rows in a 300-point viewport, scrolled to the bottom.
   async function setup(reduceMotion: boolean) {

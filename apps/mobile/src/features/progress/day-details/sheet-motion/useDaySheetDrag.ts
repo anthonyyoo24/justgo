@@ -106,10 +106,14 @@ export function useDaySheetDrag(options: Options) {
       const { options: latest, bounds: limits } = current.current;
       preferred.current = preference;
       height.stopAnimation();
-      const target = latest.keyboardVisible
-        ? limits.expanded
-        : daySheetRelease(preference ?? limits.compact, 0, limits);
+      const resting = daySheetRelease(preference ?? limits.compact, 0, limits);
       const inset = latest.keyboardInset ?? 0;
+      // Over the keyboard the sheet reaches its expanded top by lifting, a
+      // native motion, and grows only where lifting alone falls short. A
+      // height change runs on the JS thread and stepped or snapped there.
+      const target = latest.keyboardVisible
+        ? Math.max(resting, Math.min(limits.expanded, limits.maximum - inset))
+        : resting;
       const raise = Math.min(inset, Math.max(0, limits.maximum - target));
       setRestingHeight(target);
       setListInset(Math.max(0, inset - raise - latest.bottomInset));
