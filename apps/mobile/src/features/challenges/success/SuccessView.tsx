@@ -18,6 +18,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { Ground } from '../../../components/Ground';
+import { useNoticeAnchor } from '../../../components/notice/clearance';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { MotionContext } from '../../../platform/motion/motion';
 import { fontFamilies, layout, radii } from '../../../theme/tokens';
@@ -61,6 +62,8 @@ export function SuccessView({
   playing?: boolean;
 }) {
   const { appearance, colors } = useTheme();
+  const { setAnchor: anchorNotices, onLayout: measureNoticeAnchor } =
+    useNoticeAnchor();
   const art = successArt[appearance];
   // Fixtures and tests outside the motion provider stay still.
   const reduceMotion = useContext(MotionContext)?.reduceMotion ?? true;
@@ -192,16 +195,23 @@ export function SuccessView({
             ) : null}
           </View>
           <View style={[styles.spacer, styles.lowerSpacer]} />
-          <Animated.View
-            testID="success-action"
-            style={[
-              styles.action,
-              { paddingBottom: 6 * scale },
-              rise(timeline.action, riseDistance.action),
-            ]}
+          {/* Measured outside the rise, so a notice sits above the resting button. */}
+          <View
+            ref={anchorNotices}
+            onLayout={measureNoticeAnchor}
+            style={styles.action}
           >
-            <CelebrationButton label="Continue" onPress={onContinue} />
-          </Animated.View>
+            <Animated.View
+              testID="success-action"
+              style={[
+                styles.action,
+                { paddingBottom: 6 * scale },
+                rise(timeline.action, riseDistance.action),
+              ]}
+            >
+              <CelebrationButton label="Continue" onPress={onContinue} />
+            </Animated.View>
+          </View>
         </View>
       </ScrollView>
     </Surface>
