@@ -100,6 +100,12 @@ jest.mock('../../platform/motion/MotionPreferencesProvider', () => ({
   MotionPreferencesProvider: ({ children }: { children: ReactNode }) =>
     children,
 }));
+jest.mock('../../platform/motion/motion', () => ({
+  ...jest.requireActual<typeof import('../../platform/motion/motion')>(
+    '../../platform/motion/motion',
+  ),
+  useReduceMotion: () => false,
+}));
 jest.mock('../../platform/haptics/HapticsPreferencesProvider', () => ({
   HapticsPreferencesProvider: ({ children }: { children: ReactNode }) =>
     children,
