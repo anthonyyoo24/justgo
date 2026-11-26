@@ -13,6 +13,7 @@ import { moveMonth } from './calendar-dates';
 import { ProgressView } from './ProgressView';
 import { displayEntry } from './types';
 import { useDayReflection } from './day-details/reflection-editor/useDayReflection';
+import { useHapticFeedback } from '../../platform/haptics/haptics';
 
 export function ProgressScreen() {
   const { repository } = useActivityState();
@@ -36,6 +37,7 @@ function AccountProgress({ repository }: { repository: AccountRepository }) {
       setMonth((current) => (current === previous ? currentMonth : current));
   }, [currentMonth]);
   const reflection = useDayReflection(repository);
+  const feedback = useHapticFeedback();
   const metrics = progressMetrics(state!);
   const calendar = progressCalendar(state!, month);
   const shownDay = selectedDate ? progressDay(state!, selectedDate) : undefined;
@@ -91,6 +93,8 @@ function AccountProgress({ repository }: { repository: AccountRepository }) {
         reflection.beforeClose(() => {
           setSelectedDate(null);
           setMonth((current) => moveMonth(current, offset));
+          // Ticks only once the month really changes, not while a save blocks it.
+          feedback('tick');
         })
       }
       onOpenDay={setSelectedDate}
