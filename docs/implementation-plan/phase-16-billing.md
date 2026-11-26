@@ -2,9 +2,9 @@
 
 # Phase 16 plan, paid subscriptions through Superwall
 
-JustGO goes paid after the free launch, with a hard paywall. Starting a challenge needs a subscription. Recovery, settings, legal pages, data export and deletion stay free.
+JustGO launches paid, with a hard paywall (Anthony, 2026-11-19). Starting a challenge needs a subscription. Recovery, settings, legal pages, data export and deletion stay free.
 Superwall's paywall editor shows the paywall and buys through StoreKit. The JustGO API decides access, and it verifies every purchase with Apple.
-The offer is Annual US$59.99 with a 7-day free trial, preselected, and Monthly US$12.99 with no trial. Free-launch users get the same paywall and trial.
+The offer is Annual US$59.99 with a 7-day free trial, preselected, and Monthly US$12.99 with no trial.
 Guests can buy without signing in. Continuing without sign-in gives the phone an anonymous server account, and a later Apple or Google sign-in keeps that account and its subscription.
 The program enforces one rule. No client flag, Superwall status or webhook payload unlocks paid use until the API has confirmed the subscription with Apple.
 PRs are P16-1 to P16-15. P16-13 to P16-15 were added on 2026-11-20 and run before P16-9 finishes. Appendix E keeps the nine subscription rules and the decisions in force.
@@ -24,7 +24,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 ### Arm the program
 
 - [ ] State the protocol and this plan to Anthony, then stop. Start execution only on his explicit go.
-- [ ] Confirm the free launch has shipped and Anthony has said payments may start. Phase 16 never blocks the free launch.
+- [ ] Confirm Anthony has said payments may start. Phase 16 blocks the App Store launch, which is paid.
 - [ ] Read these at program start. Re-read them at every tick.
   - [ ] `git show origin/main:AGENTS.md`
   - [ ] `git show origin/main:docs/implementation-plan/phase-16-billing.md`
