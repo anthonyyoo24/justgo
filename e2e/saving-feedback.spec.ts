@@ -64,6 +64,9 @@ for (const width of [320, 390]) {
     await expect(
       page.getByRole('heading', { name: 'Progress', exact: true }),
     ).toBeVisible();
+    // Progress keeps the same Settings gear as Openers, so Settings opens
+    // from here.
+    await expect(openSettingsLink(page)).toHaveCount(1);
     await openSettingsLink(page).click();
     await page.getByRole('link', { name: 'Data', exact: true }).click();
     await expect(page.getByTestId('saving-recovery-panel')).toBeVisible();

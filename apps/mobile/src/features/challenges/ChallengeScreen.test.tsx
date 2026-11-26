@@ -182,14 +182,14 @@ it('shows a labelled spinner until the challenge deck loads', async () => {
   const loaded = mockSnapshot;
   mockSnapshot = { ...loaded, queues: {}, loading: true };
   const screen = await render(<Flow />);
-  expect(screen.getByLabelText('Loading challenges')).toBeVisible();
-  expect(screen.queryByText('Finding your challenges…')).toBeNull();
-  expect(screen.queryByText('Your challenges couldn’t load.')).toBeNull();
+  expect(screen.getByLabelText('Loading openers')).toBeVisible();
+  expect(screen.queryByText('Finding your openers…')).toBeNull();
+  expect(screen.queryByText('Your openers couldn’t load.')).toBeNull();
   expect(screen.queryByTestId('mock-deck')).toBeNull();
 
   mockSnapshot = loaded;
   await screen.rerender(<Flow />);
-  expect(screen.queryByLabelText('Loading challenges')).toBeNull();
+  expect(screen.queryByLabelText('Loading openers')).toBeNull();
   expect(screen.getByTestId('mock-deck')).toBeVisible();
 });
 
@@ -197,19 +197,19 @@ it('keeps the existing deck visible during a catalog refresh', async () => {
   mockSnapshot = { ...mockSnapshot, loading: true };
   const screen = await render(<Flow />);
   expect(screen.getByTestId('mock-deck')).toBeVisible();
-  expect(screen.queryByLabelText('Loading challenges')).toBeNull();
+  expect(screen.queryByLabelText('Loading openers')).toBeNull();
 });
 
 it('replaces the spinner with catalog recovery after a failed load', async () => {
   mockSnapshot = { ...mockSnapshot, queues: {}, loading: true };
   const screen = await render(<Flow />);
-  expect(screen.getByLabelText('Loading challenges')).toBeVisible();
+  expect(screen.getByLabelText('Loading openers')).toBeVisible();
 
   mockSnapshot = { ...mockSnapshot, loading: false, error: 'Download failed' };
   await screen.rerender(<Flow />);
-  expect(screen.queryByLabelText('Loading challenges')).toBeNull();
+  expect(screen.queryByLabelText('Loading openers')).toBeNull();
   expect(screen.getByRole('alert')).toHaveTextContent('Download failed');
-  expect(screen.queryByText('Your challenges couldn’t load.')).toBeNull();
+  expect(screen.queryByText('Your openers couldn’t load.')).toBeNull();
   await fireEvent.press(
     screen.getByRole('button', { name: 'Refresh challenges' }),
   );

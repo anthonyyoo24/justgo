@@ -166,7 +166,7 @@ function ChallengeFlow() {
               ]}
             >
               <ActivityIndicator
-                accessibilityLabel="Loading challenges"
+                accessibilityLabel="Loading openers"
                 size="large"
                 color={colors.text}
               />
