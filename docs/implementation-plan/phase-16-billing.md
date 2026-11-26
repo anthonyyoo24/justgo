@@ -2,9 +2,9 @@
 
 # Phase 16 plan, paid subscriptions through Superwall
 
-JustGO goes paid after the free launch, with a hard paywall. Starting a challenge needs a subscription. Recovery, settings, legal pages, data export and deletion stay free.
+JustGO launches paid, with a hard paywall (Anthony, 2026-11-19). Starting a challenge needs a subscription. Recovery, settings, legal pages, data export and deletion stay free.
 Superwall's paywall editor shows the paywall and buys through StoreKit. The JustGO API decides access, and it verifies every purchase with Apple.
-The offer is Annual US$59.99 with a 7-day free trial, preselected, and Monthly US$12.99 with no trial. Free-launch users get the same paywall and trial.
+The offer is Annual US$59.99 with a 7-day free trial, preselected, and Monthly US$12.99 with no trial.
 Guests can buy without signing in. Continuing without sign-in gives the phone an anonymous server account, and a later Apple or Google sign-in keeps that account and its subscription.
 The program enforces one rule. No client flag, Superwall status or webhook payload unlocks paid use until the API has confirmed the subscription with Apple.
 PRs are P16-1 to P16-15. P16-13 to P16-15 were added on 2026-11-20 and run before P16-9 finishes. Appendix E keeps the nine subscription rules and the decisions in force.
@@ -24,7 +24,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 ### Arm the program
 
 - [ ] State the protocol and this plan to Anthony, then stop. Start execution only on his explicit go.
-- [ ] Confirm the free launch has shipped and Anthony has said payments may start. Phase 16 never blocks the free launch.
+- [ ] Confirm Anthony has said payments may start. Phase 16 blocks the App Store launch, which is paid.
 - [ ] Read these at program start. Re-read them at every tick.
   - [ ] `git show origin/main:AGENTS.md`
   - [ ] `git show origin/main:docs/implementation-plan/phase-16-billing.md`
@@ -538,7 +538,7 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 - [ ] A guest account may call `GET /v1/access`, `GET /v1/challenges`, `POST /v1/billing/verifications`, the `/v1/auth/session` and `/v1/auth/logout` routes, and `DELETE /v1/account`. Completion restores, journal sync, delete-all, attempts, progress and account export refuse it with 403 and write nothing.
 - [ ] Verification needs a bearer. Remove the no-owner guest path from `verify.ts`. The migration makes `app_store_subscriptions.user_id` NOT NULL and drops the null-owner branch of `owner_or_verified_guest`. No hosted database has run the billing migrations, so no row has a null owner.
 - [ ] The move rule. A verified transaction whose row belongs to a guest account moves to the caller, guest or signed in. A row that belongs to a signed-in account stays, and any other caller gets 409 `CONFLICT`. The appAccountToken check refuses only a token that names a different signed-in account. The migration replaces `owner_fixed` so an owner can change only away from a guest account. Webhooks and repair still never move an owner.
-- [ ] `GET /v1/guest/access` and `GET /v1/guest/challenges` stay for the free launch. With billing on they keep answering `unpaid`.
+- [ ] `GET /v1/guest/access` and `GET /v1/guest/challenges` stay for builds with billing off, such as today's TestFlight builds. With billing on they keep answering `unpaid`.
 
 **You see.**
 
@@ -953,7 +953,7 @@ No prototype has run yet. Each question below stays unproven until a throwaway b
 - Serving the catalog free to guests, or sending the purchase number with each guest request. Anthony chose guest server accounts instead on 2026-11-20.
 - Guest accounts made by the JustGO API without Supabase. Sign-in would then need its own merge of two accounts, while a Supabase identity link keeps one user.
 - Syncing a guest's journal and history to the guest account. They stay on the phone until sign-in, as before.
-- A free grace period or lifetime free access for free-launch users. Anthony chose the same paywall and trial for everyone.
+- A free grace period or lifetime free access for people who used the app before billing, today the TestFlight testers. Anthony chose the same paywall and trial for everyone.
 
 ## Appendix C. Risks
 
@@ -986,7 +986,7 @@ Decisions.
 - Provider. Superwall (Anthony, 2026-10-28, confirmed 2026-11-19). If a prototype in Appendix A fails, ask Anthony before switching provider.
 - Paywall. Hard, shown by Superwall's paywall editor (Anthony, 2026-11-19). Recovery, settings, legal pages, data export and deletion stay reachable without paying.
 - Offer. Annual US$59.99 with a 7-day free trial, preselected, and Monthly US$12.99 with no trial. No weekly plan. CA and UK prices come from Apple's price table (Anthony, 2026-11-19).
-- Free-launch users. Same paywall and trial as new users. Their history and journal stay (Anthony, 2026-11-19).
+- People who used the app before billing, today the TestFlight testers. Same paywall and trial as new users. Their history and journal stay (Anthony, 2026-11-19).
 - Guests. Can buy without signing in (Anthony, 2026-11-19). With billing on, continuing without sign-in makes a Supabase anonymous user and a JustGO guest account. Apple or Google sign-in links to that same user and keeps the subscription. When the identity already owns an account, the phone signs in there and the subscription moves to it. The journal and history stay on the phone (Anthony, 2026-11-20, replacing the guest purchase with no owner).
 - Reference. Onboarding and paywall follow the Gleam app's screens, adapted as the Gleam analysis says (Anthony, 2026-11-19).
 - Keep out. No Stripe checkout, Redis or always-on worker. No client premium flag. No private-history recovery from a receipt. No provider call inside a database transaction. General analytics stays in Phase 17.
