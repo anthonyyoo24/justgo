@@ -73,35 +73,19 @@ it.each(['tap', 'activate', 'escape'] as const)(
   },
 );
 
-it('expands above the keyboard while keeping the header below the top safe area', async () => {
-  const listeners: ((event: KeyboardEvent) => void)[] = [];
+it('expands above the keyboard and drops back with it when the editor closes', async () => {
+  mockReduceMotion = false;
+  const listeners = new Map<string, ((event: KeyboardEvent) => void)[]>();
   const listen = Keyboard.addListener.bind(Keyboard);
   const spy = jest
     .spyOn(Keyboard, 'addListener')
     .mockImplementation((event, callback) => {
-      if (event === 'keyboardWillShow') listeners.push(callback);
+      listeners.set(event, [...(listeners.get(event) ?? []), callback]);
       return listen(event, callback);
     });
-  try {
-    const screen = await render(
-      <SafeAreaInsetsContext.Provider
-        value={{ top: 59, bottom: 34, left: 0, right: 0 }}
-      >
-        <DaySheet
-          date="2026-10-10"
-          loading={false}
-          error={false}
-          loadMoreError={false}
-          hasMore={false}
-          loadingMore={false}
-          fetching={false}
-          onClose={() => {}}
-          editingId="attempt-1"
-        />
-      </SafeAreaInsetsContext.Provider>,
-    );
-    await act(() => {
-      for (const listener of listeners)
+  const keyboard = (name: string, screenY: number) =>
+    act(() => {
+      for (const listener of listeners.get(name) ?? [])
         listener({
           duration: 250,
           easing: 'keyboard',
@@ -112,36 +96,62 @@ it('expands above the keyboard while keeping the header below the top safe area'
             height: 344,
             width: 390,
           },
-          endCoordinates: {
-            screenX: 0,
-            screenY: Dimensions.get('window').height - 344,
-            height: 344,
-            width: 390,
-          },
+          endCoordinates: { screenX: 0, screenY, height: 344, width: 390 },
         });
     });
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId('day-sheet-keyboard-viewport').props.style,
-      ).paddingTop,
-    ).toBe(59);
-    const panel = StyleSheet.flatten(
-      screen.getByTestId('day-sheet-panel').props.style,
-    );
-    expect(panel).toMatchObject({ maxHeight: '100%', minHeight: 0 });
-    // The panel rides above the keyboard on a lift added to its own offset,
-    // in place of a KeyboardAvoidingView whose padding animation another
-    // commit could interrupt into a jump that uncovered the screen behind.
-    expect(panel.transform).toEqual([{ translateY: -344 }]);
-    // A skirt in the sheet's fill hangs below it, so no lift can show a gap.
-    const skirt = StyleSheet.flatten(
-      screen.getByTestId('day-sheet-skirt', { includeHiddenElements: true })
-        .props.style,
-    );
-    expect(skirt).toMatchObject({ position: 'absolute', top: '100%' });
-    expect(skirt.backgroundColor).toBe(panel.backgroundColor);
-    await screen.unmount();
+  const sheet = (editingId: string | null) => (
+    <SafeAreaInsetsContext.Provider
+      value={{ top: 59, bottom: 34, left: 0, right: 0 }}
+    >
+      <DaySheet
+        date="2026-10-10"
+        loading={false}
+        error={false}
+        loadMoreError={false}
+        hasMore={false}
+        loadingMore={false}
+        fetching={false}
+        onClose={() => {}}
+        editingId={editingId}
+      />
+    </SafeAreaInsetsContext.Provider>
+  );
+  const style = (testID: string) =>
+    StyleSheet.flatten(screen.getByTestId(testID).props.style);
+  const screen = await render(sheet('attempt-1'));
+  try {
+    expect(style('day-sheet-home-pad').height).toBe(34);
+    expect(style('day-sheet-keyboard-lift').height).toBe(0);
+    await keyboard('keyboardWillShow', 500);
+    const lift = Dimensions.get('window').height - 500;
+    expect(style('day-sheet-keyboard-viewport').paddingTop).toBe(59);
+    // A spacer under the sheet rises by the keyboard's reach up the window,
+    // and the home-indicator pad gives way as it does.
+    expect(style('day-sheet-keyboard-lift').height).toBe(lift);
+    expect(style('day-sheet-home-pad').height).toBe(0);
+    expect(style('day-sheet-panel')).toMatchObject({
+      maxHeight: '100%',
+      minHeight: 0,
+    });
+    expect(style('day-sheet-panel')).not.toHaveProperty('paddingBottom');
+    // The space is measured where the keyboard comes to rest.
+    expect(style('day-sheet-measure')).toMatchObject({
+      position: 'absolute',
+      top: 59,
+      bottom: lift,
+    });
+    // Cancel closes the editor before the keyboard starts down. Nothing moves
+    // until it does, so the sheet never drops ahead of the keyboard.
+    await screen.rerender(sheet(null));
+    expect(style('day-sheet-keyboard-lift').height).toBe(lift);
+    expect(style('day-sheet-home-pad').height).toBe(0);
+    // The spacer follows the keyboard down and the pad comes back.
+    await keyboard('keyboardWillHide', 844);
+    expect(style('day-sheet-keyboard-lift').height).toBe(0);
+    expect(style('day-sheet-home-pad').height).toBe(34);
+    expect(style('day-sheet-measure').bottom).toBe(0);
   } finally {
+    await screen.unmount();
     spy.mockRestore();
   }
 });

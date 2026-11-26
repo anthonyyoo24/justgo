@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { ModalScrim } from '../../../../components/modals/ModalScrim';
 import { caretStyle } from '../../../../platform/caret/caret';
+import { useReduceMotion } from '../../../../platform/motion/motion';
 import type {
   ReflectionController,
   ReflectionSnapshot,
@@ -101,8 +102,8 @@ export function ConnectedDayReflectionEditor({
   );
 }
 
-// A closed Add row lays out this lightweight form, with no native input, so its
-// opening measures the same height. It shares the real form's typography.
+// An opening Add row measures this lightweight layout before mounting its native
+// input. It shares the real empty form's typography and geometry.
 export function DayReflectionPlaceholder({
   adding,
   text = '',
@@ -150,6 +151,7 @@ export function DayReflectionEditor({
   controller,
   state,
   inputRef,
+  inputReady = true,
   adding,
   onKeepEditing,
 }: {
@@ -158,10 +160,12 @@ export function DayReflectionEditor({
   /** True when the rep has no saved writing yet. */
   adding: boolean;
   inputRef?: RefObject<TextInputInstance | null>;
+  inputReady?: boolean;
   onKeepEditing: () => void;
 }) {
   const { colors, keyboard } = useTheme();
   const savingVisible = useDelayedBusy(state.submitting);
+  const reduceMotion = useReduceMotion();
   const viewportHeight = useContext(DayReflectionViewport);
   const [actionsHeight, setActionsHeight] = useState(56);
   // Reserve the actual action/error area and list padding. Long writing scrolls
@@ -174,8 +178,20 @@ export function DayReflectionEditor({
         )
       : 160;
   const hasChanges = controller.hasChanges();
+  // Saved → Edit already has an open panel. Measure its real input before
+  // resizing, so saved writing never swaps between Text and TextInput baselines.
+  const showInput =
+    inputReady ||
+    !!state.text ||
+    hasChanges ||
+    reduceMotion ||
+    Platform.OS === 'web';
   const disabled =
     state.submitting || !hasChanges || (!state.text.trim() && !state.feeling);
+  // Keep the reveal lightweight, including its actions and hidden dialogs.
+  // An empty native editor mounts only after that reveal has finished.
+  if (!showInput)
+    return <DayReflectionPlaceholder adding={adding} text={state.text} />;
   return (
     <View>
       <EditBox colors={colors} adding={adding}>
