@@ -54,8 +54,6 @@ it.each([
     shadow: '0px -18px 40px rgba(2, 10, 18, 0.45)',
     glow: ['rgba(252, 225, 203, 0.2)', 'rgba(252, 225, 203, 0)'],
     grabber: 'rgba(249, 239, 232, 0.28)',
-    closeBorder: 'rgba(249, 239, 232, 0.2)',
-    closeFill: 'transparent',
   },
   {
     appearance: 'light',
@@ -70,8 +68,6 @@ it.each([
       'rgba(252, 225, 203, 0)',
     ],
     grabber: '#D9C6B5',
-    closeBorder: '#E6D2C1',
-    closeFill: '#FFFCF8',
   },
 ] as const)(
   'draws the $appearance Day sheet material from its theme roles',
@@ -119,17 +115,6 @@ it.each([
         }).props.style,
       ).backgroundColor,
     ).toBe(expected.grabber);
-    const circle = screen
-      .getByTestId('day-sheet-close')
-      .queryAll(
-        (node) =>
-          node.type === 'View' &&
-          StyleSheet.flatten(node.props.style)?.borderRadius !== undefined,
-      )[0]!;
-    expect(StyleSheet.flatten(circle.props.style)).toMatchObject({
-      borderColor: expected.closeBorder,
-      backgroundColor: expected.closeFill,
-    });
   },
 );
 
@@ -157,8 +142,8 @@ it.each(['dark', 'light'] as const)(
 );
 
 // Board D2's header: the title 22 below the grabber, the rep count 7 below
-// the title, the divider 18 below the count and 20 from each sheet side, and a
-// 16 close icon with a 2.3 stroke on a 24 grid.
+// the title, and the divider 18 below the count and 20 from each sheet side.
+// Anthony removed board D2's close button.
 it('lays out the Day sheet header on board D2 positions', async () => {
   const screen = await render(
     inTheme(
@@ -193,15 +178,4 @@ it('lays out the Day sheet header on board D2 positions', async () => {
       screen.getByTestId('day-sheet-divider', { includeHiddenElements: true }),
     ),
   ).toMatchObject({ marginTop: 17, marginHorizontal: -2 });
-  const icon = screen.getByTestId('day-sheet-close-icon', {
-    includeHiddenElements: true,
-  });
-  expect(icon.props).toMatchObject({
-    width: 16,
-    height: 16,
-    viewBox: '0 0 24 24',
-  });
-  expect(
-    icon.queryAll((node) => node.type === 'Path')[0]!.props.strokeWidth,
-  ).toBe(2.3);
 });
