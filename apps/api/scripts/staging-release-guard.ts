@@ -159,7 +159,9 @@ export function requireRecoveryAttestation(
     date(key) <= now &&
     now - date(key) <= 24 * 60 * 60_000;
   // The attestation names no kind. A retired test-data waiver, or any other
-  // kind of proof, is refused rather than read as recovery evidence.
+  // kind of proof, is refused rather than read as recovery evidence. The
+  // backup's receipt names the migration prefix it captured, and that digest
+  // must be the history this plan migrates from (#616).
   ensure(
     proof?.version === 1 &&
       proof.kind === undefined &&
@@ -170,6 +172,7 @@ export function requireRecoveryAttestation(
       proof.planDigest === plan.digest &&
       typeof proof.backupSha256 === 'string' &&
       /^[a-f0-9]{64}$/.test(proof.backupSha256) &&
+      proof.backupMigrationDigest === plan.historyDigest &&
       fresh('backupVerifiedAt') &&
       fresh('restoreVerifiedAt') &&
       fresh('ledgerVerifiedAt') &&

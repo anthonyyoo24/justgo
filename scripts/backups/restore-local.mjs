@@ -164,11 +164,15 @@ export async function restoreLocal(env = process.env, options = {}) {
       pipeline(age.stdout, restore.stdin),
     );
     await Promise.all(tasks);
-    const digest = await verifyMigrationRegistry(
+    // The restored dump must hold the same applied prefix the ledger names.
+    const restored = await verifyMigrationRegistry(
       client,
       new URL('../../apps/api/drizzle/', import.meta.url).pathname,
     );
-    if (digest !== ledger.migrationDigest)
+    if (
+      restored.migrationTag !== ledger.migrationTag ||
+      restored.migrationDigest !== ledger.migrationDigest
+    )
       throw new Error('Forward migrations need a reviewed restore procedure');
     await beforeReconcile?.({ client });
     await client.query('begin');

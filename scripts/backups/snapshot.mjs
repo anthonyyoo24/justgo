@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
-import { createWriteStream } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { createWriteStream, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pgEnvironment } from './configuration.mjs';
 import { verifyBackupRole } from './backup-role.mjs';
 
@@ -50,31 +50,137 @@ export const dumpOnlyLedgerColumns = Object.freeze({
   device_transfers:
     'code_digest,claim_digest,device_id,session_id,session_digest,verification,verification_attempts,created_at,approved_at',
 });
-export async function verifyMigrationRegistry(client, directory) {
+// The migration that created each ledger table, and each ledger column added
+// later. A backup of an older hosted prefix captures only what that prefix
+// created, and a restore replays exactly that set (#616).
+export const ledgerTableSince = Object.freeze({
+  users: '0001_identity',
+  recovery_credentials: '0001_identity',
+  devices: '0001_identity',
+  device_sessions: '0001_identity',
+  device_transfers: '0001_identity',
+  managed_auth_accounts: '0021_managed_accounts_and_sync',
+  managed_auth_sessions: '0021_managed_accounts_and_sync',
+  managed_auth_deletions: '0023_managed_auth_deletion_cleanup',
+  deleted_completion_ids: '0021_managed_accounts_and_sync',
+  app_store_subscriptions: '0027_billing_tables',
+});
+export const ledgerColumnSince = Object.freeze({
+  'users.deletion_session_digest': '0014_account_deletion',
+  'users.data_epoch': '0021_managed_accounts_and_sync',
+  'users.data_deleted_at': '0021_managed_accounts_and_sync',
+  'managed_auth_accounts.guest': '0030_guest_accounts',
+  'app_store_subscriptions.signed_at': '0029_billing_answer_order',
+  'app_store_subscriptions.trial': '0031_billing_renewal_state',
+  'app_store_subscriptions.auto_renew': '0031_billing_renewal_state',
+});
+// The oldest source history a backup accepts: the hosted database's history
+// when #616 was fixed. The restore's deletion and epoch reconciliation is
+// proven only from here, by recovery-ledger-prefix.integration.test.ts.
+export const oldestBackupPrefix = '0026_challenge_additions';
+const defaultMigrations = fileURLToPath(
+  new URL('../../apps/api/drizzle/', import.meta.url),
+);
+/** The checked-out journal, each entry as the row Drizzle writes for it. */
+export function reviewedMigrations(directory = defaultMigrations) {
   const registry = JSON.parse(
-    await readFile(join(directory, 'meta/_journal.json'), 'utf8'),
+    readFileSync(join(directory, 'meta/_journal.json'), 'utf8'),
   );
-  const expected = [];
-  for (const entry of registry.entries) {
-    if (!/^\d{4}_[a-z0-9_]+$/.test(entry.tag))
+  const entries = registry.entries.map((entry) => {
+    if (
+      !/^\d{4}_[a-z0-9_]+$/.test(entry.tag) ||
+      !Number.isSafeInteger(entry.when)
+    )
       throw new Error('Invalid migration registry');
-    expected.push({
+    return {
+      tag: entry.tag,
       hash: createHash('sha256')
-        .update(await readFile(join(directory, `${entry.tag}.sql`)))
+        .update(readFileSync(join(directory, `${entry.tag}.sql`)))
         .digest('hex'),
       created_at: String(entry.when),
-    });
-  }
-  const { rows } = await client.query(
-    'select hash,created_at::text from drizzle.__drizzle_migrations order by created_at',
+    };
+  });
+  if (!entries.length) throw new Error('Invalid migration registry');
+  return entries;
+}
+/** The applied prefix's tag position, or a refusal for anything unreplayable. */
+function prefixIndex(entries, tag) {
+  const index = entries.findIndex((entry) => entry.tag === tag);
+  if (
+    typeof tag !== 'string' ||
+    index < entries.findIndex((entry) => entry.tag === oldestBackupPrefix)
+  )
+    throw new Error('Unreviewed migration prefix');
+  return index;
+}
+/** The digest of the rows a source at this prefix holds. It matches the release guard's history digest. */
+export function migrationPrefixDigest(tag, directory) {
+  const entries = reviewedMigrations(directory);
+  return createHash('sha256')
+    .update(
+      JSON.stringify(
+        entries
+          .slice(0, prefixIndex(entries, tag) + 1)
+          .map(({ hash, created_at }) => ({ hash, created_at })),
+      ),
+    )
+    .digest('hex');
+}
+/** The ledger tables and columns that exist once this prefix has run. */
+export function ledgerTablesThrough(tag, directory) {
+  const entries = reviewedMigrations(directory);
+  const position = entries.findIndex((entry) => entry.tag === tag);
+  if (position < 0) throw new Error('Unreviewed migration prefix');
+  const applied = (since) =>
+    entries.findIndex((entry) => entry.tag === since) <= position;
+  return Object.fromEntries(
+    Object.entries(ledgerTables)
+      .filter(([name]) => applied(ledgerTableSince[name]))
+      .map(([name, columns]) => [
+        name,
+        columns
+          .split(',')
+          .filter((column) => {
+            const since = ledgerColumnSince[`${name}.${column}`];
+            return since === undefined || applied(since);
+          })
+          .join(','),
+      ]),
   );
-  if (!expected.length || JSON.stringify(rows) !== JSON.stringify(expected))
+}
+/**
+ * Accepts a source whose history is the reviewed journal or a strict prefix of
+ * it from oldestBackupPrefix on: the same rows in the same order with nothing
+ * extra. Returns the last applied tag and the digest of the applied rows.
+ */
+export async function verifyMigrationRegistry(client, directory) {
+  const entries = reviewedMigrations(directory);
+  const { rows } = await client.query(
+    'select hash,created_at::text from drizzle.__drizzle_migrations order by created_at,id',
+  );
+  const applied = entries
+    .slice(0, rows.length)
+    .map(({ hash, created_at }) => ({ hash, created_at }));
+  const oldest = entries.findIndex((entry) => entry.tag === oldestBackupPrefix);
+  if (
+    oldest < 0 ||
+    rows.length <= oldest ||
+    rows.length > entries.length ||
+    JSON.stringify(rows) !== JSON.stringify(applied)
+  )
     throw new Error('Backup source migrations differ from reviewed source');
-  return createHash('sha256').update(JSON.stringify(expected)).digest('hex');
+  return {
+    migrationTag: entries[rows.length - 1].tag,
+    migrationDigest: createHash('sha256')
+      .update(JSON.stringify(applied))
+      .digest('hex'),
+  };
 }
 export async function captureLedger(client, metadata) {
   const tables = {};
-  for (const [name, columns] of Object.entries(ledgerTables)) {
+  for (const [name, columns] of Object.entries(
+    ledgerTablesThrough(metadata.migrationTag),
+  )) {
     tables[name] = (
       await client.query(`select ${columns} from justgo.${name}`)
     ).rows;
@@ -135,7 +241,7 @@ export async function encryptSnapshot({
   };
   try {
     await verifyBackupRole(client, policy);
-    const migrationDigest = await verifyMigrationRegistry(
+    const { migrationTag, migrationDigest } = await verifyMigrationRegistry(
       client,
       migrationsDirectory,
     );
@@ -146,6 +252,7 @@ export async function encryptSnapshot({
     );
     const metadata = {
       capturedAt: new Date(snapshot.captured_at).toISOString(),
+      migrationTag,
       migrationDigest,
       sourceSha,
       source,
