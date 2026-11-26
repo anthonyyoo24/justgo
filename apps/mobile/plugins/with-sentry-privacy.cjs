@@ -9,7 +9,7 @@ const legacyNativeCall =
 const legacyGuardedCall = `if JustGODiagnostics.isEnabled { ${legacyNativeCall} }`;
 const launchCall = 'JustGODiagnostics.start()';
 
-// Reviewed against Expo's supported @sentry/react-native 8.28.0 / Cocoa 9.29.0.
+// Reviewed against Expo's supported @sentry/react-native 8.28.1 / Cocoa 9.29.3.
 // Native crashes bypass JavaScript beforeSend. Keep the native callback installed
 // for the whole process: JavaScript must use autoInitializeNativeSdk: false.
 function swift(configuration) {
@@ -91,7 +91,7 @@ private enum JustGODiagnostics {
     session.urlCache = nil
     options.urlSession = URLSession(configuration: session)
     options.beforeSendWithHint = { event, hint in
-      // Cocoa 9.29 sends the callback's attachment list. Clear even empty or
+      // Cocoa 9.29.3 sends the callback's attachment list. Clear even empty or
       // crash-recovered attachments, independently of the size/source guards.
       hint.attachments = []
       return reportingEnabled ? scrub(event) : nil
@@ -137,7 +137,7 @@ private enum JustGODiagnostics {
       "app": ["app_version": version, "app_build": build],
       "os": ["name": "iOS", "version": "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"]
     ]
-    clean.sdk = ["name": "sentry.cocoa", "version": "9.29.0"]
+    clean.sdk = ["name": "sentry.cocoa", "version": "9.29.3"]
     let user = User()
     user.ipAddress = "0.0.0.0"
     clean.user = user
@@ -358,9 +358,9 @@ ${uploadEnd}
 }
 
 module.exports = function withSentryPrivacy(config, options) {
-  if (sdkVersion !== '8.28.0') {
+  if (sdkVersion !== '8.28.1') {
     throw new Error(
-      'JustGO Sentry native privacy requires reviewed SDK 8.28.0 / Cocoa 9.29.0',
+      'JustGO Sentry native privacy requires reviewed SDK 8.28.1 / Cocoa 9.29.3',
     );
   }
   if (!config.platforms || config.platforms.includes('android')) {
