@@ -320,19 +320,8 @@ export function useDaySheetDrag(options: Options) {
     (firstRow: number) => measure({ firstRow }),
     [measure],
   );
-  /** How much the sheet gives up to fit above a keyboard this tall. */
-  const keyboardShrink = useCallback((keyboardInset: number) => {
-    const { options: latest, bounds: limits } = current.current;
-    // Above the keyboard the panel drops its home-indicator pad, which the
-    // maximum leaves room for.
-    return Math.max(
-      0,
-      heightNow.current - (limits.maximum + latest.bottomInset - keyboardInset),
-    );
-  }, []);
   return {
     height,
-    keyboardShrink,
     expanded: restingHeight >= bounds.expanded - 1,
     canExpand: bounds.expanded - bounds.minimum > 1,
     attachHandle,

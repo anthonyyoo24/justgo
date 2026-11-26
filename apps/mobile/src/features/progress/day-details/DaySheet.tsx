@@ -2,7 +2,6 @@ import {
   useCallback,
   useContext,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -174,7 +173,7 @@ export function DaySheet({
     insets?.bottom ??
     0;
   const keyboard = useDayReflectionKeyboard(editingId, reduceMotion);
-  const { editorRef, revealEditor, keyboardLift } = keyboard;
+  const { keyboardLift } = keyboard;
   // On iOS a spacer under the sheet rises with the keyboard on the UI thread,
   // and the home-indicator pad shrinks as it does, so the sheet's content
   // never sits lower than the keyboard or the home indicator. Elsewhere the
@@ -184,24 +183,6 @@ export function DaySheet({
   const padStyle = useAnimatedStyle(() => ({
     height: Math.max(0, restingPad - keyboardLift.get()),
   }));
-  const visibleEditor = useMemo(
-    () =>
-      editor ? (
-        <View
-          ref={editorRef}
-          collapsable={false}
-          onLayout={revealEditor}
-          onFocus={revealEditor}
-        >
-          {editor}
-        </View>
-      ) : null,
-    [editor, editorRef, revealEditor],
-  );
-  const editorOpened = useCallback(() => {
-    onEditorOpened?.();
-    revealEditor();
-  }, [onEditorOpened, revealEditor]);
   const {
     offset: sheetOffset,
     open,
@@ -223,11 +204,7 @@ export function DaySheet({
     hasMore,
     reduceMotion,
   });
-  const { onContentLayout, onFirstRowHeightChange, keyboardShrink } = drag;
-  const { predictShrinkRef } = keyboard;
-  useLayoutEffect(() => {
-    predictShrinkRef.current = keyboardShrink;
-  }, [predictShrinkRef, keyboardShrink]);
+  const { onContentLayout, onFirstRowHeightChange } = drag;
   const hasDayContent = !!day && !connectionRequired;
   useLayoutEffect(() => {
     if (!hasDayContent) {
@@ -258,10 +235,10 @@ export function DaySheet({
         expanded={expanded === entry.attemptId || editingId === entry.attemptId}
         reduceMotion={reduceMotion}
         onEdit={canEdit ? editEntry : undefined}
-        editor={editingId === entry.attemptId ? visibleEditor : undefined}
+        editor={editingId === entry.attemptId ? editor : undefined}
         editing={editingId === entry.attemptId}
         onEditorOpened={
-          editingId === entry.attemptId ? editorOpened : undefined
+          editingId === entry.attemptId ? onEditorOpened : undefined
         }
         onToggle={toggleEntry}
         onSummaryHeightChange={index === 0 ? onFirstRowHeightChange : undefined}
@@ -275,8 +252,8 @@ export function DaySheet({
       reduceMotion,
       canEdit,
       editEntry,
-      visibleEditor,
-      editorOpened,
+      editor,
+      onEditorOpened,
       toggleEntry,
       onFirstRowHeightChange,
     ],
@@ -485,11 +462,8 @@ export function DaySheet({
                       key={date}
                       entries={day.entries}
                       renderEntry={renderEntry}
-                      scrollRef={keyboard.attachScrollView}
                       onViewportLayout={keyboard.onViewportLayout}
-                      onScrollOffsetChange={keyboard.onScrollOffsetChange}
                       onContentLayout={onContentLayout}
-                      onScrollBeginDrag={keyboard.cancelReveal}
                       onScroll={loadNearEnd}
                       footer={
                         loadMoreError ? (

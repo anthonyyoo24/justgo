@@ -7,7 +7,6 @@ type Controls = Parameters<typeof DaySheetHandle>[0]['controls'];
 async function setup() {
   const controls = {
     height: new Animated.Value(400),
-    keyboardShrink: jest.fn(),
     expanded: false,
     canExpand: true,
     panHandlers: PanResponder.create({}).panHandlers,
