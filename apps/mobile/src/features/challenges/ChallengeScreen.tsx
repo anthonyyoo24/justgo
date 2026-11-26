@@ -1,24 +1,11 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useIsFocused, useRouter } from 'expo-router';
-import {
-  ActivityIndicator,
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDelayedBusy } from '../../lib/useDelayedBusy';
 import { venues } from '@justgo/contracts';
-import { PrimaryButton } from '../../components/PrimaryButton';
+import { Ground } from '../../components/Ground';
 import { useFloatingTabBarSpace } from '../../components/FloatingTabBar';
-import { typography } from '../../theme/tokens';
 import { useTheme } from '../../platform/appearance/appearance';
 import {
   useIdentity,
@@ -26,18 +13,15 @@ import {
   useRuntime,
 } from '../../app-support/providers/AppProvider';
 import { useWelcomePreparation } from '../../app-support/identity/welcome/welcome-preparation';
-import { ChallengeLayout } from './ChallengeLayout';
-import { VenueTabs } from './deck/VenueTabs';
-import { ChallengeDeck } from './deck/ChallengeDeck';
-import { DeckHeader } from './deck/DeckHeader';
-import { WeekRow } from './deck/WeekRow';
+import { OpenersHeader } from './deck/OpenersHeader';
+import { OpenerStage } from './deck/OpenerStage';
+import { VenueSheet } from './deck/VenueSheet';
 import { useDeckProgress } from './deck/useDeckProgress';
 import { ActiveChallengeModal } from './active/ActiveChallengeModal';
 import { useChallengeActivity } from './active/ChallengeActivityProvider';
 import { NativeChallengeHandoff } from './active/NativeChallengeHandoff';
-import { challengeDeckStage, challengeScale } from './challenge-design';
 /**
- * Reset Home's navigation bookkeeping when the account changes. The activity
+ * Reset the Openers page's navigation bookkeeping when the account changes. The activity
  * provider separately scopes the in-memory challenge to the same identity.
  */
 export function ChallengeScreen() {
@@ -50,14 +34,13 @@ export function ChallengeScreen() {
   return <ChallengeFlow key={owner ?? 'disconnected'} />;
 }
 /**
- * Compose the memory-owned deck and active surface with local-save navigation.
- * iOS opens a native active route; Android/web cover the accepted deck. Returning
- * from a completed flow clears its memory state without reopening Success.
+ * Compose the memory-owned openers and active surface with local-save
+ * navigation. iOS opens a native active route; Android/web cover the accepted
+ * opener. Returning from a completed flow clears its memory state without
+ * reopening Success. The catalog ships in the app, so the page has no loading
+ * or error state of its own.
  */
 function ChallengeFlow() {
-  const { width } = useWindowDimensions();
-  const scale = challengeScale(width);
-  const tabBarSpace = useFloatingTabBarSpace();
   const { challenges } = useRuntime();
   const identity = useIdentity();
   const owner =
@@ -77,6 +60,7 @@ function ChallengeFlow() {
   const focused = useIsFocused();
   const savingVisible = useDelayedBusy(state.saving && focused);
   const [moving, setMoving] = useState(false);
+  const [placing, setPlacing] = useState(false);
   const successRouteAttemptId = useRef<string | null>(null);
   const wasFocused = useRef(focused);
   const router = useRouter();
@@ -112,89 +96,60 @@ function ChallengeFlow() {
   }, [state.success, focused, router, challenges, clear]);
   const queue = state.queues[state.selected];
   const venue = venues.find((v) => v.id === state.selected)!;
-  // iOS keeps the departed card while its native active route opens. Changing
-  // the key on focus loss remounts a resting deck and flashes that card again.
+  // iOS keeps the departed opener while its native active route opens.
+  // Changing the key on focus loss remounts a resting page and flashes it.
   const deckIdentity = `${owner}:${venue.id}`;
   const progress = useDeckProgress();
   const { colors } = useTheme();
-  const styles = useMemo(
-    () => ({
-      ...baseStyles,
-      body: { ...baseStyles.body, color: colors.cardText },
-      notice: { ...baseStyles.notice, backgroundColor: colors.card },
-    }),
-    [colors],
-  );
+  const tabBarSpace = useFloatingTabBarSpace();
+  const busy = preparation.active || !!active || state.saving || !focused;
   return (
     <>
-      <ChallengeLayout
-        title="Find a challenge"
-        fillContent
-        bottomSpace={tabBarSpace}
-        header={
-          <DeckHeader
-            title="Find a challenge"
-            streak={progress.streak}
-            scale={scale}
-          />
-        }
+      <SafeAreaView
+        testID="openers-screen"
+        edges={['top', 'left', 'right']}
+        style={[styles.safe, { backgroundColor: colors.background }]}
       >
-        {progress.week && <WeekRow days={progress.week} scale={scale} />}
-        <VenueTabs
-          selected={state.selected}
-          disabled={preparation.active || !!active || moving || state.saving}
-          onSelect={(v) => void challenges.select(v)}
-        />
-        {!active && !!state.error && (
-          <View style={styles.notice}>
-            <Text accessibilityRole="alert" style={styles.body}>
-              {state.error}
-            </Text>
-            <PrimaryButton
-              label="Refresh challenges"
-              busy={state.loading}
-              onPress={() => void challenges.refresh()}
-            />
-          </View>
-        )}
-        {!queue ? (
-          state.loading ? (
-            <View
-              style={[
-                styles.loading,
-                { height: challengeDeckStage.height * scale },
-              ]}
-            >
-              <ActivityIndicator
-                accessibilityLabel="Loading openers"
-                size="large"
-                color={colors.text}
-              />
-            </View>
-          ) : null
-        ) : (
-          <ChallengeDeck
+        <Ground bloom="openers" />
+        <View
+          testID="openers-page"
+          style={[styles.page, { paddingBottom: openersBottom + tabBarSpace }]}
+        >
+          <OpenersHeader
+            streak={progress.streak}
+            onStreak={() => router.navigate('/progress')}
+          />
+          <OpenerStage
             key={
               Platform.OS === 'ios'
                 ? `${deckIdentity}:${preparation.attempt}`
                 : `${deckIdentity}:${focused}:${preparation.attempt}`
             }
-            cards={queue.cards}
+            cards={queue?.cards ?? []}
             venue={venue.id}
             label={venue.label}
-            turn={queue.turn}
-            disabled={
-              preparation.active || !!active || state.saving || !focused
-            }
+            turn={queue?.turn ?? 0}
+            disabled={busy}
             covered={!!active}
+            paused={placing}
             onBusyChange={setMoving}
             onAction={onAction}
+            onChangePlace={() => {
+              if (!busy && !moving) setPlacing(true);
+            }}
             onVisualReady={
               preparation.active ? preparation.markReady : undefined
             }
           />
-        )}
-      </ChallengeLayout>
+        </View>
+      </SafeAreaView>
+      {placing && (
+        <VenueSheet
+          selected={state.selected}
+          onSelect={(v) => void challenges.select(v)}
+          onClose={() => setPlacing(false)}
+        />
+      )}
       {Platform.OS === 'ios' && active && presentedStart !== active && (
         <NativeChallengeHandoff key={active.startedAt} start={active} />
       )}
@@ -212,12 +167,10 @@ function ChallengeFlow() {
     </>
   );
 }
-const baseStyles = StyleSheet.create({
-  loading: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: challengeDeckStage.paddingTop,
-  },
-  body: typography.body,
-  notice: { gap: 16, padding: 16, borderRadius: 20 },
+// The boards keep 62 between the gestures and the floating tab bar.
+const openersBottom = 62;
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  // The boards set the header row 8 below the status bar.
+  page: { flex: 1, paddingTop: 8 },
 });

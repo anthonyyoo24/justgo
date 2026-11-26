@@ -3,10 +3,5 @@
     "@typescript-eslint/no-deprecated": {
       "count": 1
     }
-  },
-  "apps/mobile/src/features/challenges/deck/ChallengeDeck.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 2
-    }
   }
 }

@@ -319,7 +319,7 @@ async function signInApple({ sim, db }: Context) {
   const before = new Set((await sessions(db)).map(({ id }) => id));
   await sim.tap(
     { label: 'Sign in with Apple', type: 'Button' },
-    { label: "I'll do it, accept challenge", type: 'Button' },
+    { label: 'Double tap to accept', type: 'Button' },
   );
   const created = (await sessions(db)).filter(({ id }) => !before.has(id));
   if (created.length !== 1) throw new Error('Expected one new session');
@@ -360,12 +360,12 @@ const cases: Record<string, (context: Context) => Promise<object>> = {
     await capture('02-terms');
     await sim.tap(
       { label: 'Continue', type: 'Button' },
-      { label: "I'll do it, accept challenge", type: 'Button' },
+      { label: 'Double tap to accept', type: 'Button' },
     );
     await capture('03-deck');
     await sim.relaunch();
     await sim.waitFor({
-      label: "I'll do it, accept challenge",
+      label: 'Double tap to accept',
       type: 'Button',
     });
     const after = await users();
@@ -383,7 +383,7 @@ const cases: Record<string, (context: Context) => Promise<object>> = {
     const source = await signInApple(context);
     await sim.relaunch();
     await sim.waitFor({
-      label: "I'll do it, accept challenge",
+      label: 'Double tap to accept',
       type: 'Button',
     });
     const afterRelaunch = (await sessions(db)).filter(
@@ -399,7 +399,7 @@ const cases: Record<string, (context: Context) => Promise<object>> = {
     await capture('02-switch-sign-in');
     await sim.tap(
       { label: 'Sign in with Google', type: 'Button' },
-      { label: "I'll do it, accept challenge", type: 'Button' },
+      { label: 'Double tap to accept', type: 'Button' },
     );
     await openAccount(sim);
     const switched = switches(sim);
@@ -473,7 +473,7 @@ const cases: Record<string, (context: Context) => Promise<object>> = {
       ).rows[0]!.n;
     await capture('01-deck');
     await sim.tap(
-      { label: "I'll do it, accept challenge", type: 'Button' },
+      { label: 'Double tap to accept', type: 'Button' },
       { label: 'Completed', type: 'Button' },
     );
     await capture('02-active');
@@ -492,7 +492,7 @@ const cases: Record<string, (context: Context) => Promise<object>> = {
     await sim.waitFor({ id: 'reflection-submit', label: 'Save Reflection' });
     await sim.tap(
       { id: 'reflection-submit' },
-      { label: "I'll do it, accept challenge", type: 'Button' },
+      { label: 'Double tap to accept', type: 'Button' },
     );
     for (let waited = 0; ; waited += 500) {
       if ((await attempts()).length === 1 && (await versions()) === 1) break;
