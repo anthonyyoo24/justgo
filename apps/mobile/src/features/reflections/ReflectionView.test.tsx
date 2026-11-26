@@ -4,7 +4,6 @@ import { Dimensions, StyleSheet } from 'react-native';
 import type { ReactElement } from 'react';
 import { AppearanceContext } from '../../platform/appearance/appearance';
 import { themes, type Appearance } from '../../theme/palettes';
-import { ChallengeLayout } from '../challenges/ChallengeLayout';
 import { ReflectionView } from './ReflectionView';
 
 jest.mock('expo-router', () => ({ Link: () => null }));
@@ -135,7 +134,7 @@ it.each(['light', 'dark'] as const)(
       theme.colors.fieldShadow ?? undefined,
     );
     for (const supporting of [
-      'Compared to before the challenge.',
+      'Compared to before the opener.',
       'Choose one.',
       'What went well? What was hard? What would you try next time?',
     ])
@@ -270,20 +269,21 @@ it.each([1, 2])(
   },
 );
 
-it('matches the challenge screens’ top header typography', async () => {
-  const reflection = await render(<ReflectionView {...props()} />);
-  const challenge = await render(<ChallengeLayout title="Find a challenge" />);
-  const reflectionHeader = StyleSheet.flatten(
-    reflection.getByText('Reflection').props.style,
-  );
-  const challengeHeader = StyleSheet.flatten(
-    challenge.getByText('Find a challenge').props.style,
-  );
-  expect(reflectionHeader.fontSize).toBe(challengeHeader.fontSize);
-  expect(reflectionHeader.lineHeight).toBe(challengeHeader.lineHeight);
-  expect(reflectionHeader.fontFamily).toBe(challengeHeader.fontFamily);
-  expect(reflectionHeader.fontWeight).toBe(challengeHeader.fontWeight);
-  expect(reflectionHeader.letterSpacing).toBe(challengeHeader.letterSpacing);
+it('keeps the page title for screen readers only and asks about the opener or the approach', async () => {
+  const screen = await render(<ReflectionView {...props()} />);
+  // Boards R1NT and R3NT clip the title to a hidden 1pt box.
+  expect(screen.getByRole('header', { name: 'Reflection' })).toHaveStyle({
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+    color: 'transparent',
+  });
+  expect(screen.getByText('Compared to before the opener.')).toBeTruthy();
+  expect(screen.queryByText(/challenge/i)).toBeNull();
+  await screen.rerender(<ReflectionView {...props()} kind="approach" />);
+  expect(screen.getByText('Compared to before the approach.')).toBeTruthy();
+  expect(screen.queryByText('Compared to before the opener.')).toBeNull();
 });
 
 it('disables duplicate saves immediately, shows delayed saving feedback and keeps text editable', async () => {
@@ -334,15 +334,13 @@ it('preserves feeling while editing and keeps validation inline', async () => {
   expect(screen.getByText('Check this field')).toBeTruthy();
 });
 
-it('spaces the screen as boards R1 and R3 do at 390pt', async () => {
+it('spaces the screen as boards R1NT and R3NT do at 390pt', async () => {
   // The test window is wider than 390pt, so the board sizes apply unscaled.
   const { width, fontScale } = Dimensions.get('window');
   expect(width).toBeGreaterThanOrEqual(390);
   const screen = await render(<ReflectionView {...props()} />);
-  // The 39 title row centers the title 19.5 down, as the boards' 23pt row
-  // 8 below the status bar does, and the question starts 74 down.
-  expect(screen.getByText('Reflection').parent).toHaveStyle({ minHeight: 39 });
-  expect(screen.getByText('How do you feel?')).toHaveStyle({ marginTop: 35 });
+  // With no visible title, the question starts 46 below the status bar.
+  expect(screen.getByText('How do you feel?')).toHaveStyle({ marginTop: 46 });
   expect(screen.getByTestId('feeling-choices')).toHaveStyle({
     marginTop: 41,
     marginHorizontal: -10,
