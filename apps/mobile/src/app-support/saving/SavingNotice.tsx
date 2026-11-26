@@ -41,9 +41,9 @@ function isResolved(state: JournalState) {
     !actionableOperations(state).length
   );
 }
-/** Whether the saving card has something to show for this state. */
+/** Whether the saving notice has something to show for this state. */
 export function hasSavingProblem(state: JournalState | null) {
-  return !!state && !isResolved(state) && !!savingCardCopy(state);
+  return !!state && !isResolved(state);
 }
 function forgetDismissal(repository: Repository) {
   const dismissal = dismissedIssues.get(repository);
