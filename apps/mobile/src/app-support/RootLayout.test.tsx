@@ -45,6 +45,7 @@ jest.mock('../platform/motion/motion', () => ({
   useReduceMotion: () => mockReduceMotion,
 }));
 jest.mock('../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => () => {},
   useHapticPreferences: () => ({ loading: mockHapticsLoading }),
 }));
 jest.mock('../platform/appearance/appearance', () => {

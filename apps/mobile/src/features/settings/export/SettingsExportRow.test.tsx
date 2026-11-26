@@ -33,11 +33,13 @@ jest.mock('../../../platform/motion/motion', () => ({
     saving: false,
   }),
 }));
+const mockFeedback = jest.fn();
 jest.mock('../../../platform/haptics/haptics', () => ({
   useHapticPreferences: () => ({
     enabled: true,
     loading: mockPreferencesLoading,
     saving: false,
+    feedback: mockFeedback,
   }),
 }));
 jest.mock('./data-export', () => ({ collectExport: jest.fn() }));
@@ -118,11 +120,15 @@ it('blocks duplicate taps until sharing finishes and reports browser download ac
   await screen.findByText('Your ZIP download has started.');
 });
 it('returns quietly after cancelling and permits a fresh explicit retry', async () => {
+  mockFeedback.mockClear();
+  mockFeedback.mockClear();
   share.mockResolvedValueOnce('cancelled');
   const screen = await render(<SettingsExportRow />);
   await fireEvent.press(screen.getByRole('button'));
   await waitFor(() => expect(screen.getByRole('button')).toBeEnabled());
   expect(screen.queryByRole('alert')).toBeNull();
+  expect(mockFeedback).not.toHaveBeenCalled();
+  expect(mockFeedback).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button'));
   await screen.findByText('Your data export was shared.');
 });
@@ -134,6 +140,8 @@ it('shows safe storage feedback rather than private adapter details', async () =
   expect(share).not.toHaveBeenCalled();
 });
 it('reports a failed cloud read and retries only after another explicit download action', async () => {
+  mockFeedback.mockClear();
+  mockFeedback.mockClear();
   mockKind = 'account';
   mockSignedIn = true;
   collect.mockRejectedValueOnce(new ApiError('NETWORK'));
@@ -167,6 +175,7 @@ it('reports a failed cloud read and retries only after another explicit download
   expect(share).toHaveBeenCalledTimes(1);
   expect(screen.queryByText(failure)).toBeNull();
   expect(button).toBeEnabled();
+  expect(mockFeedback.mock.calls).toEqual([['error'], ['success']]);
 });
 it.each(['blur', 'account'] as const)(
   'fences an old private download after %s',

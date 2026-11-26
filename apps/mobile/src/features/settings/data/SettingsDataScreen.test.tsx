@@ -51,6 +51,7 @@ const mockHaptics = {
   loading: false,
   saving: false,
   setEnabled: jest.fn(),
+  feedback: jest.fn(),
 };
 jest.mock('../../../app-support/providers/AppProvider', () => ({
   useIdentity: () => ({
@@ -78,6 +79,7 @@ jest.mock('../../../platform/motion/motion', () => ({
   useMotionPreferences: () => mockMotion,
 }));
 jest.mock('../../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockHaptics.feedback,
   useHapticPreferences: () => mockHaptics,
 }));
 jest.mock('../../../platform/backup/backup-file', () => ({
@@ -190,6 +192,7 @@ it('shows only the requested data controls without extra journal sections', asyn
     expect(screen.queryByText(label)).toBeNull();
 });
 it('opens the picker in the press gesture, previews bounded data and imports only after confirmation', async () => {
+  mockHaptics.feedback.mockClear();
   const screen = await render(<SettingsDataScreen />);
   await fireEvent.press(screen.getByRole('button', { name: 'Import data' }));
   expect(pick).toHaveBeenCalledTimes(1);
@@ -200,6 +203,7 @@ it('opens the picker in the press gesture, previews bounded data and imports onl
   await screen.findByText(
     'Your data was imported. Existing differing journal entries were kept.',
   );
+  expect(mockHaptics.feedback.mock.calls).toEqual([['success']]);
   expect(mockActivity.importData).toHaveBeenCalledWith(
     expect.objectContaining({
       owner: { id: owner, kind: 'guest' },

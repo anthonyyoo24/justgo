@@ -4,8 +4,10 @@ import type { Attempt } from '@justgo/contracts';
 import type { AccountRepository } from '../../../../data/activity/repository';
 import { ReflectionController } from '../../../reflections/controller';
 import { ConnectedDayReflectionEditor } from './DayReflectionEditor';
+import { useHapticFeedback } from '../../../../platform/haptics/haptics';
 
 export function useDayReflection(repository: AccountRepository) {
+  const feedback = useHapticFeedback();
   const [session, setSession] = useState<{
     attemptId: string;
     controller: ReflectionController;
@@ -70,6 +72,7 @@ export function useDayReflection(repository: AccountRepository) {
           attemptId: attempt.id,
           controller: new ReflectionController(repository, attempt.id, finish, {
             isCurrent: () => repository.store.getState().active,
+            onSaved: () => feedback('success'),
           }),
         });
         return true;

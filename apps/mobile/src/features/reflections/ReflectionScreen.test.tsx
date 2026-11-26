@@ -86,6 +86,15 @@ it('plays selection feedback only for a user change, without sending feeling or 
   );
   expect(mockFeedback).toHaveBeenCalledTimes(2);
 });
+it('taps success once a saved reflection reaches the phone', async () => {
+  const screen = await render(<ReflectionScreen />);
+  await fireEvent.press(screen.getByRole('radio', { name: 'A lot better' }));
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Save Reflection' }),
+  );
+  await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledTimes(1));
+  expect(mockFeedback.mock.calls).toEqual([['selection'], ['success']]);
+});
 it('replaces the missing-activity message with a working editor after a slow journal read', async () => {
   const raw = storage.values.get(`justgo:v1:${owner}:journal`)!;
   mockRepository!.dispose();
