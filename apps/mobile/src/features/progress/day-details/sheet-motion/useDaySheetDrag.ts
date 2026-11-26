@@ -11,6 +11,7 @@ import {
   Easing,
   Keyboard,
   PanResponder,
+  Platform,
   type LayoutChangeEvent,
   type ViewInstance,
 } from 'react-native';
@@ -27,10 +28,18 @@ type Options = {
   topInset: number;
   bottomInset: number;
   keyboardVisible: boolean;
+  /** How far the iOS keyboard reaches up from the window's bottom. */
+  keyboardInset?: number;
+  /** The keyboard event's animation length; 0 applies a change at once. */
+  keyboardDuration?: number;
   fallbackHeight: number;
   hasMore: boolean;
   reduceMotion: boolean;
 };
+
+// An approximation of the iOS keyboard's own curve, so the sheet's lift and the
+// keyboard arrive together.
+export const keyboardEasing = Easing.bezier(0.38, 0.7, 0.125, 1);
 
 /** Bounded handle resizing; closing remains exclusively with the sheet owner. */
 export function useDaySheetDrag(options: Options) {
@@ -68,7 +77,14 @@ export function useDaySheetDrag(options: Options) {
   );
   const [height] = useState(() => new Animated.Value(bounds.compact));
   const [restingHeight, setRestingHeight] = useState(bounds.compact);
+  // The sheet rises with the keyboard as far as the space above it allows, and
+  // the keyboard covers the rest of its bottom. Its height never shrinks for
+  // the keyboard, so the lift and the keyboard share one native motion.
+  const [lift] = useState(() => new Animated.Value(0));
+  const [listInset, setListInset] = useState(0);
   const preferred = useRef<number | null>(null);
+  const keyboardMotionEnd = useRef(0);
+  const liftTarget = useRef(0);
   const suppressPress = useRef(false);
   const activeDrag = useRef<{
     start: number;
@@ -82,32 +98,68 @@ export function useDaySheetDrag(options: Options) {
   });
 
   const settle = useCallback(
-    (preference: number | null, animate: boolean) => {
+    (
+      preference: number | null,
+      animate: boolean,
+      keyboardDuration?: number,
+    ) => {
       const { options: latest, bounds: limits } = current.current;
       preferred.current = preference;
       height.stopAnimation();
       const target = latest.keyboardVisible
         ? limits.expanded
         : daySheetRelease(preference ?? limits.compact, 0, limits);
+      const inset = latest.keyboardInset ?? 0;
+      const raise = Math.min(inset, Math.max(0, limits.maximum - target));
       setRestingHeight(target);
-      if (!animate || latest.reduceMotion) height.setValue(target);
-      else
-        Animated.timing(height, {
-          toValue: target,
-          duration: 250,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
+      setListInset(Math.max(0, inset - raise - latest.bottomInset));
+      // A remeasure during the keyboard's motion retargets it instead of
+      // snapping the sheet to its end.
+      const now = Date.now();
+      if (keyboardDuration !== undefined)
+        keyboardMotionEnd.current = now + keyboardDuration;
+      const keyboardRemaining =
+        keyboardDuration ?? Math.max(0, keyboardMotionEnd.current - now);
+      const followsKeyboard = keyboardRemaining > 0 && !animate;
+      const duration = followsKeyboard ? keyboardRemaining : animate ? 250 : 0;
+      const liftMoves = liftTarget.current !== -raise;
+      liftTarget.current = -raise;
+      if (duration <= 0 || latest.reduceMotion) {
+        height.setValue(target);
+        if (liftMoves) lift.setValue(-raise);
+        return;
+      }
+      const easing = followsKeyboard
+        ? keyboardEasing
+        : Easing.out(Easing.cubic);
+      Animated.timing(height, {
+        toValue: target,
+        duration,
+        easing,
+        useNativeDriver: false,
+      }).start();
+      if (liftMoves)
+        Animated.timing(lift, {
+          toValue: -raise,
+          duration,
+          easing,
+          useNativeDriver: Platform.OS !== 'web',
         }).start();
     },
-    [height],
+    [height, lift],
   );
   useEffect(
     () => () => {
       activeDrag.current = null;
       height.stopAnimation();
+      lift.stopAnimation();
     },
-    [height],
+    [height, lift],
   );
+  const keyboard = useRef({
+    visible: options.keyboardVisible,
+    inset: options.keyboardInset ?? 0,
+  });
   useLayoutEffect(() => {
     const drag = activeDrag.current;
     // Content can remeasure while the viewport moves. Keep finger ownership
@@ -121,7 +173,18 @@ export function useDaySheetDrag(options: Options) {
       return;
     activeDrag.current = null;
     if (!options.visible) preferred.current = null;
-    settle(preferred.current, false);
+    const inset = options.keyboardInset ?? 0;
+    // Move with the keyboard's own timing; layout and content changes stay
+    // immediate so the sheet never trails its measurements.
+    const keyboardMoved =
+      keyboard.current.visible !== options.keyboardVisible ||
+      keyboard.current.inset !== inset;
+    keyboard.current = { visible: options.keyboardVisible, inset };
+    settle(
+      preferred.current,
+      false,
+      keyboardMoved ? (options.keyboardDuration ?? 0) : undefined,
+    );
   }, [
     bounds.minimum,
     bounds.compact,
@@ -129,6 +192,8 @@ export function useDaySheetDrag(options: Options) {
     bounds.maximum,
     options.visible,
     options.keyboardVisible,
+    options.keyboardInset,
+    options.keyboardDuration,
     options.reduceMotion,
     settle,
   ]);
@@ -278,6 +343,8 @@ export function useDaySheetDrag(options: Options) {
   }, []);
   return {
     height,
+    lift,
+    listInset,
     expanded: restingHeight >= bounds.expanded - 1,
     canExpand: bounds.expanded - bounds.minimum > 1,
     attachHandle,

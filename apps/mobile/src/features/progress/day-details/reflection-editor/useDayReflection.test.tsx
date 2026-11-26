@@ -206,7 +206,7 @@ it.each(['android', 'web'] as const)(
   },
 );
 
-it('opens an already durable row despite blocked storage and focuses once after the reveal', async () => {
+it('opens an already durable row despite blocked storage and focuses an input mounted late once', async () => {
   const screen = await renderHook(() => useDayReflection(repository));
   const writes = storage.writes.length;
   const adopt = jest.spyOn(repository, 'adoptAttempt');
@@ -217,22 +217,49 @@ it('opens an already durable row despite blocked storage and focuses once after 
   expect(storage.writes).toHaveLength(writes);
   const editor = screen.result.current.editor as ReactElement<{
     inputRef: RefObject<TextInput | null>;
-    inputReady: boolean;
   }>;
-  expect(editor.props.inputReady).toBe(false);
   const focus = jest.fn();
   editor.props.inputRef.current = { focus } as unknown as TextInput;
   expect(focus).not.toHaveBeenCalled();
+  // The row's opened callback covers an input that mounted after the open.
   await act(() => {
     screen.result.current.onEditorOpened();
     screen.result.current.onEditorOpened();
   });
   expect(focus).toHaveBeenCalledTimes(1);
-  expect((screen.result.current.editor as typeof editor).props.inputReady).toBe(
-    true,
-  );
   await screen.unmount();
   adopt.mockRestore();
+});
+
+it('focuses the mounted input as the row starts to open, before its reveal finishes', async () => {
+  let inputRef: RefObject<TextInput | null> | undefined;
+  function Fixture() {
+    const flow = useDayReflection(repository);
+    inputRef = (
+      flow.editor as ReactElement<{
+        inputRef: RefObject<TextInput | null>;
+      }> | null
+    )?.props.inputRef;
+    return (
+      <>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open"
+          onPress={() => flow.edit(attempt())}
+        />
+        {flow.editor}
+      </>
+    );
+  }
+  const screen = await render(<Fixture />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+  // The keyboard rises with the row: no wait for the reveal callback.
+  // The mock input shares one focus mock across instances: count this one's.
+  const input = inputRef?.current as unknown as { focus: jest.Mock };
+  expect(
+    input.focus.mock.contexts.filter((context) => context === input),
+  ).toHaveLength(1);
+  await screen.unmount();
 });
 
 it.each(['', 'Existing synthetic QA reflection.'])(
@@ -269,25 +296,18 @@ it.each(['', 'Existing synthetic QA reflection.'])(
     }
     const screen = await render(<Fixture />);
     await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
-    if (initialText) {
-      expect(screen.getByLabelText(field).props.value).toBe(initialText);
-      expect(
-        screen.queryByTestId('reflection-editor-measurement', {
-          includeHiddenElements: true,
-        }),
-      ).toBeNull();
-      // An early tap/clear must keep this mounted input through the reveal.
-      await fireEvent.changeText(screen.getByLabelText(field), '');
-      expect(screen.getByLabelText(field).props.value).toBe('');
-      await fireEvent.changeText(screen.getByLabelText(field), initialText);
-    } else {
-      expect(screen.queryByLabelText(field)).toBeNull();
-      expect(
-        screen.getByTestId('reflection-editor-measurement', {
-          includeHiddenElements: true,
-        }),
-      ).toBeTruthy();
-    }
+    // Both forms mount their real input at once, so focus can start with
+    // the row's open instead of after it.
+    expect(screen.getByLabelText(field).props.value).toBe(initialText);
+    expect(
+      screen.queryByTestId('reflection-editor-measurement', {
+        includeHiddenElements: true,
+      }),
+    ).toBeNull();
+    // An early tap/clear must keep this mounted input through the reveal.
+    await fireEvent.changeText(screen.getByLabelText(field), '');
+    expect(screen.getByLabelText(field).props.value).toBe('');
+    await fireEvent.changeText(screen.getByLabelText(field), initialText);
     await fireEvent.press(
       screen.getByRole('button', { name: 'Reveal completed' }),
     );
@@ -395,9 +415,11 @@ it('ignores a late reveal callback after clean close and for an inactive account
   expect(focus).not.toHaveBeenCalled();
   await act(() => screen.result.current.edit(attempt()));
   await waitFor(() => expect(screen.result.current.editor).not.toBeNull());
+  // The reopened row focuses as it opens, then ignores its late callback.
+  expect(focus).toHaveBeenCalledTimes(1);
   await act(() => repository.setEnvironment({ active: false, online: false }));
   await act(() => screen.result.current.onEditorOpened());
-  expect(focus).not.toHaveBeenCalled();
+  expect(focus).toHaveBeenCalledTimes(1);
   await screen.unmount();
 });
 
