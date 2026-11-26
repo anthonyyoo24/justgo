@@ -38,6 +38,7 @@ jest.mock('./diagnostics/start', () => ({
   errorReporter: { capture: jest.fn() },
 }));
 jest.mock('../platform/motion/motion', () => ({
+  ...jest.requireActual('../platform/motion/motion'),
   useMotionPreferences: () => ({ loading: mockMotionLoading }),
 }));
 jest.mock('../platform/haptics/haptics', () => ({
