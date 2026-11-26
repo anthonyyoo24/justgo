@@ -143,6 +143,21 @@ export function DaySheet({
   paginationKey?: string | null | undefined;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
+  // Boards D2E and D2EC hide every venue badge while a rep is edited. The rep
+  // that leaves edit keeps them hidden until its panel settles, so the badges
+  // return as the collapse ends instead of popping in partway through it.
+  const [seenEdit, setSeenEdit] = useState({ date, id: editingId ?? null });
+  const [leavingEdit, setLeavingEdit] = useState<string | null>(null);
+  if (seenEdit.date !== date || seenEdit.id !== (editingId ?? null)) {
+    setLeavingEdit(seenEdit.date === date && !editingId ? seenEdit.id : null);
+    setSeenEdit({ date, id: editingId ?? null });
+  }
+  // A rep that leaves the list can never settle, so it stops holding them.
+  const venueHidden =
+    !!editingId ||
+    (leavingEdit !== null &&
+      !!day?.entries.some((entry) => entry.attemptId === leavingEdit));
+  const finishLeavingEdit = useCallback(() => setLeavingEdit(null), []);
   const actions = useRef({ beforeClose, onEditReflection });
   useLayoutEffect(() => {
     actions.current = { beforeClose, onEditReflection };
@@ -238,8 +253,12 @@ export function DaySheet({
         onEdit={canEdit ? editEntry : undefined}
         editor={editingId === entry.attemptId ? visibleEditor : undefined}
         editing={editingId === entry.attemptId}
+        showVenue={!venueHidden}
         onEditorOpened={
           editingId === entry.attemptId ? editorOpened : undefined
+        }
+        onDetailsSettled={
+          leavingEdit === entry.attemptId ? finishLeavingEdit : undefined
         }
         onToggle={toggleEntry}
         onSummaryHeightChange={index === 0 ? onFirstRowHeightChange : undefined}
@@ -250,6 +269,9 @@ export function DaySheet({
       hasMore,
       expanded,
       editingId,
+      venueHidden,
+      leavingEdit,
+      finishLeavingEdit,
       reduceMotion,
       canEdit,
       editEntry,
