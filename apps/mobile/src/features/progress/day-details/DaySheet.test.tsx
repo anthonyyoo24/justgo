@@ -99,6 +99,10 @@ it('expands above the keyboard while keeping the header below the top safe area'
         />
       </SafeAreaInsetsContext.Provider>,
     );
+    expect(
+      StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style)
+        .paddingBottom,
+    ).toBe(34);
     await act(() => {
       for (const listener of listeners)
         listener({
@@ -119,9 +123,11 @@ it('expands above the keyboard while keeping the header below the top safe area'
         screen.getByTestId('day-sheet-keyboard-viewport').props.style,
       ).paddingTop,
     ).toBe(59);
+    // The pad goes in the render the keyboard lifts the sheet in, so no
+    // native inset update cuts the lift's animation short.
     expect(
       StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style),
-    ).toMatchObject({ maxHeight: '100%', minHeight: 0 });
+    ).toMatchObject({ maxHeight: '100%', minHeight: 0, paddingBottom: 0 });
     await screen.unmount();
   } finally {
     spy.mockRestore();

@@ -135,8 +135,9 @@ it('consumes keyboard dismissal through layout changes and restores the chosen r
   const t = await setup();
   await t.drag(-120);
   expect(t.height()).toBe(700);
-  // Above a 300 keyboard only 528 of the 828 maximum is left.
-  expect(t.result.current.keyboardShrink(300)).toBe(172);
+  // Above a 300 keyboard the sheet keeps the 828 maximum plus the 20
+  // home-indicator pad it drops there, less the keyboard: 548.
+  expect(t.result.current.keyboardShrink(300)).toBe(152);
   expect(t.result.current.keyboardShrink(100)).toBe(0);
   // The keyboard's layout animation fits the sheet above it. A height change
   // here would land mid-animation and cut it short.

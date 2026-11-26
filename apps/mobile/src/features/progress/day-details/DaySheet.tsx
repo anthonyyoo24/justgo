@@ -25,10 +25,7 @@ import {
 } from 'react-native';
 import { useSheetMotion } from '../../../platform/modals/useSheetMotion';
 import { useReduceMotion } from '../../../platform/motion/motion';
-import {
-  SafeAreaView,
-  SafeAreaInsetsContext,
-} from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { SheetMaterial } from '../../../components/sheets/SheetMaterial';
 import type { ProgressEntry } from '../types';
@@ -48,7 +45,6 @@ export type ProgressDay = {
   totalReps: number | null;
   entries: ProgressEntry[];
 };
-const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
 // Anthony asked for the date on one line at full size. The longest date,
 // "Wednesday, September 10", measures 275 wide in 23pt Baskerville Bold and
 // fits the 331 a 375 wide phone leaves at up to about 27.6pt, so Dynamic Type
@@ -308,13 +304,21 @@ export function DaySheet({
             onLayout={drag.onAvailableLayout}
             style={styles.sheetSpace}
           >
-            <AnimatedSafeAreaView
+            {/* The panel pads the home indicator itself. A SafeAreaView here
+                has no provider above it inside the Modal, so it remeasured its
+                inset natively as the keyboard lifted it. That native update
+                ended the lift's layout animation on its first frame, and the
+                sheet jumped to the top. Dropping the pad in the same render
+                as the lift keeps it inside that animation. */}
+            <Animated.View
               testID="day-sheet-panel"
               onLayout={open}
-              edges={['bottom']}
               style={[
                 styles.sheet,
                 {
+                  paddingBottom: keyboard.keyboardVisible
+                    ? 0
+                    : (insets?.bottom ?? 0),
                   backgroundColor: colors.groundSheet.fill[1],
                   boxShadow: colors.groundSheet.shadow,
                   transform: [{ translateY: sheetOffset }],
@@ -518,7 +522,7 @@ export function DaySheet({
                   </DayReflectionViewport.Provider>
                 ) : null}
               </Animated.View>
-            </AnimatedSafeAreaView>
+            </Animated.View>
           </View>
         </KeyboardAvoidingView>
       </View>
