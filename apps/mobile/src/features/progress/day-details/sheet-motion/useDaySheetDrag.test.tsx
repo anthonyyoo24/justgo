@@ -9,7 +9,7 @@ import {
   type PanResponderGestureState,
   type ViewInstance,
 } from 'react-native';
-import { keyboardEasing, useDaySheetDrag } from './useDaySheetDrag';
+import { useDaySheetDrag } from './useDaySheetDrag';
 
 const layout = (height: number) =>
   ({
@@ -48,7 +48,7 @@ async function setup(reduceMotion = true) {
     reduceMotion,
   };
   const hook = await renderHook(
-    (props: Parameters<typeof useDaySheetDrag>[0]) => useDaySheetDrag(props),
+    (props: typeof options) => useDaySheetDrag(props),
     { initialProps: options },
   );
   await act(() => hook.result.current.attachHandle({} as ViewInstance));
@@ -305,177 +305,5 @@ it('updates the one-row minimum after wrapping while preserving a taller chosen 
   expect(t.height()).toBe(432);
   await t.drag(2000);
   expect(t.height()).toBe(272);
-  await t.cleanup();
-});
-
-it('lets the keyboard cover a full-height sheet without lifting or resizing it', async () => {
-  const t = await setup(false);
-  await act(() => t.result.current.expand());
-  t.timing.mockClear();
-  await t.rerender({
-    ...t.options,
-    keyboardVisible: true,
-    keyboardInset: 336,
-    keyboardDuration: 250,
-  });
-  expect(
-    t.timing.mock.calls.filter(([value]) => value === t.result.current.lift),
-  ).toHaveLength(0);
-  expect(t.height()).toBe(828);
-  expect(t.result.current.listInset).toBe(336 - 20);
-  await t.cleanup();
-});
-
-it('lifts a short sheet above the keyboard in one native motion and back down with it', async () => {
-  const t = await setup(false);
-  let lift = 0;
-  t.result.current.lift.addListener(({ value }) => {
-    lift = value;
-  });
-  await act(() => t.result.current.onContentLayout(200, true));
-  const natural = t.height();
-  t.timing.mockClear();
-  await t.rerender({
-    ...t.options,
-    keyboardVisible: true,
-    keyboardInset: 336,
-    keyboardDuration: 250,
-  });
-  // The lift and the height share the keyboard's own duration and curve; the
-  // lift runs on the native driver, so a busy JS thread cannot snap it.
-  const calls = t.timing.mock.calls.map(([value, config]) => ({
-    lift: value === t.result.current.lift,
-    ...config,
-  }));
-  expect(calls).toEqual([
-    expect.objectContaining({
-      lift: false,
-      toValue: natural,
-      duration: 250,
-      easing: keyboardEasing,
-      useNativeDriver: false,
-    }),
-    expect.objectContaining({
-      lift: true,
-      duration: 250,
-      easing: keyboardEasing,
-      useNativeDriver: true,
-    }),
-  ]);
-  // Room above the short sheet lets it clear the whole keyboard.
-  expect(lift).toBe(-336);
-  expect(t.result.current.listInset).toBe(0);
-  t.timing.mockClear();
-  await t.rerender({
-    ...t.options,
-    keyboardVisible: false,
-    keyboardInset: 0,
-    keyboardDuration: 250,
-  });
-  expect(lift).toBe(0);
-  expect(t.result.current.listInset).toBe(0);
-  expect(
-    t.timing.mock.calls.find(([value]) => value === t.result.current.lift)?.[1],
-  ).toEqual(expect.objectContaining({ duration: 250, easing: keyboardEasing }));
-  await t.cleanup();
-});
-
-it('reaches the expanded top of a long day by lifting, not by a JS height change', async () => {
-  const t = await setup(false);
-  let lift = 0;
-  t.result.current.lift.addListener(({ value }) => {
-    lift = value;
-  });
-  const resting = t.height();
-  t.timing.mockClear();
-  await t.rerender({
-    ...t.options,
-    keyboardVisible: true,
-    keyboardInset: 336,
-    keyboardDuration: 250,
-  });
-  // The height stays put, so nothing runs on the JS thread to snap or step;
-  // the native lift alone carries the sheet's top to the expanded top.
-  expect(t.height()).toBe(resting);
-  expect(
-    t.timing.mock.calls.filter(
-      ([value, config]) =>
-        value === t.result.current.height && config.toValue !== resting,
-    ),
-  ).toHaveLength(0);
-  expect(lift).toBe(-(828 - resting));
-  expect(t.result.current.listInset).toBe(336 - (828 - resting) - 20);
-  t.timing.mockClear();
-  await t.rerender({
-    ...t.options,
-    keyboardVisible: false,
-    keyboardInset: 0,
-    keyboardDuration: 250,
-  });
-  expect(lift).toBe(0);
-  expect(t.height()).toBe(resting);
-  await t.cleanup();
-});
-
-it('grows only where lifting alone falls short of the expanded top', async () => {
-  const t = await setup(false);
-  await t.drag(2000);
-  expect(t.height()).toBe(252);
-  await t.rerender({
-    ...t.options,
-    keyboardVisible: true,
-    keyboardInset: 336,
-    keyboardDuration: 250,
-  });
-  // A full lift of 336 still leaves the top short, so the height makes up
-  // the rest: the sheet reaches the same top as before, 828 - 336 tall.
-  expect(t.height()).toBe(828 - 336);
-  expect(t.result.current.listInset).toBe(0);
-  await t.cleanup();
-});
-
-it('retargets a remeasure during the keyboard motion with its remaining time', async () => {
-  const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
-  const t = await setup(false);
-  await act(() => t.result.current.onContentLayout(200, true));
-  t.timing.mockClear();
-  await t.rerender({
-    ...t.options,
-    keyboardVisible: true,
-    keyboardInset: 336,
-    keyboardDuration: 250,
-  });
-  t.timing.mockClear();
-  now.mockReturnValue(1_100);
-  await act(() => t.result.current.onHeaderLayout(layout(160)));
-  const [, config] = t.timing.mock.calls[0]!;
-  expect(config).toEqual(
-    expect.objectContaining({ duration: 150, easing: keyboardEasing }),
-  );
-  // An unchanged lift target starts no second lift animation.
-  expect(
-    t.timing.mock.calls.filter(([value]) => value === t.result.current.lift),
-  ).toHaveLength(0);
-  await t.cleanup();
-});
-
-it('jumps the lift straight to its end with Reduce Motion on', async () => {
-  const t = await setup(true);
-  let lift = 0;
-  t.result.current.lift.addListener(({ value }) => {
-    lift = value;
-  });
-  await act(() => t.result.current.onContentLayout(200, true));
-  const natural = t.height();
-  t.timing.mockClear();
-  await t.rerender({
-    ...t.options,
-    keyboardVisible: true,
-    keyboardInset: 336,
-    keyboardDuration: 250,
-  });
-  expect(t.timing).not.toHaveBeenCalled();
-  expect(lift).toBeLessThan(0);
-  expect(t.height()).toBe(natural);
   await t.cleanup();
 });

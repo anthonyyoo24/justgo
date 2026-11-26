@@ -171,42 +171,17 @@ it('keeps trailing padding at zero, so the last row meets the viewport and the s
     expect([key, style[key] ?? 0]).toEqual([key, 0]);
 });
 
-it('adds trailing room as scrollable inset only, past the keyboard cover', async () => {
-  const screen = await render(
-    <DayEntryList
-      entries={entries(2)}
-      renderEntry={renderEntry}
-      onScroll={jest.fn()}
-      footer={null}
-      bottomInset={300}
-      trailingRoom={64}
-    />,
-  );
-  const list = screen.getByTestId('day-sheet-entry-list');
-  // The last entry's actions can scroll 64 clear of the keyboard, while the
-  // scroll bar still ends at the keyboard and no padding is added.
-  expect(list.props.contentInset).toEqual({ bottom: 364 });
-  expect(list.props.scrollIndicatorInsets).toEqual({ bottom: 300 });
-  expect(
-    StyleSheet.flatten(list.props.contentContainerStyle).paddingBottom ?? 0,
-  ).toBe(0);
-});
-
 describe('scrolling an opening row into view', () => {
   // Four 100-point rows in a 300-point viewport, scrolled to the bottom.
   async function setup(reduceMotion: boolean) {
     const scrollTo = jest.fn();
-    const onScrollOffsetChange = jest.fn();
     const attach = (scroll: ScrollViewInstance | null) => {
       if (scroll) jest.spyOn(scroll, 'scrollTo').mockImplementation(scrollTo);
     };
-    const list = (open: string | null, bottomInset = 0, follows = true) => (
+    const list = (open: string | null) => (
       <DayEntryList
         entries={entries(4)}
         scrollRef={attach}
-        bottomInset={bottomInset}
-        followsExpansion={follows}
-        onScrollOffsetChange={onScrollOffsetChange}
         renderEntry={({ item }) => (
           <View testID={`row-${item.attemptId}`}>
             <Text>{item.instruction}</Text>
@@ -241,20 +216,15 @@ describe('scrolling an opening row into view', () => {
         layoutMeasurement: { height: 300 },
       },
     });
-    const open = async (
-      id: string,
-      height: number,
-      bottomInset = 0,
-      follows = true,
-    ) => {
-      await screen.rerender(list(id, bottomInset, follows));
+    const open = async (id: string, height: number) => {
+      await screen.rerender(list(id));
       await fireEvent(screen.getByTestId('entry-details-content'), 'layout', {
         nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
       });
     };
     const grow = (height: number) =>
       fireEvent(scrollView, 'contentSizeChange', 390, height);
-    return { screen, scrollView, scrollTo, onScrollOffsetChange, open, grow };
+    return { screen, scrollView, scrollTo, open, grow };
   }
 
   it('follows the last row while its reflection opens below the viewport', async () => {
@@ -270,37 +240,6 @@ describe('scrolling an opening row into view', () => {
     // below it leaves the position alone.
     await grow(900);
     expect(scrollTo).toHaveBeenCalledTimes(2);
-  });
-
-  it('reports each jump, which can outpace throttled scroll events', async () => {
-    const { onScrollOffsetChange, open, grow } = await setup(false);
-    await open('entry-3', 120);
-    onScrollOffsetChange.mockClear();
-    await grow(460);
-    await grow(520);
-    expect(onScrollOffsetChange.mock.calls).toEqual([[160], [220]]);
-  });
-
-  it('hands scrolling to the reflection reveal once a keyboard covers the list', async () => {
-    const { scrollTo, open, grow } = await setup(false);
-    await open('entry-3', 120);
-    await grow(460);
-    expect(scrollTo).toHaveBeenCalledTimes(1);
-    // Pinning the row to the viewport's edge would put it under the keyboard
-    // and cut the editor's own animated reveal short.
-    await open('entry-3', 120, 300);
-    await grow(520);
-    expect(scrollTo).toHaveBeenCalledTimes(1);
-  });
-
-  // The opening editor's own reveal scrolls with the keyboard in one move, so
-  // jumps here before the keyboard arrives would make a staggered start.
-  it('leaves scrolling to the reflection reveal while an editor opens', async () => {
-    const { scrollTo, open, grow } = await setup(false);
-    await open('entry-3', 120, 0, false);
-    await grow(460);
-    await grow(520);
-    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('opens with one jump when motion is reduced', async () => {

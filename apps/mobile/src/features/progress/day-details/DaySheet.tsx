@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   Animated,
   Image,
+  KeyboardAvoidingView,
   Modal,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -27,7 +28,6 @@ import { useReduceMotion } from '../../../platform/motion/motion';
 import {
   SafeAreaView,
   SafeAreaInsetsContext,
-  initialWindowMetrics,
 } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { SheetMaterial } from '../../../components/sheets/SheetMaterial';
@@ -39,7 +39,6 @@ import { ProgressEntryRow } from './entries/ProgressEntryRow';
 import { DayEntryList } from './entries/DayEntryList';
 import {
   DayReflectionViewport,
-  reflectionActionsGap,
   useDayReflectionKeyboard,
 } from './useDayReflectionKeyboard';
 import { useDaySheetDrag } from './sheet-motion/useDaySheetDrag';
@@ -55,11 +54,6 @@ const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
 // fits the 331 a 375 wide phone leaves at up to about 27.6pt, so Dynamic Type
 // may grow it 15% (26.5pt, 317 wide) and keeps a margin for rounding.
 const dayTitleMaxScale = 1.15;
-// On iOS the keyboard lifts the panel past the home indicator, where its own
-// safe area drops to zero. That moved the list 34pt mid-motion and under the
-// keyboard, so the panel keeps the bottom inset measured at the root instead.
-const liftsPanel = Platform.OS === 'ios';
-const SheetPanel = liftsPanel ? Animated.View : AnimatedSafeAreaView;
 function RetryArrow({ color }: { color: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 20 20" aria-hidden>
@@ -170,14 +164,9 @@ export function DaySheet({
   }, [onClose]);
   const reduceMotion = useReduceMotion();
   const { colors } = useTheme();
-  const contextInsets = useContext(SafeAreaInsetsContext);
-  // Expo Router's native tabs give each tab its own safe-area provider, whose
-  // bottom inset counts the tab bar. This Modal covers the tab bar, so on iOS
-  // the sheet reads the window's own insets, which the portrait-only app
-  // keeps. The tab's 83pt left a 49pt band under the last entry.
-  const insets = (liftsPanel && initialWindowMetrics?.insets) || contextInsets;
+  const insets = useContext(SafeAreaInsetsContext);
   const keyboard = useDayReflectionKeyboard(editingId, reduceMotion);
-  const { editorRef, revealEditor, settleEditor } = keyboard;
+  const { editorRef, revealEditor } = keyboard;
   const visibleEditor = useMemo(
     () =>
       editor ? (
@@ -194,8 +183,8 @@ export function DaySheet({
   );
   const editorOpened = useCallback(() => {
     onEditorOpened?.();
-    settleEditor();
-  }, [onEditorOpened, settleEditor]);
+    revealEditor();
+  }, [onEditorOpened, revealEditor]);
   const {
     offset: sheetOffset,
     open,
@@ -213,24 +202,11 @@ export function DaySheet({
     topInset: insets?.top ?? 0,
     bottomInset: insets?.bottom ?? 0,
     keyboardVisible: keyboard.keyboardVisible,
-    keyboardInset: keyboard.keyboardInset,
-    keyboardDuration: keyboard.keyboardDuration,
     fallbackHeight: connectionRequired || error ? 470 : 360,
     hasMore,
     reduceMotion,
   });
   const { onContentLayout, onFirstRowHeightChange } = drag;
-  const { coveredBottomRef, predictCoverRef } = keyboard;
-  useLayoutEffect(() => {
-    coveredBottomRef.current = drag.listInset;
-  }, [coveredBottomRef, drag.listInset]);
-  useLayoutEffect(() => {
-    predictCoverRef.current = drag.coverFor;
-  }, [predictCoverRef, drag.coverFor]);
-  const panelOffset = useMemo(
-    () => Animated.add(sheetOffset, drag.lift),
-    [sheetOffset, drag.lift],
-  );
   const hasDayContent = !!day && !connectionRequired;
   useLayoutEffect(() => {
     if (!hasDayContent) {
@@ -299,12 +275,10 @@ export function DaySheet({
         onAccessibilityEscape={close}
       >
         {topAccessory}
-        {/* The sheet lifts itself with the keyboard (useDaySheetDrag). A
-            padding-based keyboard view snapped here when other layout
-            interrupted its animation, uncovering the screen behind. */}
-        <View
+        <KeyboardAvoidingView
           testID="day-sheet-keyboard-viewport"
           style={[styles.modalRoot, { paddingTop: insets?.top ?? 0 }]}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <Pressable
             testID="day-sheet-backdrop"
@@ -330,30 +304,19 @@ export function DaySheet({
             onLayout={drag.onAvailableLayout}
             style={styles.sheetSpace}
           >
-            <SheetPanel
+            <AnimatedSafeAreaView
               testID="day-sheet-panel"
               onLayout={open}
-              {...(liftsPanel ? {} : { edges: ['bottom'] as const })}
+              edges={['bottom']}
               style={[
                 styles.sheet,
                 {
                   backgroundColor: colors.groundSheet.fill[1],
                   boxShadow: colors.groundSheet.shadow,
-                  transform: [{ translateY: panelOffset }],
+                  transform: [{ translateY: sheetOffset }],
                 },
-                liftsPanel && { paddingBottom: insets?.bottom ?? 0 },
               ]}
             >
-              {/* While the sheet rises with the keyboard, its fill continues
-                  below it, so no frame shows the screen behind. */}
-              <View
-                testID="day-sheet-skirt"
-                pointerEvents="none"
-                style={[
-                  styles.skirt,
-                  { height, backgroundColor: colors.groundSheet.fill[1] },
-                ]}
-              />
               <SheetMaterial
                 fill={colors.groundSheet.fill}
                 glow={colors.groundSheet.glow}
@@ -483,15 +446,6 @@ export function DaySheet({
                       onViewportLayout={keyboard.onViewportLayout}
                       onScrollOffsetChange={keyboard.onScrollOffsetChange}
                       onContentLayout={onContentLayout}
-                      // The reflection reveal scrolls an opening editor into
-                      // view in one animated move with the keyboard.
-                      followsExpansion={!editingId}
-                      bottomInset={drag.listInset}
-                      // Room past the last entry, so its actions can still
-                      // end clear of the keyboard's top edge.
-                      trailingRoom={
-                        keyboard.keyboardVisible ? reflectionActionsGap : 0
-                      }
                       onScrollBeginDrag={keyboard.cancelReveal}
                       onScroll={loadNearEnd}
                       footer={
@@ -548,9 +502,9 @@ export function DaySheet({
                   </DayReflectionViewport.Provider>
                 ) : null}
               </Animated.View>
-            </SheetPanel>
+            </AnimatedSafeAreaView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
@@ -594,7 +548,6 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     minHeight: 0,
   },
-  skirt: { position: 'absolute', top: '100%', left: 0, right: 0 },
   edge: {
     position: 'absolute',
     top: 0,
