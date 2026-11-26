@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ground } from '../../components/Ground';
+import { useNoticeAnchor } from '../../components/notice/clearance';
 import { useTheme } from '../../platform/appearance/appearance';
 import { caretStyle } from '../../platform/caret/caret';
 import { fontFamilies } from '../../theme/tokens';
@@ -47,6 +48,8 @@ export function ReflectionView({
   error?: string | null;
 }) {
   const { colors, keyboard } = useTheme();
+  const { setAnchor: anchorNotices, onLayout: measureNoticeAnchor } =
+    useNoticeAnchor();
   const { width, fontScale } = useWindowDimensions();
   const scale = Math.min(width, 390) / 390;
   const hasInput = feeling !== null || text.trim().length > 0;
@@ -225,7 +228,11 @@ export function ReflectionView({
             </Text>
           )}
         </ScrollView>
-        <View style={[styles.footer, { paddingHorizontal: 24 * scale }]}>
+        <View
+          ref={anchorNotices}
+          onLayout={measureNoticeAnchor}
+          style={[styles.footer, { paddingHorizontal: 24 * scale }]}
+        >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={

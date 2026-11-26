@@ -5,11 +5,13 @@ import {
   render,
   waitFor,
   within,
+  type RenderResult,
 } from '@testing-library/react-native';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 import { SavingRecoveryPanel } from './SavingDetails';
 import { SavingFeedbackShell, SavingSheetSurface } from './SavingFeedback';
-import { savingRiskCopy } from './presentation';
+import { savingCardCopy, savingRiskCopy } from './presentation';
+import { useNoticeSpace } from '../../components/notice/clearance';
 import {
   dismissActivityToasts,
   showRecoveryToast,
@@ -35,6 +37,34 @@ const mockActivity = {
   },
 };
 const mockRouter = { push: jest.fn() };
+type PanEvent = { translationX: number; velocityX: number; canceled?: boolean };
+let mockPan: { onDeactivate?: (event: PanEvent) => void } = {};
+jest.mock('react-native-gesture-handler', () => ({
+  usePanGesture: (config: typeof mockPan) => {
+    mockPan = config;
+    return { config };
+  },
+  GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: require('react-native').View },
+  useSharedValue: (initial: number) => {
+    let value = initial;
+    return { get: () => value, set: (next: number) => (value = next) };
+  },
+  useAnimatedStyle: () => ({}),
+  withTiming: (to: number, _config: unknown, done?: (ok: boolean) => void) => {
+    done?.(true);
+    return to;
+  },
+}));
+jest.mock('../../platform/motion/motion', () => ({
+  useReduceMotion: () => false,
+}));
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: (callback: () => void) => callback(),
+}));
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }),
@@ -85,27 +115,273 @@ beforeEach(async () => {
   mockRepository.setEnvironment({ active: true, online: false });
   await mockRepository.complete(input(), card);
 });
-afterEach(() => mockRepository.dispose());
-it('keeps storage failures out of layout and discoverable in Data after dismissal', async () => {
+const openUrl = jest.spyOn(Linking, 'openURL');
+afterEach(() => {
+  mockRepository.dispose();
+  openUrl.mockReset();
+});
+afterAll(() => openUrl.mockRestore());
+const offlineWarning = {
+  visible: true,
+  dismissed: false,
+  episode: 1,
+  online: false,
+  storageFull: false,
+};
+function rejectFirst(
+  code = 'NOT_FOUND',
+  state: 'rejected' | 'auth' = 'rejected',
+) {
+  const journal = structuredClone(mockRepository.store.getState().journal);
+  journal.operations[0]!.state = state;
+  if (state === 'rejected') journal.operations[0]!.code = code;
+  return journal;
+}
+/** Get help is the card's only dismissal: it hides once the email app opens. */
+async function dismissWithHelp(screen: RenderResult) {
+  openUrl.mockResolvedValueOnce(undefined);
+  const [overlay] = screen.getAllByTestId('saving-notice-overlay');
+  await fireEvent.press(
+    within(overlay!).getByRole('button', { name: 'Get help' }),
+  );
+  await waitFor(() => expect(openUrl).toHaveBeenCalledWith(supportContact));
+}
+function TabBarSpace() {
+  useNoticeSpace(94);
+  return null;
+}
+
+it('floats the card at the bottom, clear of layout', async () => {
   mockRepository.store.setState({ hydrationError: 'unreadable' });
   const screen = await render(
     <>
       <SavingNotice />
-      <SavingRecoveryPanel />
       <Text>Route control</Text>
     </>,
   );
   const overlay = screen.getByTestId('saving-notice-overlay');
   expect(overlay.props.pointerEvents).toBe('box-none');
-  expect(StyleSheet.flatten(overlay.props.style).position).toBe('absolute');
-  expect(screen.queryByLabelText('Saving details')).toBeNull();
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Close saved entries warning' }),
+  const style = StyleSheet.flatten(overlay.props.style);
+  expect(style).toMatchObject({
+    position: 'absolute',
+    bottom: 50,
+    left: 16,
+    right: 16,
+  });
+  expect(style.top).toBeUndefined();
+  expect(screen.queryByText('Details')).toBeNull();
+  expect(screen.getByText('Route control')).toBeTruthy();
+});
+it('closes the card with the × until a new problem shows it again', async () => {
+  mockRepository.store.setState({ warning: offlineWarning });
+  const screen = await render(<SavingNotice />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByTestId('saving-notice-overlay')).toBeNull();
+  await act(() =>
+    mockRepository.store.setState({ hydrationError: 'unreadable' }),
+  );
+  expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
+});
+it('closes the card on a long or quick sideways swipe, not a short one', async () => {
+  mockRepository.store.setState({ warning: offlineWarning });
+  const screen = await render(<SavingNotice />);
+  await act(() => mockPan.onDeactivate?.({ translationX: 40, velocityX: 100 }));
+  expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
+  await act(() =>
+    mockPan.onDeactivate?.({ translationX: 120, velocityX: 0, canceled: true }),
+  );
+  expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
+  await act(() =>
+    mockPan.onDeactivate?.({ translationX: -20, velocityX: -900 }),
   );
   expect(screen.queryByTestId('saving-notice-overlay')).toBeNull();
+});
+it('sits just above the tab bar while it is mounted', async () => {
+  mockRepository.store.setState({ warning: offlineWarning });
+  const screen = await render(
+    <>
+      <TabBarSpace />
+      <SavingNotice />
+    </>,
+  );
+  expect(
+    StyleSheet.flatten(screen.getByTestId('saving-notice-overlay').props.style)
+      .bottom,
+  ).toBe(108);
+  await screen.rerender(<SavingNotice />);
+  expect(
+    StyleSheet.flatten(screen.getByTestId('saving-notice-overlay').props.style)
+      .bottom,
+  ).toBe(50);
+});
+it.each([
+  [
+    'offline',
+    { warning: offlineWarning },
+    'You’re offline. We’ll save when you’re back.',
+    null,
+  ],
+  [
+    'storage full',
+    { warning: { ...offlineWarning, online: true, storageFull: true } },
+    'Your phone is full. Free up space so JustGO can save.',
+    null,
+  ],
+  [
+    'storage full while offline',
+    { warning: { ...offlineWarning, storageFull: true } },
+    'Your phone is full. Free up space so JustGO can save.',
+    null,
+  ],
+  [
+    'unknown',
+    { warning: { ...offlineWarning, online: true } },
+    'Couldn’t save just now.',
+    null,
+  ],
+  [
+    'unreadable',
+    { hydrationError: 'unreadable' as const },
+    'Your entries didn’t load. Close and reopen JustGO.',
+    'Get help',
+  ],
+])(
+  'says plainly what is wrong when %s',
+  async (_cause, patch, message, button) => {
+    mockRepository.store.setState(patch);
+    const screen = await render(<SavingNotice />);
+    const overlay = screen.getByTestId('saving-notice-overlay');
+    expect(within(overlay).getByRole('alert')).toHaveTextContent(message);
+    const buttons = within(overlay).queryAllByRole('button');
+    expect(buttons.map((node) => node.props.accessibilityLabel)).toEqual(
+      button ? [button, 'Close'] : ['Close'],
+    );
+  },
+);
+it('names a refused entry, a refused reflection and several refusals', async () => {
+  const screen = await render(<SavingNotice />);
+  await act(() => mockRepository.store.setState({ journal: rejectFirst() }));
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'An entry didn’t upload. It’s still on your phone.',
+  );
+  expect(screen.getByRole('button', { name: 'Get help' })).toBeTruthy();
+  // A reflection added after its completion uploaded travels as a patch.
+  const journal = rejectFirst('INVALID_REQUEST');
+  const create = journal.operations[0]!;
+  journal.operations = [
+    {
+      ...create,
+      id: '20000000-0000-4000-8000-000000000002',
+      kind: 'patch',
+      input: {
+        submissionId: '20000000-0000-4000-8000-000000000002',
+        expectedReflectionRevision: 0,
+        reflection: { text: 'Retained writing' },
+      },
+      bound: true,
+      dependsOn: null,
+    },
+  ];
+  await act(() => mockRepository.store.setState({ journal }));
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'A reflection didn’t upload. It’s still on your phone.',
+  );
+  const both = structuredClone(journal);
+  both.operations.push({ ...rejectFirst().operations[0]! });
+  await act(() => mockRepository.store.setState({ journal: both }));
+  expect(both.operations.length).toBeGreaterThan(1);
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Some entries didn’t upload. They’re still on your phone.',
+  );
+  // The private writing never reaches the card.
+  expect(screen.queryByText('Retained writing')).toBeNull();
+});
+it('puts the most pressing cause first', () => {
+  const state = mockRepository.store.getState();
+  const auth = { ...state, journal: rejectFirst('NOT_FOUND', 'auth') };
+  expect(savingCardCopy(auth)?.action).toBe('sign-in');
+  expect(savingCardCopy({ ...auth, warning: offlineWarning })?.icon).toBe(
+    'offline',
+  );
+  expect(
+    savingCardCopy({
+      ...auth,
+      warning: offlineWarning,
+      hydrationError: 'unreadable',
+    })?.message,
+  ).toMatch(/didn’t load/);
+  expect(savingCardCopy(state)).toBeNull();
+});
+it('sends an expired sign-in to recovery once the sheet owner approves', async () => {
+  mockRepository.store.setState({ journal: rejectFirst('NOT_FOUND', 'auth') });
+  let resume: (() => void) | undefined;
+  const screen = await render(
+    <SavingSheetSurface
+      onLeave={(proceed) => {
+        resume = proceed;
+      }}
+    />,
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Sign in again to keep saving.',
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(mockRouter.push).not.toHaveBeenCalled();
+  await act(() => resume?.());
+  expect(mockRouter.push).toHaveBeenCalledWith('/recovery');
+  // The card stays until the sign-in fixes it.
+  expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
+});
+it('offers no page navigation in the active challenge', async () => {
+  mockRepository.store.setState({ journal: rejectFirst('NOT_FOUND', 'auth') });
+  const screen = await render(<SavingSheetSurface navigationEnabled={false} />);
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Sign in again to keep saving.',
+  );
+  expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  await screen.rerender(<SavingSheetSurface />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/recovery');
+});
+it.each([false, true])(
+  'opens private support, keeps the card when that fails and hides it once it opens (sheet=%s)',
+  async (sheet) => {
+    openUrl.mockRejectedValueOnce(new Error('native detail'));
+    mockRepository.store.setState({ hydrationError: 'unreadable' });
+    const screen = await render(
+      sheet ? <SavingSheetSurface /> : <SavingNotice />,
+    );
+    const help = screen.getByRole('button', { name: 'Get help' });
+    await fireEvent.press(help);
+    await waitFor(() =>
+      expect(showMessageToast).toHaveBeenCalledWith(
+        sheet ? 'activity-sheet' : 'activity',
+        contactFailureMessage,
+      ),
+    );
+    expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
+    await dismissWithHelp(screen);
+    await waitFor(() =>
+      expect(screen.queryByTestId('saving-notice-overlay')).toBeNull(),
+    );
+    expect(openUrl).toHaveBeenNthCalledWith(2, supportContact);
+    expect(mockRepository.store.getState().hydrationError).toBe('unreadable');
+  },
+);
+it('keeps every detail in Settings › Data after Get help hides the card', async () => {
+  mockRepository.store.setState({ hydrationError: 'unreadable' });
+  const screen = await render(
+    <>
+      <SavingNotice />
+      <SavingRecoveryPanel />
+    </>,
+  );
+  await dismissWithHelp(screen);
+  await waitFor(() =>
+    expect(screen.queryByTestId('saving-notice-overlay')).toBeNull(),
+  );
   expect(screen.getByTestId('saving-recovery-panel')).toBeTruthy();
-  expect(mockRepository.store.getState().hydrationError).toBe('unreadable');
-  expect(screen.getByText('Route control')).toBeTruthy();
+  expect(screen.getByText(/existing data has been kept/)).toBeTruthy();
 });
 it('shows only a fixed storage identifier and native build in opt-in Dev details', async () => {
   const flag = process.env.EXPO_PUBLIC_JUSTGO_DEV_DIAGNOSTICS;
@@ -115,147 +391,73 @@ it('shows only a fixed storage identifier and native build in opt-in Dev details
       hydrationError: 'unreadable',
       hydrationDiagnostic: 'NATIVE_SQLITE_MODULE',
     });
-    const screen = await render(<SavingNotice />);
-    expect(screen.queryByTestId('saving-storage-diagnostic')).toBeNull();
-    await fireEvent.press(
-      screen.getByRole('button', {
-        name: 'Review saved entries that couldn’t load',
-      }),
-    );
+    const screen = await render(<SavingRecoveryPanel />);
     expect(screen.getByTestId('saving-storage-diagnostic')).toHaveTextContent(
       /NATIVE_SQLITE_MODULE.*Installed build: 2/,
     );
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Close saving details' }),
-    );
-    expect(screen.queryByLabelText('Saving details')).toBeNull();
     process.env.EXPO_PUBLIC_JUSTGO_DEV_DIAGNOSTICS = '0';
-    await fireEvent.press(
-      screen.getByRole('button', {
-        name: 'Review saved entries that couldn’t load',
-      }),
-    );
+    await screen.rerender(<SavingRecoveryPanel />);
     expect(screen.queryByTestId('saving-storage-diagnostic')).toBeNull();
-    // A tap outside the details closes them, like Close.
-    await fireEvent(
-      screen.getByTestId('saving-details-scrim', {
-        includeHiddenElements: true,
-      }),
-      'responderRelease',
-    );
-    expect(screen.queryByLabelText('Saving details')).toBeNull();
-    expect(
-      screen.getByRole('button', {
-        name: 'Review saved entries that couldn’t load',
-      }),
-    ).toBeTruthy();
   } finally {
     if (flag === undefined)
       delete process.env.EXPO_PUBLIC_JUSTGO_DEV_DIAGNOSTICS;
     else process.env.EXPO_PUBLIC_JUSTGO_DEV_DIAGNOSTICS = flag;
   }
 });
-it('waits for the sheet owner to approve navigation after closing details', async () => {
-  const journal = structuredClone(mockRepository.store.getState().journal);
-  journal.operations[0]!.state = 'auth';
-  mockRepository.store.setState({ journal });
-  let resume: (() => void) | undefined;
-  const screen = await render(
-    <SavingSheetSurface
-      onLeave={(proceed) => {
-        resume = proceed;
-      }}
-    />,
+it('keeps unreadable storage and retained failed records readable in Data', async () => {
+  const screen = await render(<SavingRecoveryPanel />);
+  await act(() =>
+    mockRepository.store.setState({ hydrationError: 'unreadable' }),
   );
-  await fireEvent.press(
-    screen.getByRole('button', {
-      name: 'Review activity that couldn’t upload',
-    }),
+  expect(screen.getByText(/existing data has been kept/)).toBeTruthy();
+  const journal = structuredClone(mockRepository.store.getState().journal);
+  const operation = journal.operations[0]!;
+  operation.state = 'rejected';
+  operation.code = 'ACCESS_REQUIRED';
+  operation.requestId = 'safe-reference';
+  await act(() => mockRepository.store.setState({ journal }));
+  expect(screen.getByText(/subscription coverage/)).toBeTruthy();
+  expect(screen.getByText('Reference: safe-reference')).toBeTruthy();
+  operation.code = 'NOT_FOUND';
+  await act(() =>
+    mockRepository.store.setState({ journal: structuredClone(journal) }),
+  );
+  expect(screen.getByText(/server couldn’t find/)).toBeTruthy();
+  operation.code = 'INVALID_REQUEST';
+  await act(() =>
+    mockRepository.store.setState({ journal: structuredClone(journal) }),
+  );
+  expect(screen.getByText(/Repeating the same request/)).toBeTruthy();
+  operation.state = 'auth';
+  await act(() =>
+    mockRepository.store.setState({ journal: structuredClone(journal) }),
   );
   await fireEvent.press(
     screen.getByRole('button', { name: 'Recover account' }),
   );
-  expect(screen.queryByLabelText('Saving details')).toBeNull();
-  expect(mockRouter.push).not.toHaveBeenCalled();
-  expect(resume).toEqual(expect.any(Function));
-  await act(() => resume?.());
   expect(mockRouter.push).toHaveBeenCalledWith('/recovery');
 });
-it('keeps recovery feedback on the visible details host while another issue remains', async () => {
-  mockRepository.store.setState({
-    hydrationError: 'unreadable',
-    warning: {
-      visible: true,
-      dismissed: false,
-      episode: 1,
-      online: false,
-      storageFull: true,
-    },
+it('opens locally preserved writing from Data alongside a rejected completion', async () => {
+  await mockRepository.submitReflection(
+    input().id,
+    '20000000-0000-4000-8000-000000000002',
+    { text: 'Retained writing' },
+  );
+  const journal = structuredClone(mockRepository.store.getState().journal);
+  const operation = journal.operations[0]!;
+  operation.state = 'rejected';
+  operation.code = 'INVALID_REQUEST';
+  mockRepository.store.setState({ journal });
+  const screen = await render(<SavingRecoveryPanel />);
+  expect(screen.getByText('Retained writing')).toBeTruthy();
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Review reflection' }),
+  );
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: '/reflection',
+    params: { attemptId: input().id, source: 'recovery' },
   });
-  const screen = await render(
-    <SavingFeedbackShell>
-      <View testID="covering-sheet">
-        <SavingSheetSurface />
-      </View>
-    </SavingFeedbackShell>,
-  );
-  await fireEvent.press(
-    within(screen.getByTestId('covering-sheet')).getByRole('button', {
-      name: 'Review saved entries that couldn’t load',
-    }),
-  );
-  expect(mockActivity.toastChannel).toBe('activity-sheet-details');
-  await act(() =>
-    mockRepository.store.setState({ warning: null, recoverySequence: 1 }),
-  );
-  expect(screen.getByLabelText('Saving details')).toBeTruthy();
-  expect(showRecoveryToast).toHaveBeenCalledWith(
-    'activity-sheet-details',
-    `${owner}:1`,
-  );
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Close saving details' }),
-  );
-  expect(mockActivity.toastChannel).toBe('activity-sheet');
 });
-it.each([false, true])(
-  'uses private support and the visible toast host in saving recovery (sheet=%s)',
-  async (sheet) => {
-    const open = jest
-      .spyOn(Linking, 'openURL')
-      .mockRejectedValueOnce(new Error('native detail'))
-      .mockResolvedValueOnce(undefined);
-    mockRepository.store.setState({ hydrationError: 'unreadable' });
-    const screen = await render(
-      sheet ? <SavingSheetSurface /> : <SavingNotice />,
-    );
-    await fireEvent.press(
-      screen.getByRole('button', {
-        name: 'Review saved entries that couldn’t load',
-      }),
-    );
-    const help = screen.getByRole('button', { name: 'Get help' });
-    await fireEvent.press(help);
-    await waitFor(() =>
-      expect(showMessageToast).toHaveBeenCalledWith(
-        sheet ? 'activity-sheet-details' : 'activity-details',
-        contactFailureMessage,
-      ),
-    );
-    expect(help.props.accessibilityState.disabled).toBe(false);
-    await fireEvent.press(help);
-    await waitFor(() => expect(help.props.accessibilityState.busy).toBe(false));
-    expect(open).toHaveBeenNthCalledWith(2, supportContact);
-    open.mockRestore();
-  },
-);
-const offlineWarning = {
-  visible: true,
-  dismissed: false,
-  episode: 1,
-  online: false,
-  storageFull: false,
-};
 it('buzzes once when the card appears in the open app, and not for a card already there', async () => {
   mockRepository.store.setState({ ready: true });
   const screen = await render(
@@ -299,13 +501,7 @@ it('removes account presentation on disconnection and ignores recovery while the
   );
   await act(() =>
     mockRepository.store.setState({
-      warning: {
-        visible: true,
-        dismissed: false,
-        episode: 1,
-        online: false,
-        storageFull: true,
-      },
+      warning: { ...offlineWarning, storageFull: true },
     }),
   );
   expect(screen.getByTestId('saving-risk-banner')).toBeTruthy();
@@ -328,33 +524,19 @@ it('removes account presentation on disconnection and ignores recovery while the
   );
   expect(showRecoveryToast).not.toHaveBeenCalled();
 });
-it('floats above content for risk, allows manual dismissal, and announces exactly one full recovery even after dismissal', async () => {
+it('keeps the risk card until saving recovers, then announces exactly one recovery', async () => {
   const screen = await render(
     <SavingFeedbackShell>
       <Text>Route content</Text>
     </SavingFeedbackShell>,
   );
-  await act(() =>
-    mockRepository.store.setState({
-      warning: {
-        visible: true,
-        dismissed: false,
-        episode: 1,
-        online: false,
-        storageFull: true,
-      },
-    }),
-  );
+  await act(() => mockRepository.store.setState({ warning: offlineWarning }));
   expect(screen.getByTestId('saving-risk-banner')).toBeTruthy();
-  expect(screen.getByText('New activity isn’t saved yet')).toBeTruthy();
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Close saving warning' }),
-  );
-  expect(screen.queryByTestId('saving-risk-banner')).toBeNull();
   expect(showRecoveryToast).not.toHaveBeenCalled();
   await act(() =>
     mockRepository.store.setState({ warning: null, recoverySequence: 1 }),
   );
+  expect(screen.queryByTestId('saving-risk-banner')).toBeNull();
   expect(showRecoveryToast).toHaveBeenCalledTimes(1);
   expect(showRecoveryToast).toHaveBeenCalledWith('activity', `${owner}:1`);
   await screen.rerender(
@@ -365,42 +547,13 @@ it('floats above content for risk, allows manual dismissal, and announces exactl
   expect(showRecoveryToast).toHaveBeenCalledTimes(1);
 });
 it('does not confuse a backend outage with an offline phone or infer storage full', () => {
-  expect(
-    savingRiskCopy({
-      visible: true,
-      dismissed: false,
-      episode: 1,
-      online: true,
-      storageFull: false,
-    }),
-  ).toMatch(/can’t save/);
-  expect(
-    savingRiskCopy({
-      visible: true,
-      dismissed: false,
-      episode: 1,
-      online: true,
-      storageFull: false,
-    }),
-  ).not.toMatch(/offline|full/);
-  expect(
-    savingRiskCopy({
-      visible: true,
-      dismissed: false,
-      episode: 1,
-      online: true,
-      storageFull: true,
-    }),
-  ).toMatch(/storage is full/);
-  expect(
-    savingRiskCopy({
-      visible: true,
-      dismissed: false,
-      episode: 1,
-      online: false,
-      storageFull: false,
-    }),
-  ).toMatch(/offline/);
+  const online = { ...offlineWarning, online: true };
+  expect(savingRiskCopy(online)).toMatch(/can’t save/);
+  expect(savingRiskCopy(online)).not.toMatch(/offline|full/);
+  expect(savingRiskCopy({ ...online, storageFull: true })).toMatch(
+    /storage is full/,
+  );
+  expect(savingRiskCopy(offlineWarning)).toMatch(/offline/);
 });
 it('presents notices within a covering sheet and routes the sole toast to that host', async () => {
   const screen = await render(
@@ -424,13 +577,7 @@ it('presents notices within a covering sheet and routes the sole toast to that h
 });
 it('mirrors a saving notice in a temporary native cover without duplicating or releasing the destination toast host', async () => {
   mockRepository.store.setState({
-    warning: {
-      visible: true,
-      dismissed: false,
-      episode: 1,
-      online: false,
-      storageFull: true,
-    },
+    warning: { ...offlineWarning, storageFull: true },
   });
   const surfaces = (covered: boolean) => (
     <>
@@ -471,141 +618,7 @@ it('clears stale account feedback without treating switching accounts as recover
   expect(showRecoveryToast).not.toHaveBeenCalled();
   old.dispose();
 });
-it('keeps unreadable storage and retained failed records discoverable outside the editor', async () => {
-  const screen = await render(<SavingNotice />);
-  await act(() =>
-    mockRepository.store.setState({ hydrationError: 'unreadable' }),
-  );
-  await fireEvent.press(
-    screen.getByRole('button', {
-      name: 'Review saved entries that couldn’t load',
-    }),
-  );
-  expect(screen.getByText(/existing data has been kept/)).toBeTruthy();
-  const journal = structuredClone(mockRepository.store.getState().journal);
-  const operation = journal.operations[0]!;
-  operation.state = 'rejected';
-  operation.code = 'ACCESS_REQUIRED';
-  operation.requestId = 'safe-reference';
-  await act(() => mockRepository.store.setState({ journal }));
-  expect(screen.getByText(/subscription coverage/)).toBeTruthy();
-  expect(screen.getByText('Reference: safe-reference')).toBeTruthy();
-  operation.code = 'NOT_FOUND';
-  await act(() =>
-    mockRepository.store.setState({ journal: structuredClone(journal) }),
-  );
-  expect(screen.getByText(/server couldn’t find/)).toBeTruthy();
-  operation.code = 'INVALID_REQUEST';
-  await act(() =>
-    mockRepository.store.setState({ journal: structuredClone(journal) }),
-  );
-  expect(screen.getByText(/Repeating the same request/)).toBeTruthy();
-  operation.state = 'auth';
-  await act(() =>
-    mockRepository.store.setState({ journal: structuredClone(journal) }),
-  );
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Recover account' }),
-  );
-  expect(mockRouter.push).toHaveBeenCalledWith('/recovery');
-});
-it('opens locally preserved writing alongside a rejected completion', async () => {
-  await mockRepository.submitReflection(
-    input().id,
-    '20000000-0000-4000-8000-000000000002',
-    { text: 'Retained writing' },
-  );
-  const journal = structuredClone(mockRepository.store.getState().journal);
-  const operation = journal.operations[0]!;
-  operation.state = 'rejected';
-  operation.code = 'INVALID_REQUEST';
-  mockRepository.store.setState({ journal });
-  const screen = await render(<SavingNotice />);
-  await fireEvent.press(
-    screen.getByRole('button', {
-      name: 'Review activity that couldn’t upload',
-    }),
-  );
-  expect(screen.getByText('Retained writing')).toBeTruthy();
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Review reflection' }),
-  );
-  expect(mockRouter.push).toHaveBeenCalledWith({
-    pathname: '/reflection',
-    params: { attemptId: input().id, source: 'recovery' },
-  });
-  expect(screen.queryByLabelText('Saving details')).toBeNull();
-  await fireEvent.press(
-    screen.getByRole('button', {
-      name: 'Review activity that couldn’t upload',
-    }),
-  );
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Close saving details' }),
-  );
-  expect(screen.queryByText('Retained writing')).toBeNull();
-});
-
-it('keeps retained problems readable in the active modal without offering page navigation', async () => {
-  await mockRepository.submitReflection(
-    input().id,
-    '20000000-0000-4000-8000-000000000002',
-    { text: 'Retained active-modal writing' },
-  );
-  const journal = structuredClone(mockRepository.store.getState().journal);
-  const operation = journal.operations[0]!;
-  operation.state = 'rejected';
-  operation.code = 'INVALID_REQUEST';
-  mockRepository.store.setState({ journal });
-  const screen = await render(<SavingSheetSurface navigationEnabled={false} />);
-  await fireEvent.press(
-    screen.getByRole('button', {
-      name: 'Review activity that couldn’t upload',
-    }),
-  );
-  expect(screen.getByText('Retained active-modal writing')).toBeTruthy();
-  expect(
-    screen.queryByRole('button', { name: 'Review reflection' }),
-  ).toBeNull();
-  operation.state = 'auth';
-  await act(() =>
-    mockRepository.store.setState({ journal: structuredClone(journal) }),
-  );
-  expect(screen.queryByRole('button', { name: 'Recover account' })).toBeNull();
-  expect(mockRouter.push).not.toHaveBeenCalled();
-  await screen.rerender(<SavingSheetSurface />);
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Recover account' }),
-  );
-  expect(mockRouter.push).toHaveBeenCalledWith('/recovery');
-});
-it('names the close button after the notice it closes', async () => {
-  const screen = await render(<SavingNotice />);
-  const close = () => screen.getByRole('button', { name: /^Close / });
-  await act(() =>
-    mockRepository.store.setState({ hydrationError: 'unreadable' }),
-  );
-  expect(close()).toHaveAccessibleName('Close saved entries warning');
-  await act(() =>
-    mockRepository.store.setState({
-      hydrationError: null,
-      warning: {
-        visible: true,
-        dismissed: false,
-        episode: 1,
-        online: false,
-        storageFull: false,
-      },
-    }),
-  );
-  expect(close()).toHaveAccessibleName('Close saving warning');
-  const journal = structuredClone(mockRepository.store.getState().journal);
-  journal.operations[0]!.state = 'rejected';
-  journal.operations[0]!.code = 'NOT_FOUND';
-  await act(() => mockRepository.store.setState({ warning: null, journal }));
-  expect(close()).toHaveAccessibleName('Close upload warning');
-});
-it('keeps a dismissed notice hidden when a sheet opens over the app', async () => {
+it('keeps a hidden card hidden when a sheet opens over the app', async () => {
   mockRepository.store.setState({ hydrationError: 'unreadable' });
   const shell = (sheet: boolean) => (
     <SavingFeedbackShell>
@@ -613,26 +626,23 @@ it('keeps a dismissed notice hidden when a sheet opens over the app', async () =
     </SavingFeedbackShell>
   );
   const screen = await render(shell(false));
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Close saved entries warning' }),
+  await dismissWithHelp(screen);
+  await waitFor(() =>
+    expect(screen.queryByTestId('saving-notice-overlay')).toBeNull(),
   );
-  expect(screen.queryByTestId('saving-notice-overlay')).toBeNull();
   await screen.rerender(shell(true));
   expect(screen.queryByTestId('saving-notice-overlay')).toBeNull();
   await act(() => mockRepository.store.setState({ hydrationError: null }));
-  const journal = structuredClone(mockRepository.store.getState().journal);
-  journal.operations[0]!.state = 'rejected';
-  journal.operations[0]!.code = 'NOT_FOUND';
-  await act(() => mockRepository.store.setState({ journal }));
+  await act(() => mockRepository.store.setState({ journal: rejectFirst() }));
   expect(screen.getAllByTestId('saving-notice-overlay')).toHaveLength(2);
 });
 it('announces a resolved storage failure again when it returns', async () => {
   mockRepository.store.setState({ hydrationError: 'unreadable' });
   const screen = await render(<SavingNotice />);
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Close saved entries warning' }),
+  await dismissWithHelp(screen);
+  await waitFor(() =>
+    expect(screen.queryByTestId('saving-notice-overlay')).toBeNull(),
   );
-  expect(screen.queryByTestId('saving-notice-overlay')).toBeNull();
   await act(() => mockRepository.store.setState({ hydrationError: null }));
   await act(() =>
     mockRepository.store.setState({ hydrationError: 'unreadable' }),
@@ -642,10 +652,10 @@ it('announces a resolved storage failure again when it returns', async () => {
 it('announces a storage failure that resolves and returns inside one batched render (#416)', async () => {
   mockRepository.store.setState({ hydrationError: 'unreadable' });
   const screen = await render(<SavingNotice />);
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Close saved entries warning' }),
+  await dismissWithHelp(screen);
+  await waitFor(() =>
+    expect(screen.queryByTestId('saving-notice-overlay')).toBeNull(),
   );
-  expect(screen.queryByTestId('saving-notice-overlay')).toBeNull();
   await act(() => {
     mockRepository.store.setState({ hydrationError: null });
     mockRepository.store.setState({ hydrationError: 'unreadable' });
