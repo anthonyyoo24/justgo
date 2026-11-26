@@ -39,17 +39,25 @@ const boxChrome = 1.5 * 2 + 11 + 12 + 12 + 7;
 
 type ThemeColors = AppearancePreferences['colors'];
 
+// Anthony asked for "Add reflection" on a rep with no saved writing and
+// "Edit reflection" on one that has it, matching the row's action.
+const boxLabel = (adding: boolean) =>
+  adding ? 'Add reflection' : 'Edit reflection';
+
 // The field's name starts with the box's visible label, which is hidden from
 // assistive tech so it is not read twice.
-export const dayReflectionFieldName = 'Edit reflection. Your day reflection';
+export const dayReflectionFieldName = (adding: boolean) =>
+  `${boxLabel(adding)}. Your day reflection`;
 
 // The focused writing box from board D2E: a soft ring, an accent border and an
-// "Edit reflection" label above the field.
+// "Add reflection" or "Edit reflection" label above the field.
 function EditBox({
   colors,
+  adding,
   children,
 }: {
   colors: ThemeColors;
+  adding: boolean;
   children: ReactNode;
 }) {
   return (
@@ -70,7 +78,7 @@ function EditBox({
           aria-hidden
           style={[styles.boxLabel, { color: colors.sectionLabel }]}
         >
-          Edit reflection
+          {boxLabel(adding)}
         </Text>
         {children}
       </View>
@@ -96,11 +104,17 @@ export function ConnectedDayReflectionEditor({
 
 // An opening Add row measures this lightweight layout before mounting its native
 // input. It shares the real empty form's typography and geometry.
-export function DayReflectionPlaceholder({ text = '' }: { text?: string }) {
+export function DayReflectionPlaceholder({
+  adding,
+  text = '',
+}: {
+  adding: boolean;
+  text?: string;
+}) {
   const { colors } = useTheme();
   return (
     <View testID="reflection-editor-measurement">
-      <EditBox colors={colors}>
+      <EditBox colors={colors} adding={adding}>
         <View style={styles.input}>
           <Text
             style={[
@@ -138,10 +152,13 @@ export function DayReflectionEditor({
   state,
   inputRef,
   inputReady = true,
+  adding,
   onKeepEditing,
 }: {
   controller: ReflectionController;
   state: ReflectionSnapshot;
+  /** True when the rep has no saved writing yet. */
+  adding: boolean;
   inputRef?: RefObject<TextInputInstance | null>;
   inputReady?: boolean;
   onKeepEditing: () => void;
@@ -173,13 +190,14 @@ export function DayReflectionEditor({
     state.submitting || !hasChanges || (!state.text.trim() && !state.feeling);
   // Keep the reveal lightweight, including its actions and hidden dialogs.
   // An empty native editor mounts only after that reveal has finished.
-  if (!showInput) return <DayReflectionPlaceholder text={state.text} />;
+  if (!showInput)
+    return <DayReflectionPlaceholder adding={adding} text={state.text} />;
   return (
     <View>
-      <EditBox colors={colors}>
+      <EditBox colors={colors} adding={adding}>
         <TextInput
           ref={inputRef}
-          accessibilityLabel={dayReflectionFieldName}
+          accessibilityLabel={dayReflectionFieldName(adding)}
           testID="day-reflection-input"
           multiline
           scrollEnabled

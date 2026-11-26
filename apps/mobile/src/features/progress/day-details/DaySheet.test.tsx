@@ -22,40 +22,55 @@ jest.mock('./entries/useEntryMotion', () =>
   jest.requireActual('./entries/useEntryMotion.ts'),
 );
 
-it('keeps the smaller close target absolute where board D2 places it while preserving the dirty-close guard', async () => {
-  const onClose = jest.fn();
-  const beforeClose = jest.fn<void, [() => void]>();
-  const screen = await render(
-    <DaySheet
-      date="2026-10-10"
-      loading={false}
-      error={false}
-      loadMoreError={false}
-      hasMore={false}
-      loadingMore={false}
-      fetching={false}
-      onClose={onClose}
-      beforeClose={beforeClose}
-    />,
-  );
-  const close = screen.getByTestId('day-sheet-close');
-  expect(close.props.accessibilityLabel).toBe('Close day details');
-  const closeStyle = StyleSheet.flatten(close.props.style);
-  expect(closeStyle.position).toBe('absolute');
-  expect(closeStyle.width).toBeCloseTo(44.8);
-  expect(closeStyle.height).toBeCloseTo(44.8);
-  expect(closeStyle.width).toBeGreaterThanOrEqual(44);
-  expect(closeStyle.height).toBeGreaterThanOrEqual(44);
-  // Board D2 centers the 36 circle 36 from the right edge and 45 below the
-  // sheet top.
-  expect(closeStyle.right + closeStyle.width / 2).toBeCloseTo(36);
-  expect(closeStyle.top + closeStyle.height / 2).toBeCloseTo(45);
-  await fireEvent.press(close);
-  expect(beforeClose).toHaveBeenCalledTimes(1);
-  expect(onClose).not.toHaveBeenCalled();
-  await act(() => beforeClose.mock.calls[0]![0]());
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
+// Anthony removed the X. The backdrop tap, VoiceOver's activate action on the
+// backdrop and the escape gesture still close, each through the dirty-close
+// guard.
+it.each(['tap', 'activate', 'escape'] as const)(
+  'has no close button and closes on a backdrop %s through the dirty-close guard',
+  async (gesture) => {
+    const onClose = jest.fn();
+    const beforeClose = jest.fn<void, [() => void]>();
+    const screen = await render(
+      <DaySheet
+        date="2026-10-10"
+        loading={false}
+        error={false}
+        loadMoreError={false}
+        hasMore={false}
+        loadingMore={false}
+        fetching={false}
+        onClose={onClose}
+        beforeClose={beforeClose}
+      />,
+    );
+    expect(
+      screen.queryByTestId('day-sheet-close', { includeHiddenElements: true }),
+    ).toBeNull();
+    const closers = screen.getAllByRole('button', {
+      name: 'Close day details',
+    });
+    expect(closers).toHaveLength(1);
+    const backdrop = closers[0]!;
+    expect(backdrop.props.testID).toBe('day-sheet-backdrop');
+    expect(backdrop.props.accessibilityActions).toEqual([{ name: 'activate' }]);
+    if (gesture === 'tap') await fireEvent.press(backdrop);
+    else if (gesture === 'activate')
+      await fireEvent(backdrop, 'accessibilityAction', {
+        nativeEvent: { actionName: 'activate' },
+      });
+    else
+      await fireEvent(
+        screen.container.queryAll(
+          (node) => node.props.accessibilityViewIsModal === true,
+        )[0]!,
+        'accessibilityEscape',
+      );
+    expect(beforeClose).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    await act(() => beforeClose.mock.calls[0]![0]());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  },
+);
 
 it('expands above the keyboard while keeping the header below the top safe area', async () => {
   const listeners: ((event: KeyboardEvent) => void)[] = [];
@@ -175,10 +190,8 @@ it('bounds initial mounting for 41 attempts and updates only the selected row wi
     expect(
       format.mock.calls.every(([instant]) => instant === entries[0]!.startedAt),
     ).toBe(true);
-    // The selected row renders for the selection and the editor handoff. Each
-    // other mounted row renders once more, only to hide its venue badge as
-    // boards D2E and D2EC draw.
-    expect(format).toHaveBeenCalledTimes(2 + 7);
+    // Both the selection and editor handoff leave the other seven rows untouched.
+    expect(format).toHaveBeenCalledTimes(2);
     expect(
       screen.queryAllByTestId('entry-details-content', {
         includeHiddenElements: true,
@@ -307,7 +320,7 @@ it('opens and closes immediately with reduced motion, including repeated show/la
       StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style)
         .transform,
     ).toEqual([{ translateY: 0 }]);
-    await fireEvent.press(screen.getByTestId('day-sheet-close'));
+    await fireEvent.press(screen.getByTestId('day-sheet-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(timing).not.toHaveBeenCalled();
   } finally {
@@ -342,7 +355,7 @@ it.each(['opening', 'closing'])(
         'show',
       );
       if (stage === 'closing')
-        await fireEvent.press(screen.getByTestId('day-sheet-close'));
+        await fireEvent.press(screen.getByTestId('day-sheet-backdrop'));
       mockReduceMotion = true;
       await screen.rerender(<DaySheet {...props} />);
       expect(onClose).toHaveBeenCalledTimes(stage === 'closing' ? 1 : 0);
@@ -382,7 +395,7 @@ it('ignores an exit callback delivered after its sheet unmounts', async () => {
         onClose={onClose}
       />,
     );
-    await fireEvent.press(screen.getByTestId('day-sheet-close'));
+    await fireEvent.press(screen.getByTestId('day-sheet-backdrop'));
     await screen.unmount();
     finish({ finished: true });
     expect(onClose).not.toHaveBeenCalled();
@@ -419,7 +432,7 @@ describe('venue badges while a rep is edited', () => {
   const badges = (screen: Awaited<ReturnType<typeof render>>) =>
     screen.queryAllByTestId('entry-venue', { includeHiddenElements: true });
 
-  it('hides every badge in edit, as boards D2E and D2EC draw, and returns them at once with reduced motion', async () => {
+  it('keeps every venue badge while a rep is edited, as Anthony asked', async () => {
     const screen = await render(<DaySheet {...props} />);
     expect(badges(screen)).toHaveLength(3);
     await screen.rerender(
@@ -429,150 +442,9 @@ describe('venue badges while a rep is edited', () => {
         editor={<TextInput accessibilityLabel="Synthetic editor" />}
       />,
     );
-    expect(badges(screen)).toHaveLength(0);
-    // The accessible name still carries each rep's venue.
-    expect(
-      screen.getByRole('button', { name: /Rep 1\..*Venue: / }),
-    ).toBeTruthy();
+    expect(badges(screen)).toHaveLength(3);
     await screen.rerender(<DaySheet {...props} />);
     expect(badges(screen)).toHaveLength(3);
     await screen.unmount();
-  });
-
-  it('keeps the badges hidden until the edited rep finishes collapsing', async () => {
-    mockReduceMotion = false;
-    const done: ((result: { finished: boolean }) => void)[] = [];
-    const parallel = jest.spyOn(Animated, 'parallel').mockReturnValue({
-      start: (callback?: (result: { finished: boolean }) => void) => {
-        if (callback) done.push(callback);
-      },
-      stop: jest.fn(),
-      reset: jest.fn(),
-    });
-    try {
-      const screen = await render(
-        <DaySheet
-          {...props}
-          editingId="attempt-1"
-          editor={<TextInput accessibilityLabel="Synthetic editor" />}
-        />,
-      );
-      await fireEvent(
-        screen.getByTestId('entry-details-content', {
-          includeHiddenElements: true,
-        }),
-        'layout',
-        { nativeEvent: { layout: { height: 144 } } },
-      );
-      await act(() => done.shift()!({ finished: true }));
-      expect(badges(screen)).toHaveLength(0);
-      await screen.rerender(<DaySheet {...props} />);
-      // The collapse has started and not finished.
-      expect(done).toHaveLength(1);
-      expect(badges(screen)).toHaveLength(0);
-      await act(() => done.shift()!({ finished: true }));
-      expect(badges(screen)).toHaveLength(3);
-      await screen.unmount();
-    } finally {
-      parallel.mockRestore();
-    }
-  });
-
-  it('returns the badges once a saved reflection settles in place with reduced motion', async () => {
-    const screen = await render(<DaySheet {...props} />);
-    await fireEvent.press(screen.getByRole('button', { name: /Rep 2\./ }));
-    await screen.rerender(
-      <DaySheet
-        {...props}
-        editingId="attempt-1"
-        editor={<TextInput accessibilityLabel="Synthetic editor" />}
-      />,
-    );
-    await fireEvent(screen.getByTestId('entry-details-content'), 'layout', {
-      nativeEvent: { layout: { height: 144 } },
-    });
-    const saved = entries.map((entry, index) =>
-      index === 1
-        ? {
-            ...entry,
-            reflectionStatus: 'submitted' as const,
-            reflectionText: 'Synthetic note',
-          }
-        : entry,
-    );
-    await screen.rerender(
-      <DaySheet {...props} day={{ ...props.day, entries: saved }} />,
-    );
-    expect(screen.getByText('Synthetic note')).toBeTruthy();
-    expect(badges(screen)).toHaveLength(0);
-    await fireEvent(screen.getByTestId('entry-details-content'), 'layout', {
-      nativeEvent: { layout: { height: 80 } },
-    });
-    expect(badges(screen)).toHaveLength(3);
-    await screen.unmount();
-  });
-
-  it('stops hiding the badges when the rep leaving edit leaves the list', async () => {
-    mockReduceMotion = false;
-    const parallel = jest.spyOn(Animated, 'parallel').mockReturnValue({
-      start: jest.fn(),
-      stop: jest.fn(),
-      reset: jest.fn(),
-    });
-    try {
-      const screen = await render(
-        <DaySheet
-          {...props}
-          editingId="attempt-1"
-          editor={<TextInput accessibilityLabel="Synthetic editor" />}
-        />,
-      );
-      await fireEvent(screen.getByTestId('entry-details-content'), 'layout', {
-        nativeEvent: { layout: { height: 144 } },
-      });
-      await screen.rerender(<DaySheet {...props} />);
-      expect(badges(screen)).toHaveLength(0);
-      const remaining = [entries[0]!, entries[2]!];
-      await screen.rerender(
-        <DaySheet
-          {...props}
-          day={{ ...props.day, totalReps: 2, entries: remaining }}
-        />,
-      );
-      expect(badges(screen)).toHaveLength(2);
-      await screen.unmount();
-    } finally {
-      parallel.mockRestore();
-    }
-  });
-
-  it('never leaves the badges hidden when the sheet moves to another day mid-collapse', async () => {
-    mockReduceMotion = false;
-    const parallel = jest.spyOn(Animated, 'parallel').mockReturnValue({
-      start: jest.fn(),
-      stop: jest.fn(),
-      reset: jest.fn(),
-    });
-    try {
-      const screen = await render(
-        <DaySheet
-          {...props}
-          editingId="attempt-1"
-          editor={<TextInput accessibilityLabel="Synthetic editor" />}
-        />,
-      );
-      await screen.rerender(<DaySheet {...props} />);
-      await screen.rerender(
-        <DaySheet
-          {...props}
-          date="2026-10-11"
-          day={{ ...props.day, date: '2026-10-11' }}
-        />,
-      );
-      expect(badges(screen)).toHaveLength(3);
-      await screen.unmount();
-    } finally {
-      parallel.mockRestore();
-    }
   });
 });

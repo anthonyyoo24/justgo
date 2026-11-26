@@ -147,8 +147,8 @@ export type ThemeColors = {
    * The Day sheet that rises from the Progress ground: the scrim behind it, its
    * top and bottom fill, top edge and its width, lift shadow (a CSS box
    * shadow), top glow (radial stops from the center out), grabber, the
-   * outline and fill of its round controls (Close, Cancel), the fill of its
-   * feeling chips and edit box, the Edit pill outline and fill, and an empty
+   * fill of its round Cancel control, the fill of its edit box and of its
+   * feeling chips, the Edit pill outline and fill, and an empty
    * feeling chip's dashed outline, text and dashed circle.
    */
   groundSheet: {
@@ -159,9 +159,13 @@ export type ThemeColors = {
     shadow: string;
     glow: readonly { offset: number; color: string }[];
     grabber: string;
-    controlBorder: string;
     controlFill: string;
     raisedFill: string;
+    /**
+     * A recorded feeling chip's fill: the theme's light raised color at 8%
+     * over the sheet, so the sheet's own color shows through in both themes.
+     */
+    chipFill: string;
     /** A recorded feeling chip's border width (1.5 in D2C, 1 in D2). */
     chipBorderWidth: number;
     pillBorder: string;
@@ -214,10 +218,22 @@ export type ThemeColors = {
   /**
    * The Openers page (W1S1LF, W1S1LFC): the round Settings button's fill, the
    * place pill's outline, and the one foreground for every text and icon on
-   * the page. Anthony asked for that foreground in white in both themes, over
-   * the boards' ink and cream. The streak fire keeps the boards' colors.
+   * the page. Anthony asked for that foreground in white in navy only; cream
+   * keeps the board's ink. The streak fire keeps the boards' colors.
+   * `sheetText` is the place sheet's title and unpicked chips: white in navy
+   * (Anthony's note), the board's ink in cream.
+   * `streakFill` and `streakBorder` hold the streak pill behind the fire. In
+   * cream the board's peach pill vanished into the peach glow, so Anthony
+   * asked for it to stand apart; it takes the Settings gear's fill.
    */
-  openers: { control: string; pillBorder: string; foreground: string };
+  openers: {
+    control: string;
+    pillBorder: string;
+    foreground: string;
+    sheetText: string;
+    streakFill: string;
+    streakBorder: string;
+  };
   /**
    * Settings, Account and Data (boards S1, U1, V1): the group label, the card
    * with its border, shadow and row divider, the chip behind each row icon and
@@ -430,9 +446,10 @@ const cream: ThemeColors = {
       { offset: 1, color: 'rgba(252, 225, 203, 0)' },
     ],
     grabber: '#D9C6B5',
-    controlBorder: '#E6D2C1',
     controlFill: '#FFFCF8',
     raisedFill: '#FFFCF8',
+    // Navy's chip veil in the cream palette: its raised white at 8%.
+    chipFill: 'rgba(255, 252, 248, 0.08)',
     chipBorderWidth: 1.5,
     pillBorder: '#E6D2C1',
     pillFill: '#FFFCF8',
@@ -479,7 +496,10 @@ const cream: ThemeColors = {
   openers: {
     control: 'rgba(16, 44, 73, 0.07)',
     pillBorder: 'rgba(16, 44, 73, 0.22)',
-    foreground: '#FFFFFF',
+    foreground: colors.ink,
+    sheetText: colors.ink,
+    streakFill: 'rgba(16, 44, 73, 0.07)',
+    streakBorder: 'rgba(16, 44, 73, 0)',
   },
   settings: {
     sectionLabel: '#C8603F',
@@ -646,9 +666,9 @@ const navy: ThemeColors = {
       { offset: 1, color: 'rgba(252, 225, 203, 0)' },
     ],
     grabber: 'rgba(249, 239, 232, 0.28)',
-    controlBorder: 'rgba(249, 239, 232, 0.2)',
     controlFill: 'transparent',
     raisedFill: 'rgba(249, 239, 232, 0.08)',
+    chipFill: 'rgba(249, 239, 232, 0.08)',
     chipBorderWidth: 1,
     pillBorder: 'rgba(249, 239, 232, 0.2)',
     pillFill: 'transparent',
@@ -695,6 +715,9 @@ const navy: ThemeColors = {
     control: 'rgba(249, 239, 232, 0.10)',
     pillBorder: 'rgba(249, 239, 232, 0.26)',
     foreground: '#FFFFFF',
+    sheetText: '#FFFFFF',
+    streakFill: 'rgba(252, 225, 203, 0.14)',
+    streakBorder: 'rgba(252, 225, 203, 0)',
   },
   settings: {
     sectionLabel: colors.peach,

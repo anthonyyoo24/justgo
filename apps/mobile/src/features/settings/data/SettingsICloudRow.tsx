@@ -19,6 +19,7 @@ import {
   ICloudError,
 } from '../../../platform/icloud/icloud-sync';
 import { useReduceMotion } from '../../../platform/motion/motion';
+import { useHapticFeedback } from '../../../platform/haptics/haptics';
 import { colors } from '../../../theme/tokens';
 import { ICloudSyncSheet } from './ICloudSyncSheet';
 import { iCloudSyncMessages } from './icloud-messages';
@@ -53,6 +54,7 @@ export function SettingsICloudRow({
     () => coordinator?.store.getState() ?? idle,
   );
   const reduceMotion = useReduceMotion();
+  const feedback = useHapticFeedback();
   const [status, setStatus] = useState<ICloudStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -139,11 +141,13 @@ export function SettingsICloudRow({
         } else await iCloudSync.setEnabled(false);
         const next = await iCloudSync.status();
         if (client.ownsCollection(owner) && submittedVisit === visit.current) {
+          if (enabled) feedback('success');
           setStatus(next);
           setConfirm(false);
         }
       } catch (failure) {
         if (client.ownsCollection(owner) && submittedVisit === visit.current) {
+          feedback('error');
           setError(messageFor(failure));
           setRetryDisable(!enabled);
           setConfirm(true);
@@ -163,7 +167,7 @@ export function SettingsICloudRow({
         setBusy(false);
       }
     },
-    [owner, disabled, client, coordinator],
+    [owner, disabled, client, coordinator, feedback],
   );
   const visibleError =
     error ??

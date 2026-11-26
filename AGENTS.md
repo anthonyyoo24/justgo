@@ -89,12 +89,18 @@ these rules:
 - A UI change Anthony asks for while he checks the app on his phone goes to his
   phone first. A UI change here is anything he sees or feels on the phone,
   including motion and haptics. API, data, docs and tooling changes never go to
-  his phone. Build on your own branch, run the mobile typecheck and the tests
-  beside the changed files, and commit locally. Then cherry-pick the commit into
-  the Mac mini's `preview-8081` worktree (branch `preview/8081`), whose Metro
-  serves his dev build on port 8081, without restarting that Metro. Never work,
-  push or open a PR in `preview-8081`, never start a second port for him, and
-  revert your commit there when it is dropped. Before you tell him to reload,
+  his phone. Build on your own branch, cut from `origin/main` or from the open
+  PR branch the fix belongs to, never from preview. Run the mobile typecheck and
+  the tests beside the changed files, and commit locally. Then copy the commit
+  into the Mac mini's `preview-8081` worktree (branch `preview/8081`), whose
+  Metro serves his dev build on port 8081, with
+  `node scripts/quality/preview.mjs pick <commit>` and without restarting that
+  Metro. It refuses a commit whose branch carries preview or merged work that
+  no open PR has, and then lists every preview commit that no PR or `main`
+  carries. Never work, push or open a PR in `preview-8081`, never start a
+  second port for him, and revert your commit there when it is dropped. Each
+  listed commit you made goes into its PR or gets reverted on preview before
+  your task ends. Before you tell him to reload,
   fetch the iOS bundle from port 8081 and find a string your change adds, so you
   know Metro serves it. Push, open the PR, run a Simulator or browser drive and
   start a verifier only after he says go. Lint and formatting run before that
@@ -253,7 +259,7 @@ works and updates this list.
   - Enforced by (test): Known-answer tests in `identity.test.ts` and `cleanup.test.ts`
 - Never restore an older transfer API against the schema from migration `0003_transfer_verification`, which erased plaintext transfer verification. Transfers store only a keyed verifier, and inspection never returns it.
   - Enforced by (database, test): The `transfers_verification_hmac` CHECK and `identity.credentials.integration.test.ts`
-- Scripts read changed paths and patch ids only through `changedPaths()` and `patchIdOf()`, which always use `-z --no-renames` and `--verbatim`.
+- Scripts read changed paths and patch ids only through `changedPaths()`, `patchIdOf()` and `patchIdsOf()`, which always use `-z --no-renames` and `--verbatim`.
   - Enforced by (architecture, lint): `git.mjs` and a `no-restricted-syntax` entry for `*.mjs`
 - API source (`apps/api/src`) sets RLS context only by calling `setTransactionContext()`, which is always transaction-local. Only identity services, the guest catalog and three billing modules import it: the verifier (`apps/api/src/billing/verify.ts`) after Apple verifies the purchase, and the webhook and repair (`webhook.ts`, `repair.ts`) after the Svix signature or Apple's answer verifies, with a static import, and none re-export, bind or pass it on. Never write `app.*` settings with `SET`, `set_config` or a `-c` connection option.
   - Enforced by (lint, test): `justgo/rls-context` and `justgo/import-boundaries`, and `database.integration.test.ts`
@@ -355,6 +361,8 @@ works and updates this list.
   - Enforced by (hook, test): The `PreToolUse` hook `no-git-stash.mjs`. A stash run through a script, an alias or `eval` is caught only in review.
 - Agents stage the files they changed by name, never everything in the folder. Sessions can share a folder, so `git add -A`, `git add --all` and `git add .` can stage another session's work or a stray file. Run `git status --short` first. A folder you own and `git add -u` for tracked files stay allowed. No tracked file is empty: a zero-byte file is a stray placeholder or a redirect that wrote nothing, so give a file that must exist a line saying why.
   - Enforced by (hook, test): The `PreToolUse` hook `stage-by-name.mjs` and `empty-files.test.mjs`
+- Work reaches the phone's `preview/8081` only through `node scripts/quality/preview.mjs pick <commit>`, from a branch cut from `origin/main` or from an open PR branch. A fix branch cut from preview carried preview-only work, so it could not land as its own PR, and five day-sheet fixes lived only on the phone (2026-11-26). `preview.mjs sync` merges `origin/main` into preview, and `preview.mjs orphans` lists preview commits that no PR or `main` carries.
+  - Enforced by (hook, test, written): The `PreToolUse` hook `preview-pick.mjs` denies raw cherry-picks, merges, rebases, pulls and patches into preview and a new branch started from it, and `preview.mjs` refuses a commit on preview or merged work that no open PR carries. Tests: `preview.test.mjs` and `preview-pick-hook.test.mjs`. Carrying or reverting each orphan you made is a review call.
 - Every wait has a deadline. Wait for a condition with `node scripts/quality/wait-for.mjs --timeout <20m> --every <15s> -- '<check>'`, which exits 0 once the check succeeds and 124 at the deadline (at most 2 hours), not a hand-written `until` or `while` loop that sleeps. Such a loop runs forever when its check never comes true and outlives the session that started it in the background. A `for` loop with a fixed count, a `while read` loop over its input and a Monitor command, which Monitor kills at its own timeout, stay allowed.
   - Enforced by (hook, test): The `PreToolUse` hook `bounded-waits.mjs`. A loop inside a script or a heredoc is caught only in review.
 - When a chat starts or ends in the main checkout, a detached process removes each worktree under `.claude/worktrees/` that nobody needs: unlocked and clean, with no unique ignored files outside `.local/`, its HEAD on a remote branch or its PR merged or closed, no open PR, no process inside and no file outside `node_modules` changed for 2 hours. It keeps the HEAD under `refs/archive/worktrees/<name>` and copies `.local/` to `.local/archived-worktrees/<name>/` first. When GitHub cannot be read, it keeps everything. It never forces a removal, never deletes a branch, and logs each removal to `.local/worktree-sweep.log`.

@@ -112,7 +112,7 @@ function FeelingChip({ feeling }: { feeling: FeelingCode | null }) {
       style={[
         styles.chip,
         {
-          backgroundColor: colors.groundSheet.raisedFill,
+          backgroundColor: colors.groundSheet.chipFill,
           borderColor: colors.panelBorder,
           borderWidth: colors.groundSheet.chipBorderWidth,
         },
@@ -217,10 +217,7 @@ type EntryRowProps = {
   onEdit?: ((id: string) => void) | undefined;
   editor?: ReactNode;
   editing?: boolean;
-  /** Boards D2E and D2EC draw no venue badge on any rep while one is edited. */
-  showVenue?: boolean;
   onEditorOpened?: (() => void) | undefined;
-  onDetailsSettled?: (() => void) | undefined;
   onSummaryHeightChange?: ((height: number) => void) | undefined;
 };
 
@@ -234,9 +231,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
   onEdit,
   editor,
   editing = !!editor,
-  showVenue = !editing,
   onEditorOpened,
-  onDetailsSettled,
   onSummaryHeightChange,
 }: EntryRowProps) {
   const { colors } = useTheme();
@@ -314,8 +309,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
             {entry.instruction}
           </Text>
           <View testID="entry-metadata-row" style={styles.entryMeta}>
-            {/* The accessible name still carries a hidden venue. */}
-            {showVenue && <VenueBadge venue={entry.venue} />}
+            <VenueBadge venue={entry.venue} />
             <FeelingChip feeling={feeling} />
             {/* While editing, the editor's Cancel pill is the way out (D2E). */}
             {actionable && !editing && (
@@ -377,7 +371,6 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
             reduceMotion={reduceMotion}
             contentKey={reflection && !editor ? 'saved' : 'editor'}
             onOpened={editing ? onEditorOpened : undefined}
-            onSettled={onDetailsSettled}
           >
             {editor ??
               (reflection ? (
@@ -386,7 +379,7 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
                   onEdit={onEdit ? () => onEdit(entry.attemptId) : undefined}
                 />
               ) : (
-                <DayReflectionPlaceholder />
+                <DayReflectionPlaceholder adding={!reflection} />
               ))}
           </SlidingEntryDetails>
         </View>
@@ -405,8 +398,6 @@ function sameEntryRow(previous: EntryRowProps, next: EntryRowProps) {
     previous.last === next.last &&
     previous.expanded === next.expanded &&
     previous.editing === next.editing &&
-    previous.showVenue === next.showVenue &&
-    previous.onDetailsSettled === next.onDetailsSettled &&
     previous.reduceMotion === next.reduceMotion &&
     previous.editor === next.editor &&
     previous.onToggle === next.onToggle &&

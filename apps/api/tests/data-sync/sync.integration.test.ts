@@ -555,7 +555,7 @@ describe('managed authentication and guest boundary', () => {
     );
     expect(
       (await apiRequest(guest, '/v1/guest/challenges')).json().cards,
-    ).toHaveLength(105);
+    ).toHaveLength(121);
 
     expect(
       (

@@ -13,7 +13,6 @@ const card = {
   position: 0,
   text: 'Say hello.',
   subtext: null,
-  durationSeconds: 300,
 };
 describe('canonical challenge catalog contracts', () => {
   it('validates ordered placements without obsolete revisions or queue state', () => {
@@ -22,14 +21,14 @@ describe('canonical challenge catalog contracts', () => {
       { revisionId: 'st-01-v1' },
       { userId: 'owner' },
       { position: -1 },
-      { durationSeconds: 0 },
+      { durationSeconds: 300 },
     ])
       expect(challengeCardSchema.safeParse({ ...card, ...extra }).success).toBe(
         false,
       );
   });
-  it('accepts six named venues and IANA zones while rejecting offsets and unknown zones', () => {
-    expect(venueSchema.options).toHaveLength(6);
+  it('accepts seven named venues and IANA zones while rejecting offsets and unknown zones', () => {
+    expect(venueSchema.options).toHaveLength(7);
     expect(venueSchema.safeParse('all').success).toBe(false);
     expect(timeZoneSchema.safeParse('America/Toronto').success).toBe(true);
     for (const zone of ['invalid/timezone', '+05:30'])

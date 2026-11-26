@@ -28,7 +28,7 @@ health.
 
 ## What the first release includes
 
-- Six venue decks of Level 1 challenges. The [challenge catalog](CHALLENGES.md)
+- Seven venue decks of Level 1 challenges. The [challenge catalog](CHALLENGES.md)
   holds the cards.
 - Guest use with no account. Everything stays on the phone.
 - Optional Apple or Google sign-in, which syncs history and reflections to the

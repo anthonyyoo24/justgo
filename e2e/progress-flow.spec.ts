@@ -59,7 +59,7 @@ async function expectRowAtViewportBottom(page: Page, number: number) {
     .toBeLessThanOrEqual(1);
 }
 
-test('Progress matches Challenge and keeps its smaller absolute close icon from lowering the date on narrow screens', async ({
+test('Progress matches Challenge and keeps the Day sheet date on one line across the sheet with no close button', async ({
   page,
 }) => {
   // Pin the cream theme so the two screens compare in one saved appearance.
@@ -82,52 +82,46 @@ test('Progress matches Challenge and keeps its smaller absolute close icon from 
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await openToday(page, 1);
-    const close = page.getByTestId('day-sheet-close');
     const panel = page.getByTestId('day-sheet-panel');
-    await expect(close).toBeEnabled();
+    await expect(panel).toBeVisible();
+    // Anthony removed the X. The backdrop stays the one Close button.
+    await expect(page.getByTestId('day-sheet-close')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Close day details', exact: true }),
+    ).toHaveCount(1);
     await expect
       .poll(async () => {
-        const [sheet, target, heading, icon] = await Promise.all([
+        const [sheet, heading, title] = await Promise.all([
           panel.boundingBox(),
-          close.boundingBox(),
           page.getByTestId('day-title-text-layer').boundingBox(),
-          page.getByTestId('day-sheet-close-icon').boundingBox(),
+          page
+            .getByTestId('day-title-text-layer')
+            .getByRole('heading')
+            .boundingBox(),
         ]);
-        if (!sheet || !target || !heading || !icon) return { missing: true };
-        const right = sheet.x + sheet.width;
-        const targetCenter = {
-          x: target.x + target.width / 2,
-          y: target.y + target.height / 2,
-        };
-        const iconCenter = {
-          x: icon.x + icon.width / 2,
-          y: icon.y + icon.height / 2,
-        };
+        if (!sheet || !heading || !title) return { missing: true };
         return {
-          accessibleTarget: target.width >= 44 && target.height >= 44,
-          smallerIcon:
-            Math.abs(icon.width - 16) <= 1 && Math.abs(icon.height - 16) <= 1,
-          // Board D2 centers the X 36 from the sheet's right edge and 45
-          // below its top, at every width.
-          boardCloseCenter:
-            Math.abs(right - targetCenter.x - 36) <= 1 &&
-            Math.abs(targetCenter.y - sheet.y - 45) <= 1,
-          iconCenteredInTarget:
-            Math.abs(iconCenter.x - targetCenter.x) <= 1 &&
-            Math.abs(iconCenter.y - targetCenter.y) <= 1,
-          // The close target is absolute, so the date keeps board D2's 38.
+          // The date spans the sheet between its 22 side paddings.
+          fullWidth: Math.abs(heading.width - (sheet.width - 44)) <= 1,
+          centered:
+            Math.abs(title.x + title.width / 2 - (sheet.x + sheet.width / 2)) <=
+            1,
+          // One 27 line, never wrapped.
+          oneLine: title.height <= 28,
+          // Board D2 sets the date 38 below the sheet top.
           boardHeadingOffset: Math.abs(heading.y - sheet.y - 38) <= 1,
         };
       })
       .toEqual({
-        accessibleTarget: true,
-        smallerIcon: true,
-        boardCloseCenter: true,
-        iconCenteredInTarget: true,
+        fullWidth: true,
+        centered: true,
+        oneLine: true,
         boardHeadingOffset: true,
       });
-    // Exercise the target's edge, away from the visible X glyph.
-    await close.click({ position: { x: 2, y: 42 } });
+    // A tap above the sheet closes it.
+    await page
+      .getByTestId('day-sheet-backdrop')
+      .click({ position: { x: 8, y: 8 } });
     await expect(panel).toBeHidden();
   }
 });
@@ -161,7 +155,7 @@ test('10 + 1 stays 11 through acknowledgement, refresh and restart, with inline 
       page.getByRole('button', { name: 'Save reflection', exact: true }),
     ).toBeDisabled();
     await page
-      .getByLabel('Edit reflection. Your day reflection', { exact: true })
+      .getByLabel('Add reflection. Your day reflection', { exact: true })
       .fill('Disposable calendar reflection.');
     await page
       .getByRole('button', { name: 'Save reflection', exact: true })
@@ -205,9 +199,8 @@ test('10 + 1 stays 11 through acknowledgement, refresh and restart, with inline 
       )
       .toBe('Updated disposable calendar reflection.');
     await page
-      .getByRole('button', { name: 'Close day details', exact: true })
-      .last()
-      .click();
+      .getByTestId('day-sheet-backdrop')
+      .click({ position: { x: 8, y: 8 } });
     await expect(page.getByTestId('progress-value-reps')).toHaveText('11');
     await page.reload();
     await page.goto('/progress');
@@ -263,7 +256,7 @@ test('41 attempts keep an unfinished inline reflection while scrolling and savin
     page.getByRole('button', { name: 'Resize day details', exact: true }),
   ).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: /Rep 1\..*Add reflection/ }).click();
-  const input = page.getByLabel('Edit reflection. Your day reflection', {
+  const input = page.getByLabel('Add reflection. Your day reflection', {
     exact: true,
   });
   await input.fill('Disposable 41-attempt draft.');
@@ -300,7 +293,7 @@ test('41 attempts keep an unfinished inline reflection while scrolling and savin
   ).toEqual([]);
 });
 
-test('handle dragging keeps the chosen height and only X or overlay can request dismissal', async ({
+test('handle dragging keeps the chosen height and only Escape or overlay can request dismissal', async ({
   page,
 }) => {
   const current = await account(page);
@@ -347,7 +340,7 @@ test('handle dragging keeps the chosen height and only X or overlay can request 
     .toBeCloseTo(832 - 250, 0);
   await scrollToRep(page, 9);
   await page.getByRole('button', { name: /Rep 9\..*Add reflection/ }).click();
-  const input = page.getByLabel('Edit reflection. Your day reflection', {
+  const input = page.getByLabel('Add reflection. Your day reflection', {
     exact: true,
   });
   await input.fill('Disposable draft retained after handle dismissal.');
@@ -365,10 +358,7 @@ test('handle dragging keeps the chosen height and only X or overlay can request 
   await expect(
     page.getByRole('heading', { name: 'Leave your reflection?', exact: true }),
   ).toHaveCount(0);
-  await page
-    .getByRole('button', { name: 'Close day details', exact: true })
-    .last()
-    .click();
+  await page.keyboard.press('Escape');
   await expect(
     page.getByRole('heading', { name: 'Leave your reflection?', exact: true }),
   ).toBeVisible();
@@ -392,8 +382,9 @@ test('handle dragging keeps the chosen height and only X or overlay can request 
 test('four-attempt days fit their content and resist stretching into an empty expanded sheet', async ({
   page,
 }) => {
-  // Four 126-tall D2VB1 rows and the 118 header fit under 2/3 of 960, not 844.
-  const height = 960;
+  // Four D2VB1 rows and the header, with its 23pt date, fit under 2/3 of 1000.
+  // On 960 the bigger date pushes them to the 2/3 cap, so 960 no longer fits.
+  const height = 1000;
   await page.setViewportSize({ width: 390, height });
   const current = await account(page);
   await seed(page, current, 4);
@@ -486,7 +477,7 @@ test('bottom three reflection editors keep their field and actions inside a redu
         name: new RegExp(`Rep ${number}\\..*Add reflection`),
       })
       .click();
-    const input = page.getByLabel('Edit reflection. Your day reflection', {
+    const input = page.getByLabel('Add reflection. Your day reflection', {
       exact: true,
     });
     const text = `Disposable reflection ${number}. `.repeat(60);
@@ -532,9 +523,13 @@ test('bottom three reflection editors keep their field and actions inside a redu
     await page
       .getByRole('button', { name: 'Edit reflection', exact: true })
       .click();
-    await expect(input).toHaveValue(text);
+    // A saved reflection reopens under the Edit label.
+    const edit = page.getByLabel('Edit reflection. Your day reflection', {
+      exact: true,
+    });
+    await expect(edit).toHaveValue(text);
     await cancel.click();
-    await expect(input).toHaveCount(0);
+    await expect(edit).toHaveCount(0);
     // Collapse this saved entry before moving to the next one.
     await page
       .getByRole('button', {
