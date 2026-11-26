@@ -13,11 +13,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ground } from '../../components/Ground';
-import { screenTitleType } from '../../components/ScreenHeader';
 import { useTheme } from '../../platform/appearance/appearance';
 import { caretStyle } from '../../platform/caret/caret';
 import { fontFamilies } from '../../theme/tokens';
-import { challengeScale } from '../challenges/challenge-design';
 import { FeelingFace } from './FeelingFace';
 import { useReflectionKeyboard } from './useReflectionKeyboard';
 
@@ -25,6 +23,7 @@ import { useReflectionKeyboard } from './useReflectionKeyboard';
 export const feelingOptions = feelingChoices;
 
 export function ReflectionView({
+  kind = 'opener',
   feeling,
   text,
   onFeelingChange,
@@ -35,6 +34,8 @@ export function ReflectionView({
   editing = false,
   error,
 }: {
+  /** A logged approach asks about the approach, not an opener. */
+  kind?: 'opener' | 'approach';
   feeling: FeelingCode | null;
   text: string;
   onFeelingChange: (value: FeelingCode | null) => void;
@@ -48,7 +49,6 @@ export function ReflectionView({
   const { colors, keyboard } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const scale = Math.min(width, 390) / 390;
-  const headerScale = challengeScale(width);
   const hasInput = feeling !== null || text.trim().length > 0;
   const inactive = busy;
   const buttonLabel = hasInput ? 'Save Reflection' : 'Skip';
@@ -89,13 +89,9 @@ export function ReflectionView({
           ]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.header}>
-            <Text
-              style={[screenTitleType(headerScale), { color: colors.text }]}
-            >
-              Reflection
-            </Text>
-          </View>
+          <Text accessibilityRole="header" style={styles.hiddenTitle}>
+            Reflection
+          </Text>
           <Text
             accessibilityRole="header"
             style={[styles.title, { color: colors.text }]}
@@ -103,7 +99,7 @@ export function ReflectionView({
             How do you feel?
           </Text>
           <Text style={[styles.qualifier, { color: colors.supportingText }]}>
-            Compared to before the challenge.
+            {`Compared to before the ${kind}.`}
           </Text>
           <Text style={[styles.choose, { color: colors.supportingText }]}>
             Choose one.
@@ -273,16 +269,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   viewport: { flex: 1, minHeight: 0 },
   scroll: { flexGrow: 1, width: '100%', maxWidth: 420, alignSelf: 'center' },
-  // Boards R1 and R3 center the title 19.5 below the status bar, and the
-  // question's top sits 74 below it.
-  header: {
-    minHeight: 39,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+  // Boards R1NT and R3NT keep the page title for screen readers only.
+  hiddenTitle: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+    color: 'transparent',
   },
+  // Boards R1NT and R3NT start the question 46 below the status bar.
   title: {
-    marginTop: 35,
+    marginTop: 46,
     fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 30,

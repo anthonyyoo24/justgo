@@ -13,6 +13,11 @@ export default function PreviewRoute() {
       require('../dev/previews/ICloudSyncPreview') as typeof import('../dev/previews/ICloudSyncPreview');
     return <ICloudSyncPreview state={state ?? 'default'} />;
   }
+  if (mode === 'sheet') {
+    const { SheetPreview } =
+      require('../dev/previews/SheetPreview') as typeof import('../dev/previews/SheetPreview');
+    return <SheetPreview state={state ?? 'default'} />;
+  }
   if (mode === 'diagnostics') {
     const { DiagnosticsPreview } =
       require('../dev/diagnostics/DiagnosticsPreview') as typeof import('../dev/diagnostics/DiagnosticsPreview');
