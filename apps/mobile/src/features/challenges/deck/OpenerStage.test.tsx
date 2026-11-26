@@ -399,10 +399,143 @@ it('keeps input exclusive while one action is pending', async () => {
   expect(
     screen.getByRole('button', { name: 'Place: Cafe. Change place' }),
   ).toBeDisabled();
-  expect(mockPan.enabled).toBe(false);
+  // The swipe stays on so a touch between openers is never lost.
+  expect(mockPan.enabled).toBe(true);
   await act(async () => finish());
   expect(screen.getByRole('button', { name: accept })).toBeEnabled();
   expect(mockPan.enabled).toBe(true);
+  expect(action).toHaveBeenCalledTimes(1);
+});
+
+it.each([false, true])(
+  'advances one opener for each of several fast swipes, with none dropped (reduced motion: %s)',
+  async (reduced) => {
+    mockReduceMotion = reduced;
+    const deck = [
+      { id: '1', text: 'Say hello.' },
+      { id: '2', text: 'Ask a question.' },
+      { id: '3', text: 'Give a compliment.' },
+      { id: '4', text: 'Share a plan.' },
+    ];
+    let turn = 0;
+    const onAction = jest.fn(async () => ++turn);
+    const props = { ...base, onAction };
+    const screen = await render(
+      <OpenerStage {...props} cards={deck} turn={0} />,
+    );
+    const flick = { translationY: -40, velocityY: -1800, canceled: false };
+    const swipe = () => {
+      mockPan.onUpdate!(flick);
+      mockPan.onDeactivate!(flick);
+      mockPan.onFinalize!(flick);
+    };
+    // The first swipe skips, and the second lands while the first opener is
+    // still leaving, before the next one is on the page.
+    await act(async () => {
+      swipe();
+      swipe();
+    });
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(mockPan.enabled).toBe(true);
+    // The next opener arrives and the waiting swipe skips it at once.
+    await screen.rerender(
+      <OpenerStage {...props} cards={deck.slice(1)} turn={1} />,
+    );
+    await act(async () => {});
+    expect(onAction).toHaveBeenCalledTimes(2);
+    await screen.rerender(
+      <OpenerStage {...props} cards={deck.slice(2)} turn={2} />,
+    );
+    // The moment the third opener is on the page it takes a swipe, without
+    // waiting for its rise to finish.
+    expect(screen.getByText('Give a compliment.')).toBeTruthy();
+    await act(async () => swipe());
+    expect(onAction).toHaveBeenCalledTimes(3);
+    expect(onAction.mock.calls).toEqual([[-1], [-1], [-1]]);
+    await screen.rerender(
+      <OpenerStage {...props} cards={deck.slice(3)} turn={3} />,
+    );
+    await act(async () => {});
+    // Nothing more was waiting.
+    expect(onAction).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole('button', { name: skip })).toBeEnabled();
+  },
+);
+
+it('lets a drag take the next opener mid-rise, from where it is', async () => {
+  let turn = 0;
+  const onAction = jest.fn(async () => ++turn);
+  const props = { ...base, onAction };
+  const screen = await render(
+    <OpenerStage {...props} cards={cards} turn={0} />,
+  );
+  const first = { translationY: -90, velocityY: -1000, canceled: false };
+  await act(async () => {
+    mockPan.onUpdate!(first);
+    mockPan.onDeactivate!(first);
+    mockPan.onFinalize!(first);
+  });
+  // The next opener's rise (grow, lift, fade) never finishes: it holds 30
+  // below its place, half faded in.
+  jest
+    .mocked(withTiming)
+    .mockImplementationOnce(() => 1)
+    .mockImplementationOnce(() => 30)
+    .mockImplementationOnce(() => 0.5);
+  await screen.rerender(
+    <OpenerStage {...props} cards={cards.slice(1)} turn={1} />,
+  );
+  expect(screen.getByRole('button', { name: skip })).toBeEnabled();
+  jest.mocked(withTiming).mockClear();
+  const second = { translationY: -150, velocityY: -1200, canceled: false };
+  await act(async () => {
+    mockPan.onUpdate!(second);
+    mockPan.onDeactivate!(second);
+    mockPan.onFinalize!(second);
+  });
+  expect(onAction).toHaveBeenCalledTimes(2);
+  // It left from 30 - 150, where the finger had carried it, not from -150.
+  const exit = releaseExit(30 - 150, second.velocityY);
+  expect(jest.mocked(withTiming).mock.calls[0]![0]).toBe(exit.to);
+  expect(exit.to).not.toBe(releaseExit(-150, second.velocityY).to);
+});
+
+it('skips with a swipe that began while the last opener was leaving', async () => {
+  let turn = 0;
+  const onAction = jest.fn(async () => ++turn);
+  const props = { ...base, onAction };
+  let finishExit!: (done: boolean) => void;
+  jest.mocked(withTiming).mockImplementationOnce((to) => to);
+  jest.mocked(withTiming).mockImplementationOnce((to, _config, finish) => {
+    finishExit = finish!;
+    return to;
+  });
+  const screen = await render(
+    <OpenerStage {...props} cards={cards} turn={0} />,
+  );
+  const first = { translationY: -90, velocityY: -1000, canceled: false };
+  await act(async () => {
+    mockPan.onUpdate!(first);
+    mockPan.onDeactivate!(first);
+    mockPan.onFinalize!(first);
+  });
+  // The finger goes down and starts up while the opener is still leaving.
+  await act(async () =>
+    mockPan.onUpdate!({ translationY: -30, velocityY: -1400 }),
+  );
+  await act(async () => finishExit(true));
+  await screen.rerender(
+    <OpenerStage {...props} cards={cards.slice(1)} turn={1} />,
+  );
+  // It lets go a few points later, over the next opener.
+  const release = { translationY: -38, velocityY: -1400, canceled: false };
+  await act(async () => {
+    mockPan.onUpdate!(release);
+    mockPan.onDeactivate!(release);
+    mockPan.onFinalize!(release);
+  });
+  expect(onAction).toHaveBeenCalledTimes(2);
+  expect(onAction.mock.calls).toEqual([[-1], [-1]]);
 });
 
 it('does not send an action when the page unmounts before the exit finishes', async () => {

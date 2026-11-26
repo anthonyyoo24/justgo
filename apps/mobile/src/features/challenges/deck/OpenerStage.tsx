@@ -38,6 +38,8 @@ const easeIn = Easing.bezier(0.5, 0, 0.75, 0);
 // Starts at `releaseSlope` times its average speed (see `releaseExit`).
 const releaseEase = Easing.out(Easing.quad);
 const accept = 'Double tap to accept';
+// How many skips a run of fast swipes can hold while openers change.
+const maxQueued = 3;
 const skip = 'Swipe up to skip';
 
 /**
@@ -47,8 +49,11 @@ const skip = 'Swipe up to skip';
  * gesture rows are buttons for a keyboard or pointer.
  *
  * The queue settles one action at a time. An accepted opener stays gone while
- * the active surface covers the page, an unconfirmed action brings the same
- * opener back, and a second action waits for the first to settle.
+ * the active surface covers the page, and an unconfirmed action brings the same
+ * opener back. The swipe stays on between openers: the next opener takes a
+ * drag while it is still rising, and a swipe that lands while the last one is
+ * leaving skips the next as soon as it arrives, so fast swipes are never
+ * dropped.
  */
 export function OpenerStage({
   cards,
@@ -86,6 +91,16 @@ export function OpenerStage({
   const fade = useSharedValue(1);
   const grow = useSharedValue(1);
   const locked = useSharedValue(false);
+  // Skips swiped while the last opener was still leaving, run in order as
+  // each next opener arrives.
+  const queued = useSharedValue(0);
+  // Where the drag took hold of the opener: its translation then, or NaN
+  // before it has, and the opener's lift at that moment. A drag that starts
+  // mid-rise picks the opener up where it is.
+  const grabbedAt = useSharedValue(Number.NaN);
+  const grabbedLift = useSharedValue(0);
+  // Whether this drag began while the last opener was still leaving.
+  const waited = useSharedValue(false);
   // Exits are numbered so the action waits for its own exit, whichever
   // thread started it and whichever thread hears of it first.
   const exits = useSharedValue(0);
@@ -102,6 +117,28 @@ export function OpenerStage({
   const card = cards[0];
   const idle = !disabled && !working && !!card;
   const visualReported = useRef(false);
+  // The turn whose opener is still rising after its action unlocked, so
+  // clearing the settlement does not snap it to rest.
+  const rising = useRef<number | null>(null);
+  const skipQueued = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    skipQueued.current = () => {
+      if (disabled || paused || !cards.length) {
+        queued.set(0);
+        return;
+      }
+      queued.set(queued.get() - 1);
+      void commit(
+        -1,
+        reduced
+          ? 0
+          : leave(-1, {
+              to: openerMotion.skipTo,
+              duration: openerMotion.flickLeave,
+            }),
+      );
+    };
+  });
 
   useEffect(() => {
     alive.current = true;
@@ -133,10 +170,13 @@ export function OpenerStage({
       grow.set(openerRest.grow);
     };
     if (!busy.current) {
-      rest();
+      if (rising.current === turn) rising.current = null;
+      else rest();
       return;
     }
     if (!settlement || turn < settlement.to) return;
+    // Input opens as soon as the next opener is on the page, not when it has
+    // finished rising.
     const unlock = () => {
       if (!alive.current) return;
       locked.set(false);
@@ -144,6 +184,7 @@ export function OpenerStage({
       setWorking(false);
       setSettlement(null);
       onBusyChange?.(false);
+      if (queued.get() > 0) skipQueued.current();
     };
     if (reduced) {
       rest();
@@ -154,6 +195,7 @@ export function OpenerStage({
     if (!restored && settlement.direction === 1) {
       // The active surface covered the accept; the next opener is already
       // in place when it closes.
+      queued.set(0);
       rest();
       unlock();
       return;
@@ -169,14 +211,13 @@ export function OpenerStage({
       }),
     );
     fade.set(
-      withTiming(
-        openerRest.fade,
-        { duration: openerMotion.enter, easing: easeOut },
-        (done) => {
-          if (done) scheduleOnRN(unlock);
-        },
-      ),
+      withTiming(openerRest.fade, {
+        duration: openerMotion.enter,
+        easing: easeOut,
+      }),
     );
+    rising.current = turn;
+    unlock();
   }, [
     turn,
     settlement,
@@ -186,6 +227,7 @@ export function OpenerStage({
     fade,
     grow,
     locked,
+    queued,
     onBusyChange,
   ]);
 
@@ -228,9 +270,12 @@ export function OpenerStage({
     if (busy.current) return;
     if (disabled || !cards.length) {
       locked.set(false);
+      queued.set(0);
       if (started) settle();
       return;
     }
+    if (direction === 1) queued.set(0);
+    rising.current = null;
     busy.current = true;
     locked.set(true);
     setWorking(true);
@@ -268,34 +313,65 @@ export function OpenerStage({
         : withTiming(openerRest.fade, { duration: openerMotion.settle }),
     );
   };
+  // The gestures stay on while an action settles, so a touch that lands
+  // between openers is never lost; `locked` decides what it does.
+  const listening = !disabled && !!card && !paused;
   const swipe = usePanGesture({
-    enabled: idle && !paused,
+    enabled: listening,
     activeOffsetY: [-12, 12],
     failOffsetX: [-24, 24],
     onUpdate: (event) => {
-      if (locked.get() || reduced) return;
-      // The opener follows the finger up and resists a pull down.
-      const y =
-        event.translationY < 0 ? event.translationY : event.translationY * 0.2;
+      if (locked.get()) {
+        waited.set(true);
+        grabbedAt.set(Number.NaN);
+        return;
+      }
+      if (Number.isNaN(grabbedAt.get())) {
+        // A drag that waited for this opener counts from here; one that began
+        // on it counts from the touch.
+        grabbedAt.set(waited.get() ? event.translationY : 0);
+        grabbedLift.set(lift.get());
+      }
+      if (reduced) return;
+      // The opener follows the finger up from where it was taken and resists
+      // a pull down.
+      const drag = event.translationY - grabbedAt.get();
+      const y = grabbedLift.get() + (drag < 0 ? drag : drag * 0.2);
       lift.set(y);
-      fade.set(Math.max(0.2, 1 + y / openerMotion.fadeDistance));
+      fade.set(Math.max(0.2, 1 + Math.min(y, 0) / openerMotion.fadeDistance));
     },
     onDeactivate: (event) => {
-      if (locked.get()) return;
-      if (!event.canceled && swipedUp(event.translationY, event.velocityY)) {
+      const up =
+        !event.canceled && swipedUp(event.translationY, event.velocityY);
+      if (locked.get()) {
+        if (up && queued.get() < maxQueued) queued.set(queued.get() + 1);
+        return;
+      }
+      const grabbed = !Number.isNaN(grabbedAt.get());
+      const drag = grabbed
+        ? event.translationY - grabbedAt.get()
+        : event.translationY;
+      // A drag that began before this opener arrived counts the whole swipe.
+      if (
+        !event.canceled &&
+        (swipedUp(drag, event.velocityY) || (waited.get() && up))
+      ) {
         locked.set(true);
+        const at = grabbed && !reduced ? lift.get() : event.translationY;
         const started = reduced
           ? 0
-          : leave(-1, releaseExit(event.translationY, event.velocityY));
+          : leave(-1, releaseExit(at, event.velocityY));
         scheduleOnRN(commit, -1, started);
       } else settle();
     },
     onFinalize: (event) => {
+      grabbedAt.set(Number.NaN);
+      waited.set(false);
       if (event.canceled) settle();
     },
   });
   const doubleTap = useTapGesture({
-    enabled: idle && !paused,
+    enabled: listening,
     numberOfTaps: 2,
     onDeactivate: (event) => {
       if (event.canceled || locked.get()) return;

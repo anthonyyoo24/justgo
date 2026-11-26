@@ -8,7 +8,7 @@ export const openerMotion = {
   /** How long an opener takes to leave, in milliseconds. */
   leave: 220,
   /** The shortest leave after a fast flick, in milliseconds. */
-  flickLeave: 120,
+  flickLeave: 60,
   /** How long the next opener takes to arrive, or a held one to return. */
   enter: 320,
   /** How long a released drag takes to settle back. */
