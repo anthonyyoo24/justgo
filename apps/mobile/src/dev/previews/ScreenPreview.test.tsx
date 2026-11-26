@@ -71,9 +71,7 @@ it('previews aggregate syncing and recovery without loading placeholders or retr
   await fireEvent.press(screen.getByRole('tab', { name: 'Progress' }));
   expect(screen.getByText('Syncing your latest activity…')).toBeTruthy();
   expect(screen.getByText('63')).toBeTruthy();
-  expect(
-    screen.queryByText('No completed challenges this month yet.'),
-  ).toBeNull();
+  expect(screen.queryByText('No completed Openers this month yet.')).toBeNull();
   expect(screen.queryByLabelText('Loading progress')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Retry progress' })).toBeNull();
   await fireEvent.press(
@@ -113,9 +111,7 @@ it('shows progress activity, read-only saved reflection, and an empty adjacent m
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
   expect(screen.getByText('August 2026')).toBeTruthy();
-  expect(
-    screen.getByText('No completed challenges this month yet.'),
-  ).toBeTruthy();
+  expect(screen.getByText('No completed Openers this month yet.')).toBeTruthy();
   expect(
     screen.getByText('SCREEN PREVIEW · No activity is saved'),
   ).toBeTruthy();
