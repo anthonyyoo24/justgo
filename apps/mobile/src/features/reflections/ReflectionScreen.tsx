@@ -37,10 +37,13 @@ export function ReflectionScreen() {
                 router.dismissTo('/(tabs)/progress');
               else router.dismissTo('/(tabs)');
             },
-            { isCurrent: () => activity.getRepository() === repository },
+            {
+              isCurrent: () => activity.getRepository() === repository,
+              onSaved: () => feedback('success'),
+            },
           )
         : null,
-    [repository, attemptId, source, router, challenges, activity],
+    [repository, attemptId, source, router, challenges, activity, feedback],
   );
   useEffect(() => {
     controller?.connect();

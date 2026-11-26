@@ -35,6 +35,8 @@ export class ReflectionController {
     private readonly options: {
       id?: () => string;
       isCurrent?: () => boolean;
+      /** Runs once per write that reached the phone, never for a no-op close. */
+      onSaved?: () => void;
     } = {},
   ) {
     const attempt = repository.getAttempt(attemptId);
@@ -167,6 +169,7 @@ export class ReflectionController {
           feeling: latest?.feeling ?? null,
           text: latest?.text ?? '',
         };
+        this.options.onSaved?.();
         // Typing can continue during a slow phone write. Never navigate away from newer input.
         if (same(this.snapshot, submitted)) this.finish();
         else

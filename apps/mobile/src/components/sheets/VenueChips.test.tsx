@@ -8,6 +8,10 @@ import { fontFamilies } from '../../theme/tokens';
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../test-support/svg'),
 );
+const mockFeedback = jest.fn();
+jest.mock('../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 
 const originalWindow = Dimensions.get('window');
 beforeEach(async () => {
@@ -148,4 +152,14 @@ it('reports the chosen place', async () => {
   const screen = await draw('light', { onSelect });
   await fireEvent.press(screen.getByRole('radio', { name: 'Bars & Clubs' }));
   expect(onSelect).toHaveBeenCalledWith('bars');
+});
+it('ticks for a changed place and stays quiet for the picked one', async () => {
+  mockFeedback.mockClear();
+  const onSelect = jest.fn();
+  const screen = await draw('light', { onSelect, selected: 'bars' });
+  await fireEvent.press(screen.getByRole('radio', { name: 'Bars & Clubs' }));
+  expect(mockFeedback).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Gym' }));
+  expect(mockFeedback.mock.calls).toEqual([['selection']]);
+  expect(onSelect).toHaveBeenLastCalledWith('gym');
 });

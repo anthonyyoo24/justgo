@@ -10,8 +10,14 @@ const systemTap = {
   accept: 'impactHeavy',
   completed: 'impactHeavy',
   decline: 'impactSoft',
+  error: 'notificationError',
   selection: 'selection',
-} as const satisfies Record<HapticFeedback, keyof Pulsar['Presets']['System']>;
+  success: 'notificationSuccess',
+  warning: 'notificationWarning',
+} as const satisfies Record<
+  Exclude<HapticFeedback, 'milestone'>,
+  keyof Pulsar['Presets']['System']
+>;
 
 function loadPulsar() {
   if (Platform.OS !== 'ios' || !TurboModuleRegistry.get('RNPulsar'))
@@ -41,7 +47,9 @@ export const hapticAdapter: HapticAdapter = {
       const sdk = loadPulsar();
       if (!sdk) return;
       sdk.Settings.enableSound(false);
-      sdk.Presets.System[systemTap[feedback]]();
+      // A streak milestone plays Pulsar's Fanfare, a fuller pattern than a tap.
+      if (feedback === 'milestone') sdk.Presets.fanfare();
+      else sdk.Presets.System[systemTap[feedback]]();
       if (pulse < pulses - 1)
         await new Promise<void>((resolve) => setTimeout(resolve, 70));
     }

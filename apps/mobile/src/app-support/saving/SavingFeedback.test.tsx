@@ -44,6 +44,10 @@ jest.mock('expo-constants', () => ({
   default: { platform: { ios: { buildNumber: '2' } } },
 }));
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+const mockFeedback = jest.fn();
+jest.mock('../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 jest.mock('../../platform/toast/Toast', () => ({
   ToastHost: ({ channel }: { channel: string }) => {
     const { View } = require('react-native');
@@ -65,6 +69,7 @@ jest.mock('../providers/AppProvider', () => ({
   },
 }));
 beforeEach(async () => {
+  mockFeedback.mockClear();
   mockConnected = true;
   mockActivity.toastChannel = 'activity';
   mockRouter.push.mockReset();
@@ -244,6 +249,48 @@ it.each([false, true])(
     open.mockRestore();
   },
 );
+const offlineWarning = {
+  visible: true,
+  dismissed: false,
+  episode: 1,
+  online: false,
+  storageFull: false,
+};
+it('buzzes once when the card appears in the open app, and not for a card already there', async () => {
+  mockRepository.store.setState({ ready: true });
+  const screen = await render(
+    <SavingFeedbackShell>
+      <Text>App</Text>
+    </SavingFeedbackShell>,
+  );
+  expect(mockFeedback).not.toHaveBeenCalled();
+  await act(() => mockRepository.store.setState({ warning: offlineWarning }));
+  expect(mockFeedback.mock.calls).toEqual([['error']]);
+  // A changed episode of the same visible card stays quiet.
+  await act(() =>
+    mockRepository.store.setState({
+      warning: { ...offlineWarning, episode: 2 },
+    }),
+  );
+  expect(mockFeedback).toHaveBeenCalledTimes(1);
+  await act(() => mockRepository.store.setState({ warning: null }));
+  await act(() => mockRepository.store.setState({ warning: offlineWarning }));
+  expect(mockFeedback).toHaveBeenCalledTimes(2);
+  await screen.unmount();
+  mockFeedback.mockClear();
+  // Loading saved data that already has a problem stays quiet.
+  mockRepository.store.setState({ ready: false, warning: null });
+  const launch = await render(
+    <SavingFeedbackShell>
+      <Text>App</Text>
+    </SavingFeedbackShell>,
+  );
+  await act(() =>
+    mockRepository.store.setState({ ready: true, warning: offlineWarning }),
+  );
+  expect(launch.getByTestId('saving-risk-banner')).toBeTruthy();
+  expect(mockFeedback).not.toHaveBeenCalled();
+});
 it('removes account presentation on disconnection and ignores recovery while the account is parked', async () => {
   const screen = await render(
     <SavingFeedbackShell>
