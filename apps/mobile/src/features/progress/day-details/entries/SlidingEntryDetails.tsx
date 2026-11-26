@@ -16,6 +16,8 @@ type EntryDetailsProps = {
   contentKey: 'editor' | 'saved';
   children: ReactNode;
   onOpened?: (() => void) | undefined;
+  /** Runs each time the panel comes to rest, open or closed. */
+  onSettled?: (() => void) | undefined;
 };
 
 export function SlidingEntryDetails(props: EntryDetailsProps) {
@@ -35,6 +37,7 @@ function MountedEntryDetails({
   contentKey,
   children,
   onOpened,
+  onSettled,
   onClosed,
 }: EntryDetailsProps & { onClosed: () => void }) {
   const [measurement, setMeasurement] = useState({
@@ -46,15 +49,16 @@ function MountedEntryDetails({
   const motion = useEntryMotion();
   const expand = useContext(EntryExpansion);
   const shownHeight = useRef(0);
-  const openedCallback = useRef(onOpened);
+  const callbacks = useRef({ onOpened, onSettled });
   useEffect(() => {
-    openedCallback.current = onOpened;
-  }, [onOpened]);
+    callbacks.current = { onOpened, onSettled };
+  }, [onOpened, onSettled]);
 
   useEffect(() => {
     // A rapid close can arrive before the first layout. Nothing has been
     // revealed yet, so there is no outgoing animation to retain.
     if (!open && contentHeight === 0) {
+      callbacks.current.onSettled?.();
       onClosed();
       return;
     }
@@ -67,19 +71,21 @@ function MountedEntryDetails({
     const growth = target - shownHeight.current;
     shownHeight.current = target;
     if (Math.abs(growth) > 0.5) expand?.(growth);
+    const settle = () => {
+      callbacks.current.onSettled?.();
+      if (open) callbacks.current.onOpened?.();
+      else onClosed();
+    };
     if (reduceMotion) {
       motion.set(open, contentHeight);
-      if (open) openedCallback.current?.();
-      else onClosed();
+      settle();
       return;
     }
     // Edit replaces visible saved text: retain opacity and position while
     // resizing. Resetting the reveal would flash the white sheet underneath.
     let cancelled = false;
     const stop = motion.animate(open, contentHeight, () => {
-      if (cancelled) return;
-      if (open) openedCallback.current?.();
-      else onClosed();
+      if (!cancelled) settle();
     });
     return () => {
       cancelled = true;

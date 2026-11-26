@@ -123,6 +123,11 @@ export type ThemeColors = {
   timerRingHalo: readonly GradientStop[];
   /** The outline of the venue pill above the active opener's prompt. */
   activeVenueBorder: string;
+  /**
+   * The active page's prompt, venue pill and Give up text and icon: white in
+   * navy (Anthony's note), the board's ink in cream.
+   */
+  activeText: string;
 
   /** A see-through surface on the ground, such as the Progress month summary. */
   panel: string;
@@ -395,6 +400,7 @@ const cream: ThemeColors = {
     { offset: 1, color: 'rgba(252, 225, 203, 0)' },
   ],
   activeVenueBorder: 'rgba(16, 44, 73, 0.22)',
+  activeText: colors.ink,
 
   panel: '#FFFCF8',
   panelBorder: '#E6D2C1',
@@ -612,6 +618,7 @@ const navy: ThemeColors = {
   timerRingDisc: 'transparent',
   timerRingHalo: [],
   activeVenueBorder: 'rgba(249, 239, 232, 0.26)',
+  activeText: '#FFFFFF',
 
   panel: 'rgba(249, 239, 232, 0.06)',
   panelBorder: 'rgba(249, 239, 232, 0.14)',
