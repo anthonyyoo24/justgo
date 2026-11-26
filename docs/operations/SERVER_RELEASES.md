@@ -406,6 +406,31 @@ Auth schema, ACLs, roles, extensions or providers. Open recovery gates block
 pending hosted migrations. They do not block a code-only release when live
 migration history already matches.
 
+## Two-release migrations
+
+`migrate-deploy` applies every pending migration and only then deploys `api`, so
+the API it replaces serves against the new schema until the deploy finishes. A
+migration that drops, renames or narrows something the serving API reads would
+break it for that window. Ship such a change in two releases:
+
+1. **Release 1** carries code that stops reading the column, and any pending
+   migrations the old API still works with. Its journal has no drop. It is a
+   code-only `deploy`, or a `migrate-deploy` when other migrations are pending.
+2. **Release 2** carries the drop migration in its own `migrate-deploy`, once
+   release 1 serves `api`.
+
+Keep the drop off `main` until release 1 serves, because the next release takes
+every journal entry on `main`. Its PR waits unarmed, and the Drizzle schema keeps
+declaring the unused column so the snapshot matches the journal. List the column
+in `retiringColumns` in `apps/api/tests/db/migration-metadata.test.ts`, which
+fails while any API source or release script names it. The drop's PR removes the
+entry, and that test fails until it does. Before you open the drop's PR, check
+that its journal `when` still follows the newest entry on `main`.
+
+Migration `0034_drop_challenge_duration.sql` is the first one. #671 stopped
+reading `justgo.challenges.duration_seconds`, and gate #697 tracks its two
+releases.
+
 ## Failures and uncertain outcomes
 
 <a id="candidate-and-promotion-safeguards"></a>
