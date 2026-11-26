@@ -18,7 +18,7 @@ import { fontFamilies, layout, radii, spacing } from '../../theme/tokens';
 
 type ConfirmationProps = {
   title: string;
-  message: string;
+  message: string | readonly string[];
   confirmLabel: string;
   progressLabel: string;
   busy: boolean;
@@ -107,9 +107,14 @@ function ConfirmationContent({
         >
           {title}
         </Text>
-        <Text style={[styles.message, { color: colors.dialogMessage }]}>
-          {message}
-        </Text>
+        {[message].flat().map((paragraph) => (
+          <Text
+            key={paragraph}
+            style={[styles.message, { color: colors.dialogMessage }]}
+          >
+            {paragraph}
+          </Text>
+        ))}
         {error && (
           <Text
             accessibilityRole="alert"
@@ -198,16 +203,17 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     gap: 10,
   },
+  // The boards set the title at 23/1.2 and the message at 14/1.45.
   title: {
     fontFamily: fontFamilies.display,
     fontWeight: '700',
     fontSize: 23,
-    lineHeight: 28,
+    lineHeight: 27.6,
   },
   message: {
     fontFamily: fontFamilies.medium,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 20.3,
   },
   actions: {
     flexDirection: 'row',

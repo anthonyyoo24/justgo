@@ -10,6 +10,13 @@ import {
 import { seedManagedHistory as seed } from './support/managed-data';
 async function progress(page: Page, count: number) {
   await page.getByRole('tab', { name: 'Progress', exact: true }).click();
+  // The floating tab bar marks the open tab for screen readers on web.
+  await expect(
+    page.getByRole('tab', { name: 'Progress', exact: true, selected: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('tab', { name: 'Openers', exact: true, selected: false }),
+  ).toBeVisible();
   await expect(page.getByTestId('progress-value-reps')).toHaveText(
     String(count),
   );
@@ -133,7 +140,7 @@ test('10 + 1 stays 11 through acknowledgement, refresh and restart, with inline 
   await seed(page, current, 10);
   await page.reload();
   await progress(page, 10);
-  await page.getByRole('tab', { name: 'Home', exact: true }).click();
+  await page.getByRole('tab', { name: 'Openers', exact: true }).click();
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -223,7 +230,9 @@ test('10 + 1 stays 11 through acknowledgement, refresh and restart, with inline 
 test('a tall day sheet reveals all nine entries without scrolling', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 1600 });
+  // Board D2VB1 wraps an opener title onto two Libre Baskerville lines, so a
+  // row is 126 tall. Nine rows and the 118 header fit a 2/3 sheet from 1880.
+  await page.setViewportSize({ width: 390, height: 1920 });
   const current = await account(page);
   await seed(page, current, 9);
   await page.reload();
@@ -383,6 +392,9 @@ test('handle dragging keeps the chosen height and only X or overlay can request 
 test('four-attempt days fit their content and resist stretching into an empty expanded sheet', async ({
   page,
 }) => {
+  // Four 126-tall D2VB1 rows and the 118 header fit under 2/3 of 960, not 844.
+  const height = 960;
+  await page.setViewportSize({ width: 390, height });
   const current = await account(page);
   await seed(page, current, 4);
   await page.reload();
@@ -393,7 +405,7 @@ test('four-attempt days fit their content and resist stretching into an empty ex
   await expect(page.getByRole('button', { name: /Rep 4\./ })).toBeInViewport();
   await expect
     .poll(async () => (await panel.boundingBox())?.height ?? Infinity)
-    .toBeLessThan((844 * 2) / 3);
+    .toBeLessThan((height * 2) / 3);
   await expectRowAtViewportBottom(page, 4);
   const initial = await panel.boundingBox();
   const grip = await handle.boundingBox();

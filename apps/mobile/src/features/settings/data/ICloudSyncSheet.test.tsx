@@ -53,7 +53,7 @@ it('presents the native, isolated sheet with live text and a restrained branded 
   );
   expect(
     screen.getByText(
-      'Your Apple ID will be used to securely save your challenge history, feelings and reflections in iCloud.',
+      'Your Apple ID will be used to securely save your opener history, feelings and reflections in iCloud.',
     ),
   ).toBeTruthy();
   expect(screen.getByText('Start Syncing')).toHaveStyle({ fontSize: 14 });

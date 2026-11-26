@@ -54,6 +54,7 @@ export function WelcomeScreen({
               }
             : undefined
       }
+      retryLabel={state.account ? signIn.retryLabel : undefined}
       signInButtons={
         <ProviderButtons
           disabled={!state.initialized || state.busy || !!state.account}

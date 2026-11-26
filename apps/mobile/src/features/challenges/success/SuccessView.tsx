@@ -36,6 +36,7 @@ import {
   type Confetti,
   type Track,
 } from './motion';
+import { successMessage } from './copy';
 import { successArt, type SuccessArt } from './palette';
 import { along, degrees, sampled, useNativeDriver } from './scene';
 import { stopPaint } from '../../../theme/stop-paint';
@@ -49,10 +50,13 @@ import { stopPaint } from '../../../theme/stop-paint';
  */
 export function SuccessView({
   onContinue,
+  message = successMessage(),
   insets,
   playing = true,
 }: {
   onContinue: () => void;
+  /** The line under the title. It names the place for a logged approach. */
+  message?: string;
   insets?: EdgeInsets;
   playing?: boolean;
 }) {
@@ -178,9 +182,7 @@ export function SuccessView({
                   },
                 ]}
               >
-                {
-                  'You followed through on your challenge.\nTake a moment to enjoy it.'
-                }
+                {message}
               </Text>
             </Animated.View>
             {burst ? (
@@ -257,8 +259,13 @@ function Rays({
             r={rays.fadeRadius}
             gradientUnits="userSpaceOnUse"
           >
-            <Stop offset="0" {...stopPaint(art.ray, art.rayOpacity)} />
-            <Stop offset="1" {...stopPaint(art.ray, 0)} />
+            {rays.fadeStops.map(([offset, share]) => (
+              <Stop
+                key={offset}
+                offset={offset}
+                {...stopPaint(art.ray, art.rayOpacity * share)}
+              />
+            ))}
           </RadialGradient>
           <RadialGradient
             id="success-ray-glow"
@@ -267,8 +274,13 @@ function Rays({
             r={rays.glowRadius}
             gradientUnits="userSpaceOnUse"
           >
-            <Stop offset="0" {...stopPaint(art.ray, art.glowOpacity)} />
-            <Stop offset="1" {...stopPaint(art.ray, 0)} />
+            {rays.glowStops.map(([offset, share]) => (
+              <Stop
+                key={offset}
+                offset={offset}
+                {...stopPaint(art.ray, art.glowOpacity * share)}
+              />
+            ))}
           </RadialGradient>
         </Defs>
         <Path d={rays.path} fill="url(#success-ray-fade)" />
@@ -320,9 +332,27 @@ function Badge({
             <Stop offset="1" {...stopPaint(art.badgeBottom)} />
           </LinearGradient>
         </Defs>
-        <Path d={badge.rim} fill={art.badgeRim} />
-        <Path d={badge.shadow} fill={art.check} fillOpacity={0.12} />
-        <Path d={badge.face} fill="url(#success-badge-face)" />
+        <Path
+          d={badge.shadow}
+          fill={art.badgeBottom}
+          stroke={art.badgeBottom}
+          strokeWidth={badge.edgeWidth}
+          strokeLinejoin="round"
+        />
+        <Path
+          d={badge.face}
+          fill="url(#success-badge-face)"
+          stroke="url(#success-badge-face)"
+          strokeWidth={badge.edgeWidth}
+          strokeLinejoin="round"
+        />
+        <Path
+          d={badge.outline}
+          fill="none"
+          stroke={art.badgeOutline}
+          strokeWidth={badge.outlineWidth}
+          strokeLinejoin="round"
+        />
       </Svg>
       <Animated.View
         testID="success-check"
@@ -364,7 +394,7 @@ function Badge({
               d={badge.check}
               fill="none"
               stroke={art.check}
-              strokeWidth={8}
+              strokeWidth={badge.checkWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
             />

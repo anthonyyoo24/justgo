@@ -34,10 +34,11 @@ jest.mock('expo-router', () => {
     Redirect: () => <Text>Protected</Text>,
   };
 });
-it('switches between isolated Home and Progress screens with accessible selected tabs', async () => {
+it('switches between isolated Openers and Progress screens with accessible selected tabs', async () => {
   const screen = await render(<ScreenPreview />);
   expect(
-    screen.getByRole('tab', { name: 'Home' }).props.accessibilityState.selected,
+    screen.getByRole('tab', { name: 'Openers' }).props.accessibilityState
+      .selected,
   ).toBe(true);
   await fireEvent.press(screen.getByRole('tab', { name: 'Progress' }));
   expect(screen.getByText('Progress')).toBeTruthy();
@@ -46,7 +47,7 @@ it('switches between isolated Home and Progress screens with accessible selected
       .selected,
   ).toBe(true);
   expect(screen.queryByText('Find a challenge')).toBeNull();
-  await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Openers' }));
   expect(screen.getByText('Find a challenge')).toBeTruthy();
 });
 
@@ -70,9 +71,7 @@ it('previews aggregate syncing and recovery without loading placeholders or retr
   await fireEvent.press(screen.getByRole('tab', { name: 'Progress' }));
   expect(screen.getByText('Syncing your latest activity…')).toBeTruthy();
   expect(screen.getByText('63')).toBeTruthy();
-  expect(
-    screen.queryByText('No completed challenges this month yet.'),
-  ).toBeNull();
+  expect(screen.queryByText('No completed Openers this month yet.')).toBeNull();
   expect(screen.queryByLabelText('Loading progress')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Retry progress' })).toBeNull();
   await fireEvent.press(
@@ -98,7 +97,7 @@ it('shows progress activity, read-only saved reflection, and an empty adjacent m
   expect(screen.getAllByText('View reflection')).toHaveLength(2);
   expect(
     screen.getByLabelText(
-      'Rep 2. Ask for a recommendation. 12:40 PM. No feeling yet',
+      'Rep 2. Ask for a recommendation. 12:40 PM. Venue: Cafe. No feeling yet',
     ),
   ).toBeTruthy();
   await fireEvent.press(
@@ -112,9 +111,7 @@ it('shows progress activity, read-only saved reflection, and an empty adjacent m
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
   expect(screen.getByText('August 2026')).toBeTruthy();
-  expect(
-    screen.getByText('No completed challenges this month yet.'),
-  ).toBeTruthy();
+  expect(screen.getByText('No completed Openers this month yet.')).toBeTruthy();
   expect(
     screen.getByText('SCREEN PREVIEW · No activity is saved'),
   ).toBeTruthy();

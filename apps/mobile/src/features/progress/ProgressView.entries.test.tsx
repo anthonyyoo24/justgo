@@ -47,7 +47,7 @@ it('shows captured start times and the Paper day total without duration', async 
   expect(screen.queryByText('2 min 2 sec')).toBeNull();
   expect(
     screen.getByLabelText(
-      'Rep 1. Say hello to someone. 9:15 AM. No feeling yet',
+      'Rep 1. Say hello to someone. 9:15 AM. Venue: Streets. No feeling yet',
     ),
   ).toBeTruthy();
   expect(

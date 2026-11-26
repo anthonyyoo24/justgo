@@ -101,6 +101,12 @@ it('shows two branded login switches while signed out without a separate guest o
   mockState.collectionKind = 'account';
   mockState.linkedProviders = ['google']; // Retained metadata never implies a current login.
   const screen = await render(<RecoveryRoute />);
+  // Board U1NT keeps the title for screen readers only.
+  expect(screen.getByRole('header', { name: 'Account' })).toHaveStyle({
+    position: 'absolute',
+    width: 1,
+    height: 1,
+  });
   expect(screen.getByRole('header', { name: 'Login methods' })).toBeTruthy();
   for (const label of ['Apple', 'Google']) {
     expect(screen.getByRole('switch', { name: label })).toHaveProp(

@@ -67,7 +67,7 @@ it('retains Terms through access and deck preparation, with a deck-only retry af
     />,
   );
   expect(
-    screen.getByRole('progressbar', { name: 'Preparing your challenges' }),
+    screen.getByRole('progressbar', { name: 'Preparing your openers' }),
   ).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
   expect(screen.getByRole('header', { name: 'Terms & Privacy' })).toBeTruthy();
@@ -83,8 +83,7 @@ it('retains Terms through access and deck preparation, with a deck-only retry af
     mockState = {
       ...mockState,
       loading: false,
-      error:
-        'Your challenges couldn’t load. Check your connection and try again.',
+      error: 'Your openers couldn’t load. Check your connection and try again.',
     };
     mockListeners.forEach((listener) => listener());
   });
@@ -116,7 +115,7 @@ it('times out stalled assets after 15 seconds and gives a retry attempt its full
   expect(screen.queryByRole('alert')).toBeNull();
   await act(() => jest.advanceTimersByTime(1));
   expect(screen.getByRole('alert')).toHaveTextContent(
-    'Your challenges are taking longer to prepare. Please try again.',
+    'Your openers are taking longer to prepare. Please try again.',
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
   expect(props.onRetry).toHaveBeenCalledTimes(1);
@@ -132,7 +131,7 @@ it('times out stalled assets after 15 seconds and gives a retry attempt its full
   );
   expect(screen.queryByRole('alert')).toBeNull();
   expect(
-    screen.getByRole('progressbar', { name: 'Preparing your challenges' }),
+    screen.getByRole('progressbar', { name: 'Preparing your openers' }),
   ).toBeTruthy();
 });
 
@@ -204,8 +203,7 @@ it('restores the preparation error when retrying after a document failure', asyn
   mockState = {
     ...mockState,
     loading: false,
-    error:
-      'Your challenges couldn’t load. Check your connection and try again.',
+    error: 'Your openers couldn’t load. Check your connection and try again.',
   };
   const onRetry = jest.fn();
   const screen = await render(
