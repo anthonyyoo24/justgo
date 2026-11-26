@@ -396,7 +396,7 @@ it('keeps a past active day ringed while its details sheet is open', async () =>
   });
   expect(pastDay).toHaveStyle({ borderWidth: undefined });
   expect(screen.getByText('18', { includeHiddenElements: true })).toHaveStyle({
-    color: navy.text,
+    color: navy.progress.calendarText,
   });
   expect(today).toHaveStyle({ borderColor: navy.primary });
 });

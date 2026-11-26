@@ -123,6 +123,11 @@ export type ThemeColors = {
   timerRingHalo: readonly GradientStop[];
   /** The outline of the venue pill above the active opener's prompt. */
   activeVenueBorder: string;
+  /**
+   * The active page's prompt, venue pill and Give up text and icon: white in
+   * navy (Anthony's note), the board's ink in cream.
+   */
+  activeText: string;
 
   /** A see-through surface on the ground, such as the Progress month summary. */
   panel: string;
@@ -248,6 +253,11 @@ export type ThemeColors = {
    * card, and today's fill and glow. A null fill keeps `chip`.
    */
   progress: {
+    /**
+     * The month and year, and the numbers of active days: white in navy
+     * (Anthony's note), the board's ink in cream.
+     */
+    calendarText: string;
     streakLabel: string;
     metricLabel: string;
     divider: string;
@@ -390,6 +400,7 @@ const cream: ThemeColors = {
     { offset: 1, color: 'rgba(252, 225, 203, 0)' },
   ],
   activeVenueBorder: 'rgba(16, 44, 73, 0.22)',
+  activeText: colors.ink,
 
   panel: '#FFFCF8',
   panelBorder: '#E6D2C1',
@@ -483,6 +494,7 @@ const cream: ThemeColors = {
     knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
   },
   progress: {
+    calendarText: colors.ink,
     streakLabel: colors.ink,
     metricLabel: '#4A5E72',
     divider: '#E0D2C5',
@@ -606,6 +618,7 @@ const navy: ThemeColors = {
   timerRingDisc: 'transparent',
   timerRingHalo: [],
   activeVenueBorder: 'rgba(249, 239, 232, 0.26)',
+  activeText: '#FFFFFF',
 
   panel: 'rgba(249, 239, 232, 0.06)',
   panelBorder: 'rgba(249, 239, 232, 0.14)',
@@ -696,6 +709,7 @@ const navy: ThemeColors = {
     knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
   },
   progress: {
+    calendarText: '#FFFFFF',
     streakLabel: colors.peach,
     metricLabel: 'rgba(249, 239, 232, 0.6)',
     divider: 'rgba(249, 239, 232, 0.16)',

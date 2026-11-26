@@ -149,12 +149,12 @@ export function ActiveChallenge({
             >
               <Path
                 d="M6 6l12 12M18 6L6 18"
-                stroke={colors.text}
+                stroke={colors.activeText}
                 strokeWidth={2.3}
                 strokeLinecap="round"
               />
             </Svg>
-            <Text style={[styles.outcomeText, { color: colors.text }]}>
+            <Text style={[styles.outcomeText, { color: colors.activeText }]}>
               Give up
             </Text>
           </View>

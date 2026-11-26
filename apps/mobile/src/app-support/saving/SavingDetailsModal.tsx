@@ -8,6 +8,7 @@ import {
   type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ModalScrim } from '../../components/modals/ModalScrim';
 import { ScaledText as Text } from '../../components/typography/ScaledText';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
 import { colors, radii, spacing, typography } from '../../theme/tokens';
@@ -49,6 +50,11 @@ export function SavingDetailsModal(props: Props) {
           },
         ]}
       >
+        <ModalScrim
+          testID="saving-details-scrim"
+          disabled={false}
+          onPress={props.onClose}
+        />
         <DetailsContent {...props} />
       </View>
       <ToastHost channel={`${props.toastChannel}-details`} />
