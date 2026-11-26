@@ -337,7 +337,7 @@ test('active challenges hide all page navigation and reset after reload while th
     .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
     .click();
   await expect(
-    page.getByRole('heading', { name: 'Active challenge', exact: true }),
+    page.getByRole('heading', { name: 'Active opener', exact: true }),
   ).toBeVisible();
   await expect(openSettingsLink(page)).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveCount(0);
