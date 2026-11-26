@@ -48,6 +48,39 @@ export function mergeTree(ours, theirs, cwd) {
   };
 }
 
+// Maps each non-merge commit that the revision arguments list to its patch
+// id, from one `git log -p`, so a cherry-picked copy matches its source.
+// A commit with an empty diff has no patch id and is left out.
+export function patchIdsOf(revisions, cwd) {
+  const log = execFileSync(
+    'git',
+    [
+      'log',
+      '-p',
+      '--no-merges',
+      '--no-renames',
+      '--no-color',
+      '--no-ext-diff',
+      '--format=commit %H',
+      ...revisions,
+    ],
+    { cwd, encoding: 'utf8', maxBuffer: Infinity },
+  );
+  const ids = new Map();
+  if (!log) return ids;
+  const out = execFileSync('git', ['patch-id', '--verbatim'], {
+    cwd,
+    input: log,
+    encoding: 'utf8',
+    maxBuffer: Infinity,
+  });
+  for (const line of out.split('\n')) {
+    const [id, commit] = line.split(' ');
+    if (id && commit) ids.set(commit, id);
+  }
+  return ids;
+}
+
 export function patchIdOf(diff, cwd) {
   const id = execFileSync('git', ['patch-id', '--verbatim'], {
     cwd,
