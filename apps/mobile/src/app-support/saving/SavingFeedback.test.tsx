@@ -37,6 +37,34 @@ const mockActivity = {
   },
 };
 const mockRouter = { push: jest.fn() };
+type PanEvent = { translationX: number; velocityX: number; canceled?: boolean };
+let mockPan: { onDeactivate?: (event: PanEvent) => void } = {};
+jest.mock('react-native-gesture-handler', () => ({
+  usePanGesture: (config: typeof mockPan) => {
+    mockPan = config;
+    return { config };
+  },
+  GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: require('react-native').View },
+  useSharedValue: (initial: number) => {
+    let value = initial;
+    return { get: () => value, set: (next: number) => (value = next) };
+  },
+  useAnimatedStyle: () => ({}),
+  withTiming: (to: number, _config: unknown, done?: (ok: boolean) => void) => {
+    done?.(true);
+    return to;
+  },
+}));
+jest.mock('../../platform/motion/motion', () => ({
+  useReduceMotion: () => false,
+}));
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: (callback: () => void) => callback(),
+}));
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }),
@@ -118,7 +146,7 @@ function TabBarSpace() {
   return null;
 }
 
-it('floats the card at the bottom, clear of layout, with no close button', async () => {
+it('floats the card at the bottom, clear of layout', async () => {
   mockRepository.store.setState({ hydrationError: 'unreadable' });
   const screen = await render(
     <>
@@ -136,9 +164,32 @@ it('floats the card at the bottom, clear of layout, with no close button', async
     right: 16,
   });
   expect(style.top).toBeUndefined();
-  expect(screen.queryByRole('button', { name: /close/i })).toBeNull();
   expect(screen.queryByText('Details')).toBeNull();
   expect(screen.getByText('Route control')).toBeTruthy();
+});
+it('closes the card with the × until a new problem shows it again', async () => {
+  mockRepository.store.setState({ warning: offlineWarning });
+  const screen = await render(<SavingNotice />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByTestId('saving-notice-overlay')).toBeNull();
+  await act(() =>
+    mockRepository.store.setState({ hydrationError: 'unreadable' }),
+  );
+  expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
+});
+it('closes the card on a long or quick sideways swipe, not a short one', async () => {
+  mockRepository.store.setState({ warning: offlineWarning });
+  const screen = await render(<SavingNotice />);
+  await act(() => mockPan.onDeactivate?.({ translationX: 40, velocityX: 100 }));
+  expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
+  await act(() =>
+    mockPan.onDeactivate?.({ translationX: 120, velocityX: 0, canceled: true }),
+  );
+  expect(screen.getByTestId('saving-notice-overlay')).toBeTruthy();
+  await act(() =>
+    mockPan.onDeactivate?.({ translationX: -20, velocityX: -900 }),
+  );
+  expect(screen.queryByTestId('saving-notice-overlay')).toBeNull();
 });
 it('sits just above the tab bar while it is mounted', async () => {
   mockRepository.store.setState({ warning: offlineWarning });
@@ -198,7 +249,7 @@ it.each([
     expect(within(overlay).getByRole('alert')).toHaveTextContent(message);
     const buttons = within(overlay).queryAllByRole('button');
     expect(buttons.map((node) => node.props.accessibilityLabel)).toEqual(
-      button ? [button] : [],
+      button ? [button, 'Close'] : ['Close'],
     );
   },
 );

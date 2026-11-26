@@ -8,6 +8,7 @@ import {
   NoticePillLabel,
   noticePill,
 } from '../../components/notice/NoticeCard';
+import { SwipeToClose } from '../../components/notice/SwipeToClose';
 import { useNoticeBottom } from '../../components/notice/clearance';
 import { useActivityState } from '../providers/AppProvider';
 import type { JournalState } from '../../data/activity/model';
@@ -85,8 +86,9 @@ export function SavingNotice(options: NoticeOptions = {}) {
     />
   );
 }
-// The card stays until its cause is fixed. Only Get help hides it, because
-// a refused upload or unreadable storage has nothing else the user can do.
+// The card stays until its cause is fixed or the user closes it with the ×,
+// a sideways swipe or Get help. Closing hides this episode only, so a new
+// problem shows the card again.
 function NoticeEpisode({
   repository,
   issueKey,
@@ -110,6 +112,7 @@ function NoticeEpisode({
       () => dismissedIssues.get(repository)?.issueKey,
     ) === issueKey;
   if (hidden) return null;
+  const close = () => dismissIssue(repository, issueKey);
   const action =
     copy.action === 'sign-in' ? (
       navigationEnabled && (
@@ -138,7 +141,7 @@ function NoticeEpisode({
         channel={toastChannel}
         style={noticePill.button}
         hitSlop={4}
-        onOpened={() => dismissIssue(repository, issueKey)}
+        onOpened={close}
       >
         <NoticePillLabel>Get help</NoticePillLabel>
       </ExternalLinkButton>
@@ -156,12 +159,15 @@ function NoticeEpisode({
         },
       ]}
     >
-      <NoticeCard
-        testID={warning ? 'saving-risk-banner' : 'saving-problem-notice'}
-        icon={copy.icon}
-        message={copy.message}
-        action={action || undefined}
-      />
+      <SwipeToClose onClose={close}>
+        <NoticeCard
+          testID={warning ? 'saving-risk-banner' : 'saving-problem-notice'}
+          icon={copy.icon}
+          message={copy.message}
+          action={action || undefined}
+          onClose={close}
+        />
+      </SwipeToClose>
     </View>
   );
 }

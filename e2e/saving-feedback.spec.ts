@@ -51,7 +51,9 @@ for (const width of [320, 390]) {
     await expect(notice.getByRole('alert')).toHaveText(
       'Your entries didn’t load. Close and reopen JustGO.',
     );
-    await expect(notice.getByRole('button', { name: /close/i })).toHaveCount(0);
+    await expect(
+      notice.getByRole('button', { name: 'Close', exact: true }),
+    ).toHaveCount(1);
     // On Openers the card sits right above the tab bar and never covers it.
     const card = await notice.boundingBox();
     const bar = await page.getByTestId('floating-tab-bar-pill').boundingBox();

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ScaledText as Text } from '../typography/ScaledText';
 import { colors, fontFamilies } from '../../theme/tokens';
@@ -50,6 +50,7 @@ export function NoticeCard({
   icon,
   message,
   action,
+  onClose,
   style,
   testID,
 }: {
@@ -57,6 +58,8 @@ export function NoticeCard({
   message: string;
   /** A button drawn as the ink pill, such as `NoticePill` or a link button. */
   action?: ReactNode;
+  /** Shows a × after the action that closes the notice. */
+  onClose?: () => void;
   style?: ViewStyle;
   testID?: string;
 }) {
@@ -86,6 +89,29 @@ export function NoticeCard({
         {message}
       </Text>
       {action}
+      {onClose && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          hitSlop={6}
+          onPress={onClose}
+          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+        >
+          <Svg
+            width={16}
+            height={16}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={colors.ink}
+            strokeWidth={2.4}
+            strokeLinecap="round"
+            aria-hidden={true}
+          >
+            <Path d="M18 6 6 18" />
+            <Path d="m6 6 12 12" />
+          </Svg>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -146,6 +172,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // 32 points drawn, 44 to touch with the hit slop.
+  close: {
+    width: 32,
+    height: 32,
+    marginLeft: -4,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.55 },
   message: {
     flex: 1,
     fontFamily: fontFamilies.semibold,
