@@ -162,8 +162,8 @@ export type ThemeColors = {
     controlFill: string;
     raisedFill: string;
     /**
-     * A recorded feeling chip's fill: the theme's text color at a low alpha
-     * over the sheet, so the chip takes the sheet's color in both themes.
+     * A recorded feeling chip's fill: the theme's light raised color at 8%
+     * over the sheet, so the sheet's own color shows through in both themes.
      */
     chipFill: string;
     /** A recorded feeling chip's border width (1.5 in D2C, 1 in D2). */
@@ -448,8 +448,8 @@ const cream: ThemeColors = {
     grabber: '#D9C6B5',
     controlFill: '#FFFCF8',
     raisedFill: '#FFFCF8',
-    // Navy's chip veil translated: ink at a low alpha instead of white.
-    chipFill: 'rgba(16, 44, 73, 0.06)',
+    // Navy's chip veil in the cream palette: its raised white at 8%.
+    chipFill: 'rgba(255, 252, 248, 0.08)',
     chipBorderWidth: 1.5,
     pillBorder: '#E6D2C1',
     pillFill: '#FFFCF8',
