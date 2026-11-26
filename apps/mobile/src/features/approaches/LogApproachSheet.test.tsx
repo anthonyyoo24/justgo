@@ -104,7 +104,7 @@ it('asks where and how, with the title and subtitle of the board', async () => {
   expect(
     screen.getByRole('header', { name: 'How did you open?' }),
   ).toBeTruthy();
-  expect(screen.getAllByRole('radio')).toHaveLength(6);
+  expect(screen.getAllByRole('radio')).toHaveLength(7);
   expect(words().props.placeholder).toBe('Asked for a coffee recommendation');
   expect(words().props.maxLength).toBe(200);
 });

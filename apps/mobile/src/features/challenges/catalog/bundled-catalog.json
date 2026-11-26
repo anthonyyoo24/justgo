@@ -531,6 +531,166 @@
       "durationSeconds": 300
     },
     {
+      "id": "CA-01",
+      "challengeId": "ca-01",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 1,
+      "text": "Say hi to the person sitting next to you before class.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-02",
+      "challengeId": "ca-02",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 2,
+      "text": "Ask someone whether the seat beside them is free.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-03",
+      "challengeId": "ca-03",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 3,
+      "text": "Ask a classmate about something you missed in the lecture.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-04",
+      "challengeId": "ca-04",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 4,
+      "text": "Ask a classmate if they’ve started the assignment yet.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-05",
+      "challengeId": "ca-05",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 5,
+      "text": "Ask a classmate if they’re ready for the exam.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-06",
+      "challengeId": "ca-06",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 6,
+      "text": "Ask a classmate if there are any fun events coming up.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-07",
+      "challengeId": "ca-07",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 7,
+      "text": "Introduce yourself to someone you often see in your class.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-08",
+      "challengeId": "ca-08",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 8,
+      "text": "Ask someone studying nearby what they’re working on.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-09",
+      "challengeId": "ca-09",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 9,
+      "text": "Ask someone what they’re studying.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-10",
+      "challengeId": "ca-10",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 10,
+      "text": "Ask someone for directions to a building on campus.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-11",
+      "challengeId": "ca-11",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 11,
+      "text": "Ask someone wearing a team or club shirt about it.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-12",
+      "challengeId": "pk-08",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 12,
+      "text": "Give someone a compliment on something they’re wearing.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-13",
+      "challengeId": "ca-13",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 13,
+      "text": "Ask someone in the dining hall if you can join their table.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-14",
+      "challengeId": "ca-14",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 14,
+      "text": "Introduce yourself to someone who lives on your floor.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-15",
+      "challengeId": "ca-15",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 15,
+      "text": "Stop at a club or event table and ask what it’s about.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
+      "id": "CA-16",
+      "challengeId": "ca-16",
+      "levelId": "level-1",
+      "venue": "campus",
+      "position": 16,
+      "text": "Ask someone at a club meeting or event if it’s their first time.",
+      "subtext": null,
+      "durationSeconds": 300
+    },
+    {
       "id": "GY-01",
       "challengeId": "gy-01",
       "levelId": "level-1",

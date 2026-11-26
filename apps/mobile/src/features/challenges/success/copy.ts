@@ -7,6 +7,7 @@ const where: Record<Venue, string> = {
   cafe: 'at a cafe',
   bookstore: 'at a bookstore',
   bars: 'at a bar',
+  campus: 'on campus',
 };
 
 /**

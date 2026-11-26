@@ -878,7 +878,7 @@ cases.push(
   {
     name: 'feature may require artwork',
     file: 'apps/mobile/src/features/challenges/BoundaryFixture.tsx',
-    source: "require('../../../assets/challenges/streets.png');",
+    source: "require('../../../assets/illustrations/disconnected-plugs.png');",
     restricted: false,
   },
   {
