@@ -80,6 +80,7 @@ type TriggerProps = {
   accessibilityLabel?: string;
   contentStyle?: { backgroundColor: string };
   listeners?: { tabPress: () => void };
+  unstable_nativeProps?: unknown;
 };
 function triggers() {
   return (NativeTabs.Trigger as unknown as jest.Mock).mock.calls
