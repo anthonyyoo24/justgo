@@ -21,10 +21,14 @@ jest.mock('react-native-pulsar', () => {
   return {
     Presets: {
       System: Object.fromEntries(
-        ['impactHeavy', 'impactSoft', 'selection'].map((name) => [
-          name,
-          () => mockImpact(name),
-        ]),
+        [
+          'impactHeavy',
+          'impactSoft',
+          'selection',
+          'notificationSuccess',
+          'notificationWarning',
+          'notificationError',
+        ].map((name) => [name, () => mockImpact(name)]),
       ),
       ...Object.fromEntries(
         [
@@ -65,6 +69,9 @@ it.each([
   ['accept', 'impactHeavy'],
   ['decline', 'impactSoft'],
   ['selection', 'selection'],
+  ['success', 'notificationSuccess'],
+  ['warning', 'notificationWarning'],
+  ['error', 'notificationError'],
 ] as const)(
   'gives %s one Pulsar system %s tap without audio',
   async (feedback, tap) => {
@@ -74,6 +81,12 @@ it.each([
     expect(mockPreset).not.toHaveBeenCalled();
   },
 );
+it('celebrates a streak milestone with Fanfare, not a system tap', async () => {
+  await hapticAdapter.play('milestone', () => true);
+  expect(mockPreset.mock.calls).toEqual([['fanfare']]);
+  expect(mockImpact).not.toHaveBeenCalled();
+  expect(mockSound).toHaveBeenCalledWith(false);
+});
 it('recreates the four-heavy-tap comparison entirely through Pulsar', async () => {
   jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
   const pending = hapticAdapter.play('completed', () => true);

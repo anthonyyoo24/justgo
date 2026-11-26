@@ -12,6 +12,10 @@ jest.mock('react-native-svg', () =>
 );
 
 jest.mock('expo-router', () => ({ Link: () => null }));
+const mockFeedback = jest.fn();
+jest.mock('../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 // Calendar cases read the drawn end state; StreakBand.test.tsx steps through
 // the joined days' motion.
 jest.mock('../../platform/motion/motion', () => ({
@@ -406,10 +410,12 @@ it('keeps loading inside the calendar and numeric slots, then enables loaded day
   expect(skeletonShape.borderRadius).toBeGreaterThanOrEqual(
     skeletonShape.width / 2,
   );
+  mockFeedback.mockClear();
   await fireEvent.press(
     screen.getByRole('button', { name: 'Friday, September 18, 2 reps' }),
   );
   expect(actions.onOpenDay).toHaveBeenCalledWith('2026-09-18');
+  expect(mockFeedback.mock.calls).toEqual([['selection']]);
 });
 
 it('preserves available progress during a refresh and stops skeletons on a failure', async () => {

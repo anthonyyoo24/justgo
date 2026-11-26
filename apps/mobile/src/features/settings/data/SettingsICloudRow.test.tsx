@@ -27,6 +27,10 @@ jest.mock('expo-router', () => {
       }, [effect]),
   };
 });
+const mockFeedback = jest.fn();
+jest.mock('../../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 const owner = '10000000-0000-4000-8000-000000000001';
 let mockOwner: string | null = owner;
 let mockStatus: ICloudStatus = {
@@ -193,6 +197,7 @@ it('defaults off and never enables or uploads merely by opening Data', async () 
   expect(mockCoordinator.synchronize).not.toHaveBeenCalled();
 });
 it('explains actual iCloud copying and starts it only after explicit confirmation', async () => {
+  mockFeedback.mockClear();
   const screen = await render(
     <SettingsICloudRow disabled={false} onBusyChange={jest.fn()} />,
   );
@@ -213,6 +218,7 @@ it('explains actual iCloud copying and starts it only after explicit confirmatio
       true,
     ),
   );
+  expect(mockFeedback.mock.calls).toEqual([['success']]);
 });
 it('explains an unconfigured build inside the sheet with its sync action disabled', async () => {
   mockStatus = { status: 'not_configured', enabled: false, accountToken: null };
@@ -229,6 +235,7 @@ it('explains an unconfigured build inside the sheet with its sync action disable
   expect(mockToggle).not.toHaveBeenCalled();
 });
 it('reports quota failures without claiming successful sync and permits a real retry', async () => {
+  mockFeedback.mockClear();
   mockCoordinator.synchronize.mockRejectedValueOnce(
     new ICloudError('QUOTA_EXCEEDED'),
   );
@@ -241,6 +248,7 @@ it('reports quota failures without claiming successful sync and permits a real r
   await screen.findByText(
     'Your iCloud storage is full. Free up space then try again.',
   );
+  expect(mockFeedback.mock.calls).toEqual([['error']]);
   await fireEvent.press(
     screen.getByRole('button', { name: 'Close iCloud Sync' }),
   );
