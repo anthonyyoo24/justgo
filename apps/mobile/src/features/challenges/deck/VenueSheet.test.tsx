@@ -1,5 +1,8 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { Animated } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
+import { AppearanceContext } from '../../../platform/appearance/appearance';
+import { colors as tokens } from '../../../theme/tokens';
+import { themes } from '../../../theme/palettes';
 import { VenueSheet } from './VenueSheet';
 
 jest.mock('react-native-svg', () =>
@@ -96,3 +99,53 @@ it('slides the sheet away with its normal close after a pick when motion is on',
   expect(timing.mock.calls.map(([, config]) => config.duration)).toContain(220);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+// Anthony: in navy the sheet's title and every unpicked chip's text and icon
+// are white, and the picked chip keeps its peach fill with ink text. Cream
+// keeps the board's ink.
+it.each([
+  ['dark', '#FFFFFF'],
+  ['light', tokens.ink],
+] as const)(
+  'paints the %s title and unpicked chips',
+  async (appearance, text) => {
+    const theme = themes[appearance].colors;
+    const screen = await render(
+      <AppearanceContext.Provider
+        value={{
+          ...themes[appearance],
+          loading: false,
+          saving: false,
+          error: null,
+          setAppearance: async () => {},
+        }}
+      >
+        <VenueSheet selected="cafe" onSelect={() => {}} onClose={() => {}} />
+      </AppearanceContext.Provider>,
+    );
+    const style = (node: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(node.props.style as never);
+    expect(style(screen.getByText('Where are you?')).color).toBe(text);
+    const strokes = (radio: ReturnType<typeof screen.getByRole>) =>
+      new Set(
+        radio
+          .queryAll((node) => typeof node.props.stroke === 'string')
+          .map((node) => node.props.stroke as string),
+      );
+    for (const name of venues.filter((venue) => venue !== 'Cafe')) {
+      expect(style(screen.getByText(name)).color).toBe(text);
+      expect(strokes(screen.getByRole('radio', { name }))).toEqual(
+        new Set([text]),
+      );
+    }
+    expect(style(screen.getByText('Cafe')).color).toBe(
+      theme.venueChip.selectedText,
+    );
+    expect(strokes(screen.getByRole('radio', { name: 'Cafe' }))).toEqual(
+      new Set([theme.venueChip.selectedText]),
+    );
+    expect(
+      style(screen.getByRole('radio', { name: 'Cafe' })).backgroundColor,
+    ).toBe(theme.venueChip.selectedFill);
+  },
+);

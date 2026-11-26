@@ -216,8 +216,15 @@ export type ThemeColors = {
    * place pill's outline, and the one foreground for every text and icon on
    * the page. Anthony asked for that foreground in white in both themes, over
    * the boards' ink and cream. The streak fire keeps the boards' colors.
+   * `sheetText` is the place sheet's title and unpicked chips: white in navy
+   * (Anthony's note), the board's ink in cream.
    */
-  openers: { control: string; pillBorder: string; foreground: string };
+  openers: {
+    control: string;
+    pillBorder: string;
+    foreground: string;
+    sheetText: string;
+  };
   /**
    * Settings, Account and Data (boards S1, U1, V1): the group label, the card
    * with its border, shadow and row divider, the chip behind each row icon and
@@ -480,6 +487,7 @@ const cream: ThemeColors = {
     control: 'rgba(16, 44, 73, 0.07)',
     pillBorder: 'rgba(16, 44, 73, 0.22)',
     foreground: '#FFFFFF',
+    sheetText: colors.ink,
   },
   settings: {
     sectionLabel: '#C8603F',
@@ -695,6 +703,7 @@ const navy: ThemeColors = {
     control: 'rgba(249, 239, 232, 0.10)',
     pillBorder: 'rgba(249, 239, 232, 0.26)',
     foreground: '#FFFFFF',
+    sheetText: '#FFFFFF',
   },
   settings: {
     sectionLabel: colors.peach,
