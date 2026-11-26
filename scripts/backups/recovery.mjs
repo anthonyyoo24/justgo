@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ledgerTables } from './snapshot.mjs';
+import { ledgerTablesThrough, migrationPrefixDigest } from './snapshot.mjs';
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const stamp = z.iso.datetime();
@@ -35,6 +35,11 @@ export function validateRecovery(ledger, evidence, artifacts) {
     throw new Error(
       'Current writer-fenced ledger evidence is required; keep writers closed',
     );
+  // The ledger names the source's applied prefix, and its digest and table set
+  // must both be that prefix's, so a restore replays exactly what it captured.
+  if (ledger.migrationDigest !== migrationPrefixDigest(ledger.migrationTag))
+    throw new Error('Ledger migration prefix differs from its digest');
+  const ledgerTables = ledgerTablesThrough(ledger.migrationTag);
   const expected = [
     ...Object.keys(ledgerTables),
     'auth_users',
@@ -90,6 +95,11 @@ export function validateRecovery(ledger, evidence, artifacts) {
 
 /** Caller owns an isolated transaction. No provider calls and no API reopening. */
 export async function reconcileLedger(client, ledger) {
+  // The restored database holds the same prefix, so it has exactly these tables and columns.
+  const ledgerTables = ledgerTablesThrough(ledger.migrationTag);
+  const guests = ledgerTables.managed_auth_accounts
+    .split(',')
+    .includes('guest');
   for (const [name, columns] of Object.entries(ledgerTables)) {
     await client.query(
       `create temp table recovery_${name} on commit drop as select ${columns} from justgo.${name} with no data`,
@@ -124,25 +134,35 @@ export async function reconcileLedger(client, ledger) {
   await client.query(
     `insert into justgo.deleted_completion_ids select * from recovery_deleted_completion_ids on conflict do nothing`,
   );
-  // A subscription owner changes only away from a guest account, so the newer
-  // ledger may move a row only from a guest.
-  const {
-    rows: [subscriptionConflict],
-  } =
-    await client.query(`select exists(select 1 from recovery_app_store_subscriptions r join justgo.app_store_subscriptions s
-    using(original_transaction_id) where s.user_id is distinct from r.user_id
-    and not exists(select 1 from justgo.managed_auth_accounts m where m.user_id=s.user_id and m.guest)) as found`);
-  if (subscriptionConflict.found)
-    throw new Error('Recovery subscription ownership conflict');
-  await client.query(`insert into justgo.app_store_subscriptions(${ledgerTables.app_store_subscriptions})
-    select ${ledgerTables.app_store_subscriptions} from recovery_app_store_subscriptions
-    on conflict(original_transaction_id) do update set user_id=excluded.user_id,product_id=excluded.product_id,
-      environment=excluded.environment,expires_at=excluded.expires_at,revoked_at=excluded.revoked_at,
-      latest_transaction_id=excluded.latest_transaction_id,app_account_token=excluded.app_account_token,signed_at=excluded.signed_at,trial=excluded.trial,auto_renew=excluded.auto_renew`);
+  const subscriptions = ledgerTables.app_store_subscriptions;
+  if (subscriptions) {
+    // A subscription owner changes only away from a guest account, so the newer
+    // ledger may move a row only from a guest.
+    const {
+      rows: [subscriptionConflict],
+    } =
+      await client.query(`select exists(select 1 from recovery_app_store_subscriptions r join justgo.app_store_subscriptions s
+    using(original_transaction_id) where s.user_id is distinct from r.user_id${
+      guests
+        ? '\n    and not exists(select 1 from justgo.managed_auth_accounts m where m.user_id=s.user_id and m.guest)'
+        : ''
+    }) as found`);
+    if (subscriptionConflict.found)
+      throw new Error('Recovery subscription ownership conflict');
+    const updates = subscriptions
+      .split(',')
+      .filter((column) => column !== 'original_transaction_id')
+      .map((column) => `${column}=excluded.${column}`)
+      .join(',');
+    await client.query(`insert into justgo.app_store_subscriptions(${subscriptions})
+    select ${subscriptions} from recovery_app_store_subscriptions
+    on conflict(original_transaction_id) do update set ${updates}`);
+  }
   // A guest only ever becomes an account. End it after the subscriptions
   // replay, so a row that moved away from a guest before it signed in still
   // moves from the guest the dump holds.
-  await client.query(`update justgo.managed_auth_accounts m set guest=false
+  if (guests)
+    await client.query(`update justgo.managed_auth_accounts m set guest=false
     from recovery_managed_auth_accounts r where r.auth_user_id=m.auth_user_id and m.guest and not r.guest`);
   for (const table of [
     'journal_versions',

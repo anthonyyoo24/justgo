@@ -75,6 +75,7 @@ async function fixture(fails = false, previousApiSha = previous) {
     historyDigest: plan.historyDigest,
     planDigest: plan.digest,
     backupSha256: 'c'.repeat(64),
+    backupMigrationDigest: plan.historyDigest,
     backupVerifiedAt: new Date(now - 1000).toISOString(),
     restoreVerifiedAt: new Date(now).toISOString(),
     ledgerVerifiedAt: new Date(now).toISOString(),

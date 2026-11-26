@@ -44,7 +44,7 @@ Checked read-only on November 17, 2026, unless a date says otherwise.
 | Coordinated contraction cutover | No contraction migration is pending, and no old client holds real data. For later releases the rule stays. After a contraction, never roll the old API back alone. Repair forward ([Failures](../operations/SERVER_RELEASES.md#failures-and-uncertain-outcomes)).                                                                                 |
 | Retired old clients             | No one outside Anthony uses the app. TestFlight builds before build 8 pointed at the deleted Canada project.                                                                                                                                                                                                                                      |
 | Paid-plan budgets               | Deferred. The database stays on Supabase Free, Sentry stays on its current plan, and billing waits for Phase 16 ([#110](https://github.com/anthonyyoo24/justgo/issues/110), [#118](https://github.com/anthonyyoo24/justgo/issues/118)). The [Pro upgrade triggers](../operations/TESTFLIGHT_BETA.md#supabase-pro-upgrade-triggers) stay in force. |
-| Guarded migration release (#98) | Deferred to the first release with pending SQL, [PC-8](#pc-8). Since #551, main has pending SQL, so releasing main needs PC-8. Backups fail until #616 is fixed, and no attestation can be made until then.                                                                                                                                       |
+| Guarded migration release (#98) | Deferred to the first release with pending SQL, [PC-8](#pc-8). Since #551, main has pending SQL, so releasing main needs PC-8. Since #616, backups run from `main` against the hosted prefix, so their receipts can back the attestation.                                                                                                         |
 | Renaming the staging labels     | Deferred to after launch, [PC-9 to PC-11](#after-launch).                                                                                                                                                                                                                                                                                         |
 
 ## Before launch
@@ -151,6 +151,7 @@ API error reporting is off (`API_SENTRY_ENABLED` defaults to `false`). Without i
 
 **Who.** Agent with Anthony. **Anthony's go.** Yes, a hosted migration.
 
+- [ ] Take the pre-migration backup from `main` against the hosted prefix: a green [database copy](https://github.com/anthonyyoo24/justgo/actions/workflows/database-backups.yml) and ledger whose receipts name the hosted `migrationTag`. Their `migrationDigest` is the plan's history digest and goes in the attestation as `backupMigrationDigest` ([#616](https://github.com/anthonyyoo24/justgo/issues/616)).
 - [ ] Run the first release with pending SQL through `migrate-deploy` with a genuine attestation from the R2 receipts and restore ([#98](https://github.com/anthonyyoo24/justgo/issues/98)).
 - [ ] Right after it, dispatch [database copy](https://github.com/anthonyyoo24/justgo/actions/workflows/database-backups.yml) by hand. On November 17 the hourly ledger failed for 21 hours because migration 0026 had no fresh database copy behind it.
 
