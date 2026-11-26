@@ -12,7 +12,7 @@ A user signs in with Apple or Google, sees the active provider on the Account sc
 
 ## How to get to it (user POV)
 
-- Home, link `Open Settings`, then link `Account`. The route is `/recovery`.
+- Openers, link `Open Settings`, then link `Account`. The route is `/recovery`.
 - Welcome, button `Sign in with Apple` or `Sign in with Google`.
 
 ## Driving it with Playwright

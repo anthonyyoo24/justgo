@@ -5,7 +5,7 @@ import { router, Stack } from 'expo-router';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 import RootLayout, { unstable_settings } from '../../app/_layout';
 import AccessRoute from '../../app/access';
-import HomeRoute from '../../app/(tabs)/index';
+import OpenersRoute from '../../app/(tabs)/index';
 import ChallengeRoute from '../../app/(challenge)/challenge';
 import ReflectionRoute from '../../app/(challenge)/reflection';
 import { ChallengeController } from '../../features/challenges/controller';
@@ -120,7 +120,7 @@ const routes = {
   access: AccessRoute,
   acceptance: () => <Text>Acceptance ready</Text>,
   '(tabs)/_layout': () => <Stack screenOptions={{ animation: 'none' }} />,
-  '(tabs)/index': HomeRoute,
+  '(tabs)/index': OpenersRoute,
   '(tabs)/progress': () => <Text>Progress ready</Text>,
   '(challenge)/challenge': ChallengeRoute,
   '(challenge)/success': () => <Text>Success ready</Text>,

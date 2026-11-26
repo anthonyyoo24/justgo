@@ -70,11 +70,20 @@ export type ThemeColors = {
   segmentSelectedText: string;
 
   tabBar: string;
-  tabBarBorder: string;
   tabActive: string;
-  tabInactive: string;
-  /** The check cut out of the active Challenges tab icon. */
-  tabCutout: string;
+  /**
+   * The floating tab pill and its "+" button (W1S1LF, W1S1LFC): the pill's
+   * track, the selected item's fill and content, an unselected item's content,
+   * and the round button's fill and icon.
+   */
+  tabPill: {
+    track: string;
+    selectedFill: string;
+    selected: string;
+    unselected: string;
+    action: string;
+    onAction: string;
+  };
   chip: string;
   /** Text on a `chip` pill, such as Reflection's Optional tag. */
   chipText: string;
@@ -168,6 +177,31 @@ export type ThemeColors = {
     editRing: string;
     /** The reflection editor's Cancel pill border. */
     cancelBorder: string;
+  };
+  /**
+   * The shared bottom sheet (boards W1S1L-VP2 and Flow-O2-Sheet-phso, navy and
+   * cream): the scrim behind it, its top and bottom fill, top edge and width,
+   * lift shadow (a CSS box shadow), top glow, grabber, title and subtitle.
+   */
+  bottomSheet: {
+    scrim: string;
+    fill: readonly [string, string];
+    edge: string;
+    edgeWidth: number;
+    shadow: string;
+    glow: readonly GradientStop[];
+    grabber: string;
+    title: string;
+    subtitle: string;
+  };
+  /** A place chip in a bottom sheet, idle and selected (VP2, phso). */
+  venueChip: {
+    fill: string;
+    border: string;
+    text: string;
+    selectedFill: string;
+    selectedBorder: string;
+    selectedText: string;
   };
   /**
    * Settings, Account and Data (boards S1, U1, V1): the group label, the card
@@ -306,12 +340,16 @@ const cream: ThemeColors = {
   segmentInactive: '#5A6B7C',
   segmentSelectedText: colors.cream,
 
-  // Board A6 keeps the navy tab bar, with no top border.
   tabBar: colors.navy,
-  tabBarBorder: colors.navy,
   tabActive: colors.cream,
-  tabInactive: 'rgba(249, 239, 232, 0.5)',
-  tabCutout: colors.navy,
+  tabPill: {
+    track: 'rgba(16, 44, 73, 0.08)',
+    selectedFill: 'rgba(16, 44, 73, 0.13)',
+    selected: colors.ink,
+    unselected: '#4F6176',
+    action: colors.navy,
+    onAction: colors.cream,
+  },
   chip: colors.peach,
   chipText: colors.ink,
   feelingShadow: '0px 2px 6px rgba(110, 70, 40, 0.1)',
@@ -379,6 +417,30 @@ const cream: ThemeColors = {
     editBorder: '#C8603F',
     editRing: 'rgba(200, 96, 63, 0.12)',
     cancelBorder: '#E6D2C1',
+  },
+  // Boards W1S1L-VP2C and Flow-O2-Sheet-phsoC.
+  bottomSheet: {
+    scrim: 'rgba(16, 44, 73, 0.4)',
+    fill: ['#FBF4EE', '#F7EDE4'],
+    edge: 'rgba(16, 44, 73, 0.1)',
+    edgeWidth: 1,
+    shadow: '0px -18px 40px rgba(16, 44, 73, 0.18)',
+    glow: [
+      { offset: 0, color: 'rgba(241, 164, 113, 0.46)' },
+      { offset: 0.58, color: 'rgba(246, 192, 152, 0.26)' },
+      { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+    ],
+    grabber: 'rgba(16, 44, 73, 0.2)',
+    title: colors.ink,
+    subtitle: '#40546A',
+  },
+  venueChip: {
+    fill: '#FFFCF8',
+    border: '#E0D2C5',
+    text: colors.ink,
+    selectedFill: colors.navy,
+    selectedBorder: colors.navy,
+    selectedText: colors.cream,
   },
   settings: {
     sectionLabel: '#C8603F',
@@ -493,10 +555,15 @@ const navy: ThemeColors = {
   segmentSelectedText: colors.cream,
 
   tabBar: '#0B2133',
-  tabBarBorder: '#0B2133',
   tabActive: colors.cream,
-  tabInactive: 'rgba(249, 239, 232, 0.5)',
-  tabCutout: '#0B2133',
+  tabPill: {
+    track: 'rgba(249, 239, 232, 0.09)',
+    selectedFill: 'rgba(249, 239, 232, 0.17)',
+    selected: colors.cream,
+    unselected: 'rgba(249, 239, 232, 0.58)',
+    action: colors.peach,
+    onAction: colors.ink,
+  },
   chip: 'rgba(252, 225, 203, 0.14)',
   chipText: colors.peach,
   feelingShadow: null,
@@ -554,6 +621,29 @@ const navy: ThemeColors = {
     editBorder: 'rgba(252, 225, 203, 0.7)',
     editRing: 'rgba(252, 225, 203, 0.1)',
     cancelBorder: 'rgba(249, 239, 232, 0.24)',
+  },
+  // Boards W1S1L-VP2 and Flow-O2-Sheet-phso.
+  bottomSheet: {
+    scrim: 'rgba(4, 14, 24, 0.58)',
+    fill: ['#183856', '#11293F'],
+    edge: 'rgba(249, 239, 232, 0.14)',
+    edgeWidth: 1,
+    shadow: '0px -18px 40px rgba(2, 10, 18, 0.45)',
+    glow: [
+      { offset: 0, color: 'rgba(252, 225, 203, 0.2)' },
+      { offset: 1, color: 'rgba(252, 225, 203, 0)' },
+    ],
+    grabber: 'rgba(249, 239, 232, 0.28)',
+    title: colors.cream,
+    subtitle: 'rgba(249, 239, 232, 0.72)',
+  },
+  venueChip: {
+    fill: 'rgba(249, 239, 232, 0.06)',
+    border: 'rgba(249, 239, 232, 0.18)',
+    text: colors.cream,
+    selectedFill: colors.peach,
+    selectedBorder: colors.peach,
+    selectedText: colors.ink,
   },
   settings: {
     sectionLabel: colors.peach,

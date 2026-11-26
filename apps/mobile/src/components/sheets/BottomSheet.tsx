@@ -1,0 +1,210 @@
+import { useRef, type ReactNode } from 'react';
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewInstance,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScaledText as Text } from '../typography/ScaledText';
+import { useTheme } from '../../platform/appearance/appearance';
+import { useModalIsolation } from '../../platform/modals/useModalIsolation';
+import { useSheetMotion } from '../../platform/modals/useSheetMotion';
+import { useReduceMotion } from '../../platform/motion/motion';
+import { fontFamilies } from '../../theme/tokens';
+import { SheetMaterial, sheetRadius } from './SheetMaterial';
+
+export type BottomSheetControls = {
+  /** Slides the sheet away, then calls `onClose`. */
+  close: () => void;
+};
+
+type Props = {
+  title: string;
+  subtitle?: string;
+  /** The dialog's name, when it differs from the title (VP2: "Choose a place"). */
+  accessibilityLabel?: string;
+  /** Called once the sheet has left the screen. Unmount the sheet then. */
+  onClose: () => void;
+  children?: ReactNode | ((sheet: BottomSheetControls) => ReactNode);
+  testID?: string;
+};
+
+/**
+ * The boards' bottom sheet (W1S1L-VP2, Flow-O2-Sheet-phso): a scrim, then a
+ * sheet with a rounded top, a grabber, a centered title and subtitle, and the
+ * caller's content. Mount it to open it. A scrim tap, Escape, Android back
+ * and the VoiceOver escape gesture close it.
+ */
+export function BottomSheet(props: Props) {
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const { colors } = useTheme();
+  const { offset, open, close, backdropVisible } = useSheetMotion(
+    true,
+    props.onClose,
+    reduceMotion,
+  );
+  const testID = props.testID ?? 'bottom-sheet';
+  return (
+    <Modal
+      visible
+      transparent
+      presentationStyle="overFullScreen"
+      animationType="none"
+      onShow={open}
+      onRequestClose={close}
+      statusBarTranslucent
+    >
+      <KeyboardAvoidingView
+        style={[styles.root, { paddingTop: insets.top }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <Pressable
+          testID={`${testID}-scrim`}
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          onPress={close}
+          style={[
+            styles.scrim,
+            {
+              backgroundColor: backdropVisible
+                ? colors.bottomSheet.scrim
+                : 'transparent',
+            },
+          ]}
+        />
+        <SheetPanel
+          {...props}
+          testID={testID}
+          offset={offset}
+          onLayout={open}
+          close={close}
+          bottomInset={insets.bottom}
+        />
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+function SheetPanel({
+  title,
+  subtitle,
+  accessibilityLabel,
+  children,
+  testID,
+  offset,
+  onLayout,
+  close,
+  bottomInset,
+}: Props & {
+  testID: string;
+  offset: Animated.Value;
+  onLayout: () => void;
+  close: () => void;
+  bottomInset: number;
+}) {
+  const surface = useRef<ViewInstance>(null);
+  const { colors } = useTheme();
+  const sheet = colors.bottomSheet;
+  useModalIsolation(surface);
+  return (
+    <Animated.View
+      ref={surface}
+      testID={testID}
+      role="dialog"
+      aria-modal
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityViewIsModal
+      onLayout={onLayout}
+      onAccessibilityEscape={close}
+      style={[
+        styles.panel,
+        {
+          backgroundColor: sheet.fill[1],
+          boxShadow: sheet.shadow,
+          transform: [{ translateY: offset }],
+        },
+      ]}
+    >
+      <SheetMaterial fill={sheet.fill} glow={sheet.glow} testID={testID} />
+      {/* The edge draws over the panel so it adds no layout height. */}
+      <View
+        testID={`${testID}-edge`}
+        pointerEvents="none"
+        style={[
+          styles.edge,
+          { borderColor: sheet.edge, borderTopWidth: sheet.edgeWidth },
+        ]}
+      />
+      <View
+        testID={`${testID}-grabber`}
+        aria-hidden
+        style={[styles.grabber, { backgroundColor: sheet.grabber }]}
+      />
+      {/* The boards keep 34 below the content, which a home indicator fills. */}
+      <View
+        testID={`${testID}-content`}
+        style={[styles.content, { paddingBottom: Math.max(34, bottomInset) }]}
+      >
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: sheet.title }]}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={[styles.subtitle, { color: sheet.subtitle }]}>
+            {subtitle}
+          </Text>
+        ) : null}
+        {typeof children === 'function' ? children({ close }) : children}
+      </View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, justifyContent: 'flex-end' },
+  scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  panel: {
+    borderTopLeftRadius: sheetRadius,
+    borderTopRightRadius: sheetRadius,
+    maxHeight: '100%',
+  },
+  edge: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: sheetRadius,
+    borderTopLeftRadius: sheetRadius,
+    borderTopRightRadius: sheetRadius,
+  },
+  grabber: {
+    alignSelf: 'center',
+    marginTop: 10,
+    width: 40,
+    height: 5,
+    borderRadius: 9,
+  },
+  content: { paddingTop: 18, paddingHorizontal: 24 },
+  title: {
+    fontFamily: fontFamilies.display,
+    fontSize: 22,
+    lineHeight: 26.4,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  subtitle: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 13.5,
+    lineHeight: 18.9,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+});

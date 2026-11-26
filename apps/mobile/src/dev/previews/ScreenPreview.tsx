@@ -110,7 +110,7 @@ export function ScreenPreview({
     | 'load-more-error'
     | 'loading-more';
 }) {
-  const [tab, setTab] = useState<'home' | 'progress'>('home');
+  const [tab, setTab] = useState<'openers' | 'progress'>('openers');
   const [progressMonth, setProgressMonth] = useState('2026-09');
   const [progressDay, setProgressDay] = useState<string | null>(null);
   const [dayState, setDayState] = useState<typeof progressDayState | 'loaded'>(
@@ -210,7 +210,7 @@ export function ScreenPreview({
           </Pressable>
         )}
       </SafeAreaView>
-      {tab === 'home' ? (
+      {tab === 'openers' ? (
         <DeckPreview insetTop={false} onCompleted={() => setStep('success')} />
       ) : (
         <ProgressView
@@ -283,12 +283,12 @@ export function ScreenPreview({
       )}
       <SafeAreaView edges={['bottom']} style={styles.nav}>
         <View style={styles.row}>
-          {(['home', 'progress'] as const).map((name) => (
+          {(['openers', 'progress'] as const).map((name) => (
             <Pressable
               key={name}
               accessibilityRole="tab"
               aria-selected={tab === name}
-              accessibilityLabel={name === 'home' ? 'Home' : 'Progress'}
+              accessibilityLabel={name === 'openers' ? 'Openers' : 'Progress'}
               accessibilityState={{ selected: tab === name }}
               onPress={() => setTab(name)}
               style={styles.tab}
@@ -296,8 +296,6 @@ export function ScreenPreview({
               <NavigationIcon
                 name={name}
                 color={tab === name ? colors.white : colors.border}
-                active={tab === name}
-                cutout={colors.navy}
               />
             </Pressable>
           ))}

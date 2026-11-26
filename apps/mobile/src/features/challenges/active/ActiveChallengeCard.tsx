@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Venue } from '@justgo/contracts';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
-import { VenueIcon } from '../deck/VenueIcon';
+import { VenueIcon } from '../../../components/VenueIcon';
 
 /**
  * The accepted opener from boards AC1N and AC1NC: the venue pill above the
