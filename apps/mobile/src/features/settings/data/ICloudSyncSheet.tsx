@@ -142,7 +142,7 @@ function SheetContent({
           iCloud Sync
         </Text>
         <Text style={[styles.body, ground]}>
-          Your Apple ID will be used to securely save your challenge history,
+          Your Apple ID will be used to securely save your opener history,
           feelings and reflections in iCloud.
         </Text>
         <View

@@ -32,6 +32,8 @@ export type ThemeColors = {
   backgroundGlow: string;
   /** Where that glow fades out, as a share of its radius (62% navy, 64% cream). */
   backgroundGlowReach: number;
+  /** The top glow boards S1, U1 and V1 draw behind Settings, Account and Data. */
+  settingsGlow: { color: string; reach: number };
   /** Each screen's bloom over the ground, or `null` where its board draws none. */
   groundBloom: Record<'progress' | 'active' | 'reflection', GroundBloom | null>;
   text: string;
@@ -207,6 +209,13 @@ export type ThemeColors = {
     selectedBorder: string;
     selectedText: string;
   };
+  /** A text field in a bottom sheet (phso): fill, border, typed and placeholder text. */
+  sheetField: {
+    fill: string;
+    border: string;
+    text: string;
+    placeholder: string;
+  };
   /**
    * Settings, Account and Data (boards S1, U1, V1): the group label, the card
    * with its border, shadow and row divider, the chip behind each row icon and
@@ -281,6 +290,7 @@ const cream: ThemeColors = {
   backgroundGradient: [colors.cream, colors.cream, colors.successCanvas],
   backgroundGlow: colors.peach,
   backgroundGlowReach: 0.64,
+  settingsGlow: { color: 'rgba(244, 185, 140, 0.75)', reach: 0.62 },
   // Boards P1C, AC1C and R3. CSS fades to a see-through color in
   // premultiplied space; SVG does not, so each last stop keeps the peach hue.
   groundBloom: {
@@ -449,6 +459,12 @@ const cream: ThemeColors = {
     selectedBorder: colors.navy,
     selectedText: colors.cream,
   },
+  sheetField: {
+    fill: '#FFFCF8',
+    border: '#E0D2C5',
+    text: colors.ink,
+    placeholder: '#7A8A9B',
+  },
   settings: {
     sectionLabel: '#C8603F',
     card: '#FFFCF8',
@@ -503,6 +519,7 @@ const navy: ThemeColors = {
   backgroundGradient: ['#1A3B5B', colors.navy, '#0B2133'],
   backgroundGlow: 'rgba(252, 225, 203, 0.30)',
   backgroundGlowReach: 0.62,
+  settingsGlow: { color: 'rgba(252, 225, 203, 0.30)', reach: 0.62 },
   // Boards P1, AC1 and R1 fade to transparent black, which CSS blends in
   // premultiplied space; SVG does not, so each last stop keeps the peach hue.
   groundBloom: {
@@ -654,6 +671,12 @@ const navy: ThemeColors = {
     selectedFill: colors.peach,
     selectedBorder: colors.peach,
     selectedText: colors.ink,
+  },
+  sheetField: {
+    fill: 'rgba(249, 239, 232, 0.06)',
+    border: 'rgba(249, 239, 232, 0.16)',
+    text: colors.cream,
+    placeholder: '#8FA3B6',
   },
   settings: {
     sectionLabel: colors.peach,
