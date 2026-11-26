@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import Svg, { Path } from 'react-native-svg';
 import { NavigationIcon } from './NavigationIcon';
+import { useNoticeSpace } from './notice/clearance';
 import { ScaledText as Text } from './typography/ScaledText';
 import { useTheme } from '../platform/appearance/appearance';
 import { fontFamilies } from '../theme/tokens';
@@ -78,6 +79,8 @@ export function FloatingTabBar({
   onLogApproach?: (() => void) | undefined;
 }) {
   const { colors } = useTheme();
+  // Saving notices and toasts float just above the pill.
+  useNoticeSpace(floatingTabBarSpace);
   const pill = colors.tabPill;
   return (
     <View testID="floating-tab-bar" pointerEvents="box-none" style={styles.bar}>
