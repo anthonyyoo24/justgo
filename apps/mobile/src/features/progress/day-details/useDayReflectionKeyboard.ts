@@ -150,14 +150,17 @@ export function useDayReflectionKeyboard(
                   height -
                   predictShrink(Dimensions.get('window').height - keyboardY)
                 : keyboardY;
-          const overflow = editorTop + editorHeight - (bottom - edgeGap);
-          const above = editorTop - (top + edgeGap);
+          const editorBottom = editorTop + editorHeight;
+          // Scroll only when the list's edge or the keyboard hides part of
+          // the form. A form already in view stays put, even within the edge
+          // gap: nudging it after the keyboard settled read as a second move.
+          if (editorTop >= top - 0.5 && editorBottom <= bottom + 0.5) return;
           // If unusually large text cannot fit, start at the field and retain
           // normal manual scrolling. Never jump to the end of the entire day.
           const delta =
-            above < 0 || editorHeight > bottom - top - edgeGap * 2
-              ? above
-              : Math.max(0, overflow);
+            editorTop < top || editorHeight > bottom - top - edgeGap * 2
+              ? editorTop - (top + edgeGap)
+              : editorBottom - (bottom - edgeGap);
           if (Math.abs(delta) > 0.5)
             scroll.scrollTo({
               y: Math.max(0, scrollY.current + delta),

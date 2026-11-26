@@ -172,6 +172,37 @@ it('keeps visible forms still and permits manual scrolling, then reveals on refo
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 1014, animated: false });
 });
 
+it.each([
+  ['the keyboard settles', 'keyboardDidShow'],
+  ['the keyboard opens', 'keyboardWillShow'],
+] as const)(
+  'keeps a form that ends inside the edge gap still when %s',
+  async (_when, event) => {
+    const { result, bounds, listeners, scrollTo } = await setup();
+    // The actions end 4 above the list's bottom, inside the 12 gap but in view.
+    bounds.editorTop = 180 + 200 - 4 - 132;
+    await act(() => listeners.get(event)!(opening(700)));
+    await flushFrame();
+    expect(scrollTo).not.toHaveBeenCalled();
+    // One point under the keyboard is hidden, so it scrolls to the full gap.
+    bounds.editorTop += 5;
+    await act(() => result.current.revealEditor());
+    await flushFrame();
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 913, animated: true });
+  },
+);
+
+it('keeps a form still that will end above the settled list as the keyboard opens', async () => {
+  const { result, bounds, listeners, scrollTo } = await setup();
+  bounds.listHeight = 700;
+  // The list will end at 180 + 700 - 300 = 580; the form ends 6 above it.
+  bounds.editorTop = 580 - 6 - 132;
+  result.current.predictShrinkRef.current = () => 300;
+  await act(() => listeners.get('keyboardWillShow')!(opening(500)));
+  await flushFrame();
+  expect(scrollTo).not.toHaveBeenCalled();
+});
+
 it('brings a form above the viewport down and clamps offsets at zero', async () => {
   const { result, bounds, scrollTo } = await setup();
   bounds.editorTop = 100;
