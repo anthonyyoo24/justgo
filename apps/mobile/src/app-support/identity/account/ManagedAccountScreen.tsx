@@ -29,7 +29,7 @@ export function ManagedAccountScreen() {
   const name = (provider: 'apple' | 'google') =>
     provider === 'apple' ? 'Apple' : 'Google';
   return (
-    <SettingsPage title="Account" backHref="/settings">
+    <SettingsPage title="Account" titleHidden backHref="/settings">
       <SettingsGroup
         title="Login methods"
         rowPadding={11}

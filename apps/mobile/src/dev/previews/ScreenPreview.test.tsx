@@ -97,7 +97,7 @@ it('shows progress activity, read-only saved reflection, and an empty adjacent m
   expect(screen.getAllByText('View reflection')).toHaveLength(2);
   expect(
     screen.getByLabelText(
-      'Rep 2. Ask for a recommendation. 12:40 PM. No feeling yet',
+      'Rep 2. Ask for a recommendation. 12:40 PM. Venue: Cafe. No feeling yet',
     ),
   ).toBeTruthy();
   await fireEvent.press(

@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 import {
   BottomTabBarHeightCallbackContext,
@@ -21,6 +21,18 @@ jest.mock('expo-router/js-tabs', () => {
     Tabs,
     BottomTabBarHeightCallbackContext: actual.BottomTabBarHeightCallbackContext,
     BottomTabBarHeightContext: actual.BottomTabBarHeightContext,
+  };
+});
+// The sheet reads the account's journal, which this test does not mount.
+jest.mock('../features/approaches/LogApproachSheet', () => {
+  const { Text } =
+    jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    LogApproachSheet: ({ onClose }: { onClose: () => void }) => (
+      <Text testID="log-sheet-stand-in" onPress={onClose}>
+        Log sheet
+      </Text>
+    ),
   };
 });
 jest.mock('react-native-svg', () =>
@@ -119,9 +131,29 @@ it('replaces the stock bar with the floating pill, which reports the space it co
   expect(screen.getByTestId('floating-tab-bar-pill')).toBeTruthy();
   expect(screen.getByRole('tab', { name: 'Openers' })).toBeSelected();
   expect(screen.getByRole('tab', { name: 'Progress' })).not.toBeSelected();
-  // The "+" waits for the log sheet to attach.
-  expect(screen.queryByRole('button', { name: 'Log an approach' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Log an approach' })).toBeTruthy();
   expect(onHeightChange).toHaveBeenLastCalledWith(94);
+});
+
+it('opens the log sheet from the "+" and drops it when the sheet closes', async () => {
+  // The bar renders beside the layout, from the props the layout gave Tabs.
+  const Bar = () => layoutProps().tabBar(navigator(0).props);
+  await render(
+    inTheme(
+      'dark',
+      <>
+        <TabLayout />
+        <Bar />
+      </>,
+    ),
+  );
+  expect(screen.queryByTestId('log-sheet-stand-in')).toBeNull();
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Log an approach' }),
+  );
+  expect(screen.getByTestId('log-sheet-stand-in')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('log-sheet-stand-in'));
+  expect(screen.queryByTestId('log-sheet-stand-in')).toBeNull();
 });
 
 it('emits tabPress and moves to an unselected tab', async () => {

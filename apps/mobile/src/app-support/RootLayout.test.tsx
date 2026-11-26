@@ -179,6 +179,8 @@ it('keeps the branded loading screen until fonts are ready', async () => {
     Inter_700Bold: expect.anything(),
     Inter_800ExtraBold: expect.anything(),
   });
+  // iOS keeps its built-in Baskerville; only web loads a display family.
+  expect(mockFontMap).toHaveBeenCalledWith([]);
 });
 
 it('leaves loading for a font error so launch cannot get stuck behind the logo', async () => {

@@ -152,7 +152,7 @@ it('draws the rows board S1 draws: subtitles, a Follow JustGO row of three round
   configureCommunityLinks();
   const screen = await render(<SettingsScreen />);
   expect(
-    screen.getByText('Touch feedback for challenges and feeling selections.'),
+    screen.getByText('Touch feedback for openers and feeling selections.'),
   ).toBeTruthy();
   expect(screen.getByText('Reduce animated movement in JustGO.')).toBeTruthy();
   const follow = screen.getByText('Follow JustGO').parent!.parent!;
@@ -212,7 +212,12 @@ it('keeps navigation outside the scrollable settings content', async () => {
   const content = within(
     screen.container.queryAll((node) => node.type === 'RCTScrollView')[0]!,
   );
-  expect(screen.getByRole('header', { name: 'Settings' })).toBeTruthy();
+  // Board S1NT keeps the title for screen readers only.
+  expect(screen.getByRole('header', { name: 'Settings' })).toHaveStyle({
+    position: 'absolute',
+    width: 1,
+    height: 1,
+  });
   expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
   expect(content.queryByRole('header', { name: 'Settings' })).toBeNull();
   expect(content.queryByRole('button', { name: 'Back' })).toBeNull();
