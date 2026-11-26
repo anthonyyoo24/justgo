@@ -10,6 +10,7 @@ export function useDayReflection(repository: AccountRepository) {
   const feedback = useHapticFeedback();
   const [session, setSession] = useState<{
     attemptId: string;
+    adding: boolean;
     controller: ReflectionController;
   } | null>(null);
   const controller = session?.controller ?? null;
@@ -70,6 +71,8 @@ export function useDayReflection(repository: AccountRepository) {
         if (!alive.current || !repository.store.getState().active) return false;
         setSession({
           attemptId: attempt.id,
+          // The row offers Add for a rep with no saved writing, Edit otherwise.
+          adding: !attempt.reflection?.text?.trim(),
           controller: new ReflectionController(repository, attempt.id, finish, {
             isCurrent: () => repository.store.getState().active,
             onSaved: () => feedback('success'),
@@ -148,6 +151,7 @@ export function useDayReflection(repository: AccountRepository) {
     controller?.keepEditing();
     inputRef.current?.focus();
   }, [controller]);
+  const adding = session?.adding ?? false;
   const editor = useMemo(
     () =>
       controller ? (
@@ -155,10 +159,11 @@ export function useDayReflection(repository: AccountRepository) {
           controller={controller}
           inputRef={inputRef}
           inputReady={revealedController === controller}
+          adding={adding}
           onKeepEditing={onKeepEditing}
         />
       ) : null,
-    [controller, revealedController, onKeepEditing],
+    [controller, revealedController, adding, onKeepEditing],
   );
   return {
     editingId,

@@ -155,7 +155,7 @@ test('10 + 1 stays 11 through acknowledgement, refresh and restart, with inline 
       page.getByRole('button', { name: 'Save reflection', exact: true }),
     ).toBeDisabled();
     await page
-      .getByLabel('Edit reflection. Your day reflection', { exact: true })
+      .getByLabel('Add reflection. Your day reflection', { exact: true })
       .fill('Disposable calendar reflection.');
     await page
       .getByRole('button', { name: 'Save reflection', exact: true })
@@ -256,7 +256,7 @@ test('41 attempts keep an unfinished inline reflection while scrolling and savin
     page.getByRole('button', { name: 'Resize day details', exact: true }),
   ).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: /Rep 1\..*Add reflection/ }).click();
-  const input = page.getByLabel('Edit reflection. Your day reflection', {
+  const input = page.getByLabel('Add reflection. Your day reflection', {
     exact: true,
   });
   await input.fill('Disposable 41-attempt draft.');
@@ -340,7 +340,7 @@ test('handle dragging keeps the chosen height and only Escape or overlay can req
     .toBeCloseTo(832 - 250, 0);
   await scrollToRep(page, 9);
   await page.getByRole('button', { name: /Rep 9\..*Add reflection/ }).click();
-  const input = page.getByLabel('Edit reflection. Your day reflection', {
+  const input = page.getByLabel('Add reflection. Your day reflection', {
     exact: true,
   });
   await input.fill('Disposable draft retained after handle dismissal.');
@@ -477,7 +477,7 @@ test('bottom three reflection editors keep their field and actions inside a redu
         name: new RegExp(`Rep ${number}\\..*Add reflection`),
       })
       .click();
-    const input = page.getByLabel('Edit reflection. Your day reflection', {
+    const input = page.getByLabel('Add reflection. Your day reflection', {
       exact: true,
     });
     const text = `Disposable reflection ${number}. `.repeat(60);
@@ -523,9 +523,13 @@ test('bottom three reflection editors keep their field and actions inside a redu
     await page
       .getByRole('button', { name: 'Edit reflection', exact: true })
       .click();
-    await expect(input).toHaveValue(text);
+    // A saved reflection reopens under the Edit label.
+    const edit = page.getByLabel('Edit reflection. Your day reflection', {
+      exact: true,
+    });
+    await expect(edit).toHaveValue(text);
     await cancel.click();
-    await expect(input).toHaveCount(0);
+    await expect(edit).toHaveCount(0);
     // Collapse this saved entry before moving to the next one.
     await page
       .getByRole('button', {

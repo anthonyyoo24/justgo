@@ -36,7 +36,7 @@ it.each([
           setAppearance: async () => {},
         }}
       >
-        <DayReflectionPlaceholder />
+        <DayReflectionPlaceholder adding />
       </AppearanceContext.Provider>,
     );
     const outer = screen.getByTestId('day-reflection-box');

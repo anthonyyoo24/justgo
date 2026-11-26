@@ -80,11 +80,11 @@ it('keeps typing and dirty-close state inside the editor without rendering its s
   await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
   ownerRender.mockClear();
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'Disposable draft',
   );
   expect(
-    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+    screen.getByLabelText('Add reflection. Your day reflection').props.value,
   ).toBe('Disposable draft');
   await fireEvent.press(screen.getByRole('button', { name: 'Leave' }));
   expect(screen.getByText('Leave your reflection?')).toBeTruthy();
@@ -92,7 +92,7 @@ it('keeps typing and dirty-close state inside the editor without rendering its s
   expect(leave).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
   expect(
-    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+    screen.getByLabelText('Add reflection. Your day reflection').props.value,
   ).toBe('Disposable draft');
   expect(ownerRender).not.toHaveBeenCalled();
   await screen.unmount();
@@ -134,7 +134,7 @@ it('keeps editing on a tap outside the leave dialog, and not while it saves', as
   await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
   await fireEvent.changeText(
-    screen.getByLabelText('Edit reflection. Your day reflection'),
+    screen.getByLabelText('Add reflection. Your day reflection'),
     'Unsent draft',
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Leave' }));
@@ -143,7 +143,7 @@ it('keeps editing on a tap outside the leave dialog, and not while it saves', as
   await tapOutside();
   expect(screen.queryByText('Leave your reflection?')).toBeNull();
   expect(
-    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+    screen.getByLabelText('Add reflection. Your day reflection').props.value,
   ).toBe('Unsent draft');
   expect(leave).not.toHaveBeenCalled();
   // While the save runs, a tap outside leaves the dialog alone.
@@ -182,6 +182,7 @@ it.each(['android', 'web'] as const)(
         <DayReflectionEditor
           controller={controller}
           state={controller.getSnapshot()}
+          adding={false}
           onKeepEditing={() => {}}
         />,
       );
@@ -237,6 +238,10 @@ it('opens an already durable row despite blocked storage and focuses once after 
 it.each(['', 'Existing synthetic QA reflection.'])(
   'prepares saved text in its real input while staging an empty form, retaining %s',
   async (initialText) => {
+    // A rep with saved writing opens as Edit, one without it as Add.
+    const field = initialText
+      ? 'Edit reflection. Your day reflection'
+      : 'Add reflection. Your day reflection';
     const source = {
       ...attempt(),
       reflection: initialText
@@ -265,32 +270,18 @@ it.each(['', 'Existing synthetic QA reflection.'])(
     const screen = await render(<Fixture />);
     await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
     if (initialText) {
-      expect(
-        screen.getByLabelText('Edit reflection. Your day reflection').props
-          .value,
-      ).toBe(initialText);
+      expect(screen.getByLabelText(field).props.value).toBe(initialText);
       expect(
         screen.queryByTestId('reflection-editor-measurement', {
           includeHiddenElements: true,
         }),
       ).toBeNull();
       // An early tap/clear must keep this mounted input through the reveal.
-      await fireEvent.changeText(
-        screen.getByLabelText('Edit reflection. Your day reflection'),
-        '',
-      );
-      expect(
-        screen.getByLabelText('Edit reflection. Your day reflection').props
-          .value,
-      ).toBe('');
-      await fireEvent.changeText(
-        screen.getByLabelText('Edit reflection. Your day reflection'),
-        initialText,
-      );
+      await fireEvent.changeText(screen.getByLabelText(field), '');
+      expect(screen.getByLabelText(field).props.value).toBe('');
+      await fireEvent.changeText(screen.getByLabelText(field), initialText);
     } else {
-      expect(
-        screen.queryByLabelText('Edit reflection. Your day reflection'),
-      ).toBeNull();
+      expect(screen.queryByLabelText(field)).toBeNull();
       expect(
         screen.getByTestId('reflection-editor-measurement', {
           includeHiddenElements: true,
@@ -300,9 +291,7 @@ it.each(['', 'Existing synthetic QA reflection.'])(
     await fireEvent.press(
       screen.getByRole('button', { name: 'Reveal completed' }),
     );
-    expect(
-      screen.getByLabelText('Edit reflection. Your day reflection').props.value,
-    ).toBe(initialText);
+    expect(screen.getByLabelText(field).props.value).toBe(initialText);
     if (!initialText) {
       // Keep the same Text hint through native input mounting: UILabel's
       // placeholder baseline differs from the lightweight Text preview.
@@ -314,23 +303,21 @@ it.each(['', 'Existing synthetic QA reflection.'])(
       expect(hint().props['aria-hidden']).toBe(true);
       expect(screen.queryByText('What stood out to you?')).toBeNull();
       // The field's name starts with the box's visible label (WCAG label in name).
-      const boxLabel = screen.getByText('Edit reflection', {
+      const boxLabel = screen.getByText('Add reflection', {
         includeHiddenElements: true,
       });
       expect(boxLabel.props['aria-hidden']).toBe(true);
       expect(
-        screen.getByLabelText(/^Edit reflection\. /).props.accessibilityLabel,
-      ).toBe('Edit reflection. Your day reflection');
-      expect(
-        screen.getByLabelText('Edit reflection. Your day reflection').props
-          .placeholder,
-      ).toBe('What stood out to you?');
-      expect(
-        screen.getByLabelText('Edit reflection. Your day reflection').props
-          .placeholderTextColor,
-      ).toBe('transparent');
+        screen.getByLabelText(/^Add reflection\. /).props.accessibilityLabel,
+      ).toBe(field);
+      expect(screen.getByLabelText(field).props.placeholder).toBe(
+        'What stood out to you?',
+      );
+      expect(screen.getByLabelText(field).props.placeholderTextColor).toBe(
+        'transparent',
+      );
       await fireEvent.changeText(
-        screen.getByLabelText('Edit reflection. Your day reflection'),
+        screen.getByLabelText(field),
         'Synthetic typed reflection.',
       );
       expect(
@@ -338,16 +325,15 @@ it.each(['', 'Existing synthetic QA reflection.'])(
           includeHiddenElements: true,
         }),
       ).toBeNull();
-      expect(
-        screen.getByLabelText('Edit reflection. Your day reflection').props
-          .value,
-      ).toBe('Synthetic typed reflection.');
-      await fireEvent.changeText(
-        screen.getByLabelText('Edit reflection. Your day reflection'),
-        '',
+      expect(screen.getByLabelText(field).props.value).toBe(
+        'Synthetic typed reflection.',
       );
+      await fireEvent.changeText(screen.getByLabelText(field), '');
       expect(hint()).toBeTruthy();
     } else {
+      expect(
+        screen.getByText('Edit reflection', { includeHiddenElements: true }),
+      ).toBeTruthy();
       expect(
         screen.queryByText('What stood out to you?', {
           includeHiddenElements: true,
@@ -362,9 +348,7 @@ it.each(['', 'Existing synthetic QA reflection.'])(
     await fireEvent.press(
       screen.getByRole('button', { name: 'Cancel reflection' }),
     );
-    expect(
-      screen.queryByLabelText('Edit reflection. Your day reflection'),
-    ).toBeNull();
+    expect(screen.queryByLabelText(field)).toBeNull();
     await screen.unmount();
   },
 );
@@ -449,6 +433,7 @@ it('bounds long writing to leave room for measured actions and errors as the vie
       <DayReflectionEditor
         controller={controller}
         state={state}
+        adding={false}
         onKeepEditing={() => {}}
       />
     </DayReflectionViewport.Provider>
@@ -505,7 +490,7 @@ it('marks focus with the edit box ring alone, with no browser outline on the fie
   const screen = await render(<Fixture />);
   await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
-  const field = screen.getByLabelText('Edit reflection. Your day reflection');
+  const field = screen.getByLabelText('Add reflection. Your day reflection');
   expect(StyleSheet.flatten(field.props.style)).toMatchObject({
     outlineStyle: 'solid',
     outlineWidth: 0,
