@@ -180,32 +180,25 @@ it.each([false, true])(
   'rides the keyboard down without settling to the space above it (Reduce Motion %s)',
   async (reduceMotion) => {
     const t = await setup(reduceMotion);
-    const joinKeyboardDrop = jest.fn();
     expect(t.height()).toBe(580);
-    await t.rerender({ ...t.options, joinKeyboardDrop, keyboardVisible: true });
+    await t.rerender({ ...t.options, keyboardVisible: true });
     await act(() => t.result.current.onAvailableLayout(layout(400)));
     expect(t.height()).toBe(580);
     // The keyboard starts down while the space still fits above it. Settling
     // to that space shrank the sheet in one frame before it grew back.
-    await t.rerender({ ...t.options, joinKeyboardDrop });
+    await t.rerender({ ...t.options });
     expect(t.height()).toBe(580);
-    joinKeyboardDrop.mockClear();
-    // Each change that commits during the drop joins it, since a commit of
-    // its own would end it: here the freed space's measurement. The keyboard
-    // hook decides whether a drop runs, and Reduce Motion runs none.
+    t.timing.mockClear();
+    // The freed space is measured as the keyboard falls. Any height change it
+    // brings eases in beside the keyboard, unless Reduce Motion is on.
     await act(() => t.result.current.onAvailableLayout(layout(860)));
     expect(t.height()).toBe(580);
-    expect(joinKeyboardDrop).toHaveBeenCalledTimes(1);
-    // A repeated measurement commits nothing.
-    await act(() => t.result.current.onAvailableLayout(layout(860)));
-    expect(joinKeyboardDrop).toHaveBeenCalledTimes(1);
-    // Content that shrinks during the drop: its measurement, the sheet's
-    // height and its new resting height commit apart, and each joins.
+    expect(t.timing).toHaveBeenCalledTimes(reduceMotion ? 0 : 1);
+    // Later changes settle as before.
+    t.timing.mockClear();
     await act(() => t.result.current.onContentLayout(100, true));
     expect(t.height()).toBe(252);
-    expect(joinKeyboardDrop).toHaveBeenCalledTimes(4);
-    await act(() => t.result.current.onHeaderLayout(layout(60)));
-    expect(joinKeyboardDrop.mock.calls.length).toBeGreaterThan(4);
+    expect(t.timing).not.toHaveBeenCalled();
     await t.cleanup();
   },
 );

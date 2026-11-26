@@ -3,12 +3,17 @@ import {
   Dimensions,
   Keyboard,
   type KeyboardEvent,
-  LayoutAnimation,
   type LayoutChangeEvent,
   type ScrollViewInstance,
   type ViewInstance,
 } from 'react-native';
+import { withTiming } from 'react-native-reanimated';
 import { useDayReflectionKeyboard } from './useDayReflectionKeyboard';
+
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual<object>('react-native-reanimated'),
+  withTiming: jest.fn((to: number) => to),
+}));
 
 const layout = (height: number) =>
   ({
@@ -385,81 +390,60 @@ it('cancels its queued frame when the editor unmounts', async () => {
 });
 
 it("lifts the sheet on the keyboard's curve and drops it on the keyboard's way down", async () => {
-  const configure = jest
-    .spyOn(LayoutAnimation, 'configureNext')
-    .mockImplementation(() => {});
-  const now = jest.spyOn(Date, 'now').mockReturnValue(10_000);
+  const timing = jest.mocked(withTiming);
+  timing.mockClear();
   const { result, listeners, rerender } = await setup();
   const window = Dimensions.get('window').height;
   expect(result.current.sheetLifted).toBe(false);
   await act(() => listeners.get('keyboardWillShow')!(opening(500)));
   expect(result.current.keyboardInset).toBe(window - 500);
+  expect(result.current.keyboardLift.get()).toBe(window - 500);
   expect(result.current.sheetLifted).toBe(true);
-  expect(configure).toHaveBeenCalledTimes(1);
-  expect(configure).toHaveBeenCalledWith({
-    duration: 440,
-    update: { type: 'spring', springDamping: 4 },
-  });
-  // The same frame again changes nothing, so no animation waits on a commit.
+  expect(timing).toHaveBeenCalledTimes(1);
+  const rise = timing.mock.calls[0]![1]!;
+  expect(rise.duration).toBe(440);
+  // A phone recording showed the keyboard 58% up after 55ms and 82% after
+  // 105ms, and the sheet rises the same way.
+  const curve = rise.easing as (t: number) => number;
+  expect(curve(55 / 440)).toBeCloseTo(0.58, 1);
+  expect(curve(105 / 440)).toBeCloseTo(0.82, 1);
+  // The same frame again changes nothing.
   await act(() => listeners.get('keyboardWillShow')!(opening(500)));
-  expect(configure).toHaveBeenCalledTimes(1);
-  // With no drop running, a layout change has nothing to join.
-  result.current.joinKeyboardDrop();
-  expect(configure).toHaveBeenCalledTimes(1);
+  expect(timing).toHaveBeenCalledTimes(1);
   // Closing the editor leaves the sheet on the keyboard until it starts down.
   await rerender({ id: null });
   expect(result.current.keyboardVisible).toBe(false);
   expect(result.current.sheetLifted).toBe(true);
+  expect(result.current.keyboardLift.get()).toBe(window - 500);
   await act(() => listeners.get('keyboardWillHide')!(opening(844)));
   expect(result.current.keyboardInset).toBe(0);
+  expect(result.current.keyboardLift.get()).toBe(0);
   expect(result.current.sheetLifted).toBe(false);
-  expect(configure).toHaveBeenCalledTimes(2);
-  expect(configure).toHaveBeenLastCalledWith({
-    duration: 200,
-    update: { type: 'easeOut' },
-  });
-  // A layout change during the drop joins it for the time left, so its
-  // commit continues the drop instead of ending it.
-  now.mockReturnValue(10_120);
-  await act(() => result.current.onViewportLayout(layout(300)));
-  expect(result.current.viewportHeight).toBe(300);
-  expect(configure).toHaveBeenCalledTimes(3);
-  expect(configure).toHaveBeenLastCalledWith({
-    duration: 80,
-    update: { type: 'easeOut' },
-  });
-  // The same height again commits nothing, so it asks for no animation.
-  await act(() => result.current.onViewportLayout(layout(300)));
-  expect(configure).toHaveBeenCalledTimes(3);
-  // Too little of the drop is left to animate.
-  now.mockReturnValue(10_190);
-  result.current.joinKeyboardDrop();
-  expect(configure).toHaveBeenCalledTimes(3);
+  expect(timing).toHaveBeenCalledTimes(2);
+  expect(timing).toHaveBeenLastCalledWith(
+    0,
+    expect.objectContaining({ duration: 230 }),
+  );
   // A keyboard that appears without animating lifts the sheet without one.
   await act(() =>
     listeners.get('keyboardWillShow')!({ ...opening(520), duration: 0 }),
   );
-  expect(result.current.keyboardInset).toBe(window - 520);
-  expect(configure).toHaveBeenCalledTimes(3);
+  expect(result.current.keyboardLift.get()).toBe(window - 520);
   // And one that hides without animating drops it without one.
   await act(() =>
     listeners.get('keyboardWillHide')!({ ...opening(844), duration: 0 }),
   );
-  expect(result.current.keyboardInset).toBe(0);
-  result.current.joinKeyboardDrop();
-  expect(configure).toHaveBeenCalledTimes(3);
+  expect(result.current.keyboardLift.get()).toBe(0);
+  expect(timing).toHaveBeenCalledTimes(2);
 });
 
 it('drops the sheet at once under Reduce Motion', async () => {
-  const configure = jest
-    .spyOn(LayoutAnimation, 'configureNext')
-    .mockImplementation(() => {});
   const { result, listeners } = await setup(true);
   await act(() => listeners.get('keyboardWillShow')!(opening(500)));
-  configure.mockClear();
+  jest.mocked(withTiming).mockClear();
   await act(() => listeners.get('keyboardWillHide')!(opening(844)));
   expect(result.current.keyboardInset).toBe(0);
+  expect(result.current.keyboardLift.get()).toBe(0);
   expect(result.current.sheetLifted).toBe(false);
-  result.current.joinKeyboardDrop();
-  expect(configure).not.toHaveBeenCalled();
+  expect(withTiming).not.toHaveBeenCalled();
 });

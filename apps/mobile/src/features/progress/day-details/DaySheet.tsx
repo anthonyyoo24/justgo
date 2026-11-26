@@ -22,6 +22,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Reanimated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSheetMotion } from '../../../platform/modals/useSheetMotion';
 import { useReduceMotion } from '../../../platform/motion/motion';
 import {
@@ -38,6 +39,7 @@ import { ProgressEntryRow } from './entries/ProgressEntryRow';
 import { DayEntryList } from './entries/DayEntryList';
 import {
   DayReflectionViewport,
+  liftsSheet,
   useDayReflectionKeyboard,
 } from './useDayReflectionKeyboard';
 import { useDaySheetDrag } from './sheet-motion/useDaySheetDrag';
@@ -172,7 +174,16 @@ export function DaySheet({
     insets?.bottom ??
     0;
   const keyboard = useDayReflectionKeyboard(editingId, reduceMotion);
-  const { editorRef, revealEditor } = keyboard;
+  const { editorRef, revealEditor, keyboardLift } = keyboard;
+  // On iOS a spacer under the sheet rises with the keyboard on the UI thread,
+  // and the home-indicator pad shrinks as it does, so the sheet's content
+  // never sits lower than the keyboard or the home indicator. Elsewhere the
+  // window makes room for the keyboard, and the pad goes while it is up.
+  const restingPad = !liftsSheet && keyboard.sheetLifted ? 0 : homeIndicator;
+  const liftStyle = useAnimatedStyle(() => ({ height: keyboardLift.get() }));
+  const padStyle = useAnimatedStyle(() => ({
+    height: Math.max(0, restingPad - keyboardLift.get()),
+  }));
   const visibleEditor = useMemo(
     () =>
       editor ? (
@@ -208,7 +219,6 @@ export function DaySheet({
     topInset: insets?.top ?? 0,
     bottomInset: insets?.bottom ?? 0,
     keyboardVisible: keyboard.sheetLifted,
-    joinKeyboardDrop: keyboard.joinKeyboardDrop,
     fallbackHeight: connectionRequired || error ? 470 : 360,
     hasMore,
     reduceMotion,
@@ -288,14 +298,19 @@ export function DaySheet({
         {topAccessory}
         <View
           testID="day-sheet-keyboard-viewport"
-          style={[
-            styles.modalRoot,
-            {
-              paddingTop: insets?.top ?? 0,
-              paddingBottom: keyboard.keyboardInset,
-            },
-          ]}
+          style={[styles.modalRoot, { paddingTop: insets?.top ?? 0 }]}
         >
+          {/* Measures the space above where the keyboard comes to rest, once
+              per keyboard change, while the spacer below moves every frame. */}
+          <View
+            testID="day-sheet-measure"
+            pointerEvents="none"
+            onLayout={drag.onAvailableLayout}
+            style={[
+              styles.measure,
+              { top: insets?.top ?? 0, bottom: keyboard.keyboardInset },
+            ]}
+          />
           <Pressable
             testID="day-sheet-backdrop"
             accessibilityRole="button"
@@ -317,23 +332,17 @@ export function DaySheet({
           <View
             testID="day-sheet-space"
             pointerEvents="box-none"
-            onLayout={drag.onAvailableLayout}
             style={styles.sheetSpace}
           >
             {/* The panel pads the home indicator itself. A SafeAreaView here
                 has no provider above it inside the Modal, so it remeasured its
-                inset natively as the keyboard lifted it. That native update
-                ended the lift's layout animation on its first frame, and the
-                sheet jumped to the top. Dropping the pad in the same render
-                as the lift keeps it inside that animation, and bringing it
-                back with the keyboard's will-hide keeps it inside the drop. */}
+                inset natively as the keyboard lifted it. */}
             <Animated.View
               testID="day-sheet-panel"
               onLayout={open}
               style={[
                 styles.sheet,
                 {
-                  paddingBottom: keyboard.sheetLifted ? 0 : homeIndicator,
                   backgroundColor: colors.groundSheet.fill[1],
                   boxShadow: colors.groundSheet.shadow,
                   transform: [{ translateY: sheetOffset }],
@@ -368,8 +377,7 @@ export function DaySheet({
                 ]}
               />
               {/* Keep JS-driven layout sizing off the native entrance/exit host. */}
-              {/* It shrinks to fit above the keyboard in the keyboard's own
-                  layout animation, so nothing resizes it partway through. */}
+              {/* It shrinks to fit above the keyboard as the space does. */}
               <Animated.View
                 testID="day-sheet-size"
                 style={[styles.size, { height: drag.height }]}
@@ -537,8 +545,10 @@ export function DaySheet({
                   </DayReflectionViewport.Provider>
                 ) : null}
               </Animated.View>
+              <Reanimated.View testID="day-sheet-home-pad" style={padStyle} />
             </Animated.View>
           </View>
+          <Reanimated.View testID="day-sheet-keyboard-lift" style={liftStyle} />
         </View>
       </View>
     </Modal>
@@ -570,6 +580,7 @@ const styles = StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   // The top gap matches the 12 that daySheetHeights keeps below the top inset.
   sheetSpace: { flex: 1, justifyContent: 'flex-end', paddingTop: 12 },
+  measure: { position: 'absolute', left: 0, right: 0 },
   backdrop: {
     position: 'absolute',
     top: 0,

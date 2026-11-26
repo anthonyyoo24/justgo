@@ -3,7 +3,6 @@ import {
   Animated,
   Dimensions,
   Keyboard,
-  LayoutAnimation,
   StyleSheet,
   TextInput,
   type KeyboardEvent,
@@ -84,10 +83,6 @@ it('expands above the keyboard and drops back with it when the editor closes', a
       listeners.set(event, [...(listeners.get(event) ?? []), callback]);
       return listen(event, callback);
     });
-  const configure = jest
-    .spyOn(LayoutAnimation, 'configureNext')
-    .mockImplementation(() => {});
-  const now = jest.spyOn(Date, 'now');
   const keyboard = (name: string, screenY: number) =>
     act(() => {
       for (const listener of listeners.get(name) ?? [])
@@ -125,51 +120,38 @@ it('expands above the keyboard and drops back with it when the editor closes', a
     StyleSheet.flatten(screen.getByTestId(testID).props.style);
   const screen = await render(sheet('attempt-1'));
   try {
-    expect(style('day-sheet-panel').paddingBottom).toBe(34);
+    expect(style('day-sheet-home-pad').height).toBe(34);
+    expect(style('day-sheet-keyboard-lift').height).toBe(0);
     await keyboard('keyboardWillShow', 500);
     const lift = Dimensions.get('window').height - 500;
     expect(style('day-sheet-keyboard-viewport').paddingTop).toBe(59);
-    // The sheet rises by the keyboard's reach up the window.
-    expect(style('day-sheet-keyboard-viewport').paddingBottom).toBe(lift);
-    // The pad goes in the render the keyboard lifts the sheet in, so no
-    // native inset update cuts the lift's animation short.
+    // A spacer under the sheet rises by the keyboard's reach up the window,
+    // and the home-indicator pad gives way as it does.
+    expect(style('day-sheet-keyboard-lift').height).toBe(lift);
+    expect(style('day-sheet-home-pad').height).toBe(0);
     expect(style('day-sheet-panel')).toMatchObject({
       maxHeight: '100%',
       minHeight: 0,
-      paddingBottom: 0,
     });
-    configure.mockClear();
+    expect(style('day-sheet-panel')).not.toHaveProperty('paddingBottom');
+    // The space is measured where the keyboard comes to rest.
+    expect(style('day-sheet-measure')).toMatchObject({
+      position: 'absolute',
+      top: 59,
+      bottom: lift,
+    });
     // Cancel closes the editor before the keyboard starts down. Nothing moves
     // until it does, so the sheet never drops ahead of the keyboard.
     await screen.rerender(sheet(null));
-    expect(style('day-sheet-keyboard-viewport').paddingBottom).toBe(lift);
-    expect(style('day-sheet-panel').paddingBottom).toBe(0);
-    expect(configure).not.toHaveBeenCalled();
-    // The drop and the returning pad share one animation on the keyboard's
-    // curve.
-    now.mockReturnValue(10_000);
+    expect(style('day-sheet-keyboard-lift').height).toBe(lift);
+    expect(style('day-sheet-home-pad').height).toBe(0);
+    // The spacer follows the keyboard down and the pad comes back.
     await keyboard('keyboardWillHide', 844);
-    expect(configure).toHaveBeenCalledTimes(1);
-    expect(configure).toHaveBeenCalledWith({
-      duration: 200,
-      update: { type: 'easeOut' },
-    });
-    expect(style('day-sheet-keyboard-viewport').paddingBottom).toBe(0);
-    expect(style('day-sheet-panel').paddingBottom).toBe(34);
-    // The freed space is measured while the sheet drops. That measurement's
-    // commit, and the height it settles to, continue the drop for the time
-    // left. A commit without an animation ended the drop in one frame.
-    now.mockReturnValue(10_050);
-    await fireEvent(screen.getByTestId('day-sheet-space'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 785 } },
-    });
-    expect(configure.mock.calls.length).toBeGreaterThan(1);
-    for (const [config] of configure.mock.calls.slice(1))
-      expect(config).toEqual({ duration: 150, update: { type: 'easeOut' } });
+    expect(style('day-sheet-keyboard-lift').height).toBe(0);
+    expect(style('day-sheet-home-pad').height).toBe(34);
+    expect(style('day-sheet-measure').bottom).toBe(0);
   } finally {
     await screen.unmount();
-    configure.mockRestore();
-    now.mockRestore();
     spy.mockRestore();
   }
 });

@@ -9,36 +9,47 @@ import {
 import {
   Dimensions,
   Keyboard,
-  LayoutAnimation,
-  type LayoutAnimationConfig,
   type LayoutChangeEvent,
   Platform,
   type ScrollViewInstance,
   type ViewInstance,
 } from 'react-native';
+import {
+  Easing,
+  type EasingFunction,
+  type EasingFunctionFactory,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 export const DayReflectionViewport = createContext(0);
 const edgeGap = 12;
-// iOS lifts the day sheet above the keyboard the way KeyboardAvoidingView
-// does, with padding in one layout animation, but on the keyboard's own curve.
-// React Native's new architecture plays the "keyboard" curve that
-// KeyboardAvoidingView asks for as linear, so the sheet trailed the keyboard.
-// Its "spring" at damping 4 is 1 - 2^(-10t) cos(πt/2), an ease-out with no
-// overshoot. Over 440ms it follows the iOS keyboard, which a phone recording
-// showed 58% up after 55ms, 82% after 105ms and 99% after 255ms.
-const liftsSheet = Platform.OS === 'ios';
-const keyboardLift = {
+// iOS lifts the day sheet above the keyboard on the UI thread, through a
+// Reanimated value that a spacer under the sheet follows. A layout animation
+// did this before, and any React commit that landed during the keyboard's
+// drop ended it, so the sheet fell in one frame.
+export const liftsSheet = Platform.OS === 'ios';
+type Motion = {
+  duration: number;
+  easing: EasingFunction | EasingFunctionFactory;
+};
+// Over 440ms, 1 - 2^(-10t) cos(πt/2) follows the iOS keyboard up, which a
+// phone recording showed 58% up after 55ms, 82% after 105ms and 99% after
+// 255ms.
+const keyboardRise: Motion = {
   duration: 440,
-  update: { type: LayoutAnimation.Types.spring, springDamping: 4 },
+  easing: (t: number) => {
+    'worklet';
+    return 1 - Math.pow(2, -10 * t) * Math.cos((Math.PI * t) / 2);
+  },
 };
 // The keyboard hides from rest: a phone recording showed it 13% down after
-// 33ms, 55% after 83ms, 83% after 133ms and home after about 217ms. An
-// ease-out over 200ms stays within 5% of it on every frame.
-const dropDuration = 200;
-const keyboardDrop = (duration: number): LayoutAnimationConfig => ({
-  duration,
-  update: { type: LayoutAnimation.Types.easeOut },
-});
+// 33ms, 55% after 83ms, 83% after 133ms and home after about 217ms. This
+// curve over 230ms stays within 1% of it on every frame.
+const keyboardDrop: Motion = {
+  duration: 230,
+  easing: Easing.bezier(0.25, 0.05, 0.3, 0.95),
+};
 
 /** Reveal the entire active form, including its actions, after native layout settles. */
 export function useDayReflectionKeyboard(
@@ -61,8 +72,8 @@ export function useDayReflectionKeyboard(
   /** How far the keyboard reaches up the window, which the sheet rises by. */
   const [keyboardInset, setKeyboardInset] = useState(0);
   const insetNow = useRef(0);
-  /** When the sheet's drop back down with the hiding keyboard ends. */
-  const dropEnds = useRef(0);
+  /** The same inset, moving with the keyboard on the UI thread. */
+  const keyboardLift = useSharedValue(0);
   /** Where an opening keyboard's top lands, from its will-show event. */
   const keyboardTop = useRef<number | null>(null);
   /** How much the sheet gives up to fit above a keyboard of a given height. */
@@ -170,15 +181,6 @@ export function useDayReflectionKeyboard(
     // Focus, keyboard and layout notifications can share one post-layout pass.
     queueMeasurement();
   }, [queueMeasurement]);
-  /**
-   * While the sheet drops with the keyboard, has the next commit continue the
-   * drop. Any commit without an animation would end the drop at once, so call
-   * this just before each change that lands during it.
-   */
-  const joinKeyboardDrop = useCallback(() => {
-    const rest = dropEnds.current - Date.now();
-    if (rest > 16) LayoutAnimation.configureNext(keyboardDrop(rest));
-  }, []);
   const onScrollOffsetChange = useCallback(
     (y: number) => {
       if (scrollY.current === y) return;
@@ -193,12 +195,10 @@ export function useDayReflectionKeyboard(
   );
 
   useEffect(() => {
-    const lift = (inset: number, animation: LayoutAnimationConfig | null) => {
+    const lift = (inset: number, motion: Motion | null) => {
       if (!liftsSheet || inset === insetNow.current) return;
       insetNow.current = inset;
-      // A configured animation runs on the next commit, so only a real change
-      // asks for one.
-      if (animation) LayoutAnimation.configureNext(animation);
+      keyboardLift.set(motion ? withTiming(inset, motion) : inset);
       setKeyboardInset(inset);
     };
     const willShow = Keyboard.addListener('keyboardWillShow', (event) => {
@@ -206,12 +206,11 @@ export function useDayReflectionKeyboard(
       if (!Keyboard.isVisible?.())
         keyboardTop.current = event.endCoordinates.screenY;
       const screenY = event.endCoordinates.screenY;
-      dropEnds.current = 0;
       lift(
         screenY > 0
           ? Math.max(0, Dimensions.get('window').height - screenY)
           : 0,
-        event.duration ? keyboardLift : null,
+        event.duration ? keyboardRise : null,
       );
       setKeyboardVisible(true);
       revealEditor();
@@ -227,12 +226,8 @@ export function useDayReflectionKeyboard(
     );
     const willHide = Keyboard.addListener('keyboardWillHide', (event) => {
       keyboardTop.current = null;
-      // The sheet follows the keyboard down, and its home-indicator pad comes
-      // back in the same animation. Reduce Motion drops it at once.
-      const animates = !!event?.duration && !reduced.current;
-      if (animates && insetNow.current > 0)
-        dropEnds.current = Date.now() + dropDuration;
-      lift(0, animates ? keyboardDrop(dropDuration) : null);
+      // The sheet follows the keyboard down. Reduce Motion drops it at once.
+      lift(0, event?.duration && !reduced.current ? keyboardDrop : null);
     });
     const hidden = Keyboard.addListener('keyboardDidHide', () => {
       keyboardTop.current = null;
@@ -245,7 +240,7 @@ export function useDayReflectionKeyboard(
       changed.remove();
       hidden.remove();
     };
-  }, [revealEditor]);
+  }, [keyboardLift, revealEditor]);
 
   return {
     scrollRef,
@@ -263,13 +258,12 @@ export function useDayReflectionKeyboard(
       ? keyboardInset > 0
       : !!editingId && keyboardVisible,
     keyboardInset,
-    joinKeyboardDrop,
+    keyboardLift,
     revealEditor,
     cancelReveal,
     onViewportLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
       if (layout.height !== viewportNow.current) {
         viewportNow.current = layout.height;
-        joinKeyboardDrop();
         setViewportHeight(layout.height);
       }
       revealEditor();

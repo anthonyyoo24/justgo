@@ -43,8 +43,6 @@ type Options = {
   bottomInset: number;
   /** Whether the sheet sits on the keyboard. */
   keyboardVisible: boolean;
-  /** Has the next commit continue the sheet's drop with a hiding keyboard. */
-  joinKeyboardDrop?: () => void;
   fallbackHeight: number;
   hasMore: boolean;
   reduceMotion: boolean;
@@ -99,6 +97,8 @@ export function useDaySheetDrag(options: Options) {
   } | null>(null);
   const current = useRef({ options, bounds });
   const wasLifted = useRef(options.keyboardVisible);
+  /** Whether the keyboard went down since the sheet last settled. */
+  const dropped = useRef(false);
   useLayoutEffect(() => {
     current.current = { options, bounds };
   });
@@ -111,15 +111,8 @@ export function useDaySheetDrag(options: Options) {
       const target = latest.keyboardVisible
         ? limits.expanded
         : daySheetRelease(preference ?? limits.compact, 0, limits);
-      if (!animate || latest.reduceMotion) {
-        // The Animated update and the render of the new resting height are
-        // separate commits. Each one that lands while the sheet drops with
-        // the keyboard joins the drop instead of ending it.
-        const join = latest.joinKeyboardDrop;
-        if (Math.abs(target - heightNow.current) > 0.5) join?.();
-        height.setValue(target);
-        if (target !== restingNow.current) join?.();
-      } else
+      if (!animate || latest.reduceMotion) height.setValue(target);
+      else
         Animated.timing(height, {
           toValue: target,
           duration: 250,
@@ -161,10 +154,17 @@ export function useDaySheetDrag(options: Options) {
     // and settling to them shrank the sheet in one frame. The height it kept
     // under the keyboard is still its resting height, so it rides the drop
     // as it is and settles once the freed space is measured.
-    if (!drag && options.visible && dropping) return;
+    if (!drag && options.visible && dropping) {
+      dropped.current = true;
+      return;
+    }
+    // A height change the freed space brings eases in beside the falling
+    // keyboard instead of jumping.
+    const afterDrop = dropped.current && !drag && options.visible;
+    dropped.current = false;
     activeDrag.current = null;
     if (!options.visible) preferred.current = null;
-    settle(preferred.current, false);
+    settle(preferred.current, afterDrop);
   }, [
     bounds.minimum,
     bounds.compact,
@@ -287,7 +287,7 @@ export function useDaySheetDrag(options: Options) {
     [beginDrag, moveDrag, releaseDrag, cancelDrag, preparePress, toggle],
   );
 
-  /** Records a measurement. A change that lands during a drop joins it. */
+  /** Records a measurement that changed. */
   const measure = useCallback((change: Partial<Measurements>) => {
     const before = measured.current;
     const next = { ...before, ...change };
@@ -300,7 +300,6 @@ export function useDaySheetDrag(options: Options) {
     )
       return;
     measured.current = next;
-    current.current.options.joinKeyboardDrop?.();
     setMeasurements(next);
   }, []);
   const onAvailableLayout = useCallback(
