@@ -49,14 +49,14 @@ export function ActiveChallengeCard({
         <VenueIcon
           venue={venue}
           size={15 * board}
-          color={colors.text}
+          color={colors.activeText}
           strokeWidth={1.6}
         />
         <Text
           style={[
             styles.label,
             {
-              color: colors.text,
+              color: colors.activeText,
               fontSize: 14 * board,
               lineHeight: 17 * board,
             },
@@ -69,7 +69,7 @@ export function ActiveChallengeCard({
         style={[
           styles.prompt,
           {
-            color: colors.text,
+            color: colors.activeText,
             fontSize: 27 * board,
             lineHeight: 38.34 * board,
             letterSpacing: -0.3 * board,
