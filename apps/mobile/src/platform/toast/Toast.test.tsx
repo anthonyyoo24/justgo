@@ -4,10 +4,13 @@ jest.mock('../motion/motion', () => ({
 }));
 beforeEach(() => {
   mockReduceMotion = false;
+  jest.clearAllMocks();
 });
-import { render } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { Toaster, toast } from 'sonner-native';
+import { useNoticeSpace } from '../../components/notice/clearance';
 import {
   ToastHost,
   showRecoveryToast,
@@ -15,40 +18,62 @@ import {
   showMessageToast,
 } from './Toast';
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 24 }),
+  useSafeAreaInsets: () => ({ top: 24, bottom: 20, left: 0, right: 0 }),
 }));
 jest.mock('sonner-native', () => ({
   Toaster: jest.fn(() => null),
-  toast: { success: jest.fn(), dismiss: jest.fn(), error: jest.fn() },
+  toast: { custom: jest.fn(), dismiss: jest.fn() },
 }));
-it('uses safe areas, scalable text, the modal host and accessible native recovery announcement', async () => {
+function TabBarSpace() {
+  useNoticeSpace(94);
+  return null;
+}
+function lastToast() {
+  return jest.mocked(toast.custom).mock.calls.at(-1)!;
+}
+it('sits at the bottom above the safe area, with scalable text and the modal host', async () => {
   await render(<ToastHost channel="activity-sheet" />);
-  expect(Toaster).toHaveBeenCalledWith(
+  expect(Toaster).toHaveBeenLastCalledWith(
     expect.objectContaining({
+      position: 'bottom-center',
       offset: 36,
       allowFontScaling: true,
       fullWindowOverlay: false,
       autoWiggleOnUpdate: 'never',
+      swipeToDismissDirection: 'left',
     }),
     undefined,
   );
+});
+it('floats above the tab bar while it reports its space', async () => {
+  const view = await render(
+    <>
+      <TabBarSpace />
+      <ToastHost channel="activity" />
+    </>,
+  );
+  expect(jest.mocked(Toaster).mock.calls.at(-1)![0].offset).toBe(108);
+  await view.unmount();
+});
+it('shows the recovery toast as the notice card and announces it', async () => {
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
   showRecoveryToast('activity-sheet', 'one');
-  expect(toast.success).toHaveBeenCalledWith('Your activity is now saved', {
-    id: 'one',
-    toasterId: 'activity-sheet',
-  });
-  expect(announce).toHaveBeenCalledWith('Your activity is now saved');
+  const [card, options] = lastToast();
+  expect(options).toEqual({ id: 'one', toasterId: 'activity-sheet' });
+  await render(card as ReactElement);
+  expect(screen.getByText('Your activity is now saved.')).toBeTruthy();
+  expect(announce).toHaveBeenCalledWith('Your activity is now saved.');
   dismissActivityToasts();
   expect(toast.dismiss).toHaveBeenCalled();
   announce.mockRestore();
 });
-it('presents link failure on the requested host and announces the same safe message', () => {
+it('presents link failure on the requested host as the same card and announces it', async () => {
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
   showMessageToast('activity-sheet', 'Couldn’t open your email app.');
-  expect(toast.error).toHaveBeenCalledWith('Couldn’t open your email app.', {
-    toasterId: 'activity-sheet',
-  });
+  const [card, options] = lastToast();
+  expect(options).toEqual({ toasterId: 'activity-sheet' });
+  await render(card as ReactElement);
+  expect(screen.getByText('Couldn’t open your email app.')).toBeTruthy();
   expect(announce).toHaveBeenCalledWith('Couldn’t open your email app.');
   announce.mockRestore();
 });

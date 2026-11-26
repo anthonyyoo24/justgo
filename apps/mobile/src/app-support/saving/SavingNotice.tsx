@@ -1,12 +1,23 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ScaledText as Text } from '../../components/typography/ScaledText';
+import { ExternalLinkButton } from '../../components/ExternalLinkButton';
+import {
+  NoticeCard,
+  NoticePillLabel,
+  noticePill,
+} from '../../components/notice/NoticeCard';
+import { SwipeToClose } from '../../components/notice/SwipeToClose';
+import { useNoticeBottom } from '../../components/notice/clearance';
 import { useActivityState } from '../providers/AppProvider';
-import { colors, radii, spacing, typography } from '../../theme/tokens';
 import type { JournalState } from '../../data/activity/model';
-import { actionableOperations } from './presentation';
-import { SavingDetailsModal } from './SavingDetailsModal';
+import { contactFailureMessage, supportContact } from '../contact';
+import {
+  actionableOperations,
+  savingCardCopy,
+  type SavingCardCopy,
+} from './presentation';
 
 type NoticeOptions = {
   onNavigate?: ((proceed: () => void) => void) | undefined;
@@ -64,25 +75,28 @@ function dismissIssue(repository: Repository, issueKey: string) {
 
 export function SavingNotice(options: NoticeOptions = {}) {
   const { repository, state } = useActivityState();
-  const operations = state ? actionableOperations(state) : [];
-  const unreadable = state?.hydrationError === 'unreadable';
-  const warning = !!state?.warning?.visible;
   if (!state || !repository || isResolved(state)) return null;
-  const episode = `${unreadable ? 'storage' : ''}:${state.warning?.episode ?? ''}:${operations.map((operation) => `${operation.id}:${operation.state}:${operation.code}`).join(',')}`;
+  const copy = savingCardCopy(state);
+  if (!copy) return null;
+  const operations = actionableOperations(state);
+  const episode = `${state.hydrationError === 'unreadable' ? 'storage' : ''}:${state.warning?.episode ?? ''}:${operations.map((operation) => `${operation.id}:${operation.state}:${operation.code}`).join(',')}`;
   return (
     <NoticeEpisode
       issueKey={episode}
       {...options}
       repository={repository}
-      unreadable={unreadable}
-      warning={warning}
+      copy={copy}
+      warning={!!state.warning?.visible}
     />
   );
 }
+// The card stays until its cause is fixed or the user closes it with the ×,
+// a sideways swipe or Get help. Closing hides this episode only, so a new
+// problem shows the card again.
 function NoticeEpisode({
   repository,
   issueKey,
-  unreadable,
+  copy,
   warning,
   onNavigate,
   navigationEnabled = true,
@@ -90,120 +104,78 @@ function NoticeEpisode({
 }: NoticeOptions & {
   repository: Repository;
   issueKey: string;
-  unreadable: boolean;
+  copy: SavingCardCopy;
   warning: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const [expandedFor, setExpandedFor] = useState<typeof repository | null>(
-    null,
-  );
+  const bottom = useNoticeBottom();
+  const router = useRouter();
   const hidden =
     useSyncExternalStore(
       subscribeDismissals,
       () => dismissedIssues.get(repository)?.issueKey,
     ) === issueKey;
-  const expanded = expandedFor === repository;
-  const copy =
-    noticeCopy[unreadable ? 'unreadable' : warning ? 'warning' : 'upload'];
-  return (
-    <>
-      {!hidden && (
-        <View
-          pointerEvents="box-none"
-          testID="saving-notice-overlay"
-          style={[
-            styles.overlay,
-            {
-              top: insets.top + spacing.sm,
-              left: insets.left + spacing.lg,
-              right: insets.right + spacing.lg,
-            },
+  if (hidden) return null;
+  const close = () => dismissIssue(repository, issueKey);
+  const action =
+    copy.action === 'sign-in' ? (
+      navigationEnabled && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sign in"
+          hitSlop={4}
+          onPress={() => {
+            const proceed = () => router.push('/recovery');
+            if (onNavigate) onNavigate(proceed);
+            else proceed();
+          }}
+          style={({ pressed }) => [
+            noticePill.button,
+            pressed && styles.pressed,
           ]}
         >
-          <View
-            style={styles.notice}
-            testID={warning ? 'saving-risk-banner' : 'saving-problem-notice'}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={copy.review}
-              onPress={() => setExpandedFor(repository)}
-              style={styles.details}
-            >
-              <Text
-                accessibilityRole="alert"
-                accessibilityLiveRegion="polite"
-                style={styles.copy}
-              >
-                {copy.title}
-              </Text>
-              <Text style={styles.link}>Details</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={copy.close}
-              onPress={() => {
-                dismissIssue(repository, issueKey);
-                if (warning) repository.dismissWarning();
-              }}
-              style={styles.close}
-            >
-              <Text style={styles.closeLabel}>×</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
-      {expanded && (
-        <SavingDetailsModal
-          onClose={() => setExpandedFor(null)}
-          onNavigate={onNavigate}
-          navigationEnabled={navigationEnabled}
-          toastChannel={toastChannel}
+          <NoticePillLabel>Sign in</NoticePillLabel>
+        </Pressable>
+      )
+    ) : copy.action === 'help' ? (
+      <ExternalLinkButton
+        label="Get help"
+        url={supportContact}
+        failureMessage={contactFailureMessage}
+        channel={toastChannel}
+        style={noticePill.button}
+        hitSlop={4}
+        onOpened={close}
+      >
+        <NoticePillLabel>Get help</NoticePillLabel>
+      </ExternalLinkButton>
+    ) : null;
+  return (
+    <View
+      pointerEvents="box-none"
+      testID="saving-notice-overlay"
+      style={[
+        styles.overlay,
+        {
+          bottom,
+          left: insets.left + 16,
+          right: insets.right + 16,
+        },
+      ]}
+    >
+      <SwipeToClose onClose={close}>
+        <NoticeCard
+          testID={warning ? 'saving-risk-banner' : 'saving-problem-notice'}
+          icon={copy.icon}
+          message={copy.message}
+          action={action || undefined}
+          onClose={close}
         />
-      )}
-    </>
+      </SwipeToClose>
+    </View>
   );
 }
-const noticeCopy = {
-  unreadable: {
-    title: 'Your saved entries couldn’t load',
-    review: 'Review saved entries that couldn’t load',
-    close: 'Close saved entries warning',
-  },
-  warning: {
-    title: 'New activity isn’t saved yet',
-    review: 'Review saving warning',
-    close: 'Close saving warning',
-  },
-  upload: {
-    title: 'Some activity needs attention',
-    review: 'Review activity that couldn’t upload',
-    close: 'Close upload warning',
-  },
-};
 const styles = StyleSheet.create({
   overlay: { position: 'absolute', zIndex: 100 },
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.peach,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  details: { flex: 1, minHeight: 44, padding: spacing.md, gap: spacing.xs },
-  copy: { ...typography.caption, color: colors.ink },
-  link: {
-    ...typography.caption,
-    color: colors.ink,
-    textDecorationLine: 'underline',
-  },
-  close: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
-  closeLabel: { ...typography.body, fontSize: 24, color: colors.ink },
+  pressed: { opacity: 0.65 },
 });

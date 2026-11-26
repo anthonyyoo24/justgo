@@ -20,6 +20,7 @@ export function ExternalLinkButton({
   style,
   surface = 'ground',
   hitSlop,
+  onOpened,
   children,
 }: {
   label: string;
@@ -31,6 +32,8 @@ export function ExternalLinkButton({
   surface?: 'ground' | 'card';
   /** Extra touch area around a control drawn smaller than 44pt. */
   hitSlop?: number;
+  /** Runs once the destination opened. */
+  onOpened?: () => void;
   children?: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -49,6 +52,7 @@ export function ExternalLinkButton({
     setBusy(true);
     try {
       await Linking.openURL(url);
+      onOpened?.();
     } catch {
       // Native errors may include URLs or device details. Show only approved copy.
       if (mounted.current) showMessageToast(channel, failureMessage);

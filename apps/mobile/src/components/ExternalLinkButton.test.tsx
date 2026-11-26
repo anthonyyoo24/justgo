@@ -69,6 +69,22 @@ it('shows only approved failure copy and allows a successful retry', async () =>
   expect(showMessageToast).toHaveBeenCalledTimes(1);
 });
 
+it('reports only a destination that opened', async () => {
+  const onOpened = jest.fn();
+  openUrl
+    .mockRejectedValueOnce(new Error('no mail app'))
+    .mockResolvedValueOnce(undefined);
+  const screen = await render(
+    <ExternalLinkButton {...props} onOpened={onOpened} />,
+  );
+  const button = screen.getByRole('button', { name: 'Get help' });
+  await fireEvent.press(button);
+  await waitFor(() => expect(showMessageToast).toHaveBeenCalledTimes(1));
+  expect(onOpened).not.toHaveBeenCalled();
+  await fireEvent.press(button);
+  await waitFor(() => expect(onOpened).toHaveBeenCalledTimes(1));
+});
+
 it('keeps an unavailable destination disabled', async () => {
   const screen = await render(<ExternalLinkButton {...props} url={null} />);
   const button = screen.getByRole('button', { name: 'Get help' });

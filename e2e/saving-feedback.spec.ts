@@ -1,9 +1,21 @@
 import { test, expect } from './support/fixtures';
 import { signInFixture } from './support/managed-account';
 import { openSettingsLink } from './support/screens';
+import type { Page } from '@playwright/test';
+
+/**
+ * Get help opens the email app, and the card then hides. Headless Chromium
+ * opens no window for a mailto link, so only the press is driven.
+ */
+async function dismissWithHelp(page: Page) {
+  await page
+    .getByTestId('saving-notice-overlay')
+    .getByRole('button', { name: 'Get help', exact: true })
+    .click();
+}
 
 for (const width of [320, 390]) {
-  test(`unreadable saved data never shifts the app and stays discoverable after dismissal at ${width}px`, async ({
+  test(`unreadable saved data never shifts the app and stays discoverable after Get help at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -36,28 +48,19 @@ for (const width of [320, 390]) {
         .toBeLessThanOrEqual(1);
     };
     await unchanged();
-    await page
-      .getByRole('button', {
-        name: 'Review saved entries that couldn’t load',
-        exact: true,
-      })
-      .click();
-    const details = page.getByRole('dialog', {
-      name: 'Saving details',
-      exact: true,
-    });
-    await expect(details).toBeVisible();
+    await expect(notice.getByRole('alert')).toHaveText(
+      'Your entries didn’t load. Close and reopen JustGO.',
+    );
     await expect(
-      details.getByText(/Your existing data has been kept/),
-    ).toBeVisible();
-    await page
-      .getByRole('button', { name: 'Close saving details', exact: true })
-      .click();
-    await expect(details).toBeHidden();
-    await unchanged();
-    await page
-      .getByRole('button', { name: 'Close saved entries warning', exact: true })
-      .click();
+      notice.getByRole('button', { name: 'Close', exact: true }),
+    ).toHaveCount(1);
+    // On Openers the card sits right above the tab bar and never covers it.
+    const card = await notice.boundingBox();
+    const bar = await page.getByTestId('floating-tab-bar-pill').boundingBox();
+    if (!card || !bar) throw new Error('Card and tab bar must be measurable');
+    expect(card.y + card.height).toBeLessThanOrEqual(bar.y);
+    expect(bar.y - (card.y + card.height)).toBeLessThanOrEqual(20);
+    await dismissWithHelp(page);
     await expect(notice).toBeHidden();
     await unchanged();
     await page.getByRole('tab', { name: 'Progress', exact: true }).click();
@@ -74,16 +77,14 @@ for (const width of [320, 390]) {
   });
 }
 
-test('a dismissed storage notice stays closed when the active challenge opens over the deck', async ({
+test('a hidden storage card stays hidden when the active challenge opens over the deck', async ({
   page,
 }) => {
   await signInFixture(page);
   await page.goto('/?storageRead=unreadable');
   const notices = page.getByTestId('saving-notice-overlay');
   await expect(notices).toHaveCount(1);
-  await page
-    .getByRole('button', { name: 'Close saved entries warning', exact: true })
-    .click();
+  await dismissWithHelp(page);
   await expect(notices).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Double tap to accept', exact: true })

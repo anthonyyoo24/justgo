@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { venues } from '@justgo/contracts';
 import Svg, { Path } from 'react-native-svg';
+import { useNoticeAnchor } from '../../../components/notice/clearance';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
 import { useHapticFeedback } from '../../../platform/haptics/haptics';
@@ -37,6 +38,8 @@ export function ActiveChallenge({
 }) {
   const { width, fontScale } = useWindowDimensions();
   const { colors } = useTheme();
+  const { setAnchor: anchorNotices, onLayout: measureNoticeAnchor } =
+    useNoticeAnchor();
   const scale = challengeScale(width);
   const [now, setNow] = useState(Date.now);
   const [armed, setArmed] = useState(false);
@@ -106,6 +109,8 @@ export function ActiveChallenge({
       />
       <Gap name="outcomes" min={34} max={130 * board} />
       <View
+        ref={anchorNotices}
+        onLayout={measureNoticeAnchor}
         style={[
           styles.outcomes,
           { flexWrap: fontScale > 1.4 ? 'wrap' : 'nowrap' },
