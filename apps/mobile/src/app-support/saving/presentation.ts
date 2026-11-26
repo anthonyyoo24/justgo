@@ -31,3 +31,52 @@ export function actionableOperations(state: JournalState) {
     (operation) => operation.state === 'rejected' || operation.state === 'auth',
   );
 }
+
+export type SavingCardCopy = {
+  icon: 'offline' | 'storage' | 'alert' | 'account';
+  message: string;
+  /** A button only when there is something the user can do. */
+  action?: 'sign-in' | 'help';
+};
+/**
+ * One plain line for the bottom saving card, naming the most pressing cause.
+ * Settings › Data keeps the full details from `SavingDetails`.
+ */
+export function savingCardCopy(state: JournalState): SavingCardCopy | null {
+  if (state.hydrationError === 'unreadable')
+    return {
+      icon: 'alert',
+      message: 'Your entries didn’t load. Close and reopen JustGO.',
+      action: 'help',
+    };
+  const warning = state.warning;
+  if (warning?.visible) {
+    if (warning.storageFull)
+      return {
+        icon: 'storage',
+        message: 'Your phone is full. Free up space so JustGO can save.',
+      };
+    if (!warning.online)
+      return {
+        icon: 'offline',
+        message: 'You’re offline. We’ll save when you’re back.',
+      };
+    return { icon: 'alert', message: 'Couldn’t save just now.' };
+  }
+  const operations = actionableOperations(state);
+  if (operations.some((operation) => operation.state === 'auth'))
+    return {
+      icon: 'account',
+      message: 'Sign in again to keep saving.',
+      action: 'sign-in',
+    };
+  const [first] = operations;
+  if (!first) return null;
+  const message =
+    operations.length > 1
+      ? 'Some entries didn’t upload. They’re still on your phone.'
+      : first.kind === 'patch'
+        ? 'A reflection didn’t upload. It’s still on your phone.'
+        : 'An entry didn’t upload. It’s still on your phone.';
+  return { icon: 'alert', message, action: 'help' };
+}
