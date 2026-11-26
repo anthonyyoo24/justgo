@@ -24,7 +24,7 @@ test('challenge-complete: a signed-in fixture completes a card, saves a reflecti
   await capture(page, 'challenge', '01-deck');
 
   await page
-    .getByRole('button', { name: "I'll do it, accept challenge", exact: true })
+    .getByRole('button', { name: 'Double tap to accept', exact: true })
     .click();
   await expect(
     page.getByRole('button', { name: 'Completed', exact: true }),
@@ -47,7 +47,7 @@ test('challenge-complete: a signed-in fixture completes a card, saves a reflecti
     .click();
   await expect(
     page.getByRole('button', {
-      name: "I'll do it, accept challenge",
+      name: 'Double tap to accept',
       exact: true,
     }),
   ).toBeVisible();
