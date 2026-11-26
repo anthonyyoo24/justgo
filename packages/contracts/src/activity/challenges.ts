@@ -27,7 +27,6 @@ export const challengeCardSchema = z
     position: z.number().int().nonnegative(),
     text: z.string().min(1),
     subtext: z.string().nullable(),
-    durationSeconds: z.number().int().positive(),
   })
   .strict();
 export type ChallengeCard = z.infer<typeof challengeCardSchema>;

@@ -104,10 +104,7 @@ describe('canonical catalog and final route cutover', () => {
         [...selected.map((card) => card.position)].sort((a, b) => a - b),
       );
       for (const card of selected) {
-        expect(card).toMatchObject({
-          levelId: 'level-1',
-          durationSeconds: 300,
-        });
+        expect(card).toMatchObject({ levelId: 'level-1' });
         expect(card).not.toHaveProperty('revisionId');
       }
     }

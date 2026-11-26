@@ -24,7 +24,7 @@ export async function readOpenerCatalog(
   db: Pick<Pool, 'query'>,
 ): Promise<OpenerCatalog> {
   const { rows } = await db.query<ChallengeCard & { active: boolean }>(
-    `select v.id,c.id as "challengeId",c.level_id as "levelId",v.venue_id as venue,v.position,c.text,c.subtext,c.duration_seconds as "durationSeconds",(v.active and c.active) as active
+    `select v.id,c.id as "challengeId",c.level_id as "levelId",v.venue_id as venue,v.position,c.text,c.subtext,(v.active and c.active) as active
      from justgo.venue_cards v join justgo.challenges c on c.id=v.challenge_id
      where c.level_id='level-1' order by v.venue_id,v.position,v.id`,
   );
