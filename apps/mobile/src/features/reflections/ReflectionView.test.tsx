@@ -156,6 +156,16 @@ it.each(['light', 'dark'] as const)(
   },
 );
 
+it('labels the middle feeling The same and still saves its stored code', async () => {
+  const base = props();
+  const screen = await render(<ReflectionView {...base} />);
+  const same = screen.getByRole('radio', { name: 'The same' });
+  expect(within(same).getByText('The same')).toBeTruthy();
+  expect(screen.queryByText(/pretty much/i)).toBeNull();
+  await fireEvent.press(same);
+  expect(base.onFeelingChange).toHaveBeenCalledWith('about_the_same');
+});
+
 it('starts unselected and offers Skip until a feeling or written text is present', async () => {
   const base = props();
   const screen = await render(<ReflectionView {...base} />);
