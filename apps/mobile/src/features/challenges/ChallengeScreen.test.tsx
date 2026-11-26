@@ -2,6 +2,7 @@ import { createContext } from 'react';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { themes } from '../../theme/palettes';
 import type { ChallengeSnapshot } from './controller';
 import { attempt, card, today } from '../../../test-support/journal';
@@ -181,14 +182,14 @@ it('shows a labelled spinner until the challenge deck loads', async () => {
   const loaded = mockSnapshot;
   mockSnapshot = { ...loaded, queues: {}, loading: true };
   const screen = await render(<Flow />);
-  expect(screen.getByLabelText('Loading challenges')).toBeVisible();
-  expect(screen.queryByText('Finding your challenges…')).toBeNull();
-  expect(screen.queryByText('Your challenges couldn’t load.')).toBeNull();
+  expect(screen.getByLabelText('Loading openers')).toBeVisible();
+  expect(screen.queryByText('Finding your openers…')).toBeNull();
+  expect(screen.queryByText('Your openers couldn’t load.')).toBeNull();
   expect(screen.queryByTestId('mock-deck')).toBeNull();
 
   mockSnapshot = loaded;
   await screen.rerender(<Flow />);
-  expect(screen.queryByLabelText('Loading challenges')).toBeNull();
+  expect(screen.queryByLabelText('Loading openers')).toBeNull();
   expect(screen.getByTestId('mock-deck')).toBeVisible();
 });
 
@@ -196,19 +197,19 @@ it('keeps the existing deck visible during a catalog refresh', async () => {
   mockSnapshot = { ...mockSnapshot, loading: true };
   const screen = await render(<Flow />);
   expect(screen.getByTestId('mock-deck')).toBeVisible();
-  expect(screen.queryByLabelText('Loading challenges')).toBeNull();
+  expect(screen.queryByLabelText('Loading openers')).toBeNull();
 });
 
 it('replaces the spinner with catalog recovery after a failed load', async () => {
   mockSnapshot = { ...mockSnapshot, queues: {}, loading: true };
   const screen = await render(<Flow />);
-  expect(screen.getByLabelText('Loading challenges')).toBeVisible();
+  expect(screen.getByLabelText('Loading openers')).toBeVisible();
 
   mockSnapshot = { ...mockSnapshot, loading: false, error: 'Download failed' };
   await screen.rerender(<Flow />);
-  expect(screen.queryByLabelText('Loading challenges')).toBeNull();
+  expect(screen.queryByLabelText('Loading openers')).toBeNull();
   expect(screen.getByRole('alert')).toHaveTextContent('Download failed');
-  expect(screen.queryByText('Your challenges couldn’t load.')).toBeNull();
+  expect(screen.queryByText('Your openers couldn’t load.')).toBeNull();
   await fireEvent.press(
     screen.getByRole('button', { name: 'Refresh challenges' }),
   );
@@ -455,6 +456,21 @@ it('keeps navigation mounted behind an opaque full-screen active view and refuse
   expect(mockDeckState).toHaveBeenLastCalledWith(
     expect.objectContaining({ covered: false }),
   );
+});
+it('keeps the deck clear of the floating tab bar but not the full-screen active view', async () => {
+  const screen = await render(
+    <BottomTabBarHeightContext.Provider value={94}>
+      <Flow />
+    </BottomTabBarHeightContext.Provider>,
+  );
+  expect(screen.getByTestId('challenge-screen-content')).toHaveStyle({
+    paddingBottom: 94,
+  });
+  await accept(screen);
+  const modal = screen.container.queryAll((node) => node.type === 'Modal')[0]!;
+  expect(within(modal).getByTestId('challenge-screen-content')).toHaveStyle({
+    paddingBottom: 0,
+  });
 });
 it('updates the active surface when the root safe area changes without restarting the challenge', async () => {
   const screen = await render(

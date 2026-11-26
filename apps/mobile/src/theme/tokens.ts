@@ -21,7 +21,7 @@ export const colors = {
 export const fontFamilies = {
   display: Platform.select({
     ios: 'Baskerville',
-    web: 'Baskerville, Georgia, serif',
+    web: '"Libre Baskerville", Baskerville, Georgia, serif',
     default: 'serif',
   }),
   regular: 'Inter_400Regular',

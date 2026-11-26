@@ -98,6 +98,76 @@ it('keeps typing and dirty-close state inside the editor without rendering its s
   await screen.unmount();
 });
 
+it('keeps editing on a tap outside the leave dialog, and not while it saves', async () => {
+  const leave = jest.fn();
+  function Fixture() {
+    const flow = useDayReflection(repository);
+    return (
+      <>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open"
+          onPress={() => flow.edit(attempt())}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reveal"
+          onPress={flow.onEditorOpened}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Leave"
+          onPress={() => flow.beforeClose(leave)}
+        />
+        {flow.editor}
+      </>
+    );
+  }
+  const screen = await render(<Fixture />);
+  const tapOutside = () =>
+    fireEvent(
+      screen.getByTestId('leave-reflection-scrim', {
+        includeHiddenElements: true,
+      }),
+      'responderRelease',
+    );
+  await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
+  await fireEvent.changeText(
+    screen.getByLabelText('Edit reflection. Your day reflection'),
+    'Unsent draft',
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Leave' }));
+  expect(screen.getByText('Leave your reflection?')).toBeTruthy();
+  // A tap outside does what Keep editing does.
+  await tapOutside();
+  expect(screen.queryByText('Leave your reflection?')).toBeNull();
+  expect(
+    screen.getByLabelText('Edit reflection. Your day reflection').props.value,
+  ).toBe('Unsent draft');
+  expect(leave).not.toHaveBeenCalled();
+  // While the save runs, a tap outside leaves the dialog alone.
+  await fireEvent.press(screen.getByRole('button', { name: 'Leave' }));
+  const save = deferred<void>();
+  const submit = repository.submitReflection.bind(repository);
+  jest
+    .spyOn(repository, 'submitReflection')
+    .mockImplementationOnce(async (...args) => {
+      await save.promise;
+      return submit(...args);
+    });
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Save Reflection' }),
+  );
+  await waitFor(() =>
+    expect(repository.submitReflection).toHaveBeenCalledTimes(1),
+  );
+  await tapOutside();
+  expect(screen.getByText('Leave your reflection?')).toBeTruthy();
+  await act(async () => save.resolve());
+  await screen.unmount();
+});
+
 it.each(['android', 'web'] as const)(
   'retains the native placeholder on %s without a duplicate visible hint',
   async (platform) => {
@@ -411,4 +481,34 @@ it('bounds long writing to leave room for measured actions and errors as the vie
   ).toBeTruthy();
   await screen.unmount();
   controller.dispose();
+});
+
+it('marks focus with the edit box ring alone, with no browser outline on the field, as boards D2E and D2EC do', async () => {
+  function Fixture() {
+    const flow = useDayReflection(repository);
+    return (
+      <>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open"
+          onPress={() => flow.edit(attempt())}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reveal"
+          onPress={flow.onEditorOpened}
+        />
+        {flow.editor}
+      </>
+    );
+  }
+  const screen = await render(<Fixture />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
+  const field = screen.getByLabelText('Edit reflection. Your day reflection');
+  expect(StyleSheet.flatten(field.props.style)).toMatchObject({
+    outlineStyle: 'solid',
+    outlineWidth: 0,
+    fontSize: 14,
+  });
 });

@@ -163,8 +163,8 @@ function ExportSession({
         accessibilityHint={
           accountId && repository
             ? localAccountSnapshot
-              ? 'Save this phone’s challenge history, journal and preferences. Sign in to include the latest cloud data.'
-              : 'Save your complete challenge history, journal and preferences in a restorable ZIP'
+              ? 'Save this phone’s opener history, journal and preferences. Sign in to include the latest cloud data.'
+              : 'Save your complete opener history, journal and preferences in a restorable ZIP'
             : 'Continue on this phone before exporting your saved data'
         }
         accessibilityState={{

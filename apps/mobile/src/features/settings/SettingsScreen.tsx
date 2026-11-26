@@ -10,7 +10,7 @@ import {
 
 export function SettingsScreen() {
   return (
-    <SettingsPage title="Settings">
+    <SettingsPage title="Settings" titleHidden>
       <SettingsGroup title="Preferences">
         <SettingsAppearanceRow />
         <SettingsHapticsRow />
