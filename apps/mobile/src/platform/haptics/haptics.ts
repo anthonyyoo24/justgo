@@ -5,7 +5,8 @@ export const hapticsPreferenceKey = 'justgo:haptics:v1';
 /**
  * The app's touch vocabulary. `accept` commits to a challenge, `decline`
  * acknowledges a skip or a give-up, `selection` ticks a changed choice or a
- * crossed threshold, and `completed` celebrates a finished challenge.
+ * crossed threshold, `tick` is the lightest touch for paging through months,
+ * and `completed` celebrates a finished challenge.
  * `success` and `error` report how a save, import, export or sign-in
  * ended, `warning` marks the final button of a destructive step, and
  * `milestone` celebrates a streak of 7, 30 or 100 days.
@@ -18,6 +19,7 @@ export type HapticFeedback =
   | 'milestone'
   | 'selection'
   | 'success'
+  | 'tick'
   | 'warning';
 export type HapticAdapter = {
   isAvailable: () => boolean;
