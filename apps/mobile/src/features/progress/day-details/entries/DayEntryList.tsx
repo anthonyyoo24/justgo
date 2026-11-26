@@ -40,6 +40,7 @@ export function DayEntryList({
   onScrollOffsetChange,
   onContentLayout,
   onScrollBeginDrag,
+  followsExpansion = true,
   bottomInset = 0,
   trailingRoom = 0,
 }: {
@@ -52,6 +53,8 @@ export function DayEntryList({
   onScrollOffsetChange?: (y: number) => void;
   onContentLayout?: (height: number, complete: boolean) => void;
   onScrollBeginDrag?: () => void;
+  /** Whether an opening row pulls the list along. Off while another reveal owns scrolling. */
+  followsExpansion?: boolean;
   /** The keyboard's cover over the list's bottom, as scrollable room. */
   bottomInset?: number;
   /** Extra scrollable room past the last row that the keyboard doesn't cover. */
@@ -74,8 +77,10 @@ export function DayEntryList({
   const rowLayouts = useRef(new Map<string, { y: number; height: number }>());
   const expansion = useRef<Expansion | null>(null);
   const reportOffset = useRef(onScrollOffsetChange);
+  const follows = useRef(followsExpansion);
   useLayoutEffect(() => {
     reportOffset.current = onScrollOffsetChange;
+    follows.current = followsExpansion;
   });
   // Scroll only as far as the content has grown so far, so the expanding
   // row's bottom stays pinned to the viewport edge while it opens. With
@@ -92,8 +97,9 @@ export function DayEntryList({
     } = geometry.current;
     // Under a keyboard the viewport edge is hidden. The reflection editor's
     // own reveal then owns scrolling, and a jump here would cut its
-    // animation short at a covered position.
-    if (!row || viewport <= 0 || cover > 0) {
+    // animation short at a covered position. An opening editor's reveal owns
+    // it before the keyboard arrives too, so the list makes one move.
+    if (!row || viewport <= 0 || cover > 0 || !follows.current) {
       expansion.current = null;
       return;
     }

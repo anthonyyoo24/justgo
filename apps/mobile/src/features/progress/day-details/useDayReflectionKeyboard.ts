@@ -18,8 +18,8 @@ import {
 
 export const DayReflectionViewport = createContext(0);
 const edgeGap = 12;
-// The actions end well clear of the keyboard's top edge, not just touching it.
-export const reflectionActionsGap = 64;
+// Anthony asked for the actions just above the keyboard with a little space.
+export const reflectionActionsGap = 16;
 // iOS lifts the day sheet itself, so the keyboard's place is known up front.
 const liftsSheet = Platform.OS === 'ios';
 
@@ -50,6 +50,10 @@ export function useDayReflectionKeyboard(
   });
   /** The part of the list's viewport the keyboard will cover once it settles. */
   const coveredBottomRef = useRef(0);
+  /** Predicts that cover from the keyboard's height, before the sheet moves. */
+  const predictCoverRef = useRef<((keyboardInset: number) => number) | null>(
+    null,
+  );
   const cancelReveal = useCallback(() => {
     pending.current = false;
     settle.current = false;
@@ -208,6 +212,11 @@ export function useDayReflectionKeyboard(
           ? frame
           : { inset, duration },
       );
+      // The sheet only starts rising after the next render. Without the
+      // predicted cover, this event's reveal measured the old cover, found
+      // nothing to do and left the scroll until the keyboard had settled.
+      const predict = predictCoverRef.current;
+      if (shown && predict) coveredBottomRef.current = predict(inset);
     };
     const willShow = Keyboard.addListener('keyboardWillShow', (event) => {
       setKeyboardVisible(true);
@@ -255,6 +264,7 @@ export function useDayReflectionKeyboard(
     keyboardInset: keyboardFrame.inset,
     keyboardDuration: keyboardFrame.duration,
     coveredBottomRef,
+    predictCoverRef,
     revealEditor,
     settleEditor,
     cancelReveal,

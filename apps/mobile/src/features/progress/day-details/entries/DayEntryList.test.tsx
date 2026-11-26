@@ -200,11 +200,12 @@ describe('scrolling an opening row into view', () => {
     const attach = (scroll: ScrollViewInstance | null) => {
       if (scroll) jest.spyOn(scroll, 'scrollTo').mockImplementation(scrollTo);
     };
-    const list = (open: string | null, bottomInset = 0) => (
+    const list = (open: string | null, bottomInset = 0, follows = true) => (
       <DayEntryList
         entries={entries(4)}
         scrollRef={attach}
         bottomInset={bottomInset}
+        followsExpansion={follows}
         onScrollOffsetChange={onScrollOffsetChange}
         renderEntry={({ item }) => (
           <View testID={`row-${item.attemptId}`}>
@@ -240,8 +241,13 @@ describe('scrolling an opening row into view', () => {
         layoutMeasurement: { height: 300 },
       },
     });
-    const open = async (id: string, height: number, bottomInset = 0) => {
-      await screen.rerender(list(id, bottomInset));
+    const open = async (
+      id: string,
+      height: number,
+      bottomInset = 0,
+      follows = true,
+    ) => {
+      await screen.rerender(list(id, bottomInset, follows));
       await fireEvent(screen.getByTestId('entry-details-content'), 'layout', {
         nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
       });
@@ -285,6 +291,16 @@ describe('scrolling an opening row into view', () => {
     await open('entry-3', 120, 300);
     await grow(520);
     expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  // The opening editor's own reveal scrolls with the keyboard in one move, so
+  // jumps here before the keyboard arrives would make a staggered start.
+  it('leaves scrolling to the reflection reveal while an editor opens', async () => {
+    const { scrollTo, open, grow } = await setup(false);
+    await open('entry-3', 120, 0, false);
+    await grow(460);
+    await grow(520);
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('opens with one jump when motion is reduced', async () => {

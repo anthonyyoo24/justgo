@@ -27,6 +27,7 @@ import { useReduceMotion } from '../../../platform/motion/motion';
 import {
   SafeAreaView,
   SafeAreaInsetsContext,
+  initialWindowMetrics,
 } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { SheetMaterial } from '../../../components/sheets/SheetMaterial';
@@ -169,7 +170,12 @@ export function DaySheet({
   }, [onClose]);
   const reduceMotion = useReduceMotion();
   const { colors } = useTheme();
-  const insets = useContext(SafeAreaInsetsContext);
+  const contextInsets = useContext(SafeAreaInsetsContext);
+  // Expo Router's native tabs give each tab its own safe-area provider, whose
+  // bottom inset counts the tab bar. This Modal covers the tab bar, so on iOS
+  // the sheet reads the window's own insets, which the portrait-only app
+  // keeps. The tab's 83pt left a 49pt band under the last entry.
+  const insets = (liftsPanel && initialWindowMetrics?.insets) || contextInsets;
   const keyboard = useDayReflectionKeyboard(editingId, reduceMotion);
   const { editorRef, revealEditor, settleEditor } = keyboard;
   const visibleEditor = useMemo(
@@ -214,10 +220,13 @@ export function DaySheet({
     reduceMotion,
   });
   const { onContentLayout, onFirstRowHeightChange } = drag;
-  const { coveredBottomRef } = keyboard;
+  const { coveredBottomRef, predictCoverRef } = keyboard;
   useLayoutEffect(() => {
     coveredBottomRef.current = drag.listInset;
   }, [coveredBottomRef, drag.listInset]);
+  useLayoutEffect(() => {
+    predictCoverRef.current = drag.coverFor;
+  }, [predictCoverRef, drag.coverFor]);
   const panelOffset = useMemo(
     () => Animated.add(sheetOffset, drag.lift),
     [sheetOffset, drag.lift],
@@ -474,6 +483,9 @@ export function DaySheet({
                       onViewportLayout={keyboard.onViewportLayout}
                       onScrollOffsetChange={keyboard.onScrollOffsetChange}
                       onContentLayout={onContentLayout}
+                      // The reflection reveal scrolls an opening editor into
+                      // view in one animated move with the keyboard.
+                      followsExpansion={!editingId}
                       bottomInset={drag.listInset}
                       // Room past the last entry, so its actions can still
                       // end clear of the keyboard's top edge.

@@ -9,6 +9,7 @@ async function setup() {
     height: new Animated.Value(400),
     lift: new Animated.Value(0),
     listInset: 0,
+    coverFor: () => 0,
     expanded: false,
     canExpand: true,
     panHandlers: PanResponder.create({}).panHandlers,

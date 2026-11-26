@@ -97,12 +97,12 @@ it.each([
     bounds.editorY = y as number;
     await act(() => listeners.get('keyboardDidShow')!());
     await flushFrame();
-    // The actions end 64 above the keyboard.
-    const expectedY = bounds.editorY + bounds.editorHeight + 64 - 200;
+    // The actions end 16 above the keyboard.
+    const expectedY = bounds.editorY + bounds.editorHeight + 16 - 200;
     expect(scrollTo).toHaveBeenLastCalledWith({ y: expectedY, animated: true });
     const movedTop = 180 + bounds.editorY - expectedY;
     expect(movedTop).toBeGreaterThanOrEqual(180 + 12);
-    expect(movedTop + bounds.editorHeight).toBe(180 + 200 - 64);
+    expect(movedTop + bounds.editorHeight).toBe(180 + 200 - 16);
     expect(result.current.keyboardVisible).toBe(true);
   },
 );
@@ -114,16 +114,16 @@ it('retries fresh geometry when the keyboard and viewport settle in either order
   result.current.coveredBottomRef.current = 180;
   await act(() => listeners.get('keyboardDidShow')!());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 976, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 928, animated: false });
   bounds.listHeight = 200;
   result.current.coveredBottomRef.current = 0;
   await act(() => result.current.onViewportLayout(layout(200)));
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1096, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1048, animated: false });
   scrollTo.mockClear();
   await act(() => listeners.get('keyboardDidChangeFrame')!());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1096, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1048, animated: false });
   expect(result.current.viewportHeight).toBe(200);
 });
 
@@ -139,7 +139,7 @@ it('keeps visible forms still and permits manual scrolling, then reveals on refo
   // Focusing an input while the keyboard is already present has no show event.
   await act(() => result.current.revealEditor());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 896, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 848, animated: false });
 });
 
 it('brings a form above the viewport down and clamps offsets at zero', async () => {
@@ -226,7 +226,7 @@ it('resets the old day offset when a new list mounts at the top', async () => {
   bounds.editorY = 220;
   await act(() => result.current.revealEditor());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 196, animated: false });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 148, animated: false });
 });
 
 it('supports browser keyboard adapters without native metrics or visibility APIs', async () => {
@@ -260,7 +260,7 @@ it('supports browser keyboard adapters without native metrics or visibility APIs
     } as unknown as ViewInstance;
     await act(() => hook.result.current.revealEditor());
     await flushFrame();
-    expect(scrollTo).toHaveBeenCalledWith({ y: 196, animated: false });
+    expect(scrollTo).toHaveBeenCalledWith({ y: 148, animated: false });
     expect(hook.result.current.keyboardVisible).toBe(false);
     await hook.unmount();
   } finally {
@@ -284,7 +284,7 @@ it('coalesces focus, viewport and keyboard notifications into one post-layout me
   await flushFrame();
   expect(measureEditor).toHaveBeenCalledTimes(1);
   expect(scrollTo).toHaveBeenCalledTimes(1);
-  expect(scrollTo).toHaveBeenCalledWith({ y: 1096, animated: false });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 1048, animated: false });
 });
 
 it('does not discard a pending reveal for an unchanged scroll-end offset', async () => {
@@ -299,7 +299,7 @@ it('does not discard a pending reveal for an unchanged scroll-end offset', async
   await act(() => result.current.onScrollOffsetChange(900));
   expect(frames.size).toBe(0);
   await act(() => finish!(0, 1120, 340, 112));
-  expect(scrollTo).toHaveBeenCalledWith({ y: 1096, animated: false });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 1048, animated: false });
 });
 
 it('retries pending geometry after automatic focus scrolling without starting a scroll loop', async () => {
@@ -324,9 +324,9 @@ it('retries pending geometry after automatic focus scrolling without starting a 
   expect(finishes).toHaveLength(2);
   await act(() => finishes[1]!(0, 1120, 340, 112));
   expect(scrollTo).toHaveBeenCalledTimes(1);
-  expect(scrollTo).toHaveBeenCalledWith({ y: 1096, animated: false });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 1048, animated: false });
   await act(() => {
-    result.current.onScrollOffsetChange(1096);
+    result.current.onScrollOffsetChange(1048);
     result.current.onScrollOffsetChange(1000);
   });
   expect(frames.size).toBe(0);
@@ -347,7 +347,7 @@ it('relinquishes a queued reveal for explicit user scrolling and can reveal agai
   expect(scrollTo).not.toHaveBeenCalled();
   await act(() => result.current.revealEditor());
   await flushFrame();
-  expect(scrollTo).toHaveBeenCalledWith({ y: 1096, animated: false });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 1048, animated: false });
 });
 
 it('reveals from content positions when scroll events trail programmatic scrolls', async () => {
@@ -359,7 +359,7 @@ it('reveals from content positions when scroll events trail programmatic scrolls
   bounds.editorY = 1120;
   await act(() => result.current.revealEditor());
   await flushFrame();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1096, animated: true });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1048, animated: true });
   // Scroll events from that animation, and the sheet still growing, ask
   // again. The list is already on its way, so the animation is not restarted.
   await act(() => result.current.onScrollOffsetChange(1000));
@@ -371,7 +371,7 @@ it('reveals from content positions when scroll events trail programmatic scrolls
   await act(() => listeners.get('keyboardDidShow')!());
   await flushFrame();
   expect(scrollTo).toHaveBeenCalledTimes(2);
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1096, animated: true });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1048, animated: true });
 });
 
 it('sends a settled position even when the form already looks visible', async () => {
@@ -429,4 +429,34 @@ it('hands the sheet the iOS keyboard frame and timing as the keyboard starts to 
   expect(result.current.keyboardVisible).toBe(false);
   expect(result.current.keyboardInset).toBe(0);
   expect(result.current.keyboardDuration).toBe(250);
+});
+
+// The sheet starts rising only after the next render, so the reveal that the
+// show starts reads the cover the sheet predicts for this keyboard. With the
+// old cover of 0 it moved too little and left a second scroll for later.
+it('reveals with the cover the sheet predicts as the iOS keyboard starts to show', async () => {
+  const { result, listeners, scrollTo } = await setup();
+  const predict = jest.fn<number, [number]>(() => 50);
+  result.current.predictCoverRef.current = predict;
+  const window = Dimensions.get('window').height;
+  const show = listeners.get('keyboardWillShow') as unknown as (
+    event: KeyboardEvent,
+  ) => void;
+  await act(() =>
+    show({
+      duration: 250,
+      easing: 'keyboard',
+      endCoordinates: {
+        screenX: 0,
+        screenY: window - 336,
+        width: 390,
+        height: 336,
+      },
+    } as unknown as KeyboardEvent),
+  );
+  expect(predict).toHaveBeenCalledWith(336);
+  expect(result.current.coveredBottomRef.current).toBe(50);
+  await flushFrame();
+  // 1120 + 112 + 16 - (200 - 50): the actions end 16 above the covered part.
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1098, animated: true });
 });

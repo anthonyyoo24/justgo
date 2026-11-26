@@ -41,6 +41,26 @@ type Options = {
 // keyboard arrive together.
 export const keyboardEasing = Easing.bezier(0.38, 0.7, 0.125, 1);
 
+/**
+ * Over the keyboard the sheet reaches its expanded top by lifting, a native
+ * motion, and grows only where lifting alone falls short. A height change
+ * runs on the JS thread and stepped or snapped there. The keyboard covers
+ * whatever of the list's bottom the lift leaves under it.
+ */
+function keyboardRest(
+  resting: number,
+  inset: number,
+  keyboardVisible: boolean,
+  limits: SheetHeights,
+  bottomInset: number,
+) {
+  const target = keyboardVisible
+    ? Math.max(resting, Math.min(limits.expanded, limits.maximum - inset))
+    : resting;
+  const raise = Math.min(inset, Math.max(0, limits.maximum - target));
+  return { target, raise, cover: Math.max(0, inset - raise - bottomInset) };
+}
+
 /** Bounded handle resizing; closing remains exclusively with the sheet owner. */
 export function useDaySheetDrag(options: Options) {
   const { windowHeight, topInset, bottomInset, fallbackHeight, hasMore } =
@@ -107,16 +127,15 @@ export function useDaySheetDrag(options: Options) {
       preferred.current = preference;
       height.stopAnimation();
       const resting = daySheetRelease(preference ?? limits.compact, 0, limits);
-      const inset = latest.keyboardInset ?? 0;
-      // Over the keyboard the sheet reaches its expanded top by lifting, a
-      // native motion, and grows only where lifting alone falls short. A
-      // height change runs on the JS thread and stepped or snapped there.
-      const target = latest.keyboardVisible
-        ? Math.max(resting, Math.min(limits.expanded, limits.maximum - inset))
-        : resting;
-      const raise = Math.min(inset, Math.max(0, limits.maximum - target));
+      const { target, raise, cover } = keyboardRest(
+        resting,
+        latest.keyboardInset ?? 0,
+        latest.keyboardVisible,
+        limits,
+        latest.bottomInset,
+      );
       setRestingHeight(target);
-      setListInset(Math.max(0, inset - raise - latest.bottomInset));
+      setListInset(cover);
       // A remeasure during the keyboard's motion retargets it instead of
       // snapping the sheet to its end.
       const now = Date.now();
@@ -160,6 +179,36 @@ export function useDaySheetDrag(options: Options) {
     },
     [height, lift],
   );
+  const shownHeight = useRef(bounds.compact);
+  useEffect(() => {
+    const listener = height.addListener(({ value }) => {
+      shownHeight.current = value;
+    });
+    return () => height.removeListener(listener);
+  }, [height]);
+  /**
+   * How much of the list's bottom, as measured now, a keyboard reaching this
+   * far up will cover once the sheet settles over it. The keyboard's first
+   * event tells its final place before the sheet has moved, so a reveal can
+   * scroll together with the lift instead of after it.
+   */
+  const coverFor = useCallback((inset: number) => {
+    const { options: latest, bounds: limits } = current.current;
+    const resting = daySheetRelease(
+      preferred.current ?? limits.compact,
+      0,
+      limits,
+    );
+    const { target, cover } = keyboardRest(
+      resting,
+      inset,
+      inset > 0,
+      limits,
+      latest.bottomInset,
+    );
+    // A sheet that grows over the keyboard shows that much more of the list.
+    return cover - (target - shownHeight.current);
+  }, []);
   const keyboard = useRef({
     visible: options.keyboardVisible,
     inset: options.keyboardInset ?? 0,
@@ -349,6 +398,7 @@ export function useDaySheetDrag(options: Options) {
     height,
     lift,
     listInset,
+    coverFor,
     expanded: restingHeight >= bounds.expanded - 1,
     canExpand: bounds.expanded - bounds.minimum > 1,
     attachHandle,

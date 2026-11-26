@@ -7,17 +7,31 @@ import {
   TextInput,
   type KeyboardEvent,
 } from 'react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import {
+  SafeAreaInsetsContext,
+  type Metrics,
+} from 'react-native-safe-area-context';
 import * as calendar from '../calendar-dates';
 import type { ProgressEntry } from '../types';
 import { DaySheet } from './DaySheet';
 
+let mockWindowMetrics: Metrics | null = null;
+// A getter, so each test sets the window metrics. Object spread would read
+// the value once.
+jest.mock('react-native-safe-area-context', () =>
+  Object.defineProperty(
+    { ...jest.requireActual<object>('react-native-safe-area-context') },
+    'initialWindowMetrics',
+    { get: () => mockWindowMetrics },
+  ),
+);
 let mockReduceMotion = true;
 jest.mock('../../../platform/motion/motion', () => ({
   useReduceMotion: () => mockReduceMotion,
 }));
 beforeEach(() => {
   mockReduceMotion = true;
+  mockWindowMetrics = null;
 });
 jest.mock('./entries/useEntryMotion', () =>
   jest.requireActual('./entries/useEntryMotion.ts'),
@@ -157,7 +171,7 @@ it('expands above the keyboard while keeping the header below the top safe area'
     // The last entry gets room to scroll its actions clear of the keyboard.
     expect(
       screen.getByTestId('day-sheet-entry-list').props.contentInset.bottom,
-    ).toBeGreaterThanOrEqual(64);
+    ).toBeGreaterThanOrEqual(16);
     // A skirt in the sheet's fill hangs below it, so no lift can show a gap.
     const skirt = StyleSheet.flatten(
       screen.getByTestId('day-sheet-skirt', { includeHiddenElements: true })
@@ -169,6 +183,37 @@ it('expands above the keyboard while keeping the header below the top safe area'
   } finally {
     spy.mockRestore();
   }
+});
+
+// Native tabs give each tab its own safe-area provider, whose bottom inset
+// counts the tab bar. The sheet covers the tab bar, so it keeps the window's
+// own inset. The tab's 83 left a 49-point band under the last entry.
+it('pads the iOS sheet by the window inset, not the tab bar inset', async () => {
+  mockWindowMetrics = {
+    insets: { top: 59, bottom: 34, left: 0, right: 0 },
+    frame: { x: 0, y: 0, width: 390, height: 844 },
+  };
+  const screen = await render(
+    <SafeAreaInsetsContext.Provider
+      value={{ top: 59, bottom: 83, left: 0, right: 0 }}
+    >
+      <DaySheet
+        date="2026-10-10"
+        loading={false}
+        error={false}
+        loadMoreError={false}
+        hasMore={false}
+        loadingMore={false}
+        fetching={false}
+        onClose={() => {}}
+      />
+    </SafeAreaInsetsContext.Provider>,
+  );
+  expect(
+    StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style)
+      .paddingBottom,
+  ).toBe(34);
+  await screen.unmount();
 });
 
 it('bounds initial mounting for 41 attempts and updates only the selected row with current callbacks', async () => {
