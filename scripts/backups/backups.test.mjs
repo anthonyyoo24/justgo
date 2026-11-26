@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID as randomUUIDv4 } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,6 +24,9 @@ import { checkIn } from './monitor.mjs';
 import {
   captureLedger,
   ledgerTables,
+  ledgerTablesThrough,
+  oldestBackupPrefix,
+  reviewedMigrations,
   verifyMigrationRegistry,
 } from './snapshot.mjs';
 import { validateRecovery } from './recovery.mjs';
@@ -398,18 +401,34 @@ test('monitor emits fixed classification only and observes delivery failure', as
       /configuration/,
     );
 });
+const migrations = new URL('../../apps/api/drizzle/', import.meta.url).pathname;
+const journal = reviewedMigrations(migrations);
+const latestTag = journal.at(-1).tag;
+const hostedTag = '0026_challenge_additions';
+const historyRows = (entries) =>
+  entries.map(({ hash, created_at }) => ({ hash, created_at }));
+const prefixDigest = (tag) =>
+  digest(
+    JSON.stringify(
+      historyRows(
+        journal.slice(0, journal.findIndex((e) => e.tag === tag) + 1),
+      ),
+    ),
+  );
+const recordingClient = (statements) => ({
+  query: async (sql) => {
+    statements.push(sql);
+    return { rows: [] };
+  },
+});
 test('ledger covers independent app and Auth state but never reads private writing', async () => {
   const statements = [];
-  const encoded = await captureLedger(
-    {
-      query: async (sql) => {
-        statements.push(sql);
-        return { rows: [] };
-      },
-    },
-    { capturedAt: '2026-10-28T00:00:00.000Z' },
-  );
+  const encoded = await captureLedger(recordingClient(statements), {
+    capturedAt: '2026-10-28T00:00:00.000Z',
+    migrationTag: latestTag,
+  });
   const ledger = JSON.parse(encoded);
+  assert.equal(ledger.migrationTag, latestTag);
   assert.deepEqual(Object.keys(ledger.tables), [
     ...Object.keys(ledgerTables),
     'auth_users',
@@ -422,14 +441,105 @@ test('ledger covers independent app and Auth state but never reads private writi
   );
   assert.match(statements.join('\n'), /data_epoch,data_deleted_at/);
 });
-test('migration count is not frozen at historical 19', async () => {
-  await assert.rejects(
-    verifyMigrationRegistry(
-      { query: async () => ({ rows: [] }) },
-      new URL('../../apps/api/drizzle/', import.meta.url).pathname,
-    ),
-    /migrations differ/,
+test('a ledger of the hosted prefix reads only the tables and columns that prefix created (#616)', async () => {
+  const statements = [];
+  const ledger = JSON.parse(
+    await captureLedger(recordingClient(statements), {
+      capturedAt: '2026-11-26T00:00:00.000Z',
+      migrationTag: hostedTag,
+    }),
   );
+  assert.equal(ledger.migrationTag, hostedTag);
+  assert.deepEqual(Object.keys(ledger.tables), [
+    ...Object.keys(ledgerTables).filter(
+      (name) => name !== 'app_store_subscriptions',
+    ),
+    'auth_users',
+    'auth_sessions',
+    'auth_refresh_tokens',
+  ]);
+  assert.doesNotMatch(statements.join('\n'), /app_store_subscriptions|guest/);
+  assert.ok(
+    statements.includes(
+      'select auth_user_id,user_id from justgo.managed_auth_accounts',
+    ),
+  );
+  await assert.rejects(
+    captureLedger(recordingClient([]), {
+      capturedAt: '2026-11-26T00:00:00.000Z',
+    }),
+    /migration prefix/,
+  );
+});
+test('each migration prefix replays exactly the ledger columns it created', () => {
+  assert.deepEqual(ledgerTablesThrough(latestTag), { ...ledgerTables });
+  const hosted = ledgerTablesThrough(hostedTag);
+  assert.equal(Object.hasOwn(hosted, 'app_store_subscriptions'), false);
+  assert.equal(hosted.managed_auth_accounts, 'auth_user_id,user_id');
+  assert.equal(hosted.users, ledgerTables.users);
+  const answerOrder = ledgerTablesThrough('0029_billing_answer_order');
+  assert.equal(
+    answerOrder.app_store_subscriptions,
+    'original_transaction_id,user_id,product_id,environment,expires_at,revoked_at,latest_transaction_id,app_account_token,signed_at',
+  );
+  assert.equal(answerOrder.managed_auth_accounts, 'auth_user_id,user_id');
+  assert.throws(() => ledgerTablesThrough('9999_unknown'), /migration prefix/);
+});
+const registry = (rows) =>
+  verifyMigrationRegistry({ query: async () => ({ rows }) }, migrations);
+test('a source at a strict prefix of the reviewed journal is accepted and named (#616)', async () => {
+  const oldest = journal.findIndex((entry) => entry.tag === oldestBackupPrefix);
+  assert.ok(
+    oldest >= 0 && oldest <= journal.findIndex((e) => e.tag === hostedTag),
+  );
+  for (const count of [oldest + 1, 27, journal.length]) {
+    const rows = historyRows(journal.slice(0, count));
+    assert.deepEqual(await registry(rows), {
+      migrationTag: journal[count - 1].tag,
+      migrationDigest: digest(JSON.stringify(rows)),
+    });
+  }
+  assert.equal(
+    (await registry(historyRows(journal.slice(0, 27)))).migrationTag,
+    hostedTag,
+  );
+});
+test('a source history that is not a reviewed prefix is refused (#616)', async () => {
+  const rows = historyRows(journal);
+  const hosted = rows.slice(0, 27);
+  const swapped = [...hosted];
+  [swapped[20], swapped[21]] = [swapped[21], swapped[20]];
+  const refused = {
+    empty: [],
+    'older than the oldest replayable prefix': rows.slice(
+      0,
+      journal.findIndex((entry) => entry.tag === oldestBackupPrefix),
+    ),
+    'a different hash': hosted.map((row, index) =>
+      index === 10 ? { ...row, hash: 'f'.repeat(64) } : row,
+    ),
+    'a different when': hosted.map((row, index) =>
+      index === 26
+        ? { ...row, created_at: String(Number(row.created_at) + 1) }
+        : row,
+    ),
+    'a gap': [...hosted.slice(0, 5), ...rows.slice(6, 28)],
+    'a reordering': swapped,
+    'a duplicate row': [...hosted, hosted.at(-1)],
+    'an unknown row after the journal': [
+      ...rows,
+      { hash: 'e'.repeat(64), created_at: '9999999999999' },
+    ],
+    'an unknown row after the prefix': [
+      ...hosted,
+      { hash: 'e'.repeat(64), created_at: rows[27].created_at },
+    ],
+    'an extra field': hosted.map((row, index) =>
+      index === 0 ? { ...row, id: 1 } : row,
+    ),
+  };
+  for (const [name, history] of Object.entries(refused))
+    await assert.rejects(registry(history), /migrations differ/, name);
 });
 test('restore accepts only disposable loopback target and a complete writer-fenced newer ledger', () => {
   assert.equal(
@@ -451,7 +561,7 @@ test('restore accepts only disposable loopback target and a complete writer-fenc
     databaseSha256: 'a'.repeat(64),
     databaseCapturedAt: '2026-10-27T04:43:00.000Z',
     ledgerSha256: 'b'.repeat(64),
-    migrationDigest: 'c'.repeat(64),
+    migrationDigest: prefixDigest(latestTag),
     writesFencedAt: '2026-10-28T01:00:00.000Z',
     currentLedgerConfirmedAt: '2026-10-28T01:05:00.000Z',
     invalidateAllSessions: true,
@@ -462,7 +572,8 @@ test('restore accepts only disposable loopback target and a complete writer-fenc
     source: 'source/postgres',
     sourceSha: 'd'.repeat(40),
     capturedAt: '2026-10-28T01:02:00.000Z',
-    migrationDigest: 'c'.repeat(64),
+    migrationTag: latestTag,
+    migrationDigest: prefixDigest(latestTag),
     tables: Object.fromEntries(
       [
         ...Object.keys(ledgerTables),
@@ -514,6 +625,99 @@ test('restore accepts only disposable loopback target and a complete writer-fenc
       }),
     /writers closed/,
   );
+});
+test('restore replays a prefix ledger only when its migration prefix, digest and table set agree (#616)', () => {
+  const tablesThrough = (tag) =>
+    Object.fromEntries(
+      [
+        ...Object.keys(ledgerTablesThrough(tag)),
+        'auth_users',
+        'auth_sessions',
+        'auth_refresh_tokens',
+      ].map((name) => [name, []]),
+    );
+  const evidence = {
+    version: 1,
+    approvalReference: 'synthetic-recovery',
+    source: 'source/postgres',
+    databaseSha256: 'a'.repeat(64),
+    databaseCapturedAt: '2026-11-26T04:43:00.000Z',
+    ledgerSha256: 'b'.repeat(64),
+    migrationDigest: prefixDigest(hostedTag),
+    writesFencedAt: '2026-11-26T05:00:00.000Z',
+    currentLedgerConfirmedAt: '2026-11-26T05:05:00.000Z',
+    invalidateAllSessions: true,
+  };
+  const ledger = {
+    format: 'justgo-recovery-ledger',
+    version: 1,
+    source: 'source/postgres',
+    sourceSha: 'd'.repeat(40),
+    capturedAt: '2026-11-26T05:02:00.000Z',
+    migrationTag: hostedTag,
+    migrationDigest: prefixDigest(hostedTag),
+    tables: tablesThrough(hostedTag),
+  };
+  const artifacts = {
+    databaseSha256: evidence.databaseSha256,
+    ledgerSha256: evidence.ledgerSha256,
+  };
+  assert.deepEqual(validateRecovery(ledger, evidence, artifacts), evidence);
+  const managed = {
+    ...ledger,
+    tables: {
+      ...ledger.tables,
+      managed_auth_accounts: [
+        { auth_user_id: randomUUIDv4(), user_id: randomUUIDv4(), guest: false },
+      ],
+    },
+  };
+  const refused = {
+    'the full set under the hosted prefix': [
+      { ...ledger, tables: tablesThrough(latestTag) },
+      /Incomplete/,
+    ],
+    'the hosted set under the full prefix': [
+      {
+        ...ledger,
+        migrationTag: latestTag,
+        migrationDigest: prefixDigest(latestTag),
+      },
+      /Incomplete/,
+    ],
+    'a column the hosted prefix lacks': [
+      managed,
+      /Invalid recovery ledger record/,
+    ],
+    'a digest of another prefix': [
+      { ...ledger, migrationDigest: prefixDigest(latestTag) },
+      /migration prefix/,
+    ],
+    'no prefix': [{ ...ledger, migrationTag: undefined }, /migration prefix/],
+    'an unknown prefix': [
+      { ...ledger, migrationTag: '9999_unknown' },
+      /migration prefix/,
+    ],
+    'a prefix older than the oldest replayable one': [
+      {
+        ...ledger,
+        migrationTag: '0025_users_id_immutable',
+        migrationDigest: prefixDigest('0025_users_id_immutable'),
+      },
+      /migration prefix/,
+    ],
+  };
+  for (const [name, [candidate, error]] of Object.entries(refused))
+    assert.throws(
+      () =>
+        validateRecovery(
+          candidate,
+          { ...evidence, migrationDigest: candidate.migrationDigest },
+          artifacts,
+        ),
+      error,
+      name,
+    );
 });
 test('scheduled copies remain opt-in, protected, pinned, sequential and publish no artifacts', async () => {
   const workflow = await readFile(

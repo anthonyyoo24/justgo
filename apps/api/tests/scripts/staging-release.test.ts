@@ -17,6 +17,7 @@ import {
   withStagingRelease,
 } from '../../scripts/staging-release-guard.js';
 import { stagingProjectRef } from '../../../../scripts/release/staging-supabase.mjs';
+import { verifyMigrationRegistry } from '../../../../scripts/backups/snapshot.mjs';
 
 const sha = 'a'.repeat(40),
   previous = 'b'.repeat(40);
@@ -53,6 +54,7 @@ function attestation(history = applied, previousApiSha = previous) {
     historyDigest: plan.historyDigest,
     planDigest: plan.digest,
     backupSha256: 'e'.repeat(64),
+    backupMigrationDigest: plan.historyDigest,
     backupVerifiedAt: new Date(now - 60_000).toISOString(),
     restoreVerifiedAt: new Date(now - 30_000).toISOString(),
     ledgerVerifiedAt: new Date(now - 20_000).toISOString(),
@@ -231,6 +233,8 @@ describe('staging migration target and recovery fences', () => {
       { historyDigest: 'f'.repeat(64) },
       { planDigest: 'f'.repeat(64) },
       { backupSha256: 'invalid' },
+      { backupMigrationDigest: 'f'.repeat(64) },
+      { backupMigrationDigest: undefined },
       { offMacCopyVerified: false },
       { deletionEpochAuthLedgerVerified: false },
       { isolatedRestoreVerified: false },
@@ -249,6 +253,61 @@ describe('staging migration target and recovery fences', () => {
           now,
         ),
       ).toThrow();
+  });
+  it('a backup of the hosted prefix names the history the pending plan migrates from (#616)', async () => {
+    const folder = fileURLToPath(new URL('../../drizzle', import.meta.url));
+    const journal = migrationEntries({ migrationsFolder: folder });
+    const hosted = journal
+      .slice(0, 27)
+      .map(({ hash, when }) => ({ hash, created_at: when }));
+    const backup = await verifyMigrationRegistry(
+      { query: async () => ({ rows: hosted }) } as never,
+      folder,
+    );
+    expect(backup.migrationTag).toBe('0026_challenge_additions');
+    const plan = migrationPlan(journal, hosted, sha, previous);
+    expect(plan.pending.map(({ tag }) => tag)).toEqual(
+      journal.slice(27).map(({ tag }) => tag),
+    );
+    expect(backup.migrationDigest).toBe(plan.historyDigest);
+    const proof = (backupMigrationDigest: string) =>
+      JSON.stringify({
+        ...attestation(),
+        historyDigest: plan.historyDigest,
+        planDigest: plan.digest,
+        backupMigrationDigest,
+      });
+    expect(() =>
+      requireRecoveryAttestation(
+        proof(backup.migrationDigest),
+        plan,
+        sha,
+        previous,
+        now,
+      ),
+    ).not.toThrow();
+    // A backup of the whole journal is not a backup of the hosted database.
+    const full = await verifyMigrationRegistry(
+      {
+        query: async () => ({
+          rows: journal.map(({ hash, when }) => ({ hash, created_at: when })),
+        }),
+      } as never,
+      folder,
+    );
+    expect(() =>
+      requireRecoveryAttestation(
+        proof(full.migrationDigest),
+        plan,
+        sha,
+        previous,
+        now,
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        reason: 'current_deletion_safe_recovery_attestation_required',
+      }),
+    );
   });
   it('refuses a current test-data waiver for this plan and a recovery proof that names any kind', () => {
     const plan = migrationPlan(entries, applied, sha, previous);

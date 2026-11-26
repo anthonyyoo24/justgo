@@ -16,6 +16,7 @@ import { newestAnswer } from '../../src/billing/newest-answer.js';
 import {
   captureLedger,
   ledgerTables,
+  verifyMigrationRegistry,
 } from '../../../../scripts/backups/snapshot.mjs';
 import { reconcileLedger } from '../../../../scripts/backups/recovery.mjs';
 
@@ -48,6 +49,12 @@ const receipt = hex();
 const digest = hex();
 const old = "now() - interval '90 days'";
 const run = (sql: string, values: unknown[]) => client.query(sql, values);
+// The loopback database runs every migration, so this captures the full ledger.
+const capture = async () =>
+  captureLedger(client, {
+    capturedAt: new Date().toISOString(),
+    migrationTag: (await verifyMigrationRegistry(client)).migrationTag,
+  });
 const exists = async (sql: string, values: unknown[]) =>
   (
     await client.query<{ found: boolean }>(
@@ -302,9 +309,7 @@ describe('recovery ledger tombstones', () => {
   it('replays every ledger tombstone over an older database dump', async () => {
     await client.query('savepoint database_dump');
     await writeTombstones();
-    const ledger: unknown = JSON.parse(
-      await captureLedger(client, { capturedAt: new Date().toISOString() }),
-    );
+    const ledger: unknown = JSON.parse(await capture());
     await client.query('rollback to savepoint database_dump');
     expect(await holding()).toEqual(every(false));
     await reconcileLedger(client, ledger);
@@ -337,9 +342,7 @@ describe('recovery ledger tombstones', () => {
       'update justgo.app_store_subscriptions set revoked_at=$2,signed_at=$2,trial=true,auto_renew=false where original_transaction_id=$1',
       [guestPurchase, refundedAt],
     );
-    const ledger: unknown = JSON.parse(
-      await captureLedger(client, { capturedAt: new Date().toISOString() }),
-    );
+    const ledger: unknown = JSON.parse(await capture());
     await client.query('rollback to savepoint database_dump');
     await reconcileLedger(client, ledger);
     expect(await subscription()).toEqual({
@@ -382,9 +385,7 @@ describe('recovery ledger tombstones', () => {
       'update justgo.managed_auth_accounts set guest=false where auth_user_id=$1',
       [guestHolderSubject],
     );
-    const ledger: unknown = JSON.parse(
-      await captureLedger(client, { capturedAt: new Date().toISOString() }),
-    );
+    const ledger: unknown = JSON.parse(await capture());
     await client.query('rollback to savepoint database_dump');
     await reconcileLedger(client, ledger);
     expect(
@@ -408,9 +409,9 @@ describe('recovery ledger tombstones', () => {
       'update justgo.app_store_subscriptions set user_id=$2 where original_transaction_id=$1',
       [guestPurchase, live],
     );
-    const ledger = JSON.parse(
-      await captureLedger(client, { capturedAt: new Date().toISOString() }),
-    ) as { tables: Record<string, Record<string, unknown>[]> };
+    const ledger = JSON.parse(await capture()) as {
+      tables: Record<string, Record<string, unknown>[]>;
+    };
     for (const row of ledger.tables.app_store_subscriptions!)
       if (row.original_transaction_id === guestPurchase) row.user_id = deleted;
     await expect(reconcileLedger(client, ledger)).rejects.toThrow(

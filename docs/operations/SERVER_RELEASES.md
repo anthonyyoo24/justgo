@@ -383,6 +383,16 @@ cutover, because the project becomes production at the free launch and holds
 real journals from then on. The guard refuses a
 proof that names any `kind`, including `test-data-waiver`.
 
+The pre-migration backup runs from `main` against the hosted prefix. A hosted
+database lags `main` by the pending migrations, and the backup accepts a history
+that is a strict prefix of the reviewed journal
+([Cloudflare backups](CLOUDFLARE_BACKUPS.md#implemented-boundary)). Each receipt
+names the applied prefix as `migrationTag` and `migrationDigest`. That digest
+is the plan's history digest, and the attestation carries it as
+`backupMigrationDigest`. The guard refuses an attestation whose backup digest
+is not this plan's history, so a backup taken before or after another migration
+cannot back it (#616).
+
 Encrypted R2 database and ledger receipts and the isolated restore in
 [Cloudflare backups](CLOUDFLARE_BACKUPS.md) supply evidence for this attestation
 once the actual arrangement is accepted. The

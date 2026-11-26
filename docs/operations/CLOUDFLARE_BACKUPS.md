@@ -117,8 +117,14 @@ ledger copies are scheduled at **23 minutes past each hour**. Both schedules are
 fixed in UTC and do not follow daylight saving time.
 
 The runner verifies the approved policy digest, the exact database host and name,
-the TLS CA, the approved backup-role permissions and the complete registered
-migration hashes. It opens a read-only repeatable-read transaction. A nightly
+the TLS CA, the approved backup-role permissions and the source's migration
+history. That history must be the reviewed journal or a strict prefix of it from
+`0026_challenge_additions` on: the same hashes and `when` values in the same
+order, with nothing extra (#616). A different hash, an unknown row, a gap, a
+reordering or an empty history is refused. The receipt names the applied prefix
+as `migrationTag`, and `migrationDigest` is the digest of its rows, the same
+history digest the release guard prints. It opens a read-only repeatable-read
+transaction. A nightly
 `pg_dump` uses that exported snapshot and includes `justgo`, `auth` and the
 `drizzle` migration journal. Its custom-format output goes directly through
 `age`, so only ciphertext is written to the private temporary directory. The
@@ -136,6 +142,11 @@ encrypts it through the same pipe. The ledger contains:
 - Immutable managed subject mappings, app sessions and Auth cleanup outbox state.
 - Deleted completion IDs, plus current Auth subject and session IDs and
   refresh-token revocation metadata.
+
+The ledger holds only the tables and columns its migration prefix created, as
+`ledgerTableSince` and `ledgerColumnSince` in `scripts/backups/snapshot.mjs`
+record. A source at `0026_challenge_additions` has no App Store subscriptions
+and no guest flags.
 
 The ledger contains sensitive identity metadata and must remain encrypted. It does
 not select attempts, private journal versions or reflection text. Its current
@@ -649,15 +660,18 @@ maintenance and Auth changes and maintain it throughout recovery. Entering
 plausible timestamps is not proof. An older hourly ledger cannot authorize
 reopening when later deletions may be missing.
 
-The tool streams decryption into a transactional `pg_restore`, verifies the
-current registered migration hashes and reconciles the ledger in one transaction.
+The tool streams decryption into a transactional `pg_restore`, verifies that the
+restored history is the migration prefix the ledger names and reconciles the
+ledger in one transaction. It replays exactly the tables and columns of that
+prefix.
 It preserves subject and digest ownership, moves data epochs only forward, removes
 covered activity and private versions, restores missing tombstones and revoked
 proofs, reapplies Auth subject erasure, and invalidates restored sessions.
 Conflicting ownership, incomplete ledgers, wrong checksums and unfamiliar
-migrations fail closed. The tool deliberately does not guess how to migrate an
-older backup. If the registered chain differs, a reviewed forward-migration step
-is needed.
+migrations fail closed, and so does a ledger whose prefix, digest and table set
+disagree or a dump restored at another prefix. The tool deliberately does not
+guess how to migrate an older backup. If the registered chain differs, a
+reviewed forward-migration step is needed.
 
 A successful result still reports `writersMayOpen: false` and
 `providerAcceptanceRequired: true`. Complete the
