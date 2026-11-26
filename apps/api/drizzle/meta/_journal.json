@@ -232,6 +232,13 @@
       "when": 1795554453150,
       "tag": "0032_attempt_optional_opener",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795622128620,
+      "tag": "0033_campus_venue",
+      "breakpoints": true
     }
   ]
 }

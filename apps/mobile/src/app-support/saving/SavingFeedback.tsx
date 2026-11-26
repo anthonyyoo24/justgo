@@ -6,7 +6,8 @@ import {
   dismissActivityToasts,
   showRecoveryToast,
 } from '../../platform/toast/Toast';
-import { SavingNotice } from './SavingNotice';
+import { useHapticFeedback } from '../../platform/haptics/haptics';
+import { SavingNotice, hasSavingProblem } from './SavingNotice';
 
 // Modal surfaces render their own notice/host above native presentation. Only
 // the app shell observes recovery sequences, so a sheet cannot duplicate toasts.
@@ -60,6 +61,7 @@ export function SavingFeedbackShell({ children }: PropsWithChildren) {
     }
   }, [repository, state?.recoverySequence, activity]);
   useEffect(() => dismissActivityToasts, []);
+  useSavingProblemFeedback(repository, state);
   return (
     <View style={{ flex: 1 }}>
       {children}
@@ -67,4 +69,30 @@ export function SavingFeedbackShell({ children }: PropsWithChildren) {
       <ToastHost channel="activity" />
     </View>
   );
+}
+
+/**
+ * One error buzz when the saving card appears while the app is open. Only the
+ * app shell watches, so a sheet's copy of the card cannot buzz twice. A card
+ * already there when saved data loads, or for a new account, stays quiet.
+ */
+function useSavingProblemFeedback(
+  repository: ReturnType<typeof useActivityState>['repository'],
+  state: ReturnType<typeof useActivityState>['state'],
+) {
+  const feedback = useHapticFeedback();
+  const problem = hasSavingProblem(state);
+  const ready = !!state?.ready;
+  const seen = useRef({ repository, problem, ready });
+  useEffect(() => {
+    const previous = seen.current;
+    seen.current = { repository, problem, ready };
+    if (
+      previous.repository === repository &&
+      previous.ready &&
+      !previous.problem &&
+      problem
+    )
+      feedback('error');
+  }, [repository, problem, ready, feedback]);
 }
