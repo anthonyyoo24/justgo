@@ -19,7 +19,7 @@ import {
 export const DayReflectionViewport = createContext(0);
 const edgeGap = 12;
 // The actions end well clear of the keyboard's top edge, not just touching it.
-const actionsGap = 44;
+const actionsGap = 64;
 // iOS lifts the day sheet itself, so the keyboard's place is known up front.
 const liftsSheet = Platform.OS === 'ios';
 

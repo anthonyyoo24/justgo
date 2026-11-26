@@ -54,7 +54,7 @@ async function setup(reduceMotion = false) {
     listTop: 180,
     listHeight: 200,
     editorY: 1120,
-    editorHeight: 132,
+    editorHeight: 112,
   };
   const content = {} as ViewInstance;
   const measureEditor = jest.fn(
@@ -97,12 +97,12 @@ it.each([
     bounds.editorY = y as number;
     await act(() => listeners.get('keyboardDidShow')!());
     await flushFrame();
-    // The actions end 44 above the keyboard.
-    const expectedY = bounds.editorY + bounds.editorHeight + 44 - 200;
+    // The actions end 64 above the keyboard.
+    const expectedY = bounds.editorY + bounds.editorHeight + 64 - 200;
     expect(scrollTo).toHaveBeenLastCalledWith({ y: expectedY, animated: true });
     const movedTop = 180 + bounds.editorY - expectedY;
     expect(movedTop).toBeGreaterThanOrEqual(180 + 12);
-    expect(movedTop + bounds.editorHeight).toBe(180 + 200 - 44);
+    expect(movedTop + bounds.editorHeight).toBe(180 + 200 - 64);
     expect(result.current.keyboardVisible).toBe(true);
   },
 );
@@ -193,7 +193,7 @@ it.each(['switch', 'close', 'scroll', 'unmount'] as const)(
         result.current.onScrollOffsetChange(1000);
       });
     else await unmount();
-    await act(() => finish!(0, 1120, 340, 132));
+    await act(() => finish!(0, 1120, 340, 112));
     expect(scrollTo).not.toHaveBeenCalled();
   },
 );
@@ -256,7 +256,7 @@ it('supports browser keyboard adapters without native metrics or visibility APIs
       measureLayout: (
         _content: unknown,
         callback: (x: number, y: number, width: number, height: number) => void,
-      ) => callback(0, 220, 340, 132),
+      ) => callback(0, 220, 340, 112),
     } as unknown as ViewInstance;
     await act(() => hook.result.current.revealEditor());
     await flushFrame();
@@ -298,7 +298,7 @@ it('does not discard a pending reveal for an unchanged scroll-end offset', async
   await flushFrame();
   await act(() => result.current.onScrollOffsetChange(900));
   expect(frames.size).toBe(0);
-  await act(() => finish!(0, 1120, 340, 132));
+  await act(() => finish!(0, 1120, 340, 112));
   expect(scrollTo).toHaveBeenCalledWith({ y: 1096, animated: false });
 });
 
@@ -318,11 +318,11 @@ it('retries pending geometry after automatic focus scrolling without starting a 
     result.current.onScrollOffsetChange(960);
   });
   expect(frames.size).toBe(1);
-  await act(() => finishes[0]!(0, 1120, 340, 132));
+  await act(() => finishes[0]!(0, 1120, 340, 112));
   expect(scrollTo).not.toHaveBeenCalled();
   await flushFrame();
   expect(finishes).toHaveLength(2);
-  await act(() => finishes[1]!(0, 1120, 340, 132));
+  await act(() => finishes[1]!(0, 1120, 340, 112));
   expect(scrollTo).toHaveBeenCalledTimes(1);
   expect(scrollTo).toHaveBeenCalledWith({ y: 1096, animated: false });
   await act(() => {
