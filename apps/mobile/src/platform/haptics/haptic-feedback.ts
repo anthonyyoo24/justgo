@@ -1,12 +1,91 @@
-import { AppState, Platform, TurboModuleRegistry } from 'react-native';
-import type { HapticAdapter } from './haptics';
+import {
+  AppState,
+  Platform,
+  TurboModuleRegistry,
+  type TurboModule,
+} from 'react-native';
+import type { HapticAdapter, HapticFeedback } from './haptics';
+
+type Pulsar = typeof import('react-native-pulsar');
+type Pattern = import('react-native-pulsar').Pattern;
+type PatternModule = {
+  PatternComposer_parsePattern(pattern: Pattern): number;
+  PatternComposer_play(id: number): void;
+};
+type PatternFeedback = Exclude<HapticFeedback, 'completed' | 'milestone'>;
+
+// Times are milliseconds. Amplitude and frequency run from 0 to 1, and a low
+// frequency feels duller. iOS's system taps felt too faint on a real phone, so
+// every action plays a full-strength Core Haptics hit with a short buzz behind
+// it. The weight still follows the action: a changed choice is one short hit,
+// committing is a long one, and a problem repeats.
+const hit = (time: number, amplitude = 1, frequency = 0.5) => ({
+  time,
+  amplitude,
+  frequency,
+});
+const buzz = (
+  amplitude: number,
+  ms: number,
+  frequency: number,
+): Pattern['continuousPattern'] => ({
+  amplitude: [
+    { time: 0, value: amplitude },
+    { time: ms, value: 0 },
+  ],
+  frequency: [
+    { time: 0, value: frequency },
+    { time: ms, value: frequency },
+  ],
+});
+export const hapticPatterns = {
+  selection: {
+    discretePattern: [hit(0, 1, 0.7)],
+    continuousPattern: buzz(0.6, 40, 0.5),
+  },
+  accept: {
+    discretePattern: [hit(0, 1, 0.5)],
+    continuousPattern: buzz(1, 110, 0.3),
+  },
+  decline: {
+    discretePattern: [hit(0, 1, 0.15)],
+    continuousPattern: buzz(0.9, 110, 0.1),
+  },
+  success: {
+    discretePattern: [hit(0, 0.85, 0.5), hit(120, 1, 0.6)],
+    continuousPattern: buzz(0.8, 200, 0.4),
+  },
+  warning: {
+    discretePattern: [hit(0, 1, 0.6), hit(150, 1, 0.6)],
+    continuousPattern: buzz(0.9, 250, 0.5),
+  },
+  error: {
+    discretePattern: [hit(0, 1, 0.3), hit(90, 1, 0.3), hit(180, 1, 0.3)],
+    continuousPattern: buzz(1, 280, 0.2),
+  },
+} satisfies Record<PatternFeedback, Pattern>;
+const parsed = new Map<PatternFeedback, number>();
 
 function loadPulsar() {
   if (Platform.OS !== 'ios' || !TurboModuleRegistry.get('RNPulsar'))
     return null;
   // Pulsar enforces its native module at import time. Older binaries must
   // remain usable without loading that SDK or producing tactile feedback.
-  return require('react-native-pulsar') as typeof import('react-native-pulsar');
+  return require('react-native-pulsar') as Pulsar;
+}
+
+function playPattern(feedback: PatternFeedback) {
+  const native = TurboModuleRegistry.get<PatternModule & TurboModule>(
+    'RNPulsar',
+  );
+  if (!native) return;
+  let id = parsed.get(feedback);
+  if (id === undefined) {
+    // Patterns never change, so each is parsed once and replayed by id.
+    id = native.PatternComposer_parsePattern(hapticPatterns[feedback]);
+    parsed.set(feedback, id);
+  }
+  native.PatternComposer_play(id);
 }
 
 export const hapticAdapter: HapticAdapter = {
@@ -18,8 +97,6 @@ export const hapticAdapter: HapticAdapter = {
     }
   },
   async play(feedback, stillAllowed) {
-    // One system heavy tap for deliberate input. The four-tap development
-    // comparison uses the same Pulsar call; real completion defaults to Batter.
     const pulses = feedback === 'completed' ? 4 : 1;
     for (let pulse = 0; pulse < pulses; pulse++) {
       if (
@@ -31,7 +108,11 @@ export const hapticAdapter: HapticAdapter = {
       const sdk = loadPulsar();
       if (!sdk) return;
       sdk.Settings.enableSound(false);
-      sdk.Presets.System.impactHeavy();
+      // A streak milestone plays Pulsar's Fanfare, a fuller pattern than a tap.
+      // The four-tap `completed` comparison keeps the system heavy tap.
+      if (feedback === 'milestone') sdk.Presets.fanfare();
+      else if (feedback === 'completed') sdk.Presets.System.impactHeavy();
+      else playPattern(feedback);
       if (pulse < pulses - 1)
         await new Promise<void>((resolve) => setTimeout(resolve, 70));
     }

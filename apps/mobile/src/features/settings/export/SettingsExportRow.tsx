@@ -66,6 +66,7 @@ function ExportSession({
     enabled: haptics,
     loading: hapticsLoading,
     saving: hapticsSaving,
+    feedback,
   } = useHapticPreferences();
   const preferencesPending =
     hapticsLoading || hapticsSaving || motion.loading || motion.saving;
@@ -118,6 +119,7 @@ function ExportSession({
       check();
       const result = await saveExportFile(archive, check);
       check();
+      if (result !== 'cancelled') feedback('success');
       setMessage(
         result === 'cancelled'
           ? null
@@ -139,6 +141,7 @@ function ExportSession({
         !client.ownsCollection(repository.accountId)
       )
         return;
+      feedback('error');
       setMessage({
         kind: 'error',
         text:

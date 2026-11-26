@@ -268,3 +268,32 @@ it('retains input on phone-full failure, then retries locally', async () => {
     revision: 1,
   });
 });
+it('reports a save only for a write that reached the phone', async () => {
+  const saved = jest.fn();
+  controller.dispose();
+  controller = new ReflectionController(repository, uuid(1), finished, {
+    id: () => uuid(2),
+    isCurrent: () => current,
+    onSaved: saved,
+  });
+  controller.connect();
+  // A clean close and an empty skip write nothing.
+  await controller.submit();
+  expect(finished).toHaveBeenCalledTimes(1);
+  controller.dispose();
+  controller = new ReflectionController(repository, uuid(1), finished, {
+    id: () => uuid(2),
+    isCurrent: () => current,
+    onSaved: saved,
+  });
+  controller.connect();
+  const submit = jest
+    .spyOn(repository, 'submitReflection')
+    .mockRejectedValueOnce(new Error('refused'));
+  controller.setText('Kept');
+  await controller.submit();
+  expect(saved).not.toHaveBeenCalled();
+  await controller.submit();
+  expect(submit).toHaveBeenCalledTimes(2);
+  expect(saved).toHaveBeenCalledTimes(1);
+});

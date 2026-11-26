@@ -14,6 +14,7 @@ import { ScaledText as Text } from '../typography/ScaledText';
 import { ModalScrim } from './ModalScrim';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
 import { useTheme } from '../../platform/appearance/appearance';
+import { useHapticFeedback } from '../../platform/haptics/haptics';
 import { fontFamilies, layout, radii, spacing } from '../../theme/tokens';
 
 type ConfirmationProps = {
@@ -81,6 +82,7 @@ function ConfirmationContent({
   const surface = useRef<ViewInstance>(null);
   const stacked = useWindowDimensions().fontScale > 1.3;
   const { colors } = useTheme();
+  const feedback = useHapticFeedback();
   useModalIsolation(surface);
   const confirm = destructive
     ? { fill: colors.danger, label: colors.dialog }
@@ -152,7 +154,11 @@ function ConfirmationContent({
           accessibilityState={{ disabled: busy || disabled, busy }}
           aria-busy={busy}
           disabled={busy || disabled}
-          onPress={onConfirm}
+          onPress={() => {
+            // Only the last step of a destructive action warns, never Cancel.
+            if (destructive) feedback('warning');
+            onConfirm();
+          }}
           style={({ pressed }) => [
             styles.action,
             { backgroundColor: confirm.fill, borderColor: confirm.fill },

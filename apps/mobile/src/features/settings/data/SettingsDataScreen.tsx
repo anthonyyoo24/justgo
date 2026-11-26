@@ -124,12 +124,14 @@ function DataSession() {
       check(controller);
       if (bytes) setPreview(readDataBackup(bytes, owner));
     } catch (failure) {
-      if (!controller.signal.aborted && client.ownsCollection(owner.id))
+      if (!controller.signal.aborted && client.ownsCollection(owner.id)) {
+        haptics.feedback('error');
         setMessage(
           failure instanceof JournalBackupError
             ? failure.message
             : 'Couldn’t read this data file. Your saved data was kept.',
         );
+      }
     } finally {
       if (active.current === controller) {
         active.current = null;
@@ -165,16 +167,19 @@ function DataSession() {
         );
       check(controller);
       setPreview(null);
+      haptics.feedback('success');
       setMessage(
         'Your data was imported. Existing differing journal entries were kept.',
       );
     } catch {
-      if (!controller.signal.aborted && client.ownsCollection(owner.id))
+      if (!controller.signal.aborted && client.ownsCollection(owner.id)) {
+        haptics.feedback('error');
         setMessage(
           saved
             ? 'Your saved data was imported, but preferences couldn’t finish saving. Import again to finish.'
             : 'Couldn’t finish importing. Your existing saved data was kept. Please try again.',
         );
+      }
     } finally {
       if (active.current === controller) {
         active.current = null;
@@ -219,10 +224,12 @@ function DataSession() {
           : 'All saved data was deleted. Your account and downloaded files were kept.',
       );
     } catch {
-      if (!controller.signal.aborted && client.ownsCollection(owner.id))
+      if (!controller.signal.aborted && client.ownsCollection(owner.id)) {
+        haptics.feedback('error');
         setMessage(
           'Deletion is unfinished. Please try again to finish deleting your saved data.',
         );
+      }
     } finally {
       if (active.current === controller) {
         active.current = null;
