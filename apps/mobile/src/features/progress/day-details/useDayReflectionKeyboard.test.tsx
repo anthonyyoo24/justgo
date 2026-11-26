@@ -4,6 +4,8 @@ import {
   Keyboard,
   type KeyboardEvent,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
+  type ViewInstance,
 } from 'react-native';
 import { withTiming } from 'react-native-reanimated';
 import { useDayReflectionKeyboard } from './useDayReflectionKeyboard';
@@ -45,23 +47,31 @@ async function setup(reduceMotion = false) {
 
 afterEach(() => jest.restoreAllMocks());
 
-it('never scrolls the list: it listens for no frame changes and asks for no list ref', async () => {
+it('never scrolls the list on iOS, where the rising sheet keeps the form in view', async () => {
+  const frame = jest.spyOn(global, 'requestAnimationFrame');
   const { result, listeners } = await setup();
+  const scrollTo = jest.fn();
+  const measureInWindow = jest.fn(
+    (callback: (x: number, y: number, width: number, height: number) => void) =>
+      callback(0, 400, 340, 132),
+  );
+  result.current.scrollRef.current = {
+    scrollTo,
+    measureInWindow,
+  } as unknown as ScrollViewInstance;
+  result.current.editorRef.current = {
+    measureInWindow,
+  } as unknown as ViewInstance;
   // A scroll after the keyboard settled read as a second, late move.
-  expect([...listeners.keys()].sort()).toEqual([
-    'keyboardDidHide',
-    'keyboardDidShow',
-    'keyboardWillHide',
-    'keyboardWillShow',
-  ]);
-  expect(Object.keys(result.current).sort()).toEqual([
-    'keyboardInset',
-    'keyboardLift',
-    'keyboardVisible',
-    'onViewportLayout',
-    'sheetLifted',
-    'viewportHeight',
-  ]);
+  await act(() => {
+    result.current.revealEditor();
+    result.current.onViewportLayout(layout(200));
+    listeners.get('keyboardWillShow')!(opening(500));
+    listeners.get('keyboardDidShow')!();
+  });
+  expect(frame).not.toHaveBeenCalled();
+  expect(measureInWindow).not.toHaveBeenCalled();
+  expect(scrollTo).not.toHaveBeenCalled();
 });
 
 it('reports the list height and tracks the keyboard only while editing', async () => {
@@ -146,10 +156,15 @@ it("lifts the sheet on the keyboard's curve and drops it on the keyboard's way d
   expect(timing).toHaveBeenCalledTimes(2);
 });
 
-it('drops the sheet at once under Reduce Motion', async () => {
+it('lifts and drops the sheet at once under Reduce Motion', async () => {
   const { result, listeners } = await setup(true);
-  await act(() => listeners.get('keyboardWillShow')!(opening(500)));
   jest.mocked(withTiming).mockClear();
+  await act(() => listeners.get('keyboardWillShow')!(opening(500)));
+  expect(result.current.keyboardInset).toBe(
+    Dimensions.get('window').height - 500,
+  );
+  expect(result.current.sheetLifted).toBe(true);
+  expect(withTiming).not.toHaveBeenCalled();
   await act(() => listeners.get('keyboardWillHide')!(opening(844)));
   expect(result.current.keyboardInset).toBe(0);
   expect(result.current.keyboardLift.get()).toBe(0);

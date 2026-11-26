@@ -79,14 +79,6 @@ export function useDaySheetDrag(options: Options) {
   );
   const [height] = useState(() => new Animated.Value(bounds.compact));
   const [restingHeight, setRestingHeight] = useState(bounds.compact);
-  const restingNow = useRef(bounds.compact);
-  const heightNow = useRef(bounds.compact);
-  useEffect(() => {
-    const id = height.addListener(({ value }) => {
-      heightNow.current = value;
-    });
-    return () => height.removeListener(id);
-  }, [height]);
   const preferred = useRef<number | null>(null);
   const suppressPress = useRef(false);
   const activeDrag = useRef<{
@@ -119,7 +111,6 @@ export function useDaySheetDrag(options: Options) {
           easing: Easing.out(Easing.cubic),
           useNativeDriver: false,
         }).start();
-      restingNow.current = target;
       setRestingHeight(target);
     },
     [height],
@@ -142,11 +133,10 @@ export function useDaySheetDrag(options: Options) {
       drag.keyboard === options.keyboardVisible
     )
       return;
-    // The keyboard lifts the sheet in one layout animation, and
-    // the panel's maxHeight fits it above the keyboard in that same pass. A
-    // height change while the keyboard is up lands mid-animation and cuts it
-    // short: the sheet jumped to the top, dropped back and briefly uncovered
-    // the screen behind it. So the keyboard alone never resizes the sheet.
+    // On iOS a Reanimated spacer under the sheet lifts it with the keyboard on
+    // the UI thread, and the sheet's size view shrinks to fit the space left
+    // above it on every frame. Elsewhere the window shrinks for the keyboard
+    // and the size view with it. So the keyboard alone never resizes the sheet.
     const dropping = wasLifted.current && !options.keyboardVisible;
     wasLifted.current = options.keyboardVisible;
     if (!drag && options.visible && options.keyboardVisible) return;

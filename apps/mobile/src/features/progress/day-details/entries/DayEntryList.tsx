@@ -37,6 +37,7 @@ export function DayEntryList({
   footer,
   scrollRef,
   onViewportLayout,
+  onScrollOffsetChange,
   onContentLayout,
   onScrollBeginDrag,
 }: {
@@ -46,6 +47,7 @@ export function DayEntryList({
   footer: ReactNode;
   scrollRef?: (scroll: ScrollViewInstance | null) => void;
   onViewportLayout?: (event: LayoutChangeEvent) => void;
+  onScrollOffsetChange?: (y: number) => void;
   onContentLayout?: (height: number, complete: boolean) => void;
   onScrollBeginDrag?: () => void;
 }) {
@@ -155,6 +157,7 @@ export function DayEntryList({
         const { contentOffset, contentSize, layoutMeasurement } =
           event.nativeEvent;
         geometry.current.offset = contentOffset.y;
+        onScrollOffsetChange?.(contentOffset.y);
         fillingAhead.current =
           contentOffset.y > 0 &&
           contentOffset.y + layoutMeasurement.height * 2 >= contentSize.height;

@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -10,6 +11,8 @@ import {
   Keyboard,
   type LayoutChangeEvent,
   Platform,
+  type ScrollViewInstance,
+  type ViewInstance,
 } from 'react-native';
 import {
   Easing,
@@ -25,6 +28,7 @@ export const DayReflectionViewport = createContext(0);
 // did this before, and any React commit that landed during the keyboard's
 // drop ended it, so the sheet fell in one frame.
 export const liftsSheet = Platform.OS === 'ios';
+const edgeGap = 12;
 type Motion = {
   duration: number;
   easing: EasingFunction | EasingFunctionFactory;
@@ -48,10 +52,12 @@ const keyboardDrop: Motion = {
 };
 
 /**
- * Lifts the day sheet with the keyboard and reports the list's height. The
- * list never scrolls on its own when the keyboard comes up: the sheet rising
- * with the keyboard keeps an open form where it was, and a scroll after the
- * keyboard settled read as a second, late move.
+ * Lifts the day sheet with the keyboard and reports the list's height. On iOS
+ * the list never scrolls on its own when the keyboard comes up: the sheet
+ * rising with the keyboard keeps an open form where it was, and a scroll after
+ * the keyboard settled read as a second, late move. Elsewhere the window
+ * shrinks for the keyboard, so the list scrolls the whole open form, actions
+ * included, back into view after layout settles.
  */
 export function useDayReflectionKeyboard(
   editingId: string | null | undefined,
@@ -67,10 +73,120 @@ export function useDayReflectionKeyboard(
   const insetNow = useRef(0);
   /** The same inset, moving with the keyboard on the UI thread. */
   const keyboardLift = useSharedValue(0);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const editorRef = useRef<ViewInstance>(null);
+  const scrollY = useRef(0);
+  const revision = useRef(0);
+  const activeId = useRef(editingId);
+  const frame = useRef<number | null>(null);
+  const pending = useRef(false);
+  const cancelReveal = useCallback(() => {
+    pending.current = false;
+    revision.current += 1;
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current);
+      frame.current = null;
+    }
+  }, []);
+  const attachScrollView = useCallback(
+    (scroll: ScrollViewInstance | null) => {
+      cancelReveal();
+      scrollRef.current = scroll;
+      scrollY.current = 0;
+    },
+    [cancelReveal],
+  );
 
   useLayoutEffect(() => {
     reduced.current = reduceMotion;
   }, [reduceMotion]);
+
+  useLayoutEffect(() => {
+    activeId.current = editingId;
+    cancelReveal();
+    return () => {
+      activeId.current = null;
+      cancelReveal();
+    };
+  }, [cancelReveal, editingId]);
+
+  const measureEditor = useCallback(() => {
+    const scroll = scrollRef.current;
+    const editor = editorRef.current;
+    if (!pending.current || !activeId.current || !scroll || !editor) return;
+    const measuredRevision = revision.current;
+    const current = () =>
+      pending.current &&
+      revision.current === measuredRevision &&
+      scrollRef.current === scroll &&
+      editorRef.current === editor;
+    scroll.measureInWindow((_x, top, _width, height) => {
+      if (!current()) return;
+      if (height <= 0) {
+        pending.current = false;
+        return;
+      }
+      editor.measureInWindow(
+        (_editorX, editorTop, _editorWidth, editorHeight) => {
+          if (!current()) return;
+          // Once a fresh measurement finishes, ordinary manual/programmatic
+          // scrolling must not start another reveal request.
+          pending.current = false;
+          if (editorHeight <= 0) return;
+          const bottom = Math.min(
+            top + height,
+            Keyboard.metrics?.()?.screenY ?? Infinity,
+          );
+          const overflow = editorTop + editorHeight - (bottom - edgeGap);
+          const above = editorTop - (top + edgeGap);
+          // If unusually large text cannot fit, start at the field and retain
+          // normal manual scrolling. Never jump to the end of the entire day.
+          const delta =
+            above < 0 || editorHeight > bottom - top - edgeGap * 2
+              ? above
+              : Math.max(0, overflow);
+          if (Math.abs(delta) > 0.5)
+            scroll.scrollTo({
+              y: Math.max(0, scrollY.current + delta),
+              animated: !reduced.current,
+            });
+        },
+      );
+    });
+  }, []);
+  const queueMeasurement = useCallback(() => {
+    if (frame.current !== null) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      measureEditor();
+    });
+  }, [measureEditor]);
+  /** Reveal the entire open form, including its actions, after layout settles. */
+  const revealEditor = useCallback(() => {
+    if (
+      liftsSheet ||
+      !activeId.current ||
+      !scrollRef.current ||
+      !editorRef.current
+    )
+      return;
+    pending.current = true;
+    revision.current += 1;
+    // Focus, keyboard and layout notifications can share one post-layout pass.
+    queueMeasurement();
+  }, [queueMeasurement]);
+  const onScrollOffsetChange = useCallback(
+    (y: number) => {
+      if (scrollY.current === y) return;
+      scrollY.current = y;
+      if (!pending.current) return;
+      // Browser focus and scroll-range clamps can move content between native
+      // measurements. Retry only the already-owned reveal with fresh geometry.
+      revision.current += 1;
+      queueMeasurement();
+    },
+    [queueMeasurement],
+  );
 
   useEffect(() => {
     const lift = (inset: number, motion: Motion | null) => {
@@ -85,13 +201,14 @@ export function useDayReflectionKeyboard(
         screenY > 0
           ? Math.max(0, Dimensions.get('window').height - screenY)
           : 0,
-        event.duration ? keyboardRise : null,
+        event.duration && !reduced.current ? keyboardRise : null,
       );
       setKeyboardVisible(true);
     });
-    const didShow = Keyboard.addListener('keyboardDidShow', () =>
-      setKeyboardVisible(true),
-    );
+    const didShow = Keyboard.addListener('keyboardDidShow', () => {
+      setKeyboardVisible(true);
+      revealEditor();
+    });
     const willHide = Keyboard.addListener('keyboardWillHide', (event) => {
       // The sheet follows the keyboard down. Reduce Motion drops it at once.
       lift(0, event?.duration && !reduced.current ? keyboardDrop : null);
@@ -105,9 +222,15 @@ export function useDayReflectionKeyboard(
       didShow.remove();
       hidden.remove();
     };
-  }, [keyboardLift]);
+  }, [keyboardLift, revealEditor]);
 
   return {
+    scrollRef,
+    attachScrollView,
+    editorRef,
+    revealEditor,
+    cancelReveal,
+    onScrollOffsetChange,
     viewportHeight,
     keyboardVisible: !!editingId && keyboardVisible,
     /**
@@ -120,7 +243,9 @@ export function useDayReflectionKeyboard(
       : !!editingId && keyboardVisible,
     keyboardInset,
     keyboardLift,
-    onViewportLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
-      setViewportHeight(layout.height),
+    onViewportLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      setViewportHeight(layout.height);
+      revealEditor();
+    },
   };
 }
