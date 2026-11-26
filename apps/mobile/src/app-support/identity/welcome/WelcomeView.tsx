@@ -25,6 +25,7 @@ export function WelcomeView({
   onContinue,
   signInButtons,
   onRetry,
+  retryLabel = 'Retry connection',
 }: {
   disabled?: boolean;
   error?: string;
@@ -32,6 +33,7 @@ export function WelcomeView({
   onContinue: () => void;
   signInButtons?: ReactNode;
   onRetry?: (() => void) | undefined;
+  retryLabel?: string | undefined;
 }) {
   const insets = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
@@ -89,11 +91,11 @@ export function WelcomeView({
           {!!error && onRetry && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Retry connection"
+              accessibilityLabel={retryLabel}
               onPress={onRetry}
               style={styles.retry}
             >
-              <Text style={styles.buttonLabel}>Retry connection</Text>
+              <Text style={styles.buttonLabel}>{retryLabel}</Text>
             </Pressable>
           )}
           {!!signInButtons && (

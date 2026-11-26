@@ -20,7 +20,7 @@ import { challengeWeek } from '../deck/week';
 import { StreakView } from './StreakView';
 
 const hidden = { includeHiddenElements: true };
-const keepGoing = 'Finish a challenge each day to keep it going.';
+const keepGoing = 'Finish an opener each day to keep it going.';
 
 function motion(reduceMotion: boolean): MotionPreferences {
   return {
@@ -181,7 +181,7 @@ it('lists this week with a flame in each day out and today in the primary ring',
       .getAllByRole('listitem')
       .map((item) => item.props.accessibilityLabel),
   ).toEqual([
-    'SUN 22, no challenge',
+    'SUN 22, no opener',
     'MON 23, went out',
     'TUE 24, went out',
     'WED 25, today, went out',

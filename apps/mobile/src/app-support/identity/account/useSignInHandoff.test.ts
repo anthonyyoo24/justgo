@@ -74,20 +74,33 @@ it('returns owner-authenticated import to Data without waiting for a catalog', a
   expect(mockChallenges.refresh).not.toHaveBeenCalled();
 });
 
-it.each(['missing cards', 'storage failure', 'rejected refresh'])(
-  'shows a recoverable preparation error for %s and retries without another provider login',
-  async (failure) => {
+const openersError =
+  'Your challenges couldn’t load. Check your connection and try again.';
+const journalError =
+  'Your saved entries on this phone couldn’t load. Try again.';
+
+it.each([
+  ['missing cards', openersError, undefined],
+  ['storage failure', journalError, 'Try again'],
+  ['unready journal', journalError, 'Try again'],
+  ['rejected refresh', openersError, undefined],
+])(
+  'shows a recoverable preparation error that names what failed for %s and retries without another provider login',
+  async (failure, message, retryLabel) => {
     if (failure === 'missing cards') mockDeck.queues = {};
     if (failure === 'storage failure')
       mockJournalState.hydrationError = 'unreadable';
+    if (failure === 'unready journal') mockJournalState.ready = false;
     if (failure === 'rejected refresh')
       mockChallenges.refresh.mockRejectedValueOnce(new Error('offline'));
     const { result } = await renderHook(() => useSignInHandoff(true, false));
     await act(async () => {});
     expect(result.current.destination).toBeNull();
-    expect(result.current.error).toContain('try again');
+    expect(result.current.error).toBe(message);
+    expect(result.current.retryLabel).toBe(retryLabel);
     mockDeck.queues = { streets: { cards: ['cached-card'] } };
     mockJournalState.hydrationError = null;
+    mockJournalState.ready = true;
     await act(async () => result.current.retry());
     expect(result.current.destination).toBe('/(tabs)');
     expect(mockChallenges.refresh).toHaveBeenCalledTimes(2);
