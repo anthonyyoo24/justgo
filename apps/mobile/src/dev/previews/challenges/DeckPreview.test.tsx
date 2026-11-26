@@ -6,8 +6,8 @@ import { DeckPreview } from './DeckPreview';
 jest.mock('../../../features/challenges/ChallengeLayout', () => ({
   ChallengeLayout: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock('../../../features/challenges/deck/ChallengeDeck', () => ({
-  ChallengeDeck: ({ onAction }: { onAction: (direction: number) => void }) => {
+jest.mock('../../../features/challenges/deck/OpenerStage', () => ({
+  OpenerStage: ({ onAction }: { onAction: (direction: number) => void }) => {
     const { Pressable, Text } = require('react-native');
     return (
       <Pressable accessibilityRole="button" onPress={() => onAction(1)}>
@@ -40,9 +40,6 @@ jest.mock('../../../features/challenges/active/ActiveChallenge', () => ({
       </>
     );
   },
-}));
-jest.mock('../../../features/challenges/deck/VenueTabs', () => ({
-  VenueTabs: () => null,
 }));
 
 it('opens success only for a completed preview challenge', async () => {

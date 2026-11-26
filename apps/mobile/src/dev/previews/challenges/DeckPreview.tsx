@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { venues, type Venue } from '@justgo/contracts';
 import type { ChallengeStart } from '../../../features/challenges/controller';
 import { ChallengeLayout } from '../../../features/challenges/ChallengeLayout';
-import { ChallengeDeck } from '../../../features/challenges/deck/ChallengeDeck';
+import { OpenerStage } from '../../../features/challenges/deck/OpenerStage';
 import { ActiveChallenge } from '../../../features/challenges/active/ActiveChallenge';
-import { VenueTabs } from '../../../features/challenges/deck/VenueTabs';
+import { VenueSheet } from '../../../features/challenges/deck/VenueSheet';
 import { previewCardsForVenue } from './preview-copy';
 export function DeckPreview({
   insetTop = true,
@@ -16,12 +16,13 @@ export function DeckPreview({
   const [selected, setSelected] = useState<Venue>('cafe');
   const [turn, setTurn] = useState(0);
   const [active, setActive] = useState<ChallengeStart | null>(null);
+  const [placing, setPlacing] = useState(false);
   const cards = previewCardsForVenue(selected);
   const offset = turn % cards.length;
   const ordered = [...cards.slice(offset), ...cards.slice(0, offset)];
   return (
     <ChallengeLayout
-      title={active ? 'Active challenge' : 'Find a challenge'}
+      title={active ? 'Active opener' : 'Find an opener'}
       insetTop={insetTop}
       fillContent={!active}
       showSettings={!active}
@@ -38,15 +39,19 @@ export function DeckPreview({
         />
       ) : (
         <>
-          <VenueTabs
-            selected={selected}
-            onSelect={(venue) => {
-              setSelected(venue);
-              setTurn(0);
-            }}
-          />
-          <ChallengeDeck
+          {placing && (
+            <VenueSheet
+              selected={selected}
+              onSelect={(venue) => {
+                setSelected(venue);
+                setTurn(0);
+              }}
+              onClose={() => setPlacing(false)}
+            />
+          )}
+          <OpenerStage
             key={selected}
+            onChangePlace={() => setPlacing(true)}
             cards={ordered}
             venue={selected}
             label={venues.find((v) => v.id === selected)!.label}
