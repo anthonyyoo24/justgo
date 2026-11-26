@@ -1,7 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Easing,
   Platform,
   Pressable,
   StyleSheet,
@@ -11,6 +9,7 @@ import {
 import { useTheme } from '../../platform/appearance/appearance';
 import type { SettingsIconName } from './SettingsIcon';
 import { SettingsRowContent } from './SettingsRows';
+import { useToggleProgress } from './toggle-motion';
 
 /** The visual toggle emits no native feedback; its owner controls any haptics. */
 export function SettingsToggleRow({
@@ -35,26 +34,7 @@ export function SettingsToggleRow({
   onValueChange: (value: boolean) => void;
 }) {
   const { colors } = useTheme();
-  const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
-  const previousValue = useRef(value);
-  useEffect(() => {
-    const changed = previousValue.current !== value;
-    previousValue.current = value;
-    if (reduceMotion) {
-      progress.setValue(value ? 1 : 0);
-      return;
-    }
-    if (!changed) return;
-    const animation = Animated.timing(progress, {
-      toValue: value ? 1 : 0,
-      duration: 200,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: Platform.OS !== 'web',
-      isInteraction: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [progress, reduceMotion, value]);
+  const progress = useToggleProgress(value, reduceMotion);
 
   const toggle = () => {
     if (!disabled) onValueChange(!value);
