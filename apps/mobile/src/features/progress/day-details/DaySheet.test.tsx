@@ -3,6 +3,7 @@ import {
   Animated,
   Dimensions,
   Keyboard,
+  LayoutAnimation,
   StyleSheet,
   TextInput,
   type KeyboardEvent,
@@ -73,39 +74,22 @@ it.each(['tap', 'activate', 'escape'] as const)(
   },
 );
 
-it('expands above the keyboard while keeping the header below the top safe area', async () => {
-  const listeners: ((event: KeyboardEvent) => void)[] = [];
+it('expands above the keyboard and drops back with it when the editor closes', async () => {
+  mockReduceMotion = false;
+  const listeners = new Map<string, ((event: KeyboardEvent) => void)[]>();
   const listen = Keyboard.addListener.bind(Keyboard);
   const spy = jest
     .spyOn(Keyboard, 'addListener')
     .mockImplementation((event, callback) => {
-      if (event === 'keyboardWillShow') listeners.push(callback);
+      listeners.set(event, [...(listeners.get(event) ?? []), callback]);
       return listen(event, callback);
     });
-  try {
-    const screen = await render(
-      <SafeAreaInsetsContext.Provider
-        value={{ top: 59, bottom: 34, left: 0, right: 0 }}
-      >
-        <DaySheet
-          date="2026-10-10"
-          loading={false}
-          error={false}
-          loadMoreError={false}
-          hasMore={false}
-          loadingMore={false}
-          fetching={false}
-          onClose={() => {}}
-          editingId="attempt-1"
-        />
-      </SafeAreaInsetsContext.Provider>,
-    );
-    expect(
-      StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style)
-        .paddingBottom,
-    ).toBe(34);
-    await act(() => {
-      for (const listener of listeners)
+  const configure = jest
+    .spyOn(LayoutAnimation, 'configureNext')
+    .mockImplementation(() => {});
+  const keyboard = (name: string, screenY: number) =>
+    act(() => {
+      for (const listener of listeners.get(name) ?? [])
         listener({
           duration: 250,
           easing: 'keyboard',
@@ -116,22 +100,63 @@ it('expands above the keyboard while keeping the header below the top safe area'
             height: 344,
             width: 390,
           },
-          endCoordinates: { screenX: 0, screenY: 500, height: 344, width: 390 },
+          endCoordinates: { screenX: 0, screenY, height: 344, width: 390 },
         });
     });
-    const viewport = StyleSheet.flatten(
-      screen.getByTestId('day-sheet-keyboard-viewport').props.style,
-    );
-    expect(viewport.paddingTop).toBe(59);
+  const sheet = (editingId: string | null) => (
+    <SafeAreaInsetsContext.Provider
+      value={{ top: 59, bottom: 34, left: 0, right: 0 }}
+    >
+      <DaySheet
+        date="2026-10-10"
+        loading={false}
+        error={false}
+        loadMoreError={false}
+        hasMore={false}
+        loadingMore={false}
+        fetching={false}
+        onClose={() => {}}
+        editingId={editingId}
+      />
+    </SafeAreaInsetsContext.Provider>
+  );
+  const style = (testID: string) =>
+    StyleSheet.flatten(screen.getByTestId(testID).props.style);
+  const screen = await render(sheet('attempt-1'));
+  try {
+    expect(style('day-sheet-panel').paddingBottom).toBe(34);
+    await keyboard('keyboardWillShow', 500);
+    const lift = Dimensions.get('window').height - 500;
+    expect(style('day-sheet-keyboard-viewport').paddingTop).toBe(59);
     // The sheet rises by the keyboard's reach up the window.
-    expect(viewport.paddingBottom).toBe(Dimensions.get('window').height - 500);
+    expect(style('day-sheet-keyboard-viewport').paddingBottom).toBe(lift);
     // The pad goes in the render the keyboard lifts the sheet in, so no
     // native inset update cuts the lift's animation short.
-    expect(
-      StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style),
-    ).toMatchObject({ maxHeight: '100%', minHeight: 0, paddingBottom: 0 });
-    await screen.unmount();
+    expect(style('day-sheet-panel')).toMatchObject({
+      maxHeight: '100%',
+      minHeight: 0,
+      paddingBottom: 0,
+    });
+    configure.mockClear();
+    // Cancel closes the editor before the keyboard starts down. Nothing moves
+    // until it does, so the sheet never drops ahead of the keyboard.
+    await screen.rerender(sheet(null));
+    expect(style('day-sheet-keyboard-viewport').paddingBottom).toBe(lift);
+    expect(style('day-sheet-panel').paddingBottom).toBe(0);
+    expect(configure).not.toHaveBeenCalled();
+    // The drop and the returning pad share one animation on the keyboard's
+    // curve.
+    await keyboard('keyboardWillHide', 844);
+    expect(configure).toHaveBeenCalledTimes(1);
+    expect(configure).toHaveBeenCalledWith({
+      duration: 200,
+      update: { type: 'easeOut' },
+    });
+    expect(style('day-sheet-keyboard-viewport').paddingBottom).toBe(0);
+    expect(style('day-sheet-panel').paddingBottom).toBe(34);
   } finally {
+    await screen.unmount();
+    configure.mockRestore();
     spy.mockRestore();
   }
 });

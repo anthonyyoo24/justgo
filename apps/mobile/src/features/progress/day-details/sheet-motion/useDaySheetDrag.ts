@@ -10,6 +10,8 @@ import {
   Animated,
   Easing,
   Keyboard,
+  LayoutAnimation,
+  type LayoutAnimationConfig,
   PanResponder,
   type LayoutChangeEvent,
   type ViewInstance,
@@ -26,7 +28,10 @@ type Options = {
   windowHeight: number;
   topInset: number;
   bottomInset: number;
+  /** Whether the sheet sits on the keyboard. */
   keyboardVisible: boolean;
+  /** The rest of the drop back down with a hiding keyboard, if one runs. */
+  keyboardDropRest?: () => LayoutAnimationConfig | null;
   fallbackHeight: number;
   hasMore: boolean;
   reduceMotion: boolean;
@@ -84,6 +89,7 @@ export function useDaySheetDrag(options: Options) {
     limits: SheetHeights;
   } | null>(null);
   const current = useRef({ options, bounds });
+  const wasLifted = useRef(options.keyboardVisible);
   useLayoutEffect(() => {
     current.current = { options, bounds };
   });
@@ -97,8 +103,16 @@ export function useDaySheetDrag(options: Options) {
         ? limits.expanded
         : daySheetRelease(preference ?? limits.compact, 0, limits);
       setRestingHeight(target);
-      if (!animate || latest.reduceMotion) height.setValue(target);
-      else
+      if (!animate || latest.reduceMotion) {
+        // Each Animated update is its own commit. One that lands while the
+        // sheet drops with the keyboard joins the drop instead of ending it.
+        const drop = latest.reduceMotion
+          ? null
+          : (latest.keyboardDropRest?.() ?? null);
+        if (drop && Math.abs(target - heightNow.current) > 0.5)
+          LayoutAnimation.configureNext(drop);
+        height.setValue(target);
+      } else
         Animated.timing(height, {
           toValue: target,
           duration: 250,
@@ -131,7 +145,14 @@ export function useDaySheetDrag(options: Options) {
     // height change while the keyboard is up lands mid-animation and cuts it
     // short: the sheet jumped to the top, dropped back and briefly uncovered
     // the screen behind it. So the keyboard alone never resizes the sheet.
+    const dropping = wasLifted.current && !options.keyboardVisible;
+    wasLifted.current = options.keyboardVisible;
     if (!drag && options.visible && options.keyboardVisible) return;
+    // As the keyboard starts down, the bounds still fit the space above it,
+    // and settling to them shrank the sheet in one frame. The height it kept
+    // under the keyboard is still its resting height, so it rides the drop
+    // as it is and settles once the freed space is measured.
+    if (!drag && options.visible && dropping) return;
     activeDrag.current = null;
     if (!options.visible) preferred.current = null;
     settle(preferred.current, false);
