@@ -6,6 +6,20 @@ import * as schema from '../../src/db/schema/index.js';
 
 const root = new URL('../../drizzle/', import.meta.url);
 const repo = new URL('../../../../', import.meta.url);
+/** The snapshot of the newest journal entry, which the schema must match. */
+async function latestSnapshot() {
+  const { entries } = JSON.parse(
+    await readFile(new URL('meta/_journal.json', root), 'utf8'),
+  ) as { entries: { idx: number }[] };
+  const idx = String(entries.at(-1)!.idx).padStart(4, '0');
+  return JSON.parse(
+    await readFile(new URL(`meta/${idx}_snapshot.json`, root), 'utf8'),
+  ) as {
+    id: string;
+    prevId: string;
+    tables: Record<string, { columns: Record<string, unknown> }>;
+  };
+}
 /**
  * Columns a later release drops. A release migrates before it deploys, so the
  * API it replaces still serves while a drop runs. Ship code that stops reading
@@ -41,9 +55,7 @@ async function runtimeFiles() {
 describe('reviewed migration history', () => {
   it('keeps the current declarative schema equal to its latest Drizzle snapshot', async () => {
     const generated = generateDrizzleJson(schema, undefined, ['justgo']);
-    const saved = JSON.parse(
-      await readFile(new URL('meta/0034_snapshot.json', root), 'utf8'),
-    );
+    const saved = await latestSnapshot();
     expect({ ...generated, id: saved.id, prevId: saved.prevId }).toEqual(saved);
   });
   it('keeps each applied migration SQL and journal when unchanged, lists every journal entry as applied or unapplied and has one contract migration', async () => {
@@ -82,11 +94,7 @@ describe('reviewed migration history', () => {
     ).toHaveLength(1);
   });
   it('keeps every retiring column in the schema and out of API code until its drop lands', async () => {
-    const saved = JSON.parse(
-      await readFile(new URL('meta/0034_snapshot.json', root), 'utf8'),
-    ) as {
-      tables: Record<string, { columns: Record<string, unknown> }>;
-    };
+    const saved = await latestSnapshot();
     const files = await runtimeFiles();
     expect(files.length).toBeGreaterThan(20);
     for (const { table, column, property, issue } of retiringColumns) {
