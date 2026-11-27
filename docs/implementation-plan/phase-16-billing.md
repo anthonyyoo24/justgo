@@ -31,7 +31,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
   - [ ] `git show origin/main:.claude/skills/verify-justgo/SKILL.md`
   - [ ] `pstack/skills/poteto-mode/playbooks/autopilot-full.md`, `pstack/skills/poteto-mode/playbooks/opening-a-pr.md` and `pstack/skills/poteto-mode/playbooks/shipping.md` from the installed pstack plugin.
 - [ ] Anthony finishes the owner steps. Each box names its evidence.
-  - [x] Paid Apps agreement, tax and banking are active in App Store Connect Business, signed as an individual on November 20, 2026. Evidence is the agreement status in `docs/operations/APPLE_SETUP.md`.
+  - [x] Paid Apps agreement, tax and banking are signed in App Store Connect Business as an individual on November 20, 2026. Evidence is the agreement status in `docs/operations/APPLE_SETUP.md`.
   - [ ] JustGO is enrolled in the App Store Small Business Program. Evidence is Apple's acceptance email date in `docs/operations/APPLE_SETUP.md`.
   - [ ] The subscription group `JustGO Pro` holds `com.anthonyyoo.justgo.pro.annual` (US$59.99, 7-day free trial) and `com.anthonyyoo.justgo.pro.monthly` (US$12.99). Prices for CA and UK come from Apple's price table. Evidence is the product list in `docs/operations/APPLE_SETUP.md`.
   - [ ] An In-App Purchase key exists. Its key ID and issuer ID are recorded, and the `.p8` file stays in his password manager. Evidence is the key ID in `docs/operations/APPLE_SETUP.md`, with no secret.
