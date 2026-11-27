@@ -239,13 +239,6 @@
       "when": 1795622128620,
       "tag": "0033_campus_venue",
       "breakpoints": true
-    },
-    {
-      "idx": 34,
-      "version": "7",
-      "when": 1795622366027,
-      "tag": "0034_drop_challenge_duration",
-      "breakpoints": true
     }
   ]
 }
