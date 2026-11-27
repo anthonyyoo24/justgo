@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { Dimensions, StyleSheet } from 'react-native';
 import { cancelAnimation, withTiming } from 'react-native-reanimated';
 import { OpenerStage } from './OpenerStage';
@@ -31,7 +31,25 @@ jest.mock('react-native-gesture-handler', () => ({
     return { config };
   },
   useCompetingGestures: (...gestures: unknown[]) => ({ gestures }),
-  GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  // Each detector marks the area its gestures cover.
+  GestureDetector: ({
+    gesture,
+    children,
+  }: {
+    gesture: {
+      config?: GestureConfig;
+      gestures?: { config?: GestureConfig }[];
+    };
+    children: React.ReactNode;
+  }) => {
+    const { View } = require('react-native');
+    const taps = [gesture, ...(gesture.gestures ?? [])].some(
+      (g) => g.config?.numberOfTaps === 2,
+    );
+    return (
+      <View testID={taps ? 'double-tap-area' : 'gesture-area'}>{children}</View>
+    );
+  },
 }));
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
@@ -124,6 +142,19 @@ it('shows one opener with its place pill and the two gestures', async () => {
   );
   expect(onChangePlace).toHaveBeenCalledTimes(1);
   expect(mockTap.numberOfTaps).toBe(2);
+});
+
+it('keeps the gesture hints out of the double tap, so a hint tap never counts toward an accept', async () => {
+  const screen = await render(
+    <OpenerStage {...base} cards={cards} turn={0} onAction={async () => {}} />,
+  );
+  const doubleTap = within(screen.getByTestId('double-tap-area'));
+  expect(doubleTap.getByText('Say hello.')).toBeTruthy();
+  expect(doubleTap.queryByRole('button', { name: accept })).toBeNull();
+  expect(doubleTap.queryByRole('button', { name: skip })).toBeNull();
+  // The swipe still covers the hints, so a swipe that starts on them skips.
+  const swipe = within(screen.getByTestId('gesture-area'));
+  expect(swipe.getByRole('button', { name: skip })).toBeTruthy();
 });
 
 it('stops both gestures while the place sheet is open, so a pill tap never starts a double tap', async () => {
