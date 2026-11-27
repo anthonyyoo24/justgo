@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
   GestureDetector,
-  useCompetingGestures,
   usePanGesture,
   useTapGesture,
 } from 'react-native-gesture-handler';
@@ -369,8 +368,9 @@ export function OpenerStage({
       if (event.canceled) settle();
     },
   });
-  // The double tap turns off during an action, which resets its count, so
-  // a tap on Skip and then on the place pill never adds up to an accept.
+  // The double tap covers the opener but not the gesture hints, so a tap
+  // on a hint is only that hint's action and never counts toward an accept.
+  // It also turns off during an action, which resets its count.
   const doubleTap = useTapGesture({
     enabled: idle && !paused,
     numberOfTaps: 2,
@@ -380,7 +380,6 @@ export function OpenerStage({
       scheduleOnRN(commit, 1, 0);
     },
   });
-  const gestures = useCompetingGestures(swipe, doubleTap);
   const motion = useAnimatedStyle(() => ({
     opacity: reduced ? 1 : fade.get(),
     transform: [
@@ -390,85 +389,92 @@ export function OpenerStage({
   }));
 
   return (
-    <GestureDetector gesture={gestures}>
+    <GestureDetector gesture={swipe}>
       <View testID="opener-stage" collapsable={false} style={styles.stage}>
-        {card && (
-          <Animated.View
-            key={card.id}
-            testID="opener"
-            role="article"
-            aria-label={`${label} opener`}
-            onLayout={
-              onVisualReady
-                ? ({ nativeEvent: { layout } }) => {
-                    if (visualReported.current) return;
-                    if (layout.width > 0 && layout.height > 0) {
-                      visualReported.current = true;
-                      onVisualReady();
-                    }
-                  }
-                : undefined
-            }
-            style={[styles.opener, motion]}
-          >
-            <Pressable
-              testID="opener-place"
-              accessibilityRole="button"
-              accessibilityLabel={`Place: ${label}. Change place`}
-              disabled={disabled || working}
-              accessibilityState={{ disabled: disabled || working }}
-              onPress={onChangePlace}
-              style={[styles.place, { borderColor: colors.openers.pillBorder }]}
-            >
-              <VenueIcon
-                venue={venue}
-                size={15}
-                color={colors.openers.foreground}
-                strokeWidth={1.6}
-              />
-              <Text
-                maxFontSizeMultiplier={1.3}
-                style={[
-                  styles.placeLabel,
-                  { color: colors.openers.foreground },
-                ]}
+        <GestureDetector gesture={doubleTap}>
+          <View collapsable={false} style={styles.stage}>
+            {card && (
+              <Animated.View
+                key={card.id}
+                testID="opener"
+                role="article"
+                aria-label={`${label} opener`}
+                onLayout={
+                  onVisualReady
+                    ? ({ nativeEvent: { layout } }) => {
+                        if (visualReported.current) return;
+                        if (layout.width > 0 && layout.height > 0) {
+                          visualReported.current = true;
+                          onVisualReady();
+                        }
+                      }
+                    : undefined
+                }
+                style={[styles.opener, motion]}
               >
-                {label}
-              </Text>
-              <Svg width={15} height={15} viewBox="0 0 24 24" aria-hidden>
-                <Path
-                  d={chevron}
-                  fill="none"
-                  stroke={colors.openers.foreground}
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
-            </Pressable>
-            <Text
-              testID="opener-text"
-              // Journeys read which opener is showing from its id.
-              nativeID={`opener-${card.id}`}
-              selectable={false}
-              accessible
-              accessibilityLabel={card.text}
-              accessibilityActions={[
-                { name: 'activate', label: accept },
-                { name: 'skip', label: skip },
-              ]}
-              onAccessibilityAction={({ nativeEvent }) => {
-                if (!idle) return;
-                if (nativeEvent.actionName === 'activate') void commit(1);
-                if (nativeEvent.actionName === 'skip') void commit(-1);
-              }}
-              maxFontSizeMultiplier={1.4}
-              style={[styles.text, { color: colors.openers.foreground }]}
-            >
-              {card.text}
-            </Text>
-          </Animated.View>
-        )}
+                <Pressable
+                  testID="opener-place"
+                  accessibilityRole="button"
+                  accessibilityLabel={`Place: ${label}. Change place`}
+                  disabled={disabled || working}
+                  accessibilityState={{ disabled: disabled || working }}
+                  onPress={onChangePlace}
+                  style={[
+                    styles.place,
+                    { borderColor: colors.openers.pillBorder },
+                  ]}
+                >
+                  <VenueIcon
+                    venue={venue}
+                    size={15}
+                    color={colors.openers.foreground}
+                    strokeWidth={1.6}
+                  />
+                  <Text
+                    maxFontSizeMultiplier={1.3}
+                    style={[
+                      styles.placeLabel,
+                      { color: colors.openers.foreground },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                  <Svg width={15} height={15} viewBox="0 0 24 24" aria-hidden>
+                    <Path
+                      d={chevron}
+                      fill="none"
+                      stroke={colors.openers.foreground}
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                </Pressable>
+                <Text
+                  testID="opener-text"
+                  // Journeys read which opener is showing from its id.
+                  nativeID={`opener-${card.id}`}
+                  selectable={false}
+                  accessible
+                  accessibilityLabel={card.text}
+                  accessibilityActions={[
+                    { name: 'activate', label: accept },
+                    { name: 'skip', label: skip },
+                  ]}
+                  onAccessibilityAction={({ nativeEvent }) => {
+                    if (!idle) return;
+                    if (nativeEvent.actionName === 'activate') void commit(1);
+                    if (nativeEvent.actionName === 'skip') void commit(-1);
+                  }}
+                  maxFontSizeMultiplier={1.4}
+                  style={[styles.text, { color: colors.openers.foreground }]}
+                >
+                  {card.text}
+                </Text>
+              </Animated.View>
+            )}
+          </View>
+        </GestureDetector>
         <View role="list" aria-label="Gestures" style={styles.gestures}>
           <GestureRow
             label={accept}
