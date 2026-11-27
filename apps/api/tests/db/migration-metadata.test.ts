@@ -14,14 +14,12 @@ const repo = new URL('../../../../', import.meta.url);
  * lands, no API source or release script names the column. The PR that adds
  * the drop removes its entry here.
  */
-const retiringColumns = [
-  {
-    table: 'challenges',
-    column: 'duration_seconds',
-    property: 'durationSeconds',
-    issue: '#697',
-  },
-];
+const retiringColumns: {
+  table: string;
+  column: string;
+  property: string;
+  issue: string;
+}[] = [];
 async function runtimeFiles() {
   const files: string[] = [];
   for (const [folder, extension] of [
@@ -44,7 +42,7 @@ describe('reviewed migration history', () => {
   it('keeps the current declarative schema equal to its latest Drizzle snapshot', async () => {
     const generated = generateDrizzleJson(schema, undefined, ['justgo']);
     const saved = JSON.parse(
-      await readFile(new URL('meta/0033_snapshot.json', root), 'utf8'),
+      await readFile(new URL('meta/0034_snapshot.json', root), 'utf8'),
     );
     expect({ ...generated, id: saved.id, prevId: saved.prevId }).toEqual(saved);
   });
@@ -85,7 +83,7 @@ describe('reviewed migration history', () => {
   });
   it('keeps every retiring column in the schema and out of API code until its drop lands', async () => {
     const saved = JSON.parse(
-      await readFile(new URL('meta/0033_snapshot.json', root), 'utf8'),
+      await readFile(new URL('meta/0034_snapshot.json', root), 'utf8'),
     ) as {
       tables: Record<string, { columns: Record<string, unknown> }>;
     };
