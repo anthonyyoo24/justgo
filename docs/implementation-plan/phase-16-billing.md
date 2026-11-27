@@ -31,7 +31,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
   - [ ] `git show origin/main:.claude/skills/verify-justgo/SKILL.md`
   - [ ] `pstack/skills/poteto-mode/playbooks/autopilot-full.md`, `pstack/skills/poteto-mode/playbooks/opening-a-pr.md` and `pstack/skills/poteto-mode/playbooks/shipping.md` from the installed pstack plugin.
 - [ ] Anthony finishes the owner steps. Each box names its evidence.
-  - [ ] Paid Apps agreement, tax and banking are active in App Store Connect Business. Evidence is the agreement status in `docs/operations/APPLE_SETUP.md`.
+  - [x] Paid Apps agreement, tax and banking are signed in App Store Connect Business as an individual on November 20, 2026. Evidence is the agreement status in `docs/operations/APPLE_SETUP.md`.
   - [ ] JustGO is enrolled in the App Store Small Business Program. Evidence is Apple's acceptance email date in `docs/operations/APPLE_SETUP.md`.
   - [ ] The subscription group `JustGO Pro` holds `com.anthonyyoo.justgo.pro.annual` (US$59.99, 7-day free trial) and `com.anthonyyoo.justgo.pro.monthly` (US$12.99). Prices for CA and UK come from Apple's price table. Evidence is the product list in `docs/operations/APPLE_SETUP.md`.
   - [ ] An In-App Purchase key exists. Its key ID and issuer ID are recorded, and the `.p8` file stays in his password manager. Evidence is the key ID in `docs/operations/APPLE_SETUP.md`, with no secret.
@@ -989,6 +989,8 @@ Decisions.
 - People who used the app before billing, today the TestFlight testers. Same paywall and trial as new users. Their history and journal stay (Anthony, 2026-11-19).
 - Guests. Can buy without signing in (Anthony, 2026-11-19). With billing on, continuing without sign-in makes a Supabase anonymous user and a JustGO guest account. Apple or Google sign-in links to that same user and keeps the subscription. When the identity already owns an account, the phone signs in there and the subscription moves to it. The journal and history stay on the phone (Anthony, 2026-11-20, replacing the guest purchase with no owner).
 - Reference. Onboarding and paywall follow the Gleam app's screens, adapted as the Gleam analysis says (Anthony, 2026-11-19).
+- No EU storefronts at launch. As an individual seller, the EU Digital Services Act trader declaration would show Anthony's home address on the App Store. Leave the EU countries out in Pricing and Availability, and never declare "not a trader". Revisit once JustGO sells through a company (Anthony, 2026-11-20).
+- Seller. JustGO launches paid with Anthony as an individual seller, and a Canadian corporation takes over after launch, so the company does not block the launch. The company has its own name and uses its accountant's or lawyer's address as its registered office, because that address becomes the public D-U-N-S and EU trader address (Anthony, 2026-11-26). `docs/operations/APPLE_SETUP.md` records the Apple side.
 - Keep out. No Stripe checkout, Redis or always-on worker. No client premium flag. No private-history recovery from a receipt. No provider call inside a database transaction. General analytics stays in Phase 17.
 
 The nine subscription rules.
