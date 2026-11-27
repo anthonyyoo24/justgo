@@ -92,7 +92,11 @@ async function setup(beforeClose?: (work: () => void) => void) {
   );
   const screen = await render(sheet());
   await fireEvent(screen.getByTestId('day-sheet-panel'), 'layout', layout(360));
-  await fireEvent(screen.getByTestId('day-sheet-space'), 'layout', layout(860));
+  await fireEvent(
+    screen.getByTestId('day-sheet-measure'),
+    'layout',
+    layout(860),
+  );
   await fireEvent(
     screen.getByTestId('day-sheet-header'),
     'layout',

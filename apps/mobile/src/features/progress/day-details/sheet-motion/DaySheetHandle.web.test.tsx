@@ -7,8 +7,6 @@ type Controls = Parameters<typeof DaySheetHandle>[0]['controls'];
 async function setup() {
   const controls = {
     height: new Animated.Value(400),
-    lift: new Animated.Value(0),
-    listInset: 0,
     expanded: false,
     canExpand: true,
     panHandlers: PanResponder.create({}).panHandlers,
