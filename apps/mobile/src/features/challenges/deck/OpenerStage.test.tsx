@@ -399,8 +399,10 @@ it('keeps input exclusive while one action is pending', async () => {
   expect(
     screen.getByRole('button', { name: 'Place: Cafe. Change place' }),
   ).toBeDisabled();
-  // The swipe stays on so a touch between openers is never lost.
+  // The swipe stays on so a swipe between openers is never lost. The double
+  // tap turns off, so the Skip tap never counts toward an accept.
   expect(mockPan.enabled).toBe(true);
+  expect(mockTap.enabled).toBe(false);
   await act(async () => finish());
   expect(screen.getByRole('button', { name: accept })).toBeEnabled();
   expect(mockPan.enabled).toBe(true);

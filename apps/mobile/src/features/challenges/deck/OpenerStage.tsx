@@ -313,11 +313,10 @@ export function OpenerStage({
         : withTiming(openerRest.fade, { duration: openerMotion.settle }),
     );
   };
-  // The gestures stay on while an action settles, so a touch that lands
+  // The swipe stays on while an action settles, so a swipe that lands
   // between openers is never lost; `locked` decides what it does.
-  const listening = !disabled && !!card && !paused;
   const swipe = usePanGesture({
-    enabled: listening,
+    enabled: !disabled && !!card && !paused,
     activeOffsetY: [-12, 12],
     failOffsetX: [-24, 24],
     onUpdate: (event) => {
@@ -370,8 +369,10 @@ export function OpenerStage({
       if (event.canceled) settle();
     },
   });
+  // The double tap turns off during an action, which resets its count, so
+  // a tap on Skip and then on the place pill never adds up to an accept.
   const doubleTap = useTapGesture({
-    enabled: listening,
+    enabled: idle && !paused,
     numberOfTaps: 2,
     onDeactivate: (event) => {
       if (event.canceled || locked.get()) return;
