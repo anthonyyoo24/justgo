@@ -42,11 +42,13 @@ export function blocks(command) {
 export const reason =
   'This loop sleeps with no deadline, so it can run forever and outlive the ' +
   'session. Wait with the bounded helper instead: ' +
-  "`node scripts/quality/wait-for.mjs --timeout 20m --every 15s -- '<check>'`. " +
+  "`node scripts/quality/wait-for.mjs --timeout 20m --every 60s -- '<check>'`. " +
   'It exits 0 once the check succeeds and 124 at the deadline (at most 2h). ' +
   "Wait for a process to stop with `-- '! kill -0 <pid>'`. Run it with " +
   'run_in_background for one notification when it ends, or use Monitor for a ' +
-  'stream of events. A `for` loop with a fixed count is fine too.';
+  'stream of events. A `for` loop with a fixed count is fine too. A check ' +
+  'that calls gh or api.github.com waits at least 60s between tries, and a ' +
+  "wait on a PR uses pstack's watch-pr or the app's PR notifications.";
 
 export function output(event) {
   if (event.tool_name !== 'Bash') return undefined;

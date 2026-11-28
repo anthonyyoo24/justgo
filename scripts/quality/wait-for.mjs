@@ -16,10 +16,22 @@ import { fileURLToPath } from 'node:url';
 // defaults to 20 minutes and may not pass 2 hours. Write the condition with
 // `!` to wait for something to stop, such as `! kill -0 <pid>`. Stopping this
 // script with a signal stops the running try and its children too.
+//
+// A check that talks to GitHub (`gh` or api.github.com) waits at least 60
+// seconds between tries and defaults to 60, because frequent automated
+// requests can get the account flagged. Wait on a PR with pstack's PR watcher
+// or the app's PR notifications instead of a custom loop.
 
 export const defaults = { timeout: 20 * 60_000, every: 10_000 };
 export const maxTimeout = 2 * 60 * 60_000;
 export const timedOut = 124;
+
+export const githubEvery = 60_000;
+
+// Whether the check calls the gh CLI or the GitHub API.
+export function talksToGitHub(command) {
+  return /(?:^|[\s;&|()`'"$])gh(?:\s|$)|api\.github\.com/.test(command);
+}
 
 const units = { ms: 1, s: 1000, m: 60_000, h: 3_600_000 };
 
@@ -32,6 +44,7 @@ export function duration(text) {
 
 export function parseArgs(argv) {
   const options = { ...defaults };
+  let everyGiven = false;
   let at = 0;
   for (; at < argv.length && argv[at] !== '--'; at += 1) {
     const flag = argv[at];
@@ -39,6 +52,7 @@ export function parseArgs(argv) {
     if (flag !== '--timeout' && flag !== '--every')
       throw new Error(`unknown option: ${flag}`);
     options[flag.slice(2)] = duration(argv[(at += 1)]);
+    if (flag === '--every') everyGiven = true;
   }
   const command = argv.slice(at + 1).join(' ');
   if (at === argv.length || !command.trim())
@@ -46,6 +60,13 @@ export function parseArgs(argv) {
   if (options.timeout > maxTimeout)
     throw new Error('--timeout may not pass 2h; split the wait instead');
   if (options.every < 100) throw new Error('--every must be at least 100ms');
+  if (talksToGitHub(command)) {
+    if (!everyGiven) options.every = githubEvery;
+    else if (options.every < githubEvery)
+      throw new Error(
+        "--every must be at least 60s for a check that talks to GitHub (gh or api.github.com). To wait on a PR, use pstack's PR watcher or the app's PR notifications",
+      );
+  }
   return { ...options, command };
 }
 

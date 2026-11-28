@@ -10,6 +10,7 @@ import {
   duration,
   maxTimeout,
   parseArgs,
+  talksToGitHub,
   timedOut,
   waitFor,
 } from './wait-for.mjs';
@@ -159,6 +160,40 @@ test('wait-for reads durations and refuses waits with no end', () => {
   assert.equal(parseArgs(['--timeout', '2h', '--', 'x']).timeout, maxTimeout);
   assert.throws(() => parseArgs(['--every', '0', '--', 'x']), /100ms/);
   assert.throws(() => parseArgs(['--forever', '--', 'x']), /unknown/);
+});
+
+test('wait-for polls a GitHub check at most once a minute', () => {
+  for (const command of [
+    'gh pr checks 7',
+    'test "$(gh pr view 7 --json state -q .state)" = MERGED',
+    'git fetch && gh run view 1',
+    'curl -sf https://api.github.com/repos/o/r/pulls/7',
+    '(gh api repos/o/r)',
+  ])
+    assert.equal(talksToGitHub(command), true, command);
+  for (const command of [
+    'curl -sf localhost:8081',
+    'git log',
+    'ghost',
+    'npx sigh',
+  ])
+    assert.equal(talksToGitHub(command), false, command);
+  // A GitHub check defaults to 60s and refuses a shorter interval.
+  assert.equal(parseArgs(['--', 'gh', 'pr', 'checks', '7']).every, 60_000);
+  assert.equal(
+    parseArgs(['--every', '2m', '--', 'gh pr checks 7']).every,
+    120_000,
+  );
+  assert.throws(
+    () => parseArgs(['--every', '15s', '--', 'gh pr checks 7']),
+    /at least 60s for a check that talks to GitHub.*PR watcher/,
+  );
+  assert.throws(
+    () => parseArgs(['--every', '59s', '--', 'curl https://api.github.com/x']),
+    /at least 60s/,
+  );
+  // Other checks keep the short default.
+  assert.equal(parseArgs(['--every', '2s', '--', 'curl -sf x']).every, 2_000);
 });
 
 test('wait-for returns once the check succeeds', async () => {
