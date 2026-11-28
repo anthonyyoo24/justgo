@@ -95,6 +95,10 @@ jest.mock('react-native-worklets', () => ({
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../../test-support/svg'),
 );
+const mockFeedback = jest.fn();
+jest.mock('../../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 let mockReduceMotion = false;
 jest.mock('../../../platform/motion/motion', () => ({
   useReduceMotion: () => mockReduceMotion,
@@ -104,6 +108,7 @@ beforeEach(() => {
   mockQueuedOnRN = null;
   mockPan = {};
   mockTap = {};
+  mockFeedback.mockClear();
   jest.mocked(withTiming).mockClear();
 });
 
@@ -293,6 +298,74 @@ it('accepts on a double tap and ignores a failed one', async () => {
     mockTap.onDeactivate!({ translationY: 0, velocityY: 0, canceled: false }),
   );
   expect(onAction).toHaveBeenCalledWith(1);
+});
+
+it.each([false, true])(
+  'ticks as a drag crosses the skip line and again when pulled back (reduced motion: %s)',
+  async (reduced) => {
+    mockReduceMotion = reduced;
+    await render(
+      <OpenerStage {...base} cards={cards} turn={0} onAction={async () => 0} />,
+    );
+    const drag = (translationY: number) =>
+      mockPan.onUpdate!({ translationY, velocityY: 0 });
+    await act(() => {
+      drag(-40);
+      drag(-71);
+      drag(60);
+    });
+    expect(mockFeedback).not.toHaveBeenCalled();
+    await act(() => {
+      drag(-72);
+      drag(-140);
+    });
+    expect(mockFeedback.mock.calls).toEqual([['selection']]);
+    await act(() => drag(-50));
+    expect(mockFeedback).toHaveBeenCalledTimes(2);
+    await act(() => {
+      drag(-90);
+      mockPan.onFinalize!({ translationY: -90, velocityY: 0, canceled: true });
+    });
+    expect(mockFeedback).toHaveBeenCalledTimes(3);
+    // A new drag starts under the line again.
+    await act(() => drag(-90));
+    expect(mockFeedback).toHaveBeenCalledTimes(4);
+  },
+);
+
+it('reports each action before its exit, and nothing when refused', async () => {
+  let finishExit!: (done: boolean) => void;
+  jest.mocked(withTiming).mockImplementation((to, _config, callback) => {
+    if (callback) finishExit = callback;
+    return to;
+  });
+  const order: string[] = [];
+  const onCommit = jest.fn((direction: -1 | 1) => {
+    order.push(`commit ${direction}`);
+  });
+  const onAction = jest.fn(async (direction: -1 | 1) => {
+    order.push(`action ${direction}`);
+    return 0;
+  });
+  const props = { ...base, cards, turn: 0, onAction, onCommit };
+  const screen = await render(<OpenerStage {...props} />);
+  await act(async () =>
+    mockTap.onDeactivate!({ translationY: 0, velocityY: 0, canceled: false }),
+  );
+  expect(order).toEqual(['commit 1']);
+  await act(async () => finishExit(true));
+  expect(order).toEqual(['commit 1', 'action 1']);
+  await screen.unmount();
+  jest.mocked(withTiming).mockImplementation((to, _config, callback) => {
+    callback?.(true);
+    return to;
+  });
+  const refused = await render(<OpenerStage {...props} disabled />);
+  await act(async () =>
+    mockTap.onDeactivate!({ translationY: 0, velocityY: 0, canceled: false }),
+  );
+  expect(onCommit).toHaveBeenCalledTimes(1);
+  await refused.unmount();
 });
 
 it('gives screen readers both gestures as actions on the opener', async () => {
