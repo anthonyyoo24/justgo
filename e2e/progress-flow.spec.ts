@@ -484,6 +484,8 @@ test('bottom three reflection editors keep their field and actions inside a redu
     await input.fill(text);
     // Browser resizing checks real layout/scroll integration. Native keyboard
     // notifications and occlusion are covered separately, not simulated here.
+    // The resize reveals the form twice, and the browser reports the first
+    // scroll late. The second reveal once stopped short of the actions (#640).
     await page.setViewportSize({ width: 390, height: 500 });
     const save = page.getByRole('button', {
       name: 'Save reflection',

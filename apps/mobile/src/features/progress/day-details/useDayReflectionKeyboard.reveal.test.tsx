@@ -33,6 +33,7 @@ const layout = (height: number) =>
     nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
   }) as LayoutChangeEvent;
 type Measured = (x: number, y: number, width: number, height: number) => void;
+const content = { inner: 'content' };
 
 let frames = new Map<number, Parameters<typeof requestAnimationFrame>[0]>();
 beforeEach(() => {
@@ -69,25 +70,47 @@ async function setup(reduceMotion = false) {
     { initialProps: { id: 'last-attempt' as string | null } },
   );
   const scrollTo = jest.fn();
+  // editorTop is in the window. offset is where the list really is, which
+  // the list reports through onScrollOffsetChange, sometimes late.
   const bounds = {
     listTop: 180,
     listHeight: 200,
     editorTop: 400,
     editorHeight: 132,
+    offset: 900,
   };
-  const measureEditor = jest.fn((callback: Measured) =>
-    callback(0, bounds.editorTop, 340, bounds.editorHeight),
+  const measureEditor = jest.fn((_relative: unknown, callback: Measured) =>
+    callback(
+      0,
+      bounds.editorTop - bounds.listTop + bounds.offset,
+      340,
+      bounds.editorHeight,
+    ),
   );
   hook.result.current.scrollRef.current = {
     scrollTo,
+    getInnerViewRef: () => content,
     measureInWindow: (callback: Measured) =>
       callback(0, bounds.listTop, 390, bounds.listHeight),
   } as unknown as ScrollViewInstance;
   hook.result.current.editorRef.current = {
-    measureInWindow: measureEditor,
+    measureLayout: measureEditor,
   } as unknown as ViewInstance;
-  await act(() => hook.result.current.onScrollOffsetChange(900));
-  return { ...hook, bounds, scrollTo, measureEditor, listeners, remove };
+  /** The list is at y and reports it. Tests then place the form in the window. */
+  const report = (y: number) => {
+    bounds.offset = y;
+    hook.result.current.onScrollOffsetChange(y);
+  };
+  await act(() => report(900));
+  return {
+    ...hook,
+    bounds,
+    scrollTo,
+    measureEditor,
+    report,
+    listeners,
+    remove,
+  };
 }
 
 it.each([
@@ -129,13 +152,30 @@ it('keeps the form above a keyboard that covers the list, and retries when the v
   expect(result.current.viewportHeight).toBe(200);
 });
 
+// #640: a browser reports a programmatic scroll late. A second reveal that
+// added its measurement to the old offset stopped short of the actions.
+it('reveals from the form position in the list when the list reports its scroll late', async () => {
+  const { result, bounds, listeners, scrollTo } = await setup(true);
+  await act(() => listeners.get('keyboardDidShow')!());
+  await flushFrame();
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1064, animated: false });
+  // The list is now at 1064, but its scroll report has not arrived.
+  bounds.offset = 1064;
+  bounds.editorTop -= 1064 - 900;
+  bounds.listHeight = 160;
+  await act(() => result.current.onViewportLayout(layout(160)));
+  await flushFrame();
+  // The actions end 12 above the list's new bottom: 1120 + 132 - (160 - 12).
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 1104, animated: false });
+});
+
 it('keeps visible forms still and permits manual scrolling, then reveals on refocus', async () => {
-  const { result, bounds, scrollTo } = await setup(true);
+  const { result, bounds, scrollTo, report } = await setup(true);
   bounds.editorTop = 200;
   await act(() => result.current.revealEditor());
   await flushFrame();
   expect(scrollTo).not.toHaveBeenCalled();
-  await act(() => result.current.onScrollOffsetChange(850));
+  await act(() => report(850));
   expect(scrollTo).not.toHaveBeenCalled();
   expect(frames.size).toBe(0);
   bounds.editorTop = 400;
@@ -146,12 +186,12 @@ it('keeps visible forms still and permits manual scrolling, then reveals on refo
 });
 
 it('brings a form above the viewport down and clamps offsets at zero', async () => {
-  const { result, bounds, scrollTo } = await setup();
+  const { result, bounds, scrollTo, report } = await setup();
   bounds.editorTop = 100;
   await act(() => result.current.revealEditor());
   await flushFrame();
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 808, animated: true });
-  await act(() => result.current.onScrollOffsetChange(0));
+  await act(() => report(0));
   await act(() => result.current.revealEditor());
   await flushFrame();
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: true });
@@ -177,10 +217,10 @@ it('ignores zero measurements and starts oversized accessibility forms at the fi
 it.each(['switch', 'close', 'scroll', 'unmount'] as const)(
   'fences late editor measurements after %s',
   async (action) => {
-    const { result, measureEditor, scrollTo, rerender, unmount } =
+    const { result, measureEditor, scrollTo, rerender, unmount, report } =
       await setup();
     let finish: Measured | undefined;
-    measureEditor.mockImplementation((callback) => {
+    measureEditor.mockImplementation((_relative, callback) => {
       finish = callback;
     });
     await act(() => result.current.revealEditor());
@@ -190,10 +230,10 @@ it.each(['switch', 'close', 'scroll', 'unmount'] as const)(
     else if (action === 'scroll')
       await act(() => {
         result.current.cancelReveal();
-        result.current.onScrollOffsetChange(1000);
+        report(1000);
       });
     else await unmount();
-    await act(() => finish!(0, 400, 340, 132));
+    await act(() => finish!(0, 1120, 340, 132));
     expect(scrollTo).not.toHaveBeenCalled();
   },
 );
@@ -219,6 +259,7 @@ it('resets the old day offset when a new list mounts at the top', async () => {
   const nextList = result.current.scrollRef.current;
   await act(() => result.current.attachScrollView(null));
   await act(() => result.current.attachScrollView(nextList));
+  bounds.offset = 0;
   bounds.editorTop = 400;
   await act(() => result.current.revealEditor());
   await flushFrame();
@@ -241,56 +282,63 @@ it('coalesces focus, viewport and keyboard notifications into one post-layout me
 });
 
 it('does not discard a pending reveal for an unchanged scroll-end offset', async () => {
-  const { result, measureEditor, scrollTo } = await setup(true);
+  const { result, measureEditor, scrollTo, report } = await setup(true);
   let finish: Measured | undefined;
-  measureEditor.mockImplementation((callback) => {
+  measureEditor.mockImplementation((_relative, callback) => {
     finish = callback;
   });
   await act(() => result.current.revealEditor());
   await flushFrame();
-  await act(() => result.current.onScrollOffsetChange(900));
+  await act(() => report(900));
   expect(frames.size).toBe(0);
-  await act(() => finish!(0, 400, 340, 132));
+  await act(() => finish!(0, 1120, 340, 132));
   expect(scrollTo).toHaveBeenCalledWith({ y: 1064, animated: false });
 });
 
 it('retries pending geometry after automatic focus scrolling without starting a scroll loop', async () => {
-  const { result, bounds, measureEditor, scrollTo } = await setup(true);
+  const { result, bounds, measureEditor, scrollTo, report } = await setup(true);
   const finishes: Measured[] = [];
-  measureEditor.mockImplementation((callback) => {
+  measureEditor.mockImplementation((_relative, callback) => {
     finishes.push(callback);
   });
   await act(() => result.current.revealEditor());
   await flushFrame();
   expect(finishes).toHaveLength(1);
   await act(() => {
-    result.current.onScrollOffsetChange(950);
-    result.current.onScrollOffsetChange(960);
+    report(950);
+    report(960);
     bounds.editorTop = 340;
   });
   expect(frames.size).toBe(1);
-  await act(() => finishes[0]!(0, 400, 340, 132));
+  await act(() => finishes[0]!(0, 1120, 340, 132));
   expect(scrollTo).not.toHaveBeenCalled();
   await flushFrame();
   expect(finishes).toHaveLength(2);
-  await act(() => finishes[1]!(0, bounds.editorTop, 340, 132));
+  await act(() =>
+    finishes[1]!(
+      0,
+      bounds.editorTop - bounds.listTop + bounds.offset,
+      340,
+      132,
+    ),
+  );
   expect(scrollTo).toHaveBeenCalledTimes(1);
   expect(scrollTo).toHaveBeenCalledWith({ y: 1064, animated: false });
   await act(() => {
-    result.current.onScrollOffsetChange(1064);
-    result.current.onScrollOffsetChange(1000);
+    report(1064);
+    report(1000);
   });
   expect(frames.size).toBe(0);
   expect(scrollTo).toHaveBeenCalledTimes(1);
 });
 
 it('relinquishes a queued reveal for explicit user scrolling and can reveal again on refocus', async () => {
-  const { result, scrollTo } = await setup(true);
+  const { result, scrollTo, report } = await setup(true);
   await act(() => result.current.revealEditor());
   expect(frames.size).toBe(1);
   await act(() => {
     result.current.cancelReveal();
-    result.current.onScrollOffsetChange(850);
+    report(850);
   });
   expect(frames.size).toBe(0);
   await flushFrame();
