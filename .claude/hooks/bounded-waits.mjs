@@ -46,9 +46,12 @@ export const reason =
   'It exits 0 once the check succeeds and 124 at the deadline (at most 2h). ' +
   "Wait for a process to stop with `-- '! kill -0 <pid>'`. Run it with " +
   'run_in_background for one notification when it ends, or use Monitor for a ' +
-  'stream of events. A `for` loop with a fixed count is fine too. A check ' +
-  'that calls gh or api.github.com waits at least 60s between tries, and a ' +
-  "wait on a PR uses pstack's watch-pr or the app's PR notifications.";
+  'stream of events. A `for` loop with a fixed count is fine too. For a PR ' +
+  "or CI wait, first use the app's PR notifications (the ccd_pr monitor or " +
+  "Auto-fix) or pstack's skills/poteto-mode/scripts/watch-pr/watch-pr, one " +
+  'watcher per PR and no second sleep loop, and wait-for.mjs only when ' +
+  'neither fits. A check that calls gh or api.github.com waits at least 60s ' +
+  'and backs off up to 5m on GitHub errors.';
 
 export function output(event) {
   if (event.tool_name !== 'Bash') return undefined;
