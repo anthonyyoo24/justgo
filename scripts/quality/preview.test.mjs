@@ -125,6 +125,39 @@ test('lists preview work that no PR or main commit carries', (t) => {
   assert.deepEqual(listed(), []);
 });
 
+test('drops preview work once preview matches main on every path it changed', (t) => {
+  const { cwd, pr } = repository();
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const listed = () =>
+    orphans({ cwd, main: 'main', preview: 'preview/8081', heads: [pr] });
+  git(cwd, 'checkout', '-q', 'preview/8081');
+  // A dev-only switch, dropped by a revert on preview.
+  const dev = commit(cwd, 'dev.txt', 'switch\n', 'feat: dev-only switch');
+  git(cwd, 'revert', '--no-edit', dev);
+  // A first try that a later preview commit replaced, as main now holds it
+  // under another title.
+  commit(cwd, 'sheet.txt', 'stays open\n', 'fix: keep the sheet open');
+  commit(cwd, 'sheet.txt', 'closes\n', 'fix: close the sheet on a pick');
+  git(cwd, 'checkout', '-q', 'main');
+  commit(cwd, 'sheet.txt', 'closes\n', 'feat: the place sheet (#655)');
+  assert.deepEqual(
+    listed().map((line) => line.replace(/^\S+ \S+ /, '')),
+    ['feat: saving card only on preview'],
+  );
+  // Work that preview still holds stays listed, under its revert too.
+  git(cwd, 'checkout', '-q', 'preview/8081');
+  commit(cwd, 'sheet.txt', 'closes, with a tick\n', 'fix: tick on a pick');
+  assert.deepEqual(
+    listed().map((line) => line.replace(/^\S+ \S+ /, '')),
+    [
+      'fix: tick on a pick',
+      'fix: close the sheet on a pick',
+      'fix: keep the sheet open',
+      'feat: saving card only on preview',
+    ],
+  );
+});
+
 test('finds the worktree that has preview checked out', (t) => {
   const { cwd } = repository();
   const tree = mkdtempSync(join(tmpdir(), 'preview-tree-'));
