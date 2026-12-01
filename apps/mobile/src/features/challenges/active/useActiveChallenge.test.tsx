@@ -21,6 +21,15 @@ const capture = {
   timeZone: () => zone,
 };
 const mockFeedback = jest.fn();
+type Swipeable = Pick<
+  ReturnType<typeof useActiveChallenge>,
+  'onCommit' | 'onAction'
+>;
+// The deck reports the release, then acts once its exit animation ends.
+const swipe = (hook: Swipeable, direction: -1 | 1) => {
+  hook.onCommit(direction);
+  return hook.onAction(direction);
+};
 jest.mock('../../../platform/haptics/haptics', () => ({
   useHapticFeedback: () => mockFeedback,
 }));
@@ -51,8 +60,8 @@ it('captures one local start, freezes its card/duration, and gives up without a 
     useActiveChallenge(controller, capture),
   );
   await act(async () => {
-    await screen.result.current.onAction(1);
-    await screen.result.current.onAction(1);
+    await swipe(screen.result.current, 1);
+    await swipe(screen.result.current, 1);
   });
   expect(screen.result.current.active).toMatchObject({
     startedAt: `${today}T23:59:00.000Z`,
@@ -85,23 +94,26 @@ it('ignores empty decks and skips locally before accepting', async () => {
   const screen = await renderHook(() =>
     useActiveChallenge(controller, capture),
   );
-  await act(async () => screen.result.current.onAction(-1));
-  expect(mockFeedback).not.toHaveBeenCalled();
+  await act(async () => swipe(screen.result.current, -1));
+  expect(mockFeedback.mock.calls).toEqual([['decline']]);
   expect(controller.getSnapshot().queues.streets?.turn).toBe(1);
-  await act(async () => screen.result.current.onAction(1));
+  await act(async () => swipe(screen.result.current, 1));
   expect(screen.result.current.active?.turn).toBe(1);
+  expect(mockFeedback.mock.calls).toEqual([['decline'], ['accept']]);
   await screen.unmount();
   controller.changeAccount(null);
   const empty = await renderHook(() => useActiveChallenge(controller, capture));
-  await act(async () => empty.result.current.onAction(1));
+  await act(async () => swipe(empty.result.current, 1));
+  await act(async () => swipe(empty.result.current, -1));
   expect(empty.result.current.active).toBeNull();
+  expect(mockFeedback).toHaveBeenCalledTimes(2);
   await empty.unmount();
 });
 it('preserves original start values through a slow completion, refuses give-up and writes one rep', async () => {
   const screen = await renderHook(() =>
     useActiveChallenge(controller, capture),
   );
-  await act(async () => screen.result.current.onAction(1));
+  await act(async () => swipe(screen.result.current, 1));
   const block = deferred<void>();
   storage.blocked = block;
   let first!: Promise<void>, duplicate!: Promise<void>;
@@ -133,10 +145,10 @@ it('resets unfinished activity on remount and ignores callbacks retained after u
   const screen = await renderHook(() =>
     useActiveChallenge(controller, capture),
   );
-  await act(async () => screen.result.current.onAction(1));
+  await act(async () => swipe(screen.result.current, 1));
   const old = screen.result.current;
   await screen.unmount();
-  await old.onAction(1);
+  await swipe(old, 1);
   await old.finish('completed');
   expect(mockFeedback.mock.calls).toEqual([['accept']]);
   const fresh = await renderHook(() => useActiveChallenge(controller, capture));
@@ -149,7 +161,7 @@ it('does not celebrate a failed local completion and celebrates its successful r
   const screen = await renderHook(() =>
     useActiveChallenge(controller, capture),
   );
-  await act(async () => screen.result.current.onAction(1));
+  await act(async () => swipe(screen.result.current, 1));
   jest
     .spyOn(repository, 'complete')
     .mockRejectedValueOnce(new Error('completion unavailable'));
@@ -166,7 +178,7 @@ it('does not play late completion feedback after leaving the account flow', asyn
   const screen = await renderHook(() =>
     useActiveChallenge(controller, capture),
   );
-  await act(async () => screen.result.current.onAction(1));
+  await act(async () => swipe(screen.result.current, 1));
   const block = deferred<void>();
   storage.blocked = block;
   let completion!: Promise<void>;
@@ -188,7 +200,7 @@ it.each(['given_up', 'completed'] as const)(
     const screen = await renderHook(() =>
       useActiveChallenge(controller, capture),
     );
-    await act(async () => screen.result.current.onAction(1));
+    await act(async () => swipe(screen.result.current, 1));
     const active = screen.result.current.active!;
     await act(async () =>
       repository.cacheCatalog({
@@ -225,15 +237,16 @@ it('checks live admission when a queued accept arrives after expiry', async () =
       canStart: () => permitted,
     }),
   );
-  const queuedAccept = screen.result.current.onAction;
+  const queued = screen.result.current;
   permitted = false;
-  await act(async () => queuedAccept(1));
+  await act(async () => swipe(queued, 1));
   expect(screen.result.current.active).toBeNull();
   expect(mockFeedback).not.toHaveBeenCalled();
   expect(repository.store.getState().journal.operations).toEqual([]);
   permitted = true;
-  await act(async () => queuedAccept(1));
+  await act(async () => swipe(queued, 1));
   expect(screen.result.current.active).not.toBeNull();
+  expect(mockFeedback.mock.calls).toEqual([['accept']]);
   await screen.unmount();
 });
 
@@ -245,7 +258,7 @@ it('finishes an admitted challenge once after expiry with its original start', a
       canStart: () => permitted,
     }),
   );
-  await act(async () => screen.result.current.onAction(1));
+  await act(async () => swipe(screen.result.current, 1));
   permitted = false;
   await act(async () => {
     await screen.result.current.finish('completed');

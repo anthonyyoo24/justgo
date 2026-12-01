@@ -3,6 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { Text } from 'react-native';
 import { useActivityState } from '../../app-support/providers/AppProvider';
 import { SavingSheetSurface } from '../../app-support/saving/SavingFeedback';
+import { useTabBarNoticeSpace } from '../../components/FloatingTabBar';
 import type { AccountRepository } from '../../data/activity/repository';
 import {
   progressCalendar,
@@ -26,6 +27,7 @@ export function ProgressScreen() {
 function AccountProgress({ repository }: { repository: AccountRepository }) {
   const { state } = useActivityState();
   const focused = useIsFocused();
+  useTabBarNoticeSpace(focused);
   const currentMonth = state!.period.today.slice(0, 7);
   const [month, setMonth] = useState(currentMonth);
   const previousMonth = useRef(currentMonth);
