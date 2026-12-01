@@ -1,13 +1,16 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Dimensions, Platform, StyleSheet, Text } from 'react-native';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   FloatingTabBar,
   TabBarClearView,
   floatingTabBarSpace,
   useFloatingTabBarSpace,
+  useTabBarNoticeSpace,
   type FloatingTab,
 } from './FloatingTabBar';
+import { useNoticeBottom } from './notice/clearance';
 import { AppearanceContext } from '../platform/appearance/appearance';
 import { themes, type Appearance } from '../theme/palettes';
 import { fontFamilies } from '../theme/tokens';
@@ -239,4 +242,38 @@ it('clears the native iOS tab bar with the tab bottom safe area', async () => {
     bottom: 'additive',
     left: 'off',
   });
+});
+
+describe('notices above the native iOS tab bar', () => {
+  // A native tab's own safe area ends at the bar: 49 points over the home indicator.
+  const tabMetrics = {
+    frame: { x: 0, y: 0, width: 390, height: 844 },
+    insets: { top: 47, left: 0, right: 0, bottom: 83 },
+  };
+  function Tab({ focused }: { focused: boolean }) {
+    useTabBarNoticeSpace(focused);
+    return <Text testID="bottom">{useNoticeBottom()}</Text>;
+  }
+  const tab = (focused: boolean) => (
+    <SafeAreaProvider initialMetrics={tabMetrics}>
+      <Tab focused={focused} />
+    </SafeAreaProvider>
+  );
+
+  it('sits the card 14 points above the bar while the tab is focused on iOS', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const screen = await render(tab(true));
+    expect(screen.getByTestId('bottom')).toHaveTextContent(String(83 + 14));
+    await screen.rerender(tab(false));
+    expect(screen.getByTestId('bottom')).toHaveTextContent(String(83 + 16));
+  });
+
+  it.each(['android', 'web'] as const)(
+    'leaves %s to the pill, which reports its own space',
+    async (os) => {
+      jest.replaceProperty(Platform, 'OS', os);
+      const screen = await render(tab(true));
+      expect(screen.getByTestId('bottom')).toHaveTextContent(String(83 + 16));
+    },
+  );
 });

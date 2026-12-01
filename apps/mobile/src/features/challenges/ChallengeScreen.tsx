@@ -5,7 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDelayedBusy } from '../../lib/useDelayedBusy';
 import { venues } from '@justgo/contracts';
 import { Ground } from '../../components/Ground';
-import { TabBarClearView } from '../../components/FloatingTabBar';
+import {
+  TabBarClearView,
+  useTabBarNoticeSpace,
+} from '../../components/FloatingTabBar';
 import { useTheme } from '../../platform/appearance/appearance';
 import {
   useIdentity,
@@ -58,6 +61,7 @@ function ChallengeFlow() {
     challenges.getSnapshot,
   );
   const focused = useIsFocused();
+  useTabBarNoticeSpace(focused);
   const savingVisible = useDelayedBusy(state.saving && focused);
   const [moving, setMoving] = useState(false);
   const [placing, setPlacing] = useState(false);
