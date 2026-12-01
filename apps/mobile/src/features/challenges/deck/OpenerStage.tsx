@@ -17,12 +17,14 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { Venue } from '@justgo/contracts';
 import { VenueIcon } from '../../../components/VenueIcon';
 import { ScaledText as Text } from '../../../components/typography/ScaledText';
+import { useHapticFeedback } from '../../../platform/haptics/haptics';
 import { useReduceMotion } from '../../../platform/motion/motion';
 import { useTheme } from '../../../platform/appearance/appearance';
 import { fontFamilies } from '../../../theme/tokens';
 import {
   openerMotion,
   openerRest,
+  pastSkipLine,
   releaseExit,
   swipedUp,
 } from './opener-motion';
@@ -64,6 +66,7 @@ export function OpenerStage({
   paused = false,
   onBusyChange,
   onAction,
+  onCommit,
   onChangePlace,
   onVisualReady,
 }: {
@@ -81,6 +84,8 @@ export function OpenerStage({
   onBusyChange?: (busy: boolean) => void;
   // Resolve with the authoritative queue version, even when it did not advance.
   onAction: (direction: -1 | 1) => Promise<number | void>;
+  /** Runs as an action starts, before the opener's exit, for its tap. */
+  onCommit?: (direction: -1 | 1) => void;
   onChangePlace: () => void;
   onVisualReady?: (() => void) | undefined;
 }) {
@@ -90,6 +95,10 @@ export function OpenerStage({
   const fade = useSharedValue(1);
   const grow = useSharedValue(1);
   const locked = useSharedValue(false);
+  // Whether the drag is past the line where letting go skips.
+  const armed = useSharedValue(false);
+  const feedback = useHapticFeedback();
+  const tick = () => feedback('selection');
   // Skips swiped while the last opener was still leaving, run in order as
   // each next opener arrives.
   const queued = useSharedValue(0);
@@ -273,6 +282,7 @@ export function OpenerStage({
       if (started) settle();
       return;
     }
+    onCommit?.(direction);
     if (direction === 1) queued.set(0);
     rising.current = null;
     busy.current = true;
@@ -330,10 +340,17 @@ export function OpenerStage({
         grabbedAt.set(waited.get() ? event.translationY : 0);
         grabbedLift.set(lift.get());
       }
+      const drag = event.translationY - grabbedAt.get();
+      // Tick as the drag crosses the line where letting go skips, and again
+      // if it is pulled back under it.
+      const past = pastSkipLine(drag);
+      if (past !== armed.get()) {
+        armed.set(past);
+        scheduleOnRN(tick);
+      }
       if (reduced) return;
       // The opener follows the finger up from where it was taken and resists
       // a pull down.
-      const drag = event.translationY - grabbedAt.get();
       const y = grabbedLift.get() + (drag < 0 ? drag : drag * 0.2);
       lift.set(y);
       fade.set(Math.max(0.2, 1 + Math.min(y, 0) / openerMotion.fadeDistance));
@@ -363,6 +380,7 @@ export function OpenerStage({
       } else settle();
     },
     onFinalize: (event) => {
+      armed.set(false);
       grabbedAt.set(Number.NaN);
       waited.set(false);
       if (event.canceled) settle();
