@@ -24,6 +24,10 @@ import {
   daySheetRelease,
   type SheetHeights,
 } from './day-sheet-geometry';
+import {
+  createSwipeSpeed,
+  isFastSwipe,
+} from '../../../../components/sheets/swipe-speed';
 
 type Measurements = {
   available: number;
@@ -60,7 +64,8 @@ type Options = {
 /**
  * Resizes the sheet between its minimum and expanded heights from the top bar
  * and the day header. A drag on past the minimum slides the whole sheet down,
- * and lets it close 80 past the minimum, or on a flick.
+ * and lets it close 80 past the minimum. A fast swipe down closes it from any
+ * height.
  */
 export function useDaySheetDrag(options: Options) {
   const { windowHeight, topInset, bottomInset, fallbackHeight, hasMore } =
@@ -103,6 +108,7 @@ export function useDaySheetDrag(options: Options) {
     pulled: number;
   } | null>(null);
   const current = useRef({ options, bounds });
+  const [swipe] = useState(() => createSwipeSpeed());
   const wasLifted = useRef(options.keyboardVisible);
   /** Whether the keyboard went down since the sheet last settled. */
   const dropped = useRef(false);
@@ -222,6 +228,8 @@ export function useDaySheetDrag(options: Options) {
     suppressPress.current = true;
     // A closing sheet ignores the finger, so its slide away always finishes.
     if (current.current.options.isClosing()) return;
+    swipe.reset();
+    swipe.track(0);
     height.stopAnimation((value) => {
       activeDrag.current = {
         start: value,
@@ -231,11 +239,12 @@ export function useDaySheetDrag(options: Options) {
         pulled: 0,
       };
     });
-  }, [height]);
+  }, [height, swipe]);
   const moveDrag = useCallback(
     (dy: number) => {
       const drag = activeDrag.current;
       if (!drag) return;
+      swipe.track(dy);
       if (drag.keyboard) {
         if (dy > 6 && !drag.dismissedKeyboard) {
           drag.dismissedKeyboard = true;
@@ -251,10 +260,10 @@ export function useDaySheetDrag(options: Options) {
         current.current.options.offset.setValue(pulled);
       drag.pulled = pulled;
     },
-    [height],
+    [height, swipe],
   );
   const releaseDrag = useCallback(
-    (dy: number, vy = 0) => {
+    (dy: number) => {
       const drag = activeDrag.current;
       activeDrag.current = null;
       if (!drag) return;
@@ -265,14 +274,15 @@ export function useDaySheetDrag(options: Options) {
         true,
       );
       if (drag.keyboard) return;
+      swipe.track(dy);
       const pulled = Math.max(0, drag.limits.minimum - (drag.start - dy));
-      if (pulled > 0 && daySheetPullCloses(pulled, vy)) {
+      if (isFastSwipe(dy, swipe.speed()) || daySheetPullCloses(pulled)) {
         current.current.options.close();
         // The owner may refuse, as while a reflection saves, or close later.
         slideBack();
       } else if (pulled > 0 || drag.pulled > 0) slideBack();
     },
-    [settle, slideBack],
+    [settle, slideBack, swipe],
   );
   const cancelDrag = useCallback(() => {
     const drag = activeDrag.current;
@@ -318,7 +328,7 @@ export function useDaySheetDrag(options: Options) {
       };
       const release = (gesture: PanResponderGestureState) => {
         if (Math.abs(gesture.dy) > Math.abs(gesture.dx))
-          releaseDrag(gesture.dy, gesture.vy);
+          releaseDrag(gesture.dy);
         else cancelDrag();
       };
       setResponders({

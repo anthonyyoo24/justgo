@@ -95,6 +95,8 @@ async function setup(reduceMotion = true) {
   };
 }
 
+// A drag's speed comes from Date.now, so it stays still unless a test moves it.
+beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(0));
 afterEach(() => jest.restoreAllMocks());
 
 it('follows the finger in both directions and keeps intermediate release heights', async () => {

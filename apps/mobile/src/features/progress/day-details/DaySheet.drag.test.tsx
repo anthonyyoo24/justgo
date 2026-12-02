@@ -21,8 +21,7 @@ jest.mock('./entries/useEntryMotion', () =>
 );
 
 const event = {} as GestureResponderEvent;
-const gesture = (dy = 0, vy = 0) =>
-  ({ dy, dx: 0, vy }) as PanResponderGestureState;
+const gesture = (dy = 0) => ({ dy, dx: 0, vy: 0 }) as PanResponderGestureState;
 const layout = (height: number) => ({
   nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
 });
@@ -134,8 +133,10 @@ async function setup(beforeClose?: (work: () => void) => void) {
       handlers.onPanResponderGrant?.(event, gesture());
       handlers.onPanResponderMove?.(event, gesture(dy));
     });
-  const releaseDrag = async (dy: number, vy = 0) =>
-    act(() => handlers.onPanResponderRelease?.(event, gesture(dy, vy)));
+  const moveDrag = async (dy: number) =>
+    act(() => handlers.onPanResponderMove?.(event, gesture(dy)));
+  const releaseDrag = async (dy: number) =>
+    act(() => handlers.onPanResponderRelease?.(event, gesture(dy)));
   /** Drags far down, comes back up to the minimum height and lets go there. */
   const shrinkToMinimum = async () => {
     const start = panelHeight();
@@ -155,6 +156,7 @@ async function setup(beforeClose?: (work: () => void) => void) {
     panelHeight,
     panelTop,
     beginDrag,
+    moveDrag,
     releaseDrag,
     shrinkToMinimum,
     panelOffset,
@@ -165,6 +167,8 @@ async function setup(beforeClose?: (work: () => void) => void) {
   };
 }
 
+// A drag's speed comes from Date.now, so it stays still unless a test moves it.
+beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(0));
 afterEach(() => jest.restoreAllMocks());
 
 it.each([
@@ -397,7 +401,7 @@ it('leaves the sheet as it was after a tap on the day header', async () => {
   await t.cleanup();
 });
 
-it('slides back from a short pull past the minimum and closes on a flick', async () => {
+it('slides back from a short pull past the minimum', async () => {
   const t = await setup();
   const minimum = 140 + 12 + 13 + 75 + 20;
   const pull = t.panelHeight() - minimum + 79;
@@ -407,10 +411,27 @@ it('slides back from a short pull past the minimum and closes on a flick', async
   expect(t.panelOffset()).toBe(0);
   expect(t.panelHeight()).toBe(minimum);
   expect(t.exits).toHaveLength(0);
-  await t.beginDrag(10);
-  await t.releaseDrag(10, 0.5);
+  await t.cleanup();
+});
+
+it('closes on a fast swipe down from its resting height, and only resizes on a slow one', async () => {
+  let time = 1000;
+  jest.mocked(Date.now).mockImplementation(() => time);
+  const t = await setup();
+  const start = t.panelHeight();
+  await t.beginDrag(0);
+  time += 200;
+  await t.moveDrag(40);
+  time += 40;
+  await t.releaseDrag(40);
+  expect(t.exits).toHaveLength(0);
+  expect(t.panelHeight()).toBe(start - 40);
+  await t.beginDrag(0);
+  time += 30;
+  await t.moveDrag(40);
+  time += 10;
+  await t.releaseDrag(40);
   expect(t.exits).toHaveLength(1);
-  expect(t.exits[0]!.from).toBe(10);
   await t.cleanup();
 });
 
