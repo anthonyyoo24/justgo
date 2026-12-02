@@ -153,6 +153,7 @@ function SheetPanel({
     close,
     isClosing,
     reduceMotion,
+    keyboardShown,
   );
   useEffect(() => {
     const shown = () => setKeyboardShown(true);
@@ -218,8 +219,8 @@ function SheetPanel({
            * the sheet's last button rises above the keyboard. Taps reach the
            * content while the keyboard is up, and a tap on its empty area lowers
            * the keyboard. A drag does not lower it: the scrim and the sheet's
-           * close do. The content never bounces, so a drag down from its top
-           * moves the sheet rather than the content.
+           * close do. The content never bounces, so with the keyboard down a
+           * drag down from its top moves the sheet rather than the content.
            */}
           <ScrollView
             ref={scroll}
@@ -286,7 +287,10 @@ export function releaseCloses(dy: number, vy: number) {
  * its content still reaches the content. A long enough drag or a flick
  * closes it, and a short one settles it back (at once with Reduce Motion).
  * On the content, a drag that starts while it is scrolled down scrolls it
- * instead, and the sheet stays where it is for the whole drag. The grabber's
+ * instead, and the sheet stays where it is for the whole drag. While the
+ * keyboard is up, a drag on the content only scrolls it: the content is short
+ * then, so a flick coasts to its top, and the next drag would close the sheet
+ * over the writing (2026-12-02, on the phone). The grabber's
  * strip always drags the sheet. Once the sheet is
  * closing, a drag does nothing, so the slide away always finishes and calls
  * `onClose`.
@@ -296,10 +300,11 @@ function useDragToClose(
   close: () => void,
   isClosing: () => boolean,
   reduceMotion: boolean,
+  keyboardShown: boolean,
 ) {
-  const latest = useRef({ close, isClosing, reduceMotion });
-  // How far the content is scrolled, and whether the touch began at its top.
-  const scroll = useRef({ y: 0, startedAtTop: true });
+  const latest = useRef({ close, isClosing, reduceMotion, keyboardShown });
+  // How far the content is scrolled, and whether the touch on it drags the sheet.
+  const scroll = useRef({ y: 0, dragsSheet: true });
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       scroll.current.y = event.nativeEvent.contentOffset.y;
@@ -307,8 +312,8 @@ function useDragToClose(
     [],
   );
   useLayoutEffect(() => {
-    latest.current = { close, isClosing, reduceMotion };
-  }, [close, isClosing, reduceMotion]);
+    latest.current = { close, isClosing, reduceMotion, keyboardShown };
+  }, [close, isClosing, reduceMotion, keyboardShown]);
   // Built once the view mounts, so each responder keeps a drag's state.
   const [responders, setResponders] = useState<{
     grabber: PanResponderInstance;
@@ -341,9 +346,10 @@ function dragResponder(
     close: () => void;
     isClosing: () => boolean;
     reduceMotion: boolean;
+    keyboardShown: boolean;
   }>,
   /** The content's scroll, or null for the grabber, which ignores it. */
-  scroll: RefObject<{ y: number; startedAtTop: boolean }> | null,
+  scroll: RefObject<{ y: number; dragsSheet: boolean }> | null,
 ) {
   const closing = () => latest.current.isClosing();
   const settle = () => {
@@ -361,14 +367,17 @@ function dragResponder(
   };
   const downward = (dx: number, dy: number) =>
     !closing() &&
-    (scroll?.current.startedAtTop ?? true) &&
+    (scroll?.current.dragsSheet ?? true) &&
     dy > dragStart &&
     dy > Math.abs(dx);
   return PanResponder.create({
     // Claims no touch: it only notes whether this one began with the content
-    // at its top, so a scroll that reaches the top never turns into a drag.
+    // at its top and the keyboard down, so a scroll that reaches the top
+    // never turns into a drag.
     onStartShouldSetPanResponderCapture: () => {
-      if (scroll) scroll.current.startedAtTop = scroll.current.y <= 0;
+      if (scroll)
+        scroll.current.dragsSheet =
+          scroll.current.y <= 0 && !latest.current.keyboardShown;
       return false;
     },
     onMoveShouldSetPanResponder: (_event, { dx, dy }) => downward(dx, dy),
