@@ -4,7 +4,6 @@ import {
   integer,
   index,
   uniqueIndex,
-  check,
   pgPolicy,
   boolean,
 } from 'drizzle-orm/pg-core';
@@ -50,17 +49,9 @@ export const challenges = appSchema
         .references(() => levels.id),
       text: text().notNull(),
       subtext: text(),
-      // Unused since #671. Migration 0034 drops it in its own release, after an
-      // API that no longer reads it serves (#697). `retiringColumns` in
-      // migration-metadata.test.ts keeps code from reading it until then.
-      durationSeconds: integer('duration_seconds').notNull(),
       active: boolean().notNull().default(true),
     },
-    (t) => [
-      ...catalogPolicies(),
-      check('challenge_positive_duration', sql`${t.durationSeconds} > 0`),
-      index('challenges_level_idx').on(t.levelId),
-    ],
+    (t) => [...catalogPolicies(), index('challenges_level_idx').on(t.levelId)],
   )
   .enableRLS();
 export const venueCards = appSchema
