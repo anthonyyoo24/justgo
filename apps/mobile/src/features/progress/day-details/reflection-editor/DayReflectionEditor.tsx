@@ -7,7 +7,6 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -16,7 +15,6 @@ import {
   type TextInputInstance,
   View,
 } from 'react-native';
-import { ModalScrim } from '../../../../components/modals/ModalScrim';
 import { caretStyle } from '../../../../platform/caret/caret';
 import { useReduceMotion } from '../../../../platform/motion/motion';
 import type {
@@ -33,6 +31,7 @@ import { DayReflectionViewport } from '../useDayReflectionKeyboard';
 import { feelingChoices, type FeelingCode } from '@justgo/contracts';
 import { FeelingFace } from '../../../reflections/FeelingFace';
 import { useHapticFeedback } from '../../../../platform/haptics/haptics';
+import { LeaveReflectionDialog } from './LeaveReflectionDialog';
 
 const reflectionHint = 'What stood out to you?';
 const inputMinHeight = 84;
@@ -420,79 +419,15 @@ export function DayReflectionEditor({
           </Pressable>
         </View>
       </View>
-      <Modal
-        visible={state.dismissOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={onKeepEditing}
-      >
-        <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
-          {/* A tap outside keeps editing, unless the save is already running. */}
-          <ModalScrim
-            testID="leave-reflection-scrim"
-            disabled={state.submitting}
-            onPress={onKeepEditing}
-          />
-          <View
-            accessibilityViewIsModal
-            style={[styles.dialog, { backgroundColor: colors.dialog }]}
-          >
-            <Text
-              accessibilityRole="header"
-              style={[styles.dialogTitle, { color: colors.cardText }]}
-            >
-              Leave your reflection?
-            </Text>
-            <Text style={[styles.dialogText, { color: colors.cardText }]}>
-              You have an unfinished reflection. Choose what to do with it.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                savingVisible ? 'Saving reflection' : 'Save Reflection'
-              }
-              disabled={disabled}
-              accessibilityState={{
-                disabled,
-                busy: savingVisible,
-              }}
-              onPress={() => void controller.submit()}
-              style={[styles.dialogAction, { borderColor: colors.cardText }]}
-            >
-              {savingVisible ? (
-                <ActivityIndicator
-                  testID="day-reflection-dismiss-spinner"
-                  accessible={false}
-                  color={colors.cardText}
-                />
-              ) : (
-                <Text style={[styles.dialogText, { color: colors.cardText }]}>
-                  Save Reflection
-                </Text>
-              )}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={onKeepEditing}
-              style={[styles.dialogAction, { borderColor: colors.cardText }]}
-            >
-              <Text style={[styles.dialogText, { color: colors.cardText }]}>
-                Keep editing
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={state.submitting}
-              onPress={controller.discard}
-              style={[styles.dialogAction, { borderColor: colors.cardText }]}
-            >
-              <Text style={[styles.dialogText, { color: colors.cardText }]}>
-                Discard changes
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <LeaveReflectionDialog
+        open={state.dismissOpen}
+        submitting={state.submitting}
+        savingVisible={savingVisible}
+        saveDisabled={disabled}
+        onSave={() => void controller.submit()}
+        onKeepEditing={onKeepEditing}
+        onDiscard={controller.discard}
+      />
     </View>
   );
 }
@@ -583,29 +518,5 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontFamily: fontFamilies.regular,
     fontSize: 13,
-  },
-  dialog: {
-    marginTop: 12,
-    borderRadius: 12,
-    padding: 16,
-    gap: 12,
-  },
-  scrim: { flex: 1, justifyContent: 'center', padding: 24 },
-  dialogTitle: {
-    fontFamily: fontFamilies.display,
-    fontWeight: '700',
-    fontSize: 22,
-  },
-  dialogText: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  dialogAction: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 22,
   },
 });
