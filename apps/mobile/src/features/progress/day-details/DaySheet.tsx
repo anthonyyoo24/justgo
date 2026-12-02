@@ -174,12 +174,13 @@ export function DaySheet({
     insets?.bottom ??
     0;
   const keyboard = useDayReflectionKeyboard(editingId, reduceMotion);
-  const { keyboardLift, editorRef, revealEditor } = keyboard;
-  // Off iOS the list scrolls the open form into view, measuring it in this
-  // wrapper. On iOS the rising sheet keeps it in view instead.
+  const { keyboardLift, editorRef, spaceRef, sheetTopRef, revealEditor } =
+    keyboard;
+  // The list scrolls the open form into view, measuring it in this wrapper.
+  // On iOS that happens only as the keyboard comes up.
   const visibleEditor = useMemo(
     () =>
-      editor && !liftsSheet ? (
+      editor ? (
         <View
           ref={editorRef}
           collapsable={false}
@@ -334,6 +335,7 @@ export function DaySheet({
             ]}
           />
           <View
+            ref={spaceRef}
             testID="day-sheet-space"
             pointerEvents="box-none"
             style={styles.sheetSpace}
@@ -386,7 +388,11 @@ export function DaySheet({
                 testID="day-sheet-size"
                 style={[styles.size, { height: drag.height }]}
               >
-                <View onLayout={drag.onHeaderLayout} testID="day-sheet-header">
+                <View
+                  ref={sheetTopRef}
+                  onLayout={drag.onHeaderLayout}
+                  testID="day-sheet-header"
+                >
                   <DaySheetHandle controls={drag} />
                   {/* The date and rep count move the sheet like its top bar. */}
                   <View
