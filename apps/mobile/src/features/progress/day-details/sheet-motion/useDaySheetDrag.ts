@@ -322,9 +322,12 @@ export function useDaySheetDrag(options: Options) {
         else cancelDrag();
       };
       setResponders({
-        // The day header under the top bar moves the sheet once a drag starts.
+        // The day header under the top bar moves the sheet like the bar. It
+        // claims the touch as it lands, because a phone can hand an unclaimed
+        // touch elsewhere before it moves. A tap there changes nothing.
         header: PanResponder.create({
           ...dragging,
+          onStartShouldSetPanResponder: () => true,
           onPanResponderRelease: (_event, gesture) => release(gesture),
         }),
         // The top bar also takes taps, which expand or shrink the sheet.

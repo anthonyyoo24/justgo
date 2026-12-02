@@ -361,7 +361,10 @@ it.each([
     const start = t.panelHeight();
     const pull = start - minimum + 80;
     if (handlers) {
-      expect(handlers.onStartShouldSetPanResponder).toBeUndefined();
+      // The header claims as the finger lands, as the top bar does.
+      expect(handlers.onStartShouldSetPanResponder?.(event, gesture())).toBe(
+        true,
+      );
       await act(() => {
         handlers.onPanResponderGrant?.(event, gesture());
         handlers.onPanResponderMove?.(event, gesture(pull));
@@ -379,6 +382,20 @@ it.each([
     await t.cleanup();
   },
 );
+
+it('leaves the sheet as it was after a tap on the day header', async () => {
+  const t = await setup();
+  const handlers = t.headerHandlers();
+  const start = t.panelHeight();
+  await act(() => {
+    handlers.onPanResponderGrant?.(event, gesture());
+    handlers.onPanResponderRelease?.(event, gesture());
+  });
+  expect(t.panelHeight()).toBe(start);
+  expect(t.panelOffset()).toBe(0);
+  expect(t.exits).toHaveLength(0);
+  await t.cleanup();
+});
 
 it('slides back from a short pull past the minimum and closes on a flick', async () => {
   const t = await setup();
