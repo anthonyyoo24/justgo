@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import {
   Animated,
@@ -294,7 +294,7 @@ describe('drag down', () => {
   const event = {} as GestureResponderEvent;
   const gesture = (dy: number, dx = 0, vy = 0) =>
     ({ dx, dy, vx: 0, vy }) as PanResponderGestureState;
-  // The sheet makes the grabber's responder first, then the content's.
+  // The sheet makes the grabber's responder first, then the header's.
   let handlers: PanResponderCallbacks = {};
   let grabber: PanResponderCallbacks = {};
   beforeEach(() => {
@@ -336,70 +336,32 @@ describe('drag down', () => {
     return { screen, offset, drag, onClose };
   };
 
-  it('takes only a downward drag, so taps and sideways moves reach the content', async () => {
-    await open();
-    const claims = (dy: number, dx = 0) => [
-      handlers.onMoveShouldSetPanResponder?.(event, gesture(dy, dx)),
-      handlers.onMoveShouldSetPanResponderCapture?.(event, gesture(dy, dx)),
-    ];
-    // The capture phase never claims, so buttons and fields keep their taps.
-    expect(
-      handlers.onStartShouldSetPanResponderCapture?.(event, gesture(0)),
-    ).toBe(false);
-    expect(claims(12)).toEqual([true, true]);
-    expect(claims(4)).toEqual([false, false]);
-    expect(claims(-30)).toEqual([false, false]);
-    expect(claims(12, 30)).toEqual([false, false]);
-  });
-
-  // A keyboard can leave the content scrolled to its end. A drag down there
-  // scrolls the content back, and the sheet stays put until a new touch
-  // starts with the content at its top.
-  it('leaves a drag that starts on scrolled content to the scroll, even once it reaches the top, and the grabber still drags', async () => {
-    const { screen } = await open();
-    const scrollTo = (y: number) =>
-      fireEvent.scroll(screen.getByTestId('bottom-sheet-scroll'), {
-        nativeEvent: { contentOffset: { x: 0, y } },
-      });
-    const touch = () =>
-      handlers.onStartShouldSetPanResponderCapture?.(event, gesture(0));
-    const claims = (on = handlers) => [
-      on.onMoveShouldSetPanResponder?.(event, gesture(30)),
-      on.onMoveShouldSetPanResponderCapture?.(event, gesture(30)),
-    ];
-    await scrollTo(120);
-    // The start check only notes where the touch began. It never claims it.
-    expect(touch()).toBe(false);
-    expect(claims()).toEqual([false, false]);
-    grabber.onStartShouldSetPanResponderCapture?.(event, gesture(0));
-    expect(claims(grabber)).toEqual([true, true]);
-    await scrollTo(0);
-    expect(claims()).toEqual([false, false]);
-    expect(touch()).toBe(false);
-    expect(claims()).toEqual([true, true]);
-  });
-
   // Anthony's phone: the log sheet dragged only once its field was focused,
-  // because an unclaimed touch never reached the move claim.
-  it('takes a touch as it lands on the grabber or on content that fits, but not on content that scrolls', async () => {
+  // because an unclaimed touch never reached the move claim. He asked for the
+  // top of the sheet to drag it, not its whole content.
+  it('takes a touch as it lands on the grabber or the title and subtitle, however far the content is scrolled', async () => {
     const { screen } = await open();
-    const scroll = screen.getByTestId('bottom-sheet-scroll');
-    const lands = (on = handlers) =>
-      on.onStartShouldSetPanResponder?.(event, gesture(0));
-    await fireEvent(scroll, 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } },
+    await fireEvent.scroll(screen.getByTestId('bottom-sheet-scroll'), {
+      nativeEvent: { contentOffset: { x: 0, y: 120 } },
     });
-    await fireEvent(scroll, 'contentSizeChange', 390, 300);
-    expect(lands()).toBe(true);
-    expect(lands(grabber)).toBe(true);
-    await fireEvent(scroll, 'contentSizeChange', 390, 600);
-    expect(lands()).toBe(false);
-    expect(lands(grabber)).toBe(true);
-    await fireEvent(scroll, 'contentSizeChange', 390, 300);
-    await fireEvent.scroll(scroll, {
-      nativeEvent: { contentOffset: { x: 0, y: 40 } },
-    });
-    expect(lands()).toBe(false);
+    for (const on of [grabber, handlers]) {
+      expect(on.onStartShouldSetPanResponder?.(event, gesture(0))).toBe(true);
+      expect(on.onMoveShouldSetPanResponderCapture?.(event, gesture(12))).toBe(
+        true,
+      );
+      expect(on.onMoveShouldSetPanResponder?.(event, gesture(4))).toBe(false);
+      expect(on.onMoveShouldSetPanResponder?.(event, gesture(-30))).toBe(false);
+      expect(on.onMoveShouldSetPanResponder?.(event, gesture(12, 30))).toBe(
+        false,
+      );
+    }
+    const header = screen.getByTestId('bottom-sheet-header');
+    expect(header.props.onResponderGrant).toBeDefined();
+    expect(within(header).getByRole('header', hidden)).toBeTruthy();
+    // The rest of the content scrolls and takes taps, and never drags.
+    expect(
+      screen.getByTestId('bottom-sheet-content').props.onResponderGrant,
+    ).toBeUndefined();
   });
 
   it('leaves the sheet where it was after a tap it took', async () => {
@@ -415,16 +377,10 @@ describe('drag down', () => {
     expect(t.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('closes on a short downward flick', async () => {
+  // Anthony's phone: a short quick drag closed the log sheet.
+  it('settles back from a quick drag short of 80', async () => {
     const t = await open();
-    await t.drag(30, 0.8);
-    expect(t.onClose).toHaveBeenCalledTimes(1);
-  });
-
-  // Anthony's phone: a tiny quick drag closed the log sheet.
-  it('settles back from a quick nudge shorter than a flick', async () => {
-    const t = await open();
-    await t.drag(15, 1.2);
+    expect(await t.drag(60, 3)).toBe(60);
     expect(t.offset()).toBe(0);
     expect(t.onClose).not.toHaveBeenCalled();
   });
@@ -520,14 +476,11 @@ describe('drag down', () => {
   );
 
   it.each([
-    [79, 0, false],
-    [80, 0, true],
-    [6, 2, false],
-    [23, 2, false],
-    [24, 0.5, true],
-    [40, 0.4, false],
-  ])('a release at %d with speed %d closes: %s', (dy, vy, closes) => {
-    expect(releaseCloses(dy, vy)).toBe(closes);
+    [79, false],
+    [80, true],
+    [6, false],
+  ])('a release at %d closes: %s', (dy, closes) => {
+    expect(releaseCloses(dy)).toBe(closes);
   });
 });
 
