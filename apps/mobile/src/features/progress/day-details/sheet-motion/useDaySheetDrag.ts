@@ -24,6 +24,7 @@ import {
   daySheetRelease,
   type SheetHeights,
 } from './day-sheet-geometry';
+import type { SheetSwipe } from '../../../../platform/modals/useSheetMotion';
 import {
   createSwipeSpeed,
   isFastSwipe,
@@ -56,8 +57,11 @@ type Options = {
   reduceMotion: boolean;
   /** The sheet's slide, which a drag below the minimum height moves. */
   offset: Animated.Value;
-  /** Asks the sheet owner to close, which may refuse or wait. */
-  close: () => void;
+  /**
+   * Asks the sheet owner to close from a swipe, which may refuse or wait. The
+   * slide away starts at the swipe's speed.
+   */
+  close: (swipe: SheetSwipe) => void;
   isClosing: () => boolean;
 };
 
@@ -267,20 +271,25 @@ export function useDaySheetDrag(options: Options) {
       const drag = activeDrag.current;
       activeDrag.current = null;
       if (!drag) return;
-      settle(
-        drag.keyboard
-          ? preferred.current
-          : daySheetRelease(drag.start, dy, current.current.bounds),
-        true,
-      );
-      if (drag.keyboard) return;
+      if (drag.keyboard) {
+        settle(preferred.current, true);
+        return;
+      }
       swipe.track(dy);
+      const speed = swipe.speed();
       const pulled = Math.max(0, drag.limits.minimum - (drag.start - dy));
-      if (isFastSwipe(dy, swipe.speed()) || daySheetPullCloses(pulled)) {
-        current.current.options.close();
-        // The owner may refuse, as while a reflection saves, or close later.
-        slideBack();
-      } else if (pulled > 0 || drag.pulled > 0) slideBack();
+      const closes = isFastSwipe(dy, speed) || daySheetPullCloses(pulled);
+      if (closes) {
+        current.current.options.close({ from: pulled, speed });
+        // The sheet leaves at the height the finger left it, so the swipe and
+        // the slide away read as one motion. On the owner's phone the height
+        // settled first, and the close looked like a second motion
+        // (2026-12-02).
+        if (current.current.options.isClosing()) return;
+      }
+      // The owner may refuse, as while a reflection saves, or close later.
+      settle(daySheetRelease(drag.start, dy, current.current.bounds), true);
+      if (closes || pulled > 0 || drag.pulled > 0) slideBack();
     },
     [settle, slideBack, swipe],
   );

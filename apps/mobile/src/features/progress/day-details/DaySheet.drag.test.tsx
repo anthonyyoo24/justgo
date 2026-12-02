@@ -53,7 +53,11 @@ async function setup(beforeClose?: (work: () => void) => void) {
     )
     .mockReturnValue({ width: 390, height: 900, scale: 3, fontScale: 1 });
   jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
-  const exits: { from: number; finish: () => void }[] = [];
+  const exits: {
+    from: number;
+    finish: () => void;
+    config: Animated.TimingAnimationConfig;
+  }[] = [];
   jest.spyOn(Animated, 'timing').mockImplementation((value, config) => ({
     start: (callback?: (result: { finished: boolean }) => void) => {
       const animated = value as Animated.Value;
@@ -61,12 +65,13 @@ async function setup(beforeClose?: (work: () => void) => void) {
         animated.setValue(config.toValue as number);
         callback?.({ finished: true });
       };
-      if (config.duration === 220) {
+      // The slide away is the one timing that runs to the window's bottom.
+      if (config.toValue === 900) {
         let from = 0;
         animated.stopAnimation((position) => {
           from = position;
         });
-        exits.push({ from, finish });
+        exits.push({ from, finish, config });
       } else finish();
     },
     stop: jest.fn(),
@@ -432,6 +437,29 @@ it('closes on a fast swipe down from its resting height, and only resizes on a s
   time += 10;
   await t.releaseDrag(40);
   expect(t.exits).toHaveLength(1);
+  await t.cleanup();
+});
+
+// Anthony's phone: a fast swipe moved the sheet a little, then a second,
+// separate slide closed it (2026-12-02).
+it('slides away at the swipe speed from the height the finger left it', async () => {
+  let time = 1000;
+  jest.mocked(Date.now).mockImplementation(() => time);
+  const t = await setup();
+  const start = t.panelHeight();
+  await t.beginDrag(0);
+  time += 20;
+  await t.moveDrag(60);
+  await t.releaseDrag(60);
+  expect(t.exits).toHaveLength(1);
+  // The height stays put rather than settling while the sheet slides.
+  expect(t.panelHeight()).toBe(start - 60);
+  const { config, from } = t.exits[0]!;
+  const distance = 900 - from;
+  const step = 0.001;
+  const startSpeed =
+    (config.easing!(step) * distance) / (step * config.duration!);
+  expect(startSpeed).toBeCloseTo(3, 1);
   await t.cleanup();
 });
 
