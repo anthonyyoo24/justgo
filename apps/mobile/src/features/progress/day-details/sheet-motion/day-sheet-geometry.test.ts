@@ -1,6 +1,7 @@
 import {
   daySheetDragHeight,
   daySheetHeights,
+  daySheetPullCloses,
   daySheetRelease,
   entryListTopMargin,
 } from './day-sheet-geometry';
@@ -98,3 +99,15 @@ it('fits exactly the header and one full measured row, including wrapped or scal
     daySheetHeights({ ...measurements, firstRowHeight: 2000 }).minimum,
   ).toBe(normal.maximum);
 });
+
+it.each([
+  [79, 0, false],
+  [80, 0, true],
+  [20, 0.5, true],
+  [6, 2, false],
+])(
+  'a release %d past the minimum at speed %d closes: %s',
+  (pulled, vy, closes) => {
+    expect(daySheetPullCloses(pulled, vy)).toBe(closes);
+  },
+);

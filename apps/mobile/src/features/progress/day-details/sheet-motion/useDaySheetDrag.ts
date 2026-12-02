@@ -17,10 +17,10 @@ import {
   type PanResponderGestureState,
   type ViewInstance,
 } from 'react-native';
-import { releaseCloses } from '../../../../components/sheets/BottomSheet';
 import {
   daySheetDragHeight,
   daySheetHeights,
+  daySheetPullCloses,
   daySheetRelease,
   type SheetHeights,
 } from './day-sheet-geometry';
@@ -60,7 +60,7 @@ type Options = {
 /**
  * Resizes the sheet between its minimum and expanded heights from the top bar
  * and the day header. A drag on past the minimum slides the whole sheet down,
- * and lets it close by the log sheet's rule: 80 past the minimum, or a flick.
+ * and lets it close 80 past the minimum, or on a flick.
  */
 export function useDaySheetDrag(options: Options) {
   const { windowHeight, topInset, bottomInset, fallbackHeight, hasMore } =
@@ -266,7 +266,7 @@ export function useDaySheetDrag(options: Options) {
       );
       if (drag.keyboard) return;
       const pulled = Math.max(0, drag.limits.minimum - (drag.start - dy));
-      if (pulled > 0 && releaseCloses(pulled, vy)) {
+      if (pulled > 0 && daySheetPullCloses(pulled, vy)) {
         current.current.options.close();
         // The owner may refuse, as while a reflection saves, or close later.
         slideBack();
