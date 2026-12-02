@@ -449,6 +449,34 @@ describe('drag down', () => {
     expect(t.onClose).toHaveBeenCalledTimes(1);
   });
 
+  // Anthony's phone: a fast swipe moved the sheet a little, then a second,
+  // separate slide closed it (2026-12-02).
+  it('carries a fast swipe on at the finger speed as it slides away', async () => {
+    mockReduceMotion = false;
+    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+      (value, config) =>
+        ({
+          start: (done?: (result: { finished: boolean }) => void) => {
+            (value as Animated.Value).setValue(config.toValue as number);
+            done?.({ finished: true });
+          },
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as unknown as Animated.CompositeAnimation,
+    );
+    const t = await open();
+    timing.mockClear();
+    await t.drag(60, { ms: 20 });
+    expect(timing).toHaveBeenCalledTimes(1);
+    const [, away] = timing.mock.calls[0]!;
+    const distance = (away.toValue as number) - 60;
+    const step = 0.001;
+    const startSpeed =
+      (away.easing!(step) * distance) / (step * away.duration!);
+    expect(startSpeed).toBeCloseTo(3, 1);
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
   // A drag that stopped the slide away left the sheet up with no way to close it.
   it.each(['before', 'during'])(
     'leaves a closing slide alone when a drag starts %s it, so the sheet still goes',

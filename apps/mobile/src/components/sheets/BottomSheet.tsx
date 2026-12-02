@@ -27,7 +27,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScaledText as Text } from '../typography/ScaledText';
 import { useTheme } from '../../platform/appearance/appearance';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
-import { useSheetMotion } from '../../platform/modals/useSheetMotion';
+import {
+  useSheetMotion,
+  type SheetSwipe,
+} from '../../platform/modals/useSheetMotion';
 import { useReduceMotion } from '../../platform/motion/motion';
 import { fontFamilies } from '../../theme/tokens';
 import { SheetMaterial, sheetRadius } from './SheetMaterial';
@@ -65,6 +68,7 @@ export function BottomSheet(props: Props) {
     offset,
     open,
     close: slideAway,
+    closeFromSwipe: slideFromSwipe,
     isClosing,
     backdropVisible,
   } = useSheetMotion(true, props.onClose, reduceMotion);
@@ -74,6 +78,14 @@ export function BottomSheet(props: Props) {
     Keyboard.dismiss();
     slideAway();
   }, [isClosing, slideAway]);
+  const closeFromSwipe = useCallback(
+    (swipe: SheetSwipe) => {
+      if (isClosing()) return;
+      Keyboard.dismiss();
+      slideFromSwipe(swipe);
+    },
+    [isClosing, slideFromSwipe],
+  );
   const testID = props.testID ?? 'bottom-sheet';
   return (
     <Modal
@@ -109,6 +121,7 @@ export function BottomSheet(props: Props) {
           offset={offset}
           onLayout={open}
           close={close}
+          closeFromSwipe={closeFromSwipe}
           isClosing={isClosing}
           reduceMotion={reduceMotion}
           bottomInset={insets.bottom}
@@ -128,6 +141,7 @@ function SheetPanel({
   offset,
   onLayout,
   close,
+  closeFromSwipe,
   isClosing,
   reduceMotion,
   bottomInset,
@@ -136,6 +150,7 @@ function SheetPanel({
   offset: Animated.Value;
   onLayout: () => void;
   close: () => void;
+  closeFromSwipe: (swipe: SheetSwipe) => void;
   isClosing: () => boolean;
   reduceMotion: boolean;
   bottomInset: number;
@@ -150,7 +165,7 @@ function SheetPanel({
   useModalIsolation(surface);
   const { attach, grabberHandlers, headerHandlers } = useDragToClose(
     offset,
-    close,
+    closeFromSwipe,
     isClosing,
     reduceMotion,
     height,
@@ -294,12 +309,14 @@ export function releaseCloses(dy: number, sheetHeight: number) {
  * takes a touch as it lands, because on a phone a drag that no view claimed
  * then never reached a move claim. The sheet follows the finger down, a drag
  * past 40% of its height or a fast swipe down closes it, and a shorter, slower
- * one settles it back (at once with Reduce Motion). A tap there changes nothing. Once the sheet is closing, a
- * drag does nothing, so the slide away always finishes and calls `onClose`.
+ * one settles it back (at once with Reduce Motion). The slide away starts at
+ * the finger's speed, so a swipe and the close read as one motion. A tap there
+ * changes nothing. Once the sheet is closing, a drag does nothing, so the
+ * slide away always finishes and calls `onClose`.
  */
 function useDragToClose(
   offset: Animated.Value,
-  close: () => void,
+  close: (swipe: SheetSwipe) => void,
   isClosing: () => boolean,
   reduceMotion: boolean,
   height: RefObject<number>,
@@ -336,7 +353,7 @@ function useDragToClose(
 function dragResponder(
   offset: Animated.Value,
   latest: RefObject<{
-    close: () => void;
+    close: (swipe: SheetSwipe) => void;
     isClosing: () => boolean;
     reduceMotion: boolean;
     height: RefObject<number>;
@@ -376,11 +393,12 @@ function dragResponder(
     onPanResponderRelease: (_event, { dy }) => {
       if (closing()) return;
       swipe.track(dy);
+      const speed = swipe.speed();
       if (
-        isFastSwipe(dy, swipe.speed()) ||
+        isFastSwipe(dy, speed) ||
         releaseCloses(dy, latest.current.height.current)
       )
-        latest.current.close();
+        latest.current.close({ from: dy, speed });
       else settle();
     },
     onPanResponderTerminate: settle,
