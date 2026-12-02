@@ -23,7 +23,10 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Reanimated, { useAnimatedStyle } from 'react-native-reanimated';
-import { useSheetMotion } from '../../../platform/modals/useSheetMotion';
+import {
+  useSheetMotion,
+  type SheetSwipe,
+} from '../../../platform/modals/useSheetMotion';
 import { useReduceMotion } from '../../../platform/motion/motion';
 import {
   SafeAreaInsetsContext,
@@ -39,6 +42,7 @@ import { ProgressEntryRow } from './entries/ProgressEntryRow';
 import { DayEntryList } from './entries/DayEntryList';
 import {
   DayReflectionViewport,
+  DayReflectionWritingStart,
   liftsSheet,
   useDayReflectionKeyboard,
 } from './useDayReflectionKeyboard';
@@ -174,12 +178,13 @@ export function DaySheet({
     insets?.bottom ??
     0;
   const keyboard = useDayReflectionKeyboard(editingId, reduceMotion);
-  const { keyboardLift, editorRef, revealEditor } = keyboard;
-  // Off iOS the list scrolls the open form into view, measuring it in this
-  // wrapper. On iOS the rising sheet keeps it in view instead.
+  const { keyboardLift, editorRef, spaceRef, sheetTopRef, revealEditor } =
+    keyboard;
+  // The list scrolls the open form into view, measuring it in this wrapper.
+  // On iOS that happens only as the keyboard comes up.
   const visibleEditor = useMemo(
     () =>
-      editor && !liftsSheet ? (
+      editor ? (
         <View
           ref={editorRef}
           collapsable={false}
@@ -210,12 +215,25 @@ export function DaySheet({
     offset: sheetOffset,
     open,
     close: animateClose,
+    closeFromSwipe: slideFromSwipe,
+    isClosing,
     backdropVisible,
   } = useSheetMotion(date !== null, finishClose, reduceMotion);
   const { height } = useWindowDimensions();
   const close = useCallback(
     () => (beforeClose ? beforeClose(animateClose) : animateClose()),
     [beforeClose, animateClose],
+  );
+  const closeFromSwipe = useCallback(
+    (swipe: SheetSwipe) => {
+      // A close the owner holds back runs later, from rest.
+      let now = true;
+      const work = () => (now ? slideFromSwipe(swipe) : animateClose());
+      if (beforeClose) beforeClose(work);
+      else work();
+      now = false;
+    },
+    [beforeClose, animateClose, slideFromSwipe],
   );
   const drag = useDaySheetDrag({
     visible: date !== null,
@@ -226,6 +244,9 @@ export function DaySheet({
     fallbackHeight: connectionRequired || error ? 470 : 360,
     hasMore,
     reduceMotion,
+    offset: sheetOffset,
+    close: closeFromSwipe,
+    isClosing,
   });
   const { onContentLayout, onFirstRowHeightChange } = drag;
   const hasDayContent = !!day && !connectionRequired;
@@ -330,6 +351,7 @@ export function DaySheet({
             ]}
           />
           <View
+            ref={spaceRef}
             testID="day-sheet-space"
             pointerEvents="box-none"
             style={styles.sheetSpace}
@@ -382,25 +404,41 @@ export function DaySheet({
                 testID="day-sheet-size"
                 style={[styles.size, { height: drag.height }]}
               >
-                <View onLayout={drag.onHeaderLayout} testID="day-sheet-header">
+                <View
+                  ref={sheetTopRef}
+                  onLayout={drag.onHeaderLayout}
+                  testID="day-sheet-header"
+                >
                   <DaySheetHandle controls={drag} />
-                  {date && <DayHeading date={date} />}
-                  {day && (
-                    <Text
-                      style={[styles.repCount, { color: colors.sectionLabel }]}
-                    >
-                      {day.totalReps === null
-                        ? 'Saved journal · Challenge count unavailable'
-                        : `${day.totalReps} ${day.totalReps === 1 ? 'rep' : 'reps'}`}
-                    </Text>
-                  )}
+                  {/* The date and rep count move the sheet like its top bar. */}
                   <View
-                    testID="day-sheet-divider"
-                    style={[
-                      styles.divider,
-                      { backgroundColor: colors.groundBorder },
-                    ]}
-                  />
+                    testID="day-sheet-header-drag"
+                    // A flattened view would leave the date's touches to the
+                    // header, which has no drag.
+                    collapsable={false}
+                    {...drag.headerPanHandlers}
+                  >
+                    {date && <DayHeading date={date} />}
+                    {day && (
+                      <Text
+                        style={[
+                          styles.repCount,
+                          { color: colors.sectionLabel },
+                        ]}
+                      >
+                        {day.totalReps === null
+                          ? 'Saved journal · Challenge count unavailable'
+                          : `${day.totalReps} ${day.totalReps === 1 ? 'rep' : 'reps'}`}
+                      </Text>
+                    )}
+                    <View
+                      testID="day-sheet-divider"
+                      style={[
+                        styles.divider,
+                        { backgroundColor: colors.groundBorder },
+                      ]}
+                    />
+                  </View>
                 </View>
                 {connectionRequired ? (
                   <ScrollView
@@ -481,67 +519,71 @@ export function DaySheet({
                   <DayReflectionViewport.Provider
                     value={keyboard.viewportHeight}
                   >
-                    <DayEntryList
-                      key={date}
-                      entries={day.entries}
-                      renderEntry={renderEntry}
-                      scrollRef={keyboard.attachScrollView}
-                      onViewportLayout={keyboard.onViewportLayout}
-                      onScrollOffsetChange={keyboard.onScrollOffsetChange}
-                      onContentLayout={onContentLayout}
-                      onScrollBeginDrag={keyboard.cancelReveal}
-                      onScroll={loadNearEnd}
-                      footer={
-                        loadMoreError ? (
-                          <View
-                            testID="day-load-more-error"
-                            style={[
-                              styles.moreErrorState,
-                              { borderTopColor: colors.groundBorder },
-                            ]}
-                          >
-                            <Text
-                              accessibilityRole="alert"
+                    <DayReflectionWritingStart.Provider
+                      value={keyboard.writingRef}
+                    >
+                      <DayEntryList
+                        key={date}
+                        entries={day.entries}
+                        renderEntry={renderEntry}
+                        scrollRef={keyboard.attachScrollView}
+                        onViewportLayout={keyboard.onViewportLayout}
+                        onScrollOffsetChange={keyboard.onScrollOffsetChange}
+                        onContentLayout={onContentLayout}
+                        onScrollBeginDrag={keyboard.cancelReveal}
+                        onScroll={loadNearEnd}
+                        footer={
+                          loadMoreError ? (
+                            <View
+                              testID="day-load-more-error"
                               style={[
-                                styles.moreError,
-                                { color: colors.mutedText },
+                                styles.moreErrorState,
+                                { borderTopColor: colors.groundBorder },
                               ]}
                             >
-                              Couldn’t load more attempts
-                            </Text>
-                            {onRetry && (
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Try loading more attempts again"
-                                onPress={onRetry}
-                                style={styles.moreRetry}
+                              <Text
+                                accessibilityRole="alert"
+                                style={[
+                                  styles.moreError,
+                                  { color: colors.mutedText },
+                                ]}
                               >
-                                <RetryArrow color={colors.text} />
-                                <Text
-                                  style={[
-                                    styles.moreRetryText,
-                                    { color: colors.text },
-                                  ]}
+                                Couldn’t load more attempts
+                              </Text>
+                              {onRetry && (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel="Try loading more attempts again"
+                                  onPress={onRetry}
+                                  style={styles.moreRetry}
                                 >
-                                  Try again
-                                </Text>
-                              </Pressable>
-                            )}
-                          </View>
-                        ) : loadingMore ? (
-                          <View
-                            testID="day-loading-more"
-                            style={styles.moreLoading}
-                          >
-                            <ActivityIndicator
-                              accessibilityLabel="Loading more attempts"
-                              color={colors.text}
-                              size="small"
-                            />
-                          </View>
-                        ) : null
-                      }
-                    />
+                                  <RetryArrow color={colors.text} />
+                                  <Text
+                                    style={[
+                                      styles.moreRetryText,
+                                      { color: colors.text },
+                                    ]}
+                                  >
+                                    Try again
+                                  </Text>
+                                </Pressable>
+                              )}
+                            </View>
+                          ) : loadingMore ? (
+                            <View
+                              testID="day-loading-more"
+                              style={styles.moreLoading}
+                            >
+                              <ActivityIndicator
+                                accessibilityLabel="Loading more attempts"
+                                color={colors.text}
+                                size="small"
+                              />
+                            </View>
+                          ) : null
+                        }
+                      />
+                    </DayReflectionWritingStart.Provider>
                   </DayReflectionViewport.Provider>
                 ) : null}
               </Animated.View>

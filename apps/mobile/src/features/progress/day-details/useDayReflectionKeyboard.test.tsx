@@ -47,30 +47,138 @@ async function setup(reduceMotion = false) {
 
 afterEach(() => jest.restoreAllMocks());
 
-it('never scrolls the list on iOS, where the rising sheet keeps the form in view', async () => {
-  const frame = jest.spyOn(global, 'requestAnimationFrame');
-  const { result, listeners } = await setup();
+type Rect = [number, number, number, number];
+type Measured = (callback: (...rect: Rect) => void) => void;
+const inWindow = (rect: () => Rect) =>
+  jest.fn<void, Parameters<Measured>>((callback) => callback(...rect()));
+
+/** A list, open form, sheet top and sheet space with fixed window geometry. */
+function attach(
+  result: { current: ReturnType<typeof useDayReflectionKeyboard> },
+  geometry: { list: () => Rect; form: Rect; sheetY: number; writingY?: number },
+) {
   const scrollTo = jest.fn();
-  const measureInWindow = jest.fn(
-    (callback: (x: number, y: number, width: number, height: number) => void) =>
-      callback(0, 400, 340, 132),
-  );
+  const content = {};
   result.current.scrollRef.current = {
     scrollTo,
-    measureInWindow,
+    measureInWindow: inWindow(geometry.list),
+    getInnerViewRef: () => content,
   } as unknown as ScrollViewInstance;
   result.current.editorRef.current = {
-    measureInWindow,
+    measureLayout: (
+      _content: unknown,
+      callback: (x: number, y: number, width: number, height: number) => void,
+    ) => callback(...geometry.form),
   } as unknown as ViewInstance;
-  // A scroll after the keyboard settled read as a second, late move.
+  const { writingY } = geometry;
+  if (writingY !== undefined)
+    result.current.writingRef.current = {
+      measureLayout: (
+        _content: unknown,
+        callback: (x: number, y: number, width: number, height: number) => void,
+      ) => callback(14, writingY, 318, 12),
+    } as unknown as ViewInstance;
+  result.current.spaceRef.current = {
+    measureInWindow: inWindow(() => [0, 47, 390, 797]),
+  } as unknown as ViewInstance;
+  result.current.sheetTopRef.current = {
+    measureInWindow: inWindow(() => [22, geometry.sheetY, 346, 150]),
+  } as unknown as ViewInstance;
+  return scrollTo;
+}
+
+it('scrolls on iOS as the keyboard starts up, by what the shrinking list cannot show', async () => {
+  const frame = jest.spyOn(global, 'requestAnimationFrame');
+  const { result, listeners } = await setup();
+  // A tall sheet 11 below its top gap, its list 150 under the sheet's top.
+  let list: Rect = [0, 220, 346, 590];
+  const scrollTo = attach(result, {
+    list: () => list,
+    form: [0, 300, 346, 260],
+    sheetY: 70,
+  });
+  jest
+    .spyOn(Keyboard, 'metrics')
+    .mockReturnValue({ screenX: 0, screenY: 500, width: 390, height: 344 });
+  // Layout and focus while the keyboard rises never move the list.
   await act(() => {
     result.current.revealEditor();
-    result.current.onViewportLayout(layout(200));
+    result.current.onViewportLayout(layout(400));
+  });
+  expect(scrollTo).not.toHaveBeenCalled();
+  // Resting on the keyboard, the list shows 500 - (47 + 12) - 150 = 291, so
+  // the form's bottom at 560 needs 560 - (291 - 12) = 281.
+  await act(() => listeners.get('keyboardWillShow')!(opening(500)));
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  expect(scrollTo).toHaveBeenCalledWith({ y: 281, animated: true });
+  expect(frame).not.toHaveBeenCalled();
+  // Once the keyboard is up, a scroll that already arrived is not repeated.
+  list = [0, 209, 346, 291];
+  await act(() => {
+    result.current.onScrollOffsetChange(281);
+    listeners.get('keyboardDidShow')!();
+  });
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+});
+
+it('finishes on iOS a scroll that fell short once the keyboard is up', async () => {
+  const { result, listeners } = await setup();
+  let list: Rect = [0, 220, 346, 590];
+  const scrollTo = attach(result, {
+    list: () => list,
+    form: [0, 300, 346, 260],
+    sheetY: 70,
+  });
+  jest
+    .spyOn(Keyboard, 'metrics')
+    .mockReturnValue({ screenX: 0, screenY: 500, width: 390, height: 344 });
+  await act(() => listeners.get('keyboardWillShow')!(opening(500)));
+  // The list stopped at 200 instead of 281.
+  list = [0, 209, 346, 291];
+  await act(() => {
+    result.current.onScrollOffsetChange(200);
+    listeners.get('keyboardDidShow')!();
+  });
+  expect(scrollTo).toHaveBeenCalledTimes(2);
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 281, animated: true });
+});
+
+// The feeling row made the open form taller than a short list (#716).
+it.each([
+  // Resting, the list shows 291. The 330 form cannot fit, so the faces scroll
+  // off: its bottom at 630 needs 630 - (291 - 12) = 351, which keeps the
+  // writing label at 388 in view.
+  { height: 330, expected: 351 },
+  // Even the writing and actions cannot fit, so the list starts at the label.
+  { height: 500, expected: 388 - 12 },
+])(
+  'reveals a $height form too tall for the list from its writing',
+  async ({ height, expected }) => {
+    const { result, listeners } = await setup();
+    const scrollTo = attach(result, {
+      list: () => [0, 220, 346, 590],
+      form: [0, 300, 346, height],
+      sheetY: 70,
+      writingY: 388,
+    });
+    await act(() => listeners.get('keyboardWillShow')!(opening(500)));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ y: expected, animated: true });
+  },
+);
+
+it('leaves the list alone on iOS when the whole sheet rises with the form in view', async () => {
+  const { result, listeners } = await setup();
+  // A short sheet rises whole, keeping its 260 list above the keyboard.
+  const scrollTo = attach(result, {
+    list: () => [0, 550, 346, 260],
+    form: [0, 40, 346, 200],
+    sheetY: 400,
+  });
+  await act(() => {
     listeners.get('keyboardWillShow')!(opening(500));
     listeners.get('keyboardDidShow')!();
   });
-  expect(frame).not.toHaveBeenCalled();
-  expect(measureInWindow).not.toHaveBeenCalled();
   expect(scrollTo).not.toHaveBeenCalled();
 });
 

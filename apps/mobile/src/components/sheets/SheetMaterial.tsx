@@ -15,15 +15,18 @@ export const sheetRadius = 32;
 /**
  * A sheet's top-to-bottom fill and the soft glow near its top edge. It fills
  * its parent, clipped to the sheet's rounded top, and draws under the content.
+ * A dialog in the same material passes `radius` to round every corner.
  */
 export function SheetMaterial({
   fill,
   glow,
   testID,
+  radius,
 }: {
   fill: readonly [string, string];
   glow: readonly GradientStop[];
   testID: string;
+  radius?: number;
 }) {
   const id = useId().replace(/:/g, '');
   return (
@@ -31,7 +34,10 @@ export function SheetMaterial({
       testID={`${testID}-material`}
       aria-hidden
       pointerEvents="none"
-      style={styles.material}
+      style={[
+        styles.material,
+        radius !== undefined && { borderRadius: radius },
+      ]}
     >
       <Svg width="100%" height="100%">
         <Defs>

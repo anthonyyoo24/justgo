@@ -6,7 +6,10 @@ import {
   View,
   type ViewProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaInsetsContext,
+  SafeAreaView,
+} from 'react-native-safe-area-context';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import Svg, { Path } from 'react-native-svg';
 import { NavigationIcon } from './NavigationIcon';
@@ -56,6 +59,17 @@ export function TabBarClearView({
   return (
     <View {...props} style={[style, { paddingBottom: clearance + space }]} />
   );
+}
+
+/**
+ * Keeps notices right above the tab bar while this tab is focused. The JS
+ * pill reports its own space. iOS draws the native tab bar, which reports
+ * none, but each native tab's safe area ends at that bar, so the tab reports
+ * its bottom inset instead.
+ */
+export function useTabBarNoticeSpace(focused: boolean) {
+  const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  useNoticeSpace(Platform.OS === 'ios' && focused ? bottom : 0);
 }
 
 export type FloatingTab = {
