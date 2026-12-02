@@ -14,6 +14,7 @@ import {
   TextInput,
   type TextInputInstance,
   View,
+  type ViewInstance,
 } from 'react-native';
 import { caretStyle } from '../../../../platform/caret/caret';
 import { useReduceMotion } from '../../../../platform/motion/motion';
@@ -27,7 +28,10 @@ import {
   useTheme,
   type AppearancePreferences,
 } from '../../../../platform/appearance/appearance';
-import { DayReflectionViewport } from '../useDayReflectionKeyboard';
+import {
+  DayReflectionViewport,
+  DayReflectionWritingStart,
+} from '../useDayReflectionKeyboard';
 import { feelingChoices, type FeelingCode } from '@justgo/contracts';
 import { FeelingFace } from '../../../reflections/FeelingFace';
 import { useHapticFeedback } from '../../../../platform/haptics/haptics';
@@ -35,10 +39,10 @@ import { LeaveReflectionDialog } from './LeaveReflectionDialog';
 
 const reflectionHint = 'What stood out to you?';
 const inputMinHeight = 84;
-// Board AF2 puts the five faces above the writing label: a 12 label line, 12
-// down to 38 faces, 14 down to a divider and 12 down to the writing label.
+// Board AF2 puts the five faces above the writing label: a 10 label line 12
+// down, 12 more to 38 faces, 14 to a divider and 12 to the writing label.
 const faceSize = 38;
-const feelingSection = 12 + 12 + faceSize + 14 + 1 + 12;
+const feelingSection = 1 + 10 + 12 + faceSize + 14 + 1 + 12;
 // The border, padding, faces and label around the writing field. The focus
 // ring draws outside the box and takes no space.
 const boxChrome = 1.5 * 2 + 11 + feelingSection + 12 + 12 + 7;
@@ -73,7 +77,11 @@ function FeelingRow({
     <View testID="day-feeling-section">
       <Text
         aria-hidden
-        style={[styles.boxLabel, { color: colors.sectionLabel }]}
+        style={[
+          styles.boxLabel,
+          styles.feelingLabel,
+          { color: colors.sectionLabel },
+        ]}
       >
         How did it feel?
       </Text>
@@ -91,6 +99,7 @@ function FeelingRow({
               <FeelingFace
                 feeling={option.code}
                 selected={selected}
+                glow={false}
                 size={faceSize}
                 faceSize={(faceSize * 36) / 52}
               />
@@ -119,7 +128,7 @@ function FeelingRow({
         })}
       </View>
       <View
-        style={[styles.divider, { backgroundColor: colors.groundSheet.edge }]}
+        style={[styles.divider, { backgroundColor: colors.groundBorder }]}
       />
     </View>
   );
@@ -133,6 +142,7 @@ function EditBox({
   feeling,
   onFeelingChange,
   feelingDisabled,
+  writingRef,
   children,
 }: {
   colors: ThemeColors;
@@ -140,6 +150,8 @@ function EditBox({
   feeling: FeelingCode | null;
   onFeelingChange?: ((feeling: FeelingCode | null) => void) | undefined;
   feelingDisabled?: boolean | undefined;
+  /** The live editor's label, where a form too tall to show whole reveals from. */
+  writingRef?: RefObject<ViewInstance | null> | null | undefined;
   children: ReactNode;
 }) {
   return (
@@ -162,12 +174,14 @@ function EditBox({
           onChange={onFeelingChange}
           disabled={feelingDisabled}
         />
-        <Text
-          aria-hidden
-          style={[styles.boxLabel, { color: colors.sectionLabel }]}
-        >
-          {boxLabel(adding)}
-        </Text>
+        <View ref={writingRef} collapsable={false}>
+          <Text
+            aria-hidden
+            style={[styles.boxLabel, { color: colors.sectionLabel }]}
+          >
+            {boxLabel(adding)}
+          </Text>
+        </View>
         {children}
       </View>
     </View>
@@ -257,6 +271,7 @@ export function DayReflectionEditor({
   const savingVisible = useDelayedBusy(state.submitting);
   const reduceMotion = useReduceMotion();
   const viewportHeight = useContext(DayReflectionViewport);
+  const writingRef = useContext(DayReflectionWritingStart);
   const feedback = useHapticFeedback();
   // A changed face ticks, as it does on the Reflection page.
   const chooseFeeling = (feeling: FeelingCode | null) => {
@@ -303,6 +318,7 @@ export function DayReflectionEditor({
         feeling={state.feeling}
         onFeelingChange={chooseFeeling}
         feelingDisabled={state.submitting}
+        writingRef={writingRef}
       >
         <TextInput
           ref={inputRef}
@@ -450,6 +466,9 @@ const styles = StyleSheet.create({
     letterSpacing: 1.6,
     textTransform: 'uppercase',
   },
+  // The box's 11 top padding centers a 12 line 12 down. Board AF2 sets this
+  // label on a 10 line, 12 down, so the faces start 34 down as drawn.
+  feelingLabel: { lineHeight: 10, marginTop: 1 },
   placeholderText: {
     fontFamily: fontFamilies.regular,
     fontSize: 14,

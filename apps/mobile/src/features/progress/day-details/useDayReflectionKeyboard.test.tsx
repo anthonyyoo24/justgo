@@ -55,7 +55,7 @@ const inWindow = (rect: () => Rect) =>
 /** A list, open form, sheet top and sheet space with fixed window geometry. */
 function attach(
   result: { current: ReturnType<typeof useDayReflectionKeyboard> },
-  geometry: { list: () => Rect; form: Rect; sheetY: number },
+  geometry: { list: () => Rect; form: Rect; sheetY: number; writingY?: number },
 ) {
   const scrollTo = jest.fn();
   const content = {};
@@ -70,6 +70,14 @@ function attach(
       callback: (x: number, y: number, width: number, height: number) => void,
     ) => callback(...geometry.form),
   } as unknown as ViewInstance;
+  const { writingY } = geometry;
+  if (writingY !== undefined)
+    result.current.writingRef.current = {
+      measureLayout: (
+        _content: unknown,
+        callback: (x: number, y: number, width: number, height: number) => void,
+      ) => callback(14, writingY, 318, 12),
+    } as unknown as ViewInstance;
   result.current.spaceRef.current = {
     measureInWindow: inWindow(() => [0, 47, 390, 797]),
   } as unknown as ViewInstance;
@@ -134,6 +142,30 @@ it('finishes on iOS a scroll that fell short once the keyboard is up', async () 
   expect(scrollTo).toHaveBeenCalledTimes(2);
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 281, animated: true });
 });
+
+// The feeling row made the open form taller than a short list (#716).
+it.each([
+  // Resting, the list shows 291. The 330 form cannot fit, so the faces scroll
+  // off: its bottom at 630 needs 630 - (291 - 12) = 351, which keeps the
+  // writing label at 388 in view.
+  { height: 330, expected: 351 },
+  // Even the writing and actions cannot fit, so the list starts at the label.
+  { height: 500, expected: 388 - 12 },
+])(
+  'reveals a $height form too tall for the list from its writing',
+  async ({ height, expected }) => {
+    const { result, listeners } = await setup();
+    const scrollTo = attach(result, {
+      list: () => [0, 220, 346, 590],
+      form: [0, 300, 346, height],
+      sheetY: 70,
+      writingY: 388,
+    });
+    await act(() => listeners.get('keyboardWillShow')!(opening(500)));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ y: expected, animated: true });
+  },
+);
 
 it('leaves the list alone on iOS when the whole sheet rises with the form in view', async () => {
   const { result, listeners } = await setup();

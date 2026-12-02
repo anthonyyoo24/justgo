@@ -1,5 +1,6 @@
 import {
   createContext,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -23,6 +24,13 @@ import {
 } from 'react-native-reanimated';
 
 export const DayReflectionViewport = createContext(0);
+/**
+ * Where the writing starts inside the open form, below the feeling row. A form
+ * too tall for the list reveals from here, so the faces scroll off before
+ * Save and Cancel do.
+ */
+export const DayReflectionWritingStart =
+  createContext<RefObject<ViewInstance | null> | null>(null);
 // iOS lifts the day sheet above the keyboard on the UI thread, through a
 // Reanimated value that a spacer under the sheet follows. A layout animation
 // did this before, and any React commit that landed during the keyboard's
@@ -79,6 +87,7 @@ export function useDayReflectionKeyboard(
   const keyboardLift = useSharedValue(0);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const editorRef = useRef<ViewInstance>(null);
+  const writingRef = useRef<ViewInstance>(null);
   /** The space the sheet rests in and the sheet's header, its top edge. */
   const spaceRef = useRef<ViewInstance>(null);
   const sheetTopRef = useRef<ViewInstance>(null);
@@ -147,24 +156,44 @@ export function useDayReflectionKeyboard(
           content,
           (_editorX, editorY, _editorWidth, editorHeight) => {
             if (!current()) return;
-            // Once a fresh measurement finishes, ordinary manual/programmatic
-            // scrolling must not start another reveal request.
-            pending.current = false;
-            if (editorHeight <= 0) return;
-            // The offsets that show the whole form with a gap at each edge.
-            const showsBottom = editorY + editorHeight - (visible - edgeGap);
-            const showsTop = editorY - edgeGap;
-            // If unusually large text cannot fit, start at the field and retain
-            // normal manual scrolling. Never jump to the end of the entire day.
-            const target =
-              editorHeight > visible - edgeGap * 2
-                ? showsTop
-                : Math.min(showsTop, Math.max(showsBottom, scrollY.current));
-            if (Math.abs(target - scrollY.current) > 0.5)
-              scroll.scrollTo({
-                y: Math.max(0, target),
-                animated: !reduced.current,
-              });
+            const settle = (showsTop: number) => {
+              // Once a fresh measurement finishes, ordinary manual and
+              // programmatic scrolling must not start another reveal request.
+              pending.current = false;
+              // The offset that shows the form's bottom with a gap below it.
+              const showsBottom = editorY + editorHeight - (visible - edgeGap);
+              // Move as little as keeps both ends in view. When they cannot
+              // both fit, keep the top: never jump to the end of the day.
+              const target = Math.min(
+                showsTop,
+                Math.max(showsBottom, scrollY.current),
+              );
+              if (Math.abs(target - scrollY.current) > 0.5)
+                scroll.scrollTo({
+                  y: Math.max(0, target),
+                  animated: !reduced.current,
+                });
+            };
+            if (editorHeight <= 0) {
+              pending.current = false;
+              return;
+            }
+            const writing = writingRef.current;
+            // A form that fits shows whole. A taller one lets the feeling row
+            // scroll off and keeps the writing, Save and Cancel (#716).
+            if (editorHeight <= visible - edgeGap * 2 || !writing) {
+              settle(editorY - edgeGap);
+              return;
+            }
+            writing.measureLayout(
+              content,
+              (_writingX, writingY) => {
+                if (current()) settle(writingY - edgeGap);
+              },
+              () => {
+                if (current()) settle(editorY - edgeGap);
+              },
+            );
           },
           () => {
             if (current()) pending.current = false;
@@ -283,6 +312,7 @@ export function useDayReflectionKeyboard(
     scrollRef,
     attachScrollView,
     editorRef,
+    writingRef,
     spaceRef,
     sheetTopRef,
     revealEditor,

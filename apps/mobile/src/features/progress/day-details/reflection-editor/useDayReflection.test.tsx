@@ -471,7 +471,11 @@ it('adds and changes the feeling from the faces above the writing, as board AF2 
   expect(
     screen.getByRole('radio', { name: 'A little bit better' }),
   ).toBeChecked();
-  expect(screen.getByTestId('feeling-ring')).toBeTruthy();
+  // Board AF2 rings the chosen face with no glow.
+  expect(
+    StyleSheet.flatten(screen.getByTestId('feeling-ring').props.style)
+      .boxShadow,
+  ).toBeUndefined();
   // A changed face ticks, as it does on the Reflection page.
   expect(mockFeedback.mock.calls).toEqual([['selection']]);
   await fireEvent.press(
@@ -533,15 +537,15 @@ it('bounds long writing to leave room for measured actions and errors as the vie
     minHeight: 84,
     maxHeight: 160,
   });
-  // The edit box's border, padding, faces and labels take 134 points of
-  // chrome: 45 around the writing and 89 for board AF2's faces row.
+  // The edit box's border, padding, faces and labels take 133 points of
+  // chrome: 45 around the writing and 88 for board AF2's faces row.
   await screen.rerender(renderEditor(380));
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(154);
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(155);
   await fireEvent(screen.getByTestId('day-reflection-actions'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 86 } },
   });
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(124);
-  expect(124 + 86 + 134 + 36).toBe(380);
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(125);
+  expect(125 + 86 + 133 + 36).toBe(380);
   await screen.rerender(renderEditor(180));
   expect(StyleSheet.flatten(input().props.style)).toMatchObject({
     minHeight: 49,

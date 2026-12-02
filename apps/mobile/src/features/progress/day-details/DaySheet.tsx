@@ -39,6 +39,7 @@ import { ProgressEntryRow } from './entries/ProgressEntryRow';
 import { DayEntryList } from './entries/DayEntryList';
 import {
   DayReflectionViewport,
+  DayReflectionWritingStart,
   liftsSheet,
   useDayReflectionKeyboard,
 } from './useDayReflectionKeyboard';
@@ -503,67 +504,71 @@ export function DaySheet({
                   <DayReflectionViewport.Provider
                     value={keyboard.viewportHeight}
                   >
-                    <DayEntryList
-                      key={date}
-                      entries={day.entries}
-                      renderEntry={renderEntry}
-                      scrollRef={keyboard.attachScrollView}
-                      onViewportLayout={keyboard.onViewportLayout}
-                      onScrollOffsetChange={keyboard.onScrollOffsetChange}
-                      onContentLayout={onContentLayout}
-                      onScrollBeginDrag={keyboard.cancelReveal}
-                      onScroll={loadNearEnd}
-                      footer={
-                        loadMoreError ? (
-                          <View
-                            testID="day-load-more-error"
-                            style={[
-                              styles.moreErrorState,
-                              { borderTopColor: colors.groundBorder },
-                            ]}
-                          >
-                            <Text
-                              accessibilityRole="alert"
+                    <DayReflectionWritingStart.Provider
+                      value={keyboard.writingRef}
+                    >
+                      <DayEntryList
+                        key={date}
+                        entries={day.entries}
+                        renderEntry={renderEntry}
+                        scrollRef={keyboard.attachScrollView}
+                        onViewportLayout={keyboard.onViewportLayout}
+                        onScrollOffsetChange={keyboard.onScrollOffsetChange}
+                        onContentLayout={onContentLayout}
+                        onScrollBeginDrag={keyboard.cancelReveal}
+                        onScroll={loadNearEnd}
+                        footer={
+                          loadMoreError ? (
+                            <View
+                              testID="day-load-more-error"
                               style={[
-                                styles.moreError,
-                                { color: colors.mutedText },
+                                styles.moreErrorState,
+                                { borderTopColor: colors.groundBorder },
                               ]}
                             >
-                              Couldn’t load more attempts
-                            </Text>
-                            {onRetry && (
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Try loading more attempts again"
-                                onPress={onRetry}
-                                style={styles.moreRetry}
+                              <Text
+                                accessibilityRole="alert"
+                                style={[
+                                  styles.moreError,
+                                  { color: colors.mutedText },
+                                ]}
                               >
-                                <RetryArrow color={colors.text} />
-                                <Text
-                                  style={[
-                                    styles.moreRetryText,
-                                    { color: colors.text },
-                                  ]}
+                                Couldn’t load more attempts
+                              </Text>
+                              {onRetry && (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel="Try loading more attempts again"
+                                  onPress={onRetry}
+                                  style={styles.moreRetry}
                                 >
-                                  Try again
-                                </Text>
-                              </Pressable>
-                            )}
-                          </View>
-                        ) : loadingMore ? (
-                          <View
-                            testID="day-loading-more"
-                            style={styles.moreLoading}
-                          >
-                            <ActivityIndicator
-                              accessibilityLabel="Loading more attempts"
-                              color={colors.text}
-                              size="small"
-                            />
-                          </View>
-                        ) : null
-                      }
-                    />
+                                  <RetryArrow color={colors.text} />
+                                  <Text
+                                    style={[
+                                      styles.moreRetryText,
+                                      { color: colors.text },
+                                    ]}
+                                  >
+                                    Try again
+                                  </Text>
+                                </Pressable>
+                              )}
+                            </View>
+                          ) : loadingMore ? (
+                            <View
+                              testID="day-loading-more"
+                              style={styles.moreLoading}
+                            >
+                              <ActivityIndicator
+                                accessibilityLabel="Loading more attempts"
+                                color={colors.text}
+                                size="small"
+                              />
+                            </View>
+                          ) : null
+                        }
+                      />
+                    </DayReflectionWritingStart.Provider>
                   </DayReflectionViewport.Provider>
                 ) : null}
               </Animated.View>

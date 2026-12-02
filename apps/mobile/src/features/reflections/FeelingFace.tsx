@@ -58,9 +58,12 @@ export function FeelingFace({
   selected,
   size,
   faceSize,
+  glow = true,
 }: {
   feeling: FeelingCode;
   selected: boolean;
+  /** Board AF2 rings the chosen face with no glow. */
+  glow?: boolean;
   /** The disc's diameter. */
   size: number;
   /** The box the eyes and mouth fill: 36 on a 52 disc (R1), 17 on a 22 chip (D2). */
@@ -87,7 +90,7 @@ export function FeelingFace({
           pointerEvents="none"
           style={[
             styles.ring,
-            { boxShadow: `0px 0px 18px 4px ${theme.selectionGlow}` },
+            glow && { boxShadow: `0px 0px 18px 4px ${theme.selectionGlow}` },
           ]}
         >
           <Svg width={ringSize} height={ringSize} aria-hidden>
