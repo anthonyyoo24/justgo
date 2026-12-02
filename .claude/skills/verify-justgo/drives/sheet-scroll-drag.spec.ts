@@ -51,6 +51,14 @@ async function contentPoint(page: Page) {
   return { x: scroll.x + 8, y: scroll.y + scroll.height / 2 };
 }
 
+/** The middle of the sheet's title, which drags the sheet. */
+async function titlePoint(page: Page) {
+  const title = (await page
+    .getByTestId('log-approach-sheet-header')
+    .boundingBox())!;
+  return { x: title.x + title.width / 2, y: title.y + 8 };
+}
+
 async function openSheet(page: Page) {
   await page
     .getByRole('button', { name: 'Log an approach', exact: true })
@@ -63,7 +71,7 @@ for (const { appearance, motion } of [
   { appearance: 'dark', motion: true },
   { appearance: 'light', motion: false },
 ] as const)
-  test(`sheet-scroll-drag-${appearance}: a drag on scrolled content leaves the sheet, the grabber still closes it`, async ({
+  test(`sheet-scroll-drag-${appearance}: only the grabber and title drag the sheet, and only a long drag closes it`, async ({
     page,
   }) => {
     const feature = `sheet-scroll-drag-${appearance}`;
@@ -75,13 +83,38 @@ for (const { appearance, motion } of [
     }, appearance);
     await signInFixture(page);
     await openSheet(page);
+    const sheetHeight = (await sheetOf(page).boundingBox())!.height;
 
-    // With the full height, the content cannot scroll, so a drag on it closes.
+    // A drag on the content never moves the sheet.
     expect(await scrollTop(page)).toBe(0);
     const start = await contentPoint(page);
-    const fullDrag = await dragFrom(page, start.x, start.y, 160);
+    const contentDrag = await dragFrom(page, start.x, start.y, 160);
+    await page.waitForTimeout(400);
+    await expect(sheetOf(page)).toHaveCount(1);
+    expect(await sheetOffset(page)).toBe(0);
+    await capture(page, feature, '01-content-drag-stayed');
+
+    // A title drag short of 40% of the sheet's height springs back.
+    const title = await titlePoint(page);
+    const shortDrag = await dragFrom(
+      page,
+      title.x,
+      title.y,
+      Math.round(sheetHeight * 0.3),
+    );
+    await expect.poll(() => sheetOffset(page)).toBe(0);
+    await expect(sheetOf(page)).toHaveCount(1);
+    await capture(page, feature, '02-short-title-drag-settled');
+
+    // A longer one closes the sheet.
+    const longDrag = await dragFrom(
+      page,
+      title.x,
+      title.y,
+      Math.round(sheetHeight * 0.5),
+    );
     await expect(sheetOf(page)).toHaveCount(0);
-    await capture(page, feature, '01-content-drag-closed');
+    await capture(page, feature, '03-long-title-drag-closed');
 
     // The keyboard space scrolls the content to its end, Log it in view.
     await openSheet(page);
@@ -89,7 +122,7 @@ for (const { appearance, motion } of [
     await page.setViewportSize({ width: 390, height: keyboardSpace });
     await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
     const scrolled = await scrollTop(page);
-    await capture(page, feature, '02-keyboard-space-scrolled');
+    await capture(page, feature, '04-keyboard-space-scrolled');
 
     // A drag down on the scrolled content leaves the sheet where it is.
     const inside = await contentPoint(page);
@@ -100,32 +133,31 @@ for (const { appearance, motion } of [
     await expect(
       page.getByRole('button', { name: 'Log it', exact: true }),
     ).toBeInViewport();
-    await capture(page, feature, '03-scrolled-drag-stayed');
+    await capture(page, feature, '05-scrolled-drag-stayed');
 
     // The grabber's strip drags the sheet closed however far it is scrolled.
-    // A finger's moves keep their first target, but a web mouse's moves
-    // target whatever lies under it, so the drag first claims inside the
-    // 15 px strip and then pulls on.
     const handle = (await page
       .getByTestId('log-approach-sheet-handle')
       .boundingBox())!;
     const hx = handle.x + handle.width / 2;
-    await page.mouse.move(hx, handle.y + 2);
-    await page.mouse.down();
-    await page.mouse.move(hx, handle.y + 12);
-    await page.waitForTimeout(16);
-    const grabberDrag = await dragFrom(page, hx, handle.y + 12, 150, true);
+    const grabberDrag = await dragFrom(page, hx, handle.y + 4, 300);
     await expect(sheetOf(page)).toHaveCount(0);
-    await capture(page, feature, '04-grabber-drag-closed');
+    await capture(page, feature, '06-grabber-drag-closed');
 
     await writeProof(feature, {
       motion,
       keyboardSpace,
-      fullDrag,
+      sheetHeight,
+      contentDrag,
+      shortDrag,
+      longDrag,
       scrolled,
       scrolledDrag,
       grabberDrag,
     });
+    expect(contentDrag).toBe(0);
     expect(scrolledDrag).toBe(0);
-    expect(grabberDrag).toBeGreaterThanOrEqual(100);
+    expect(shortDrag).toBeGreaterThan(0);
+    expect(longDrag).toBeGreaterThan(sheetHeight * 0.4);
+    expect(grabberDrag).toBeGreaterThanOrEqual(120);
   });
