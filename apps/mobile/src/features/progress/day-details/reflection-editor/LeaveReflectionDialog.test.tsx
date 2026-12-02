@@ -67,8 +67,8 @@ it.each([
     edge: '#E6D2C1',
     title: '#102C49',
     save: '#142F46',
-    // Darker than the editor's Cancel outline, so it shows on cream.
-    outline: '#9C7E6A',
+    // A little darker than the editor's Cancel outline, so it shows on cream.
+    outline: '#D2B8A2',
     danger: '#B3261E',
   },
 ] as const)(

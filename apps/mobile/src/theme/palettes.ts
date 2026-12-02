@@ -488,10 +488,10 @@ const cream: ThemeColors = {
     title: colors.ink,
     subtitle: '#40546A',
   },
-  // Board LR1. Anthony asked for a darker Keep editing outline (2026-12-02):
-  // it clears 3:1 on the cream card.
+  // Board LR1. Anthony asked for a Keep editing outline a little darker than
+  // the editor's Cancel outline (#E6D2C1), not a dark one (2026-12-02).
   sheetDialog: {
-    outline: '#9C7E6A',
+    outline: '#D2B8A2',
     danger: '#B3261E',
     shadow: '0px 24px 60px rgba(2, 10, 18, 0.35)',
   },
