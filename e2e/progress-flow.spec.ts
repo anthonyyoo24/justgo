@@ -432,14 +432,27 @@ test('four-attempt days fit their content and resist stretching into an empty ex
     .toBeCloseTo(initial.height - 25, 0);
   const smallerGrip = await handle.boundingBox();
   if (!smallerGrip) throw new Error('Resizable four-attempt handle missing');
-  await page.mouse.move(cx, smallerGrip.y + smallerGrip.height / 2);
+  // Held 450 down, the sheet rests at its minimum height and slides on below
+  // it. Back up to 30 past the minimum, the release keeps it open: only a
+  // drag of 80 past the minimum closes the sheet.
+  const smallerY = smallerGrip.y + smallerGrip.height / 2;
+  await page.mouse.move(cx, smallerY);
   await page.mouse.down();
-  await page.mouse.move(cx, smallerGrip.y + smallerGrip.height / 2 + 450, {
-    steps: 12,
-  });
+  await page.mouse.move(cx, smallerY + 450, { steps: 12 });
+  const held = await panel.boundingBox();
+  if (!held) throw new Error('Held day sheet missing');
+  // The finger's 450 first shrinks the sheet to its minimum, then pulls it.
+  const pulled = 450 - (initial.height - 25 - held.height);
+  expect(pulled).toBeGreaterThan(80);
+  await page.mouse.move(cx, smallerY + 450 - (pulled - 30), { steps: 12 });
+  await page.waitForTimeout(100);
   await page.mouse.up();
+  await expect
+    .poll(async () => (await panel.boundingBox())?.height)
+    .toBeCloseTo(held.height, 0);
   const minimum = await panel.boundingBox();
-  if (!minimum) throw new Error('Dragging below minimum dismissed the sheet');
+  if (!minimum)
+    throw new Error('A drag short of 80 past minimum dismissed the sheet');
   expect(minimum.height).toBeLessThan(initial.height - 100);
   const minimumGrip = await handle.boundingBox();
   if (!minimumGrip) throw new Error('Minimum-height handle missing');
