@@ -1,5 +1,6 @@
 import {
   createContext,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -23,12 +24,21 @@ import {
 } from 'react-native-reanimated';
 
 export const DayReflectionViewport = createContext(0);
+/**
+ * Where the writing starts inside the open form, below the feeling row. A form
+ * too tall for the list reveals from here, so the faces scroll off before
+ * Save and Cancel do.
+ */
+export const DayReflectionWritingStart =
+  createContext<RefObject<ViewInstance | null> | null>(null);
 // iOS lifts the day sheet above the keyboard on the UI thread, through a
 // Reanimated value that a spacer under the sheet follows. A layout animation
 // did this before, and any React commit that landed during the keyboard's
 // drop ended it, so the sheet fell in one frame.
 export const liftsSheet = Platform.OS === 'ios';
 const edgeGap = 12;
+/** The gap the sheet keeps below its space's top, `sheetSpace` in DaySheet. */
+const sheetTopGap = 12;
 type Motion = {
   duration: number;
   easing: EasingFunction | EasingFunctionFactory;
@@ -53,11 +63,13 @@ const keyboardDrop: Motion = {
 
 /**
  * Lifts the day sheet with the keyboard and reports the list's height. On iOS
- * the list never scrolls on its own when the keyboard comes up: the sheet
- * rising with the keyboard keeps an open form where it was, and a scroll after
- * the keyboard settled read as a second, late move. Elsewhere the window
- * shrinks for the keyboard, so the list scrolls the whole open form, actions
- * included, back into view after layout settles.
+ * the list scrolls only as the keyboard starts up, by what the rising sheet
+ * cannot show: a tall sheet stops below the status bar and its list shrinks
+ * from the bottom, which hid Save and Cancel once the feeling row made the
+ * form taller (Anthony, 2026-12-02). A scroll after the keyboard settled read
+ * as a second, late move, so it runs then only if that first scroll fell
+ * short. Elsewhere the window shrinks for the keyboard, so the list scrolls
+ * the whole open form, actions included, back into view after layout settles.
  */
 export function useDayReflectionKeyboard(
   editingId: string | null | undefined,
@@ -75,6 +87,10 @@ export function useDayReflectionKeyboard(
   const keyboardLift = useSharedValue(0);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const editorRef = useRef<ViewInstance>(null);
+  const writingRef = useRef<ViewInstance>(null);
+  /** The space the sheet rests in and the sheet's header, its top edge. */
+  const spaceRef = useRef<ViewInstance>(null);
+  const sheetTopRef = useRef<ViewInstance>(null);
   const scrollY = useRef(0);
   const revision = useRef(0);
   const activeId = useRef(editingId);
@@ -110,7 +126,12 @@ export function useDayReflectionKeyboard(
     };
   }, [cancelReveal, editingId]);
 
-  const measureEditor = useCallback(() => {
+  /**
+   * Scrolls the open form into the list's visible height. With `keyboardTop`,
+   * that height is the one the list will have once the sheet rests on a
+   * keyboard whose top edge is there.
+   */
+  const measureEditor = useCallback((keyboardTop?: number) => {
     const scroll = scrollRef.current;
     const editor = editorRef.current;
     const content = scroll?.getInnerViewRef();
@@ -130,35 +151,76 @@ export function useDayReflectionKeyboard(
       }
       // Measure the form inside the list's content, so the scroll target
       // never adds to the reported offset, which a browser delivers late.
-      editor.measureLayout(
-        content,
-        (_editorX, editorY, _editorWidth, editorHeight) => {
+      const reveal = (visible: number) =>
+        editor.measureLayout(
+          content,
+          (_editorX, editorY, _editorWidth, editorHeight) => {
+            if (!current()) return;
+            const settle = (showsTop: number) => {
+              // Once a fresh measurement finishes, ordinary manual and
+              // programmatic scrolling must not start another reveal request.
+              pending.current = false;
+              // The offset that shows the form's bottom with a gap below it.
+              const showsBottom = editorY + editorHeight - (visible - edgeGap);
+              // Move as little as keeps both ends in view. When they cannot
+              // both fit, keep the top: never jump to the end of the day.
+              const target = Math.min(
+                showsTop,
+                Math.max(showsBottom, scrollY.current),
+              );
+              if (Math.abs(target - scrollY.current) > 0.5)
+                scroll.scrollTo({
+                  y: Math.max(0, target),
+                  animated: !reduced.current,
+                });
+            };
+            if (editorHeight <= 0) {
+              pending.current = false;
+              return;
+            }
+            const writing = writingRef.current;
+            // A form that fits shows whole. A taller one lets the feeling row
+            // scroll off and keeps the writing, Save and Cancel (#716).
+            if (editorHeight <= visible - edgeGap * 2 || !writing) {
+              settle(editorY - edgeGap);
+              return;
+            }
+            writing.measureLayout(
+              content,
+              (_writingX, writingY) => {
+                if (current()) settle(writingY - edgeGap);
+              },
+              () => {
+                if (current()) settle(editorY - edgeGap);
+              },
+            );
+          },
+          () => {
+            if (current()) pending.current = false;
+          },
+        );
+      const space = spaceRef.current;
+      const sheetTop = sheetTopRef.current;
+      if (keyboardTop === undefined || !space || !sheetTop) {
+        reveal(
+          Math.min(top + height, Keyboard.metrics?.()?.screenY ?? Infinity) -
+            top,
+        );
+        return;
+      }
+      // The list's bottom rises to the keyboard's top. The sheet rises whole
+      // until its top meets the gap below the space's top, and from there
+      // the list shrinks instead.
+      space.measureInWindow((_spaceX, spaceY) =>
+        sheetTop.measureInWindow((_sheetX, sheetY) => {
           if (!current()) return;
-          // Once a fresh measurement finishes, ordinary manual/programmatic
-          // scrolling must not start another reveal request.
-          pending.current = false;
-          if (editorHeight <= 0) return;
-          const visible =
-            Math.min(top + height, Keyboard.metrics?.()?.screenY ?? Infinity) -
-            top;
-          // The offsets that show the whole form with a gap at each edge.
-          const showsBottom = editorY + editorHeight - (visible - edgeGap);
-          const showsTop = editorY - edgeGap;
-          // If unusually large text cannot fit, start at the field and retain
-          // normal manual scrolling. Never jump to the end of the entire day.
-          const target =
-            editorHeight > visible - edgeGap * 2
-              ? showsTop
-              : Math.min(showsTop, Math.max(showsBottom, scrollY.current));
-          if (Math.abs(target - scrollY.current) > 0.5)
-            scroll.scrollTo({
-              y: Math.max(0, target),
-              animated: !reduced.current,
-            });
-        },
-        () => {
-          if (current()) pending.current = false;
-        },
+          reveal(
+            Math.min(
+              height,
+              keyboardTop - (spaceY + sheetTopGap) - (top - sheetY),
+            ),
+          );
+        }),
       );
     });
   }, []);
@@ -183,6 +245,16 @@ export function useDayReflectionKeyboard(
     // Focus, keyboard and layout notifications can share one post-layout pass.
     queueMeasurement();
   }, [queueMeasurement]);
+  /** iOS: reveal the open form for a keyboard that is coming up or is up. */
+  const liftReveal = useCallback(
+    (keyboardTop?: number) => {
+      if (!activeId.current || !scrollRef.current || !editorRef.current) return;
+      cancelReveal();
+      pending.current = true;
+      measureEditor(keyboardTop);
+    },
+    [cancelReveal, measureEditor],
+  );
   const onScrollOffsetChange = useCallback(
     (y: number) => {
       if (scrollY.current === y) return;
@@ -212,10 +284,14 @@ export function useDayReflectionKeyboard(
         event.duration && !reduced.current ? keyboardRise : null,
       );
       setKeyboardVisible(true);
+      // Scroll with the rise, not after it, so the form arrives whole.
+      if (liftsSheet && screenY > 0) liftReveal(screenY);
     });
     const didShow = Keyboard.addListener('keyboardDidShow', () => {
       setKeyboardVisible(true);
-      revealEditor();
+      // Only a first scroll that fell short moves the list again here.
+      if (liftsSheet) liftReveal();
+      else revealEditor();
     });
     const willHide = Keyboard.addListener('keyboardWillHide', (event) => {
       // The sheet follows the keyboard down. Reduce Motion drops it at once.
@@ -230,12 +306,15 @@ export function useDayReflectionKeyboard(
       didShow.remove();
       hidden.remove();
     };
-  }, [keyboardLift, revealEditor]);
+  }, [keyboardLift, liftReveal, revealEditor]);
 
   return {
     scrollRef,
     attachScrollView,
     editorRef,
+    writingRef,
+    spaceRef,
+    sheetTopRef,
     revealEditor,
     cancelReveal,
     onScrollOffsetChange,

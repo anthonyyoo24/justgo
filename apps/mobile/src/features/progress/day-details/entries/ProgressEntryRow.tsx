@@ -379,7 +379,10 @@ export const ProgressEntryRow = memo(function ProgressEntryRow({
                   onEdit={onEdit ? () => onEdit(entry.attemptId) : undefined}
                 />
               ) : (
-                <DayReflectionPlaceholder adding={!reflection} />
+                <DayReflectionPlaceholder
+                  adding={!reflection}
+                  feeling={feeling}
+                />
               ))}
           </SlidingEntryDetails>
         </View>
