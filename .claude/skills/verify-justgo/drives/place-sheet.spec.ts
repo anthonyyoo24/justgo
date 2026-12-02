@@ -48,6 +48,9 @@ async function dragSheet(page: Page, distance: number) {
     await page.waitForTimeout(16);
   }
   const during = await sheetOffset(page);
+  // A rest before the finger lifts keeps it a slow drag, which a fast swipe
+  // would otherwise close.
+  await page.waitForTimeout(150);
   await page.mouse.up();
   return during;
 }

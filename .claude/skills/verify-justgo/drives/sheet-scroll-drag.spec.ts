@@ -21,7 +21,10 @@ const sheetOffset = (page: Page) =>
     return m ? Number(m[1]!.split(',')[5]) : 0;
   });
 
-/** Drags down from a point with the mouse, then lets go. */
+/**
+ * Drags down from a point with the mouse, rests, then lets go. The rest makes
+ * it a slow drag, which only the distance can close.
+ */
 async function dragFrom(
   page: Page,
   x: number,
@@ -39,8 +42,18 @@ async function dragFrom(
     await page.waitForTimeout(16);
   }
   const during = await sheetOffset(page);
+  await page.waitForTimeout(150);
   await page.mouse.up();
   return during;
+}
+
+/** Swipes down from a point fast and lets go at once. */
+async function swipeFrom(page: Page, x: number, y: number, distance: number) {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + distance / 2);
+  await page.mouse.move(x, y + distance);
+  await page.mouse.up();
 }
 
 /** A point in the content's left padding, clear of every control. */
@@ -71,7 +84,7 @@ for (const { appearance, motion } of [
   { appearance: 'dark', motion: true },
   { appearance: 'light', motion: false },
 ] as const)
-  test(`sheet-scroll-drag-${appearance}: only the grabber and title drag the sheet, and only a long drag closes it`, async ({
+  test(`sheet-scroll-drag-${appearance}: only the grabber and title drag the sheet, and only a long drag or a fast swipe closes it`, async ({
     page,
   }) => {
     const feature = `sheet-scroll-drag-${appearance}`;
@@ -115,6 +128,13 @@ for (const { appearance, motion } of [
     );
     await expect(sheetOf(page)).toHaveCount(0);
     await capture(page, feature, '03-long-title-drag-closed');
+
+    // A fast swipe down from the title closes it, though it is short.
+    await openSheet(page);
+    const swipeStart = await titlePoint(page);
+    await swipeFrom(page, swipeStart.x, swipeStart.y, 60);
+    await expect(sheetOf(page)).toHaveCount(0);
+    await capture(page, feature, '03b-fast-title-swipe-closed');
 
     // The keyboard space scrolls the content to its end, Log it in view.
     await openSheet(page);

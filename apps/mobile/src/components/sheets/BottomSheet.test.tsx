@@ -297,7 +297,11 @@ describe('drag down', () => {
   // The sheet makes the grabber's responder first, then the header's.
   let handlers: PanResponderCallbacks = {};
   let grabber: PanResponderCallbacks = {};
+  // A swipe's speed comes from Date.now, which moves only when a drag says so.
+  let time = 0;
   beforeEach(() => {
+    time = 0;
+    jest.spyOn(Date, 'now').mockImplementation(() => time);
     handlers = {};
     grabber = {};
     const made: PanResponderCallbacks[] = [];
@@ -326,11 +330,11 @@ describe('drag down', () => {
           translateY: number;
         }[]
       )[0]!.translateY;
-    const drag = async (dy: number, vy = 0) => {
-      await act(() => {
-        handlers.onPanResponderGrant?.(event, gesture(0));
-        handlers.onPanResponderMove?.(event, gesture(dy));
-      });
+    /** Drags `dy` over `ms` and lets go there. The default is a slow drag. */
+    const drag = async (dy: number, { ms = 300, vy = 0 } = {}) => {
+      await act(() => handlers.onPanResponderGrant?.(event, gesture(0)));
+      time += ms;
+      await act(() => handlers.onPanResponderMove?.(event, gesture(dy)));
       const during = offset();
       await act(() =>
         handlers.onPanResponderRelease?.(event, gesture(dy, 0, vy)),
@@ -370,7 +374,7 @@ describe('drag down', () => {
 
   it('leaves the sheet where it was after a tap it took', async () => {
     const t = await open();
-    expect(await t.drag(0, 2)).toBe(0);
+    expect(await t.drag(0, { ms: 20, vy: 2 })).toBe(0);
     expect(t.offset()).toBe(0);
     expect(t.onClose).not.toHaveBeenCalled();
   });
@@ -381,11 +385,30 @@ describe('drag down', () => {
     expect(t.onClose).toHaveBeenCalledTimes(1);
   });
 
-  // Anthony's phone: a short quick drag closed the log sheet, and then a drag
-  // of 88 still closed it too easily.
-  it('settles back from a quick drag short of 40% of its height', async () => {
+  // Anthony's phone: a short drag whose release speed passed for a flick
+  // closed the log sheet, and then a drag of 88 still closed it too easily.
+  it('settles back from a slow drag short of 40% of its height, whatever speed the release reports', async () => {
     const t = await open();
-    expect(await t.drag(180, 3)).toBe(180);
+    expect(await t.drag(180, { vy: 3 })).toBe(180);
+    expect(t.offset()).toBe(0);
+    expect(t.onClose).not.toHaveBeenCalled();
+  });
+
+  // Anthony asked for a fast swipe to close the sheet, and a slow drag to
+  // keep the distance rule (2026-12-02).
+  it('closes on a fast swipe down, however short', async () => {
+    const t = await open();
+    expect(await t.drag(60, { ms: 40 })).toBe(60);
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles back when the finger rests before it lifts', async () => {
+    const t = await open();
+    await act(() => handlers.onPanResponderGrant?.(event, gesture(0)));
+    time += 40;
+    await act(() => handlers.onPanResponderMove?.(event, gesture(60)));
+    time += 200;
+    await act(() => handlers.onPanResponderRelease?.(event, gesture(60)));
     expect(t.offset()).toBe(0);
     expect(t.onClose).not.toHaveBeenCalled();
   });
