@@ -148,12 +148,14 @@ function SheetPanel({
   const { colors } = useTheme();
   const sheet = colors.bottomSheet;
   useModalIsolation(surface);
-  const { attach, grabberHandlers, contentHandlers, onScroll } = useDragToClose(
-    offset,
-    close,
-    isClosing,
-    reduceMotion,
-  );
+  const {
+    attach,
+    grabberHandlers,
+    contentHandlers,
+    onScroll,
+    onContentSizeChange,
+    onViewportChange,
+  } = useDragToClose(offset, close, isClosing, reduceMotion);
   useEffect(() => {
     const shown = () => setKeyboardShown(true);
     const hidden = () => setKeyboardShown(false);
@@ -231,8 +233,10 @@ function SheetPanel({
             overScrollMode="never"
             scrollEventThrottle={16}
             onScroll={onScroll}
+            onContentSizeChange={onContentSizeChange}
             onLayout={(event) => {
               const height = event.nativeEvent.layout.height;
+              onViewportChange(height);
               if (height < viewport.current)
                 scroll.current?.scrollToEnd({ animated: !reduceMotion });
               viewport.current = height;
@@ -274,11 +278,13 @@ function SheetPanel({
 /** A drag down this far, or a downward flick, closes the sheet. */
 export const dragCloseDistance = 80;
 const flickSpeed = 0.5;
+// A quick nudge shorter than this settles back, so only a real flick closes.
+const flickDistance = 24;
 const dragStart = 6;
 
 /** True when a release at this drag closes the sheet rather than settling it back. */
 export function releaseCloses(dy: number, vy: number) {
-  return dy >= dragCloseDistance || (dy > dragStart && vy >= flickSpeed);
+  return dy >= dragCloseDistance || (dy >= flickDistance && vy >= flickSpeed);
 }
 
 /**
@@ -298,14 +304,26 @@ function useDragToClose(
   reduceMotion: boolean,
 ) {
   const latest = useRef({ close, isClosing, reduceMotion });
-  // How far the content is scrolled, and whether the touch began at its top.
-  const scroll = useRef({ y: 0, startedAtTop: true });
+  // How far the content is scrolled, whether the touch began at its top, and
+  // the content's and viewport's heights, which say whether it can scroll.
+  const scroll = useRef<ContentScroll>({
+    y: 0,
+    startedAtTop: true,
+    content: 0,
+    viewport: 0,
+  });
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       scroll.current.y = event.nativeEvent.contentOffset.y;
     },
     [],
   );
+  const onContentSizeChange = useCallback((_width: number, height: number) => {
+    scroll.current.content = height;
+  }, []);
+  const onViewportChange = useCallback((height: number) => {
+    scroll.current.viewport = height;
+  }, []);
   useLayoutEffect(() => {
     latest.current = { close, isClosing, reduceMotion };
   }, [close, isClosing, reduceMotion]);
@@ -332,8 +350,17 @@ function useDragToClose(
     grabberHandlers: responders?.grabber.panHandlers ?? {},
     contentHandlers: responders?.content.panHandlers ?? {},
     onScroll,
+    onContentSizeChange,
+    onViewportChange,
   };
 }
+
+type ContentScroll = {
+  y: number;
+  startedAtTop: boolean;
+  content: number;
+  viewport: number;
+};
 
 function dragResponder(
   offset: Animated.Value,
@@ -343,7 +370,7 @@ function dragResponder(
     reduceMotion: boolean;
   }>,
   /** The content's scroll, or null for the grabber, which ignores it. */
-  scroll: RefObject<{ y: number; startedAtTop: boolean }> | null,
+  scroll: RefObject<ContentScroll> | null,
 ) {
   const closing = () => latest.current.isClosing();
   const settle = () => {
@@ -371,6 +398,15 @@ function dragResponder(
       if (scroll) scroll.current.startedAtTop = scroll.current.y <= 0;
       return false;
     },
+    // On a phone, a drag that no view claimed as the finger landed never
+    // reaches a move claim, so the sheet takes a touch as it lands. Buttons,
+    // chips and fields sit deeper and claim their own touches first. Content
+    // that can scroll keeps its touches for the scroll.
+    onStartShouldSetPanResponder: () =>
+      !closing() &&
+      (!scroll ||
+        (scroll.current.y <= 0 &&
+          scroll.current.content <= scroll.current.viewport + 1)),
     onMoveShouldSetPanResponder: (_event, { dx, dy }) => downward(dx, dy),
     onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) =>
       downward(dx, dy),

@@ -342,7 +342,10 @@ describe('drag down', () => {
       handlers.onMoveShouldSetPanResponder?.(event, gesture(dy, dx)),
       handlers.onMoveShouldSetPanResponderCapture?.(event, gesture(dy, dx)),
     ];
-    expect(handlers.onStartShouldSetPanResponder).toBeUndefined();
+    // The capture phase never claims, so buttons and fields keep their taps.
+    expect(
+      handlers.onStartShouldSetPanResponderCapture?.(event, gesture(0)),
+    ).toBe(false);
     expect(claims(12)).toEqual([true, true]);
     expect(claims(4)).toEqual([false, false]);
     expect(claims(-30)).toEqual([false, false]);
@@ -376,6 +379,36 @@ describe('drag down', () => {
     expect(claims()).toEqual([true, true]);
   });
 
+  // Anthony's phone: the log sheet dragged only once its field was focused,
+  // because an unclaimed touch never reached the move claim.
+  it('takes a touch as it lands on the grabber or on content that fits, but not on content that scrolls', async () => {
+    const { screen } = await open();
+    const scroll = screen.getByTestId('bottom-sheet-scroll');
+    const lands = (on = handlers) =>
+      on.onStartShouldSetPanResponder?.(event, gesture(0));
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } },
+    });
+    await fireEvent(scroll, 'contentSizeChange', 390, 300);
+    expect(lands()).toBe(true);
+    expect(lands(grabber)).toBe(true);
+    await fireEvent(scroll, 'contentSizeChange', 390, 600);
+    expect(lands()).toBe(false);
+    expect(lands(grabber)).toBe(true);
+    await fireEvent(scroll, 'contentSizeChange', 390, 300);
+    await fireEvent.scroll(scroll, {
+      nativeEvent: { contentOffset: { x: 0, y: 40 } },
+    });
+    expect(lands()).toBe(false);
+  });
+
+  it('leaves the sheet where it was after a tap it took', async () => {
+    const t = await open();
+    expect(await t.drag(0, 2)).toBe(0);
+    expect(t.offset()).toBe(0);
+    expect(t.onClose).not.toHaveBeenCalled();
+  });
+
   it('follows the finger down and closes once the drag passes 80', async () => {
     const t = await open();
     expect(await t.drag(100)).toBe(100);
@@ -384,8 +417,16 @@ describe('drag down', () => {
 
   it('closes on a short downward flick', async () => {
     const t = await open();
-    await t.drag(20, 0.8);
+    await t.drag(30, 0.8);
     expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // Anthony's phone: a tiny quick drag closed the log sheet.
+  it('settles back from a quick nudge shorter than a flick', async () => {
+    const t = await open();
+    await t.drag(15, 1.2);
+    expect(t.offset()).toBe(0);
+    expect(t.onClose).not.toHaveBeenCalled();
   });
 
   it('settles back on a short slow drag and never rises above its rest', async () => {
@@ -482,7 +523,8 @@ describe('drag down', () => {
     [79, 0, false],
     [80, 0, true],
     [6, 2, false],
-    [7, 0.5, true],
+    [23, 2, false],
+    [24, 0.5, true],
     [40, 0.4, false],
   ])('a release at %d with speed %d closes: %s', (dy, vy, closes) => {
     expect(releaseCloses(dy, vy)).toBe(closes);
