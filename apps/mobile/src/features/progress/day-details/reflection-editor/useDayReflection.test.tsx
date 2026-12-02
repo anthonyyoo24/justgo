@@ -537,15 +537,15 @@ it('bounds long writing to leave room for measured actions and errors as the vie
     minHeight: 84,
     maxHeight: 160,
   });
-  // The edit box's border, padding, faces and labels take 133 points of
-  // chrome: 45 around the writing and 88 for board AF2's faces row.
+  // The edit box's border, padding, faces and labels take 132 points of
+  // chrome: 44 around the writing and 88 for board AF2's faces row.
   await screen.rerender(renderEditor(380));
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(155);
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(156);
   await fireEvent(screen.getByTestId('day-reflection-actions'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 86 } },
   });
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(125);
-  expect(125 + 86 + 133 + 36).toBe(380);
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(126);
+  expect(126 + 86 + 132 + 36).toBe(380);
   await screen.rerender(renderEditor(180));
   expect(StyleSheet.flatten(input().props.style)).toMatchObject({
     minHeight: 49,

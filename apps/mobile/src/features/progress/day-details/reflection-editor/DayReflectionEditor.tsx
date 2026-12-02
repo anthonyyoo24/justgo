@@ -43,9 +43,11 @@ const inputMinHeight = 84;
 // down, 12 more to 38 faces, 14 to a divider and 12 to the writing label.
 const faceSize = 38;
 const feelingSection = 1 + 10 + 12 + faceSize + 14 + 1 + 12;
+// Board AF2 sets the writing label on a 10 line too, 8 above the field.
+const writingLabel = 10 + 1 + 7;
 // The border, padding, faces and label around the writing field. The focus
 // ring draws outside the box and takes no space.
-const boxChrome = 1.5 * 2 + 11 + feelingSection + 12 + 12 + 7;
+const boxChrome = 1.5 * 2 + 11 + feelingSection + writingLabel + 12;
 
 type ThemeColors = AppearancePreferences['colors'];
 
@@ -177,7 +179,11 @@ function EditBox({
         <View ref={writingRef} collapsable={false}>
           <Text
             aria-hidden
-            style={[styles.boxLabel, { color: colors.sectionLabel }]}
+            style={[
+              styles.boxLabel,
+              styles.writingLabel,
+              { color: colors.sectionLabel },
+            ]}
           >
             {boxLabel(adding)}
           </Text>
@@ -469,6 +475,9 @@ const styles = StyleSheet.create({
   // The box's 11 top padding centers a 12 line 12 down. Board AF2 sets this
   // label on a 10 line, 12 down, so the faces start 34 down as drawn.
   feelingLabel: { lineHeight: 10, marginTop: 1 },
+  // Under the divider the label keeps its 10 line at the top, so the field
+  // starts 18 below it as drawn.
+  writingLabel: { lineHeight: 10, marginBottom: 1 },
   placeholderText: {
     fontFamily: fontFamilies.regular,
     fontSize: 14,
@@ -476,7 +485,7 @@ const styles = StyleSheet.create({
   },
   inputHint: {
     position: 'absolute',
-    top: 11 + feelingSection + 12 + 7,
+    top: 11 + feelingSection + writingLabel,
     left: 14,
     right: 14,
   },
