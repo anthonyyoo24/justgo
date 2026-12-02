@@ -136,6 +136,36 @@ for (const { appearance, motion } of [
     await expect(sheetOf(page)).toHaveCount(0);
     await capture(page, feature, '03b-fast-title-swipe-closed');
 
+    // The gap between the grabber and the title, and the space beside the
+    // title, drag the sheet too.
+    await openSheet(page);
+    const strip = (await page
+      .getByTestId('log-approach-sheet-handle')
+      .boundingBox())!;
+    const header = (await page
+      .getByTestId('log-approach-sheet-header')
+      .boundingBox())!;
+    const panel = (await sheetOf(page).boundingBox())!;
+    expect(header.y).toBeCloseTo(strip.y + strip.height, 0);
+    expect(header.width).toBeCloseTo(panel.width, 0);
+    const gapDrag = await dragFrom(
+      page,
+      panel.x + panel.width / 2,
+      strip.y + strip.height + 9,
+      Math.round(sheetHeight * 0.5),
+    );
+    await expect(sheetOf(page)).toHaveCount(0);
+    await capture(page, feature, '03c-gap-drag-closed');
+    await openSheet(page);
+    const sideDrag = await dragFrom(
+      page,
+      panel.x + 10,
+      header.y + header.height - 10,
+      Math.round(sheetHeight * 0.5),
+    );
+    await expect(sheetOf(page)).toHaveCount(0);
+    await capture(page, feature, '03d-side-drag-closed');
+
     // The keyboard space scrolls the content to its end, Log it in view.
     await openSheet(page);
     await page.getByLabel('How did you open?', { exact: true }).click();
@@ -171,6 +201,8 @@ for (const { appearance, motion } of [
       contentDrag,
       shortDrag,
       longDrag,
+      gapDrag,
+      sideDrag,
       scrolled,
       scrolledDrag,
       grabberDrag,

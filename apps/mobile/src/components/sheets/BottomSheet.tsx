@@ -266,8 +266,19 @@ function SheetPanel({
               },
             ]}
           >
-            {/* The title and subtitle drag the sheet like the grabber. The rest of the content never does. */}
-            <View testID={`${testID}-header`} {...headerHandlers}>
+            {/*
+             * The title and subtitle drag the sheet like the grabber. Their
+             * band spans the sheet's width and meets the grabber's strip, so
+             * no gap around them misses a drag: on the owner's phone drags
+             * that landed between the grabber and the title or beside the
+             * title did nothing (2026-12-02). The rest of the content never
+             * drags.
+             */}
+            <View
+              testID={`${testID}-header`}
+              style={styles.header}
+              {...headerHandlers}
+            >
               <Text
                 accessibilityRole="header"
                 style={[styles.title, { color: titleColor ?? sheet.title }]}
@@ -432,7 +443,9 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   scroll: { flexGrow: 0, flexShrink: 1 },
-  content: { paddingTop: 18, paddingHorizontal: 24 },
+  content: { paddingHorizontal: 24 },
+  // The content's side padding moves inside the header, so its band is full width.
+  header: { paddingTop: 18, marginHorizontal: -24, paddingHorizontal: 24 },
   title: {
     fontFamily: fontFamilies.display,
     fontSize: 22,

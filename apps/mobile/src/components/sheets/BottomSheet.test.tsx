@@ -164,11 +164,14 @@ it.each([
       marginTop: 8,
     });
     expect(screen.getByText('Chips')).toBeTruthy();
-    // The boards pad the content 18 24 34 below the grabber.
+    // The boards pad the content 18 24 34 below the grabber. The header
+    // holds the top 18, so its drag band meets the grabber's strip.
     expect(style(screen.getByTestId('bottom-sheet-content'))).toMatchObject({
-      paddingTop: 18,
       paddingHorizontal: 24,
       paddingBottom: 34,
+    });
+    expect(style(screen.getByTestId('bottom-sheet-header'))).toMatchObject({
+      paddingTop: 18,
     });
   },
 );
@@ -370,6 +373,23 @@ describe('drag down', () => {
     expect(
       screen.getByTestId('bottom-sheet-content').props.onResponderGrant,
     ).toBeUndefined();
+  });
+
+  // Anthony's phone: drags between the grabber and the title, or beside the
+  // title, did nothing (2026-12-02).
+  it('drags from a band that meets the grabber strip and spans the sheet', async () => {
+    const { screen } = await open();
+    const content = StyleSheet.flatten(
+      screen.getByTestId('bottom-sheet-content').props.style,
+    );
+    const header = StyleSheet.flatten(
+      screen.getByTestId('bottom-sheet-header').props.style,
+    );
+    expect(content.paddingTop ?? 0).toBe(0);
+    expect(header).toMatchObject({ paddingTop: 18 });
+    expect(header.marginHorizontal).toBe(
+      -(content.paddingHorizontal as number),
+    );
   });
 
   it('leaves the sheet where it was after a tap it took', async () => {
