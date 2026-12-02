@@ -101,13 +101,9 @@ it('fits exactly the header and one full measured row, including wrapped or scal
 });
 
 it.each([
-  [79, 0, false],
-  [80, 0, true],
-  [20, 0.5, true],
-  [6, 2, false],
-])(
-  'a release %d past the minimum at speed %d closes: %s',
-  (pulled, vy, closes) => {
-    expect(daySheetPullCloses(pulled, vy)).toBe(closes);
-  },
-);
+  [0, false],
+  [79, false],
+  [80, true],
+])('a release %d past the minimum closes: %s', (pulled, closes) => {
+  expect(daySheetPullCloses(pulled)).toBe(closes);
+});

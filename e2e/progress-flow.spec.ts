@@ -334,6 +334,8 @@ test('handle dragging keeps the chosen height and only Escape or overlay can req
   await page.mouse.move(x, expandedGrip.y + expandedGrip.height / 2 + 250, {
     steps: 12,
   });
+  // A finger that rests before it lifts is a slow drag, which only resizes.
+  await page.waitForTimeout(150);
   await page.mouse.up();
   await expect
     .poll(async () => (await panel.boundingBox())?.height)
@@ -426,6 +428,7 @@ test('four-attempt days fit their content and resist stretching into an empty ex
   await page.mouse.move(cx, cy);
   await page.mouse.down();
   await page.mouse.move(cx, cy + 25, { steps: 2 });
+  await page.waitForTimeout(150);
   await page.mouse.up();
   await expect
     .poll(async () => (await panel.boundingBox())?.height)
@@ -445,7 +448,7 @@ test('four-attempt days fit their content and resist stretching into an empty ex
   const pulled = 450 - (initial.height - 25 - held.height);
   expect(pulled).toBeGreaterThan(80);
   await page.mouse.move(cx, smallerY + 450 - (pulled - 30), { steps: 12 });
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(150);
   await page.mouse.up();
   await expect
     .poll(async () => (await panel.boundingBox())?.height)
@@ -461,6 +464,7 @@ test('four-attempt days fit their content and resist stretching into an empty ex
   await page.mouse.move(cx, minimumGrip.y + minimumGrip.height / 2 + 60, {
     steps: 6,
   });
+  await page.waitForTimeout(150);
   await page.mouse.up();
   await expect
     .poll(async () => (await panel.boundingBox())?.height)
@@ -470,6 +474,16 @@ test('four-attempt days fit their content and resist stretching into an empty ex
     await page.setViewportSize({ width, height: 844 });
     await expectRowAtViewportBottom(page, 1);
   }
+  // The same 60 down, swiped fast and let go at once, closes the sheet.
+  const swipeGrip = await handle.boundingBox();
+  if (!swipeGrip) throw new Error('Day sheet handle missing before the swipe');
+  const sx = swipeGrip.x + swipeGrip.width / 2;
+  const sy = swipeGrip.y + swipeGrip.height / 2;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(sx, sy + 60, { steps: 2 });
+  await page.mouse.up();
+  await expect(panel).toHaveCount(0);
 });
 
 test('bottom three reflection editors keep their field and actions inside a reduced viewport', async ({

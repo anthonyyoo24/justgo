@@ -23,7 +23,10 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Reanimated, { useAnimatedStyle } from 'react-native-reanimated';
-import { useSheetMotion } from '../../../platform/modals/useSheetMotion';
+import {
+  useSheetMotion,
+  type SheetSwipe,
+} from '../../../platform/modals/useSheetMotion';
 import { useReduceMotion } from '../../../platform/motion/motion';
 import {
   SafeAreaInsetsContext,
@@ -212,6 +215,7 @@ export function DaySheet({
     offset: sheetOffset,
     open,
     close: animateClose,
+    closeFromSwipe: slideFromSwipe,
     isClosing,
     backdropVisible,
   } = useSheetMotion(date !== null, finishClose, reduceMotion);
@@ -219,6 +223,17 @@ export function DaySheet({
   const close = useCallback(
     () => (beforeClose ? beforeClose(animateClose) : animateClose()),
     [beforeClose, animateClose],
+  );
+  const closeFromSwipe = useCallback(
+    (swipe: SheetSwipe) => {
+      // A close the owner holds back runs later, from rest.
+      let now = true;
+      const work = () => (now ? slideFromSwipe(swipe) : animateClose());
+      if (beforeClose) beforeClose(work);
+      else work();
+      now = false;
+    },
+    [beforeClose, animateClose, slideFromSwipe],
   );
   const drag = useDaySheetDrag({
     visible: date !== null,
@@ -230,7 +245,7 @@ export function DaySheet({
     hasMore,
     reduceMotion,
     offset: sheetOffset,
-    close,
+    close: closeFromSwipe,
     isClosing,
   });
   const { onContentLayout, onFirstRowHeightChange } = drag;
