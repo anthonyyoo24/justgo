@@ -316,6 +316,10 @@ describe('drag down', () => {
       screen.container.queryAll((node) => node.type === 'Modal')[0]!,
       'show',
     );
+    // A 500 tall sheet closes past 200.
+    await fireEvent(screen.getByTestId('bottom-sheet'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 500 } },
+    });
     const offset = () =>
       (
         style(screen.getByTestId('bottom-sheet')).transform as {
@@ -371,16 +375,17 @@ describe('drag down', () => {
     expect(t.onClose).not.toHaveBeenCalled();
   });
 
-  it('follows the finger down and closes once the drag passes 80', async () => {
+  it('follows the finger down and closes once the drag passes 40% of its height', async () => {
     const t = await open();
-    expect(await t.drag(100)).toBe(100);
+    expect(await t.drag(220)).toBe(220);
     expect(t.onClose).toHaveBeenCalledTimes(1);
   });
 
-  // Anthony's phone: a short quick drag closed the log sheet.
-  it('settles back from a quick drag short of 80', async () => {
+  // Anthony's phone: a short quick drag closed the log sheet, and then a drag
+  // of 88 still closed it too easily.
+  it('settles back from a quick drag short of 40% of its height', async () => {
     const t = await open();
-    expect(await t.drag(60, 3)).toBe(60);
+    expect(await t.drag(180, 3)).toBe(180);
     expect(t.offset()).toBe(0);
     expect(t.onClose).not.toHaveBeenCalled();
   });
@@ -416,7 +421,7 @@ describe('drag down', () => {
       duration: 180,
     });
     expect(t.onClose).not.toHaveBeenCalled();
-    await t.drag(120);
+    await t.drag(220);
     expect(timing.mock.calls[1]![1]).toMatchObject({ duration: 220 });
     expect(t.onClose).toHaveBeenCalledTimes(1);
   });
@@ -476,11 +481,13 @@ describe('drag down', () => {
   );
 
   it.each([
-    [79, false],
-    [80, true],
-    [6, false],
-  ])('a release at %d closes: %s', (dy, closes) => {
-    expect(releaseCloses(dy)).toBe(closes);
+    [199, 500, false],
+    [200, 500, true],
+    [119, 200, false],
+    [120, 200, true],
+    [6, 500, false],
+  ])('a release at %d on a %d tall sheet closes: %s', (dy, height, closes) => {
+    expect(releaseCloses(dy, height)).toBe(closes);
   });
 });
 

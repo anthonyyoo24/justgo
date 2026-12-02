@@ -142,6 +142,7 @@ function SheetPanel({
   const surface = useRef<ViewInstance>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const viewport = useRef(0);
+  const height = useRef(0);
   const [keyboardShown, setKeyboardShown] = useState(false);
   const { colors } = useTheme();
   const sheet = colors.bottomSheet;
@@ -151,6 +152,7 @@ function SheetPanel({
     close,
     isClosing,
     reduceMotion,
+    height,
   );
   useEffect(() => {
     const shown = () => setKeyboardShown(true);
@@ -177,7 +179,10 @@ function SheetPanel({
       aria-modal
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityViewIsModal
-      onLayout={onLayout}
+      onLayout={(event) => {
+        height.current = event.nativeEvent.layout.height;
+        onLayout();
+      }}
       onAccessibilityEscape={close}
       style={[
         styles.panel,
@@ -267,24 +272,27 @@ function SheetPanel({
   );
 }
 
-/** A drag down at least this far closes the sheet. */
-export const dragCloseDistance = 80;
+/** A drag down past this share of the sheet's height closes it. */
+const dragCloseShare = 0.4;
+/** The least drag that closes a sheet, however short the sheet is. */
+const dragCloseMinimum = 120;
 const dragStart = 6;
 
 /**
- * True when a release at this drag closes the sheet rather than settling it
- * back. Only the distance counts: on the phone a short, quick drag reported
- * enough speed to pass for a flick and closed the sheet.
+ * True when a release at this drag closes a sheet this tall rather than
+ * settling it back. Only the distance counts: on the phone a short, quick drag
+ * reported enough speed to pass for a flick and closed the sheet, and a drag
+ * of 80 still closed it too easily.
  */
-export function releaseCloses(dy: number) {
-  return dy >= dragCloseDistance;
+export function releaseCloses(dy: number, sheetHeight: number) {
+  return dy >= Math.max(dragCloseMinimum, sheetHeight * dragCloseShare);
 }
 
 /**
  * The grabber's strip and the title and subtitle under it drag the sheet. Each
  * takes a touch as it lands, because on a phone a drag that no view claimed
  * then never reached a move claim. The sheet follows the finger down, a drag
- * of 80 or more closes it, and a shorter one settles it back (at once with
+ * past 40% of its height closes it, and a shorter one settles it back (at once with
  * Reduce Motion). A tap there changes nothing. Once the sheet is closing, a
  * drag does nothing, so the slide away always finishes and calls `onClose`.
  */
@@ -293,11 +301,12 @@ function useDragToClose(
   close: () => void,
   isClosing: () => boolean,
   reduceMotion: boolean,
+  height: RefObject<number>,
 ) {
-  const latest = useRef({ close, isClosing, reduceMotion });
+  const latest = useRef({ close, isClosing, reduceMotion, height });
   useLayoutEffect(() => {
-    latest.current = { close, isClosing, reduceMotion };
-  }, [close, isClosing, reduceMotion]);
+    latest.current = { close, isClosing, reduceMotion, height };
+  }, [close, isClosing, reduceMotion, height]);
   // Built once the view mounts, so each responder keeps a drag's state.
   const [responders, setResponders] = useState<{
     grabber: PanResponderInstance;
@@ -329,6 +338,7 @@ function dragResponder(
     close: () => void;
     isClosing: () => boolean;
     reduceMotion: boolean;
+    height: RefObject<number>;
   }>,
 ) {
   const closing = () => latest.current.isClosing();
@@ -360,7 +370,8 @@ function dragResponder(
     },
     onPanResponderRelease: (_event, { dy }) => {
       if (closing()) return;
-      if (releaseCloses(dy)) latest.current.close();
+      if (releaseCloses(dy, latest.current.height.current))
+        latest.current.close();
       else settle();
     },
     onPanResponderTerminate: settle,
