@@ -111,7 +111,7 @@ describe('durable local journal', () => {
     expect(backend.commits).toBe(1);
   });
 
-  it('rejects changing feelings, stale revisions, empty text-only entries and malformed edits', async () => {
+  it('adds or changes a saved feeling and rejects stale revisions, empty entries and malformed edits', async () => {
     await journal.update(attempt, { text: 'Text only' });
     await expect(
       journal.update(attempt, { text: 'Another text' }, 0),
@@ -119,20 +119,34 @@ describe('durable local journal', () => {
     await expect(journal.update(attempt, { text: null })).rejects.toMatchObject(
       { code: 'INVALID_ENTRY' },
     );
+    // A feeling can be added to saved writing and changed later (Anthony,
+    // 2026-12-02). A request without a feeling keeps the saved one.
     await expect(
-      journal.update(attempt, {
-        feeling: 'a_lot_better',
-        text: 'Another text',
-      }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+      journal.update(attempt, { feeling: 'a_lot_better', text: 'Text only' }),
+    ).resolves.toMatchObject({
+      reflection: { feeling: 'a_lot_better', text: 'Text only', revision: 2 },
+    });
+    await expect(
+      journal.update(attempt, { feeling: 'a_little_worse' }, 2),
+    ).resolves.toMatchObject({
+      reflection: { feeling: 'a_little_worse', text: 'Text only', revision: 3 },
+    });
+    await expect(
+      journal.update(attempt, { text: 'Kept feeling' }),
+    ).resolves.toMatchObject({
+      reflection: { feeling: 'a_little_worse', revision: 4 },
+    });
+    await expect(
+      journal.update(attempt, { feeling: null, text: null }),
+    ).rejects.toMatchObject({ code: 'INVALID_ENTRY' });
     expect(() => journal.update(attempt, {})).toThrow('INVALID_ENTRY');
     expect(() => journal.update(attempt, { text: 'x'.repeat(10001) })).toThrow(
       'INVALID_ENTRY',
     );
     expect((await journal.get(id))?.reflection).toEqual({
-      feeling: null,
-      text: 'Text only',
-      revision: 1,
+      feeling: 'a_little_worse',
+      text: 'Kept feeling',
+      revision: 4,
     });
   });
 
@@ -147,7 +161,7 @@ describe('durable local journal', () => {
     expect((await journal.get(id))?.reflection.text).toBe('First edit');
   });
 
-  it('protects save context and immutable feeling while allowing only the next revision', async () => {
+  it('protects save context while allowing only the next revision, feeling changes included', async () => {
     await journal.save(entry());
     await expect(
       journal.save(
@@ -170,14 +184,16 @@ describe('durable local journal', () => {
           reflection: { feeling: 'a_lot_worse', text: 'New text', revision: 2 },
         }),
       ),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    ).resolves.toMatchObject({
+      reflection: { feeling: 'a_lot_worse', revision: 2 },
+    });
     await expect(
       journal.save(
         entry({
           reflection: { ...entry().reflection, text: 'New text', revision: 2 },
         }),
       ),
-    ).resolves.toMatchObject({ reflection: { revision: 2 } });
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
   it('adds missing imported entries, keeps differing writing and reports conflicts without trusting revisions', async () => {
@@ -253,6 +269,23 @@ describe('durable local journal', () => {
       entries: [imported],
       alternatives: [alternative],
     });
+  });
+
+  it('replaces a known entry with a synced successor that changed the feeling', async () => {
+    // Another phone may change a saved feeling, so sync takes it like a text edit.
+    const original = entry();
+    const successor = entry({
+      reflection: {
+        feeling: 'a_lot_worse',
+        text: 'Synthetic writing',
+        revision: 2,
+      },
+    });
+    await journal.save(original);
+    await expect(
+      journal.mergeSynced([successor], [], [original]),
+    ).resolves.toMatchObject({ conflictIds: [] });
+    expect((await journal.get(id))?.reflection).toEqual(successor.reflection);
   });
 
   it('accepts a synced successor and alternatives across equivalent timestamp precision', async () => {

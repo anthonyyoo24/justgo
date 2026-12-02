@@ -157,7 +157,6 @@ export class LocalJournalRepository implements LocalJournal {
           return current;
         if (
           !sameContext(current, entry) ||
-          current.reflection.feeling !== entry.reflection.feeling ||
           entry.reflection.revision !== current.reflection.revision + 1
         )
           throw new LocalJournalError('CONFLICT');
@@ -190,20 +189,22 @@ export class LocalJournalRepository implements LocalJournal {
       )
         return previous;
       if (
-        (expectedRevision !== undefined &&
-          expectedRevision !== (previous?.reflection.revision ?? 0)) ||
-        (previous && requested.feeling !== undefined)
+        expectedRevision !== undefined &&
+        expectedRevision !== (previous?.reflection.revision ?? 0)
       )
         throw new LocalJournalError('CONFLICT');
+      // A saved feeling can change, so a request without one keeps it.
+      const feeling =
+        requested.feeling === undefined
+          ? (previous?.reflection.feeling ?? null)
+          : requested.feeling;
       const entry = parseOwnedEntry(
         {
           ...(previous ?? attempt),
           accountId: this.accountId,
           feelingScaleVersion: FEELING_SCALE_VERSION,
           reflection: {
-            feeling: previous
-              ? previous.reflection.feeling
-              : (requested.feeling ?? null),
+            feeling,
             text,
             revision: (previous?.reflection.revision ?? 0) + 1,
           },

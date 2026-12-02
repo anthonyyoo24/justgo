@@ -206,10 +206,48 @@ it('validates length and empty edits without losing the input', async () => {
     id: () => uuid(9),
   });
   controller.setFeeling('a_lot_better');
-  expect(controller.getSnapshot().feeling).toBeNull();
+  expect(controller.getSnapshot().feeling).toBe('a_lot_better');
+  controller.setFeeling(null);
   controller.setText('');
   await controller.submit();
-  expect(controller.getSnapshot().error).toMatch(/Add some text/);
+  expect(controller.getSnapshot().error).toBe(
+    'Add a feeling or some text to keep this reflection.',
+  );
+  expect(repository.getAttempt(uuid(1))?.reflection?.text).toBe('Saved');
+});
+it('adds or changes a saved feeling, and follows a remote feeling only while it is untouched', async () => {
+  await repository.submitReflection(uuid(1), uuid(7), { text: 'Saved' });
+  controller.setFeeling('a_little_better');
+  await controller.submit();
+  expect(repository.getAttempt(uuid(1))?.reflection).toMatchObject({
+    feeling: 'a_little_better',
+    text: 'Saved',
+  });
+  controller.dispose();
+  controller = new ReflectionController(repository, uuid(1), finished, {
+    id: () => uuid(9),
+  });
+  controller.connect();
+  controller.setText('Unsent');
+  await repository.submitReflection(uuid(1), uuid(10), {
+    feeling: 'a_lot_worse',
+  });
+  // The feeling here was untouched, so the newer saved one shows.
+  expect(controller.getSnapshot()).toMatchObject({
+    feeling: 'a_lot_worse',
+    text: 'Unsent',
+  });
+  controller.setFeeling('about_the_same');
+  await repository.submitReflection(uuid(1), uuid(11), {
+    feeling: 'a_lot_better',
+  });
+  // A feeling picked here is kept and saved.
+  expect(controller.getSnapshot().feeling).toBe('about_the_same');
+  await controller.submit();
+  expect(repository.getAttempt(uuid(1))?.reflection).toMatchObject({
+    feeling: 'about_the_same',
+    text: 'Unsent',
+  });
 });
 it('edits text while preserving saved feelings, and adopts remote recovery only in an untouched editor', async () => {
   await repository.submitReflection(uuid(1), uuid(8), {
