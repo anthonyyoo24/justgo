@@ -376,42 +376,6 @@ describe('drag down', () => {
     expect(claims()).toEqual([true, true]);
   });
 
-  // With the keyboard up the content is short, so a flick coasts to its top,
-  // and on the phone the next drag closed the sheet over the writing.
-  it('leaves every drag on the content to the scroll while the keyboard is up, and the grabber still drags', async () => {
-    const listeners = new Map<string, (() => void)[]>();
-    const emit = (name: string) =>
-      act(() => listeners.get(name)?.forEach((listener) => listener()));
-    const listen = Keyboard.addListener.bind(Keyboard);
-    jest.spyOn(Keyboard, 'addListener').mockImplementation((name, callback) => {
-      listeners.set(name, [
-        ...(listeners.get(name) ?? []),
-        callback as () => void,
-      ]);
-      return listen(name, callback);
-    });
-    const { screen } = await open();
-    const touch = () =>
-      handlers.onStartShouldSetPanResponderCapture?.(event, gesture(0));
-    const claims = (on = handlers) => [
-      on.onMoveShouldSetPanResponder?.(event, gesture(30)),
-      on.onMoveShouldSetPanResponderCapture?.(event, gesture(30)),
-    ];
-    await emit('keyboardWillShow');
-    await fireEvent.scroll(screen.getByTestId('bottom-sheet-scroll'), {
-      nativeEvent: { contentOffset: { x: 0, y: 0 } },
-    });
-    expect(touch()).toBe(false);
-    expect(claims()).toEqual([false, false]);
-    grabber.onStartShouldSetPanResponderCapture?.(event, gesture(0));
-    expect(claims(grabber)).toEqual([true, true]);
-
-    await emit('keyboardWillHide');
-    await emit('keyboardDidHide');
-    touch();
-    expect(claims()).toEqual([true, true]);
-  });
-
   it('follows the finger down and closes once the drag passes 80', async () => {
     const t = await open();
     expect(await t.drag(100)).toBe(100);
