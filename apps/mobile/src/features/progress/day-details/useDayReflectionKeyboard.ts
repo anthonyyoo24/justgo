@@ -113,7 +113,9 @@ export function useDayReflectionKeyboard(
   const measureEditor = useCallback(() => {
     const scroll = scrollRef.current;
     const editor = editorRef.current;
-    if (!pending.current || !activeId.current || !scroll || !editor) return;
+    const content = scroll?.getInnerViewRef();
+    if (!pending.current || !activeId.current || !scroll || !editor || !content)
+      return;
     const measuredRevision = revision.current;
     const current = () =>
       pending.current &&
@@ -126,30 +128,36 @@ export function useDayReflectionKeyboard(
         pending.current = false;
         return;
       }
-      editor.measureInWindow(
-        (_editorX, editorTop, _editorWidth, editorHeight) => {
+      // Measure the form inside the list's content, so the scroll target
+      // never adds to the reported offset, which a browser delivers late.
+      editor.measureLayout(
+        content,
+        (_editorX, editorY, _editorWidth, editorHeight) => {
           if (!current()) return;
           // Once a fresh measurement finishes, ordinary manual/programmatic
           // scrolling must not start another reveal request.
           pending.current = false;
           if (editorHeight <= 0) return;
-          const bottom = Math.min(
-            top + height,
-            Keyboard.metrics?.()?.screenY ?? Infinity,
-          );
-          const overflow = editorTop + editorHeight - (bottom - edgeGap);
-          const above = editorTop - (top + edgeGap);
+          const visible =
+            Math.min(top + height, Keyboard.metrics?.()?.screenY ?? Infinity) -
+            top;
+          // The offsets that show the whole form with a gap at each edge.
+          const showsBottom = editorY + editorHeight - (visible - edgeGap);
+          const showsTop = editorY - edgeGap;
           // If unusually large text cannot fit, start at the field and retain
           // normal manual scrolling. Never jump to the end of the entire day.
-          const delta =
-            above < 0 || editorHeight > bottom - top - edgeGap * 2
-              ? above
-              : Math.max(0, overflow);
-          if (Math.abs(delta) > 0.5)
+          const target =
+            editorHeight > visible - edgeGap * 2
+              ? showsTop
+              : Math.min(showsTop, Math.max(showsBottom, scrollY.current));
+          if (Math.abs(target - scrollY.current) > 0.5)
             scroll.scrollTo({
-              y: Math.max(0, scrollY.current + delta),
+              y: Math.max(0, target),
               animated: !reduced.current,
             });
+        },
+        () => {
+          if (current()) pending.current = false;
         },
       );
     });
