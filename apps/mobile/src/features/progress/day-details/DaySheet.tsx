@@ -210,6 +210,7 @@ export function DaySheet({
     offset: sheetOffset,
     open,
     close: animateClose,
+    isClosing,
     backdropVisible,
   } = useSheetMotion(date !== null, finishClose, reduceMotion);
   const { height } = useWindowDimensions();
@@ -226,6 +227,9 @@ export function DaySheet({
     fallbackHeight: connectionRequired || error ? 470 : 360,
     hasMore,
     reduceMotion,
+    offset: sheetOffset,
+    close,
+    isClosing,
   });
   const { onContentLayout, onFirstRowHeightChange } = drag;
   const hasDayContent = !!day && !connectionRequired;
@@ -384,23 +388,35 @@ export function DaySheet({
               >
                 <View onLayout={drag.onHeaderLayout} testID="day-sheet-header">
                   <DaySheetHandle controls={drag} />
-                  {date && <DayHeading date={date} />}
-                  {day && (
-                    <Text
-                      style={[styles.repCount, { color: colors.sectionLabel }]}
-                    >
-                      {day.totalReps === null
-                        ? 'Saved journal · Challenge count unavailable'
-                        : `${day.totalReps} ${day.totalReps === 1 ? 'rep' : 'reps'}`}
-                    </Text>
-                  )}
+                  {/* The date and rep count move the sheet like its top bar. */}
                   <View
-                    testID="day-sheet-divider"
-                    style={[
-                      styles.divider,
-                      { backgroundColor: colors.groundBorder },
-                    ]}
-                  />
+                    testID="day-sheet-header-drag"
+                    // A flattened view would leave the date's touches to the
+                    // header, which has no drag.
+                    collapsable={false}
+                    {...drag.headerPanHandlers}
+                  >
+                    {date && <DayHeading date={date} />}
+                    {day && (
+                      <Text
+                        style={[
+                          styles.repCount,
+                          { color: colors.sectionLabel },
+                        ]}
+                      >
+                        {day.totalReps === null
+                          ? 'Saved journal · Challenge count unavailable'
+                          : `${day.totalReps} ${day.totalReps === 1 ? 'rep' : 'reps'}`}
+                      </Text>
+                    )}
+                    <View
+                      testID="day-sheet-divider"
+                      style={[
+                        styles.divider,
+                        { backgroundColor: colors.groundBorder },
+                      ]}
+                    />
+                  </View>
                 </View>
                 {connectionRequired ? (
                   <ScrollView

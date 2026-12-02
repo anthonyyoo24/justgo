@@ -21,7 +21,8 @@ jest.mock('./entries/useEntryMotion', () =>
 );
 
 const event = {} as GestureResponderEvent;
-const gesture = (dy = 0) => ({ dy, dx: 0, vy: 0 }) as PanResponderGestureState;
+const gesture = (dy = 0, vy = 0) =>
+  ({ dy, dx: 0, vy }) as PanResponderGestureState;
 const layout = (height: number) => ({
   nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
 });
@@ -38,8 +39,11 @@ const entries: ProgressEntry[] = Array.from({ length: 41 }, (_, index) => ({
 
 async function setup(beforeClose?: (work: () => void) => void) {
   let handlers: PanResponderCallbacks = {};
+  let headerHandlers: PanResponderCallbacks = {};
   const createResponder = PanResponder.create.bind(PanResponder);
   jest.spyOn(PanResponder, 'create').mockImplementation((config) => {
+    // The hook makes the header's responder first, then the top bar's.
+    headerHandlers = handlers;
     handlers = config;
     return createResponder(config);
   });
@@ -130,8 +134,19 @@ async function setup(beforeClose?: (work: () => void) => void) {
       handlers.onPanResponderGrant?.(event, gesture());
       handlers.onPanResponderMove?.(event, gesture(dy));
     });
-  const releaseDrag = async (dy: number) =>
-    act(() => handlers.onPanResponderRelease?.(event, gesture(dy)));
+  const releaseDrag = async (dy: number, vy = 0) =>
+    act(() => handlers.onPanResponderRelease?.(event, gesture(dy, vy)));
+  /** Drags far down, comes back up to the minimum height and lets go there. */
+  const shrinkToMinimum = async () => {
+    const start = panelHeight();
+    await beginDrag(2000);
+    const back = start - panelHeight();
+    await act(() => handlers.onPanResponderMove?.(event, gesture(back)));
+    await releaseDrag(back);
+  };
+  const panelOffset = () =>
+    StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style)
+      .transform[0].translateY as number;
   const cleanup = async () => screen.unmount();
   return {
     screen,
@@ -141,6 +156,9 @@ async function setup(beforeClose?: (work: () => void) => void) {
     panelTop,
     beginDrag,
     releaseDrag,
+    shrinkToMinimum,
+    panelOffset,
+    headerHandlers: () => headerHandlers,
     rerender: (overrides: Partial<typeof props>) =>
       screen.rerender(sheet(overrides)),
     cleanup,
@@ -162,8 +180,7 @@ it.each([
     await t.rerender(overrides);
     expect(t.screen.queryByTestId('day-sheet-entry-list')).toBeNull();
     expect(t.panelHeight()).toBe(fallbackHeight);
-    await t.beginDrag(2000);
-    await t.releaseDrag(2000);
+    await t.shrinkToMinimum();
     expect(t.panelHeight()).toBe(340);
 
     await t.rerender({
@@ -210,12 +227,11 @@ it.each(['default', 'expanded'] as const)(
     expect(t.panelHeight()).toBe(initialHeight - 120);
     await t.releaseDrag(120);
     expect(t.panelHeight()).toBe(initialHeight - 120);
-    await t.beginDrag(2000);
+    await t.shrinkToMinimum();
     const minimumHeight = t.panelHeight();
     expect(minimumHeight).toBeGreaterThan(140);
     expect(minimumHeight).toBeLessThan(initialHeight - 120);
-    await t.releaseDrag(2000);
-    expect(t.panelHeight()).toBe(minimumHeight);
+    expect(t.panelOffset()).toBe(0);
     expect(guard).not.toHaveBeenCalled();
     expect(t.exits).toHaveLength(0);
     expect(t.onClose).not.toHaveBeenCalled();
@@ -267,8 +283,7 @@ it('sets the drag floor from the complete first summary row and its padding', as
   await fireEvent(first, 'layout', {
     nativeEvent: { layout: { x: 0, y: 13, width: 320, height: 64 } },
   });
-  await t.beginDrag(2000);
-  await t.releaseDrag(2000);
+  await t.shrinkToMinimum();
   expect(t.panelHeight()).toBe(140 + 12 + 13 + 64 + 20);
   await fireEvent(first, 'layout', {
     nativeEvent: { layout: { x: 0, y: 13, width: 250, height: 108 } },
@@ -331,5 +346,71 @@ it('toggles the native adjustable handle on repeated taps without dismissing the
   expect(handle().props.accessibilityState.expanded).toBe(false);
   expect(t.onClose).not.toHaveBeenCalled();
   expect(t.exits).toHaveLength(0);
+  await t.cleanup();
+});
+
+it.each([
+  ['top bar', false],
+  ['day header', true],
+] as const)(
+  'closes from the %s when dragged 80 past the minimum height',
+  async (_area, header) => {
+    const t = await setup();
+    const handlers = header ? t.headerHandlers() : undefined;
+    const minimum = 140 + 12 + 13 + 75 + 20;
+    const start = t.panelHeight();
+    const pull = start - minimum + 80;
+    if (handlers) {
+      expect(handlers.onStartShouldSetPanResponder).toBeUndefined();
+      await act(() => {
+        handlers.onPanResponderGrant?.(event, gesture());
+        handlers.onPanResponderMove?.(event, gesture(pull));
+      });
+    } else await t.beginDrag(pull);
+    expect(t.panelHeight()).toBe(minimum);
+    expect(t.panelOffset()).toBe(80);
+    if (handlers)
+      await act(() => handlers.onPanResponderRelease?.(event, gesture(pull)));
+    else await t.releaseDrag(pull);
+    expect(t.exits).toHaveLength(1);
+    expect(t.exits[0]!.from).toBe(80);
+    await act(() => t.exits[0]!.finish());
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+    await t.cleanup();
+  },
+);
+
+it('slides back from a short pull past the minimum and closes on a flick', async () => {
+  const t = await setup();
+  const minimum = 140 + 12 + 13 + 75 + 20;
+  const pull = t.panelHeight() - minimum + 79;
+  await t.beginDrag(pull);
+  expect(t.panelOffset()).toBe(79);
+  await t.releaseDrag(pull);
+  expect(t.panelOffset()).toBe(0);
+  expect(t.panelHeight()).toBe(minimum);
+  expect(t.exits).toHaveLength(0);
+  await t.beginDrag(10);
+  await t.releaseDrag(10, 0.5);
+  expect(t.exits).toHaveLength(1);
+  expect(t.exits[0]!.from).toBe(10);
+  await t.cleanup();
+});
+
+it('keeps the dirty-close guard for a drag past the minimum and slides back when it refuses', async () => {
+  let authorize: (() => void) | undefined;
+  const guard = jest.fn((work: () => void) => {
+    authorize = work;
+  });
+  const t = await setup(guard);
+  await t.beginDrag(2000);
+  await t.releaseDrag(2000);
+  expect(guard).toHaveBeenCalledTimes(1);
+  expect(t.exits).toHaveLength(0);
+  expect(t.panelOffset()).toBe(0);
+  await act(() => authorize!());
+  expect(t.exits).toHaveLength(1);
+  await act(() => t.exits[0]!.finish());
+  expect(t.onClose).toHaveBeenCalledTimes(1);
   await t.cleanup();
 });

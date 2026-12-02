@@ -77,7 +77,7 @@ export function daySheetDragHeight(
   );
 }
 
-/** Resizing stops exactly where released; neither distance nor speed dismisses. */
+/** Resizing stops exactly where released. Only a pull past the minimum closes. */
 export function daySheetRelease(
   start: number,
   dy: number,
