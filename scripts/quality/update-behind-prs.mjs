@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { agreementOf, byPriority } from './merge-order.mjs';
 
 // Branch protection on main requires up-to-date branches, and GitHub never
 // updates a PR with auto-merge armed when main moves, so that PR sits BEHIND.
@@ -11,8 +12,9 @@ import { fileURLToPath } from 'node:url';
 // next one. Updating every behind PR at once reran CI on all of them, and each
 // merge made the rest behind again.
 //
-// The next in line is the lowest-numbered behind PR whose head already has a
-// passing verdict. Nothing is updated while an armed PR that is up to date
+// The next in line is the first behind PR whose head already has a passing
+// verdict, in the order merge-order.mjs and merge-pr.mjs use: auto-merge armed
+// (every PR here is), then the earliest PASS verdict, then the lowest number. Nothing is updated while an armed PR that is up to date
 // still has a passing or running verdict and no failed required check: it is
 // about to merge. A PR whose checks fail drops out, and the next run moves on.
 // It skips a PR that conflicts, and says why.
@@ -38,6 +40,9 @@ const query = `query($owner: String!, $name: String!, $after: String) {
         isCrossRepository
         mergeStateStatus
         autoMergeRequest { enabledAt }
+        comments(last: 100) {
+          nodes { authorAssociation body url createdAt }
+        }
         commits(last: 1) {
           nodes {
             commit {
@@ -120,6 +125,18 @@ export function aboutToMerge(pull) {
     return false;
   return !Object.values(checkStates(pull)).includes('failure');
 }
+
+// Where a PR stands in the merge order, in the shape byPriority() compares.
+export function priorityOf(pull) {
+  return {
+    number: pull.number,
+    inFlight: Boolean(pull.autoMergeRequest),
+    agreedAt: agreementOf(pull.comments?.nodes)?.at,
+  };
+}
+
+export const inMergeOrder = (pulls) =>
+  [...pulls].sort((a, b) => byPriority(priorityOf(a), priorityOf(b)));
 
 function client({ fetch, token }) {
   const headers = {
@@ -204,7 +221,7 @@ export async function updateBehindPulls({
     (pull) => !pull.isCrossRepository && aboutToMerge(pull),
   );
   const candidates = [];
-  for (const pull of [...armed.values()].sort((a, b) => a.number - b.number)) {
+  for (const pull of inMergeOrder(armed.values())) {
     const action = decide(pull);
     if (typeof action === 'object') {
       if (pull !== inFlight) skip(pull.number, action.skip);
