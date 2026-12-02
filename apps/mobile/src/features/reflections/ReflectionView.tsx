@@ -32,7 +32,6 @@ export function ReflectionView({
   onSubmit,
   busy = false,
   savingVisible = false,
-  editing = false,
   error,
 }: {
   /** A logged approach asks about the approach, not an opener. */
@@ -44,7 +43,6 @@ export function ReflectionView({
   onSubmit: () => void;
   busy?: boolean;
   savingVisible?: boolean;
-  editing?: boolean;
   error?: string | null;
 }) {
   const { colors, keyboard } = useTheme();
@@ -125,10 +123,10 @@ export function ReflectionView({
                   }
                   accessibilityState={{
                     checked: selected,
-                    disabled: inactive || editing,
+                    disabled: inactive,
                   }}
                   aria-checked={selected}
-                  disabled={inactive || editing}
+                  disabled={inactive}
                   onPress={() => onFeelingChange(selected ? null : option.code)}
                   style={[styles.feelingChoice, { width: 64 * scale }]}
                   testID={`feeling-${option.code}`}
