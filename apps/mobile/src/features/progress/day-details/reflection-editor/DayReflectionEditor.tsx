@@ -32,6 +32,7 @@ import {
 import { DayReflectionViewport } from '../useDayReflectionKeyboard';
 import { feelingChoices, type FeelingCode } from '@justgo/contracts';
 import { FeelingFace } from '../../../reflections/FeelingFace';
+import { useHapticFeedback } from '../../../../platform/haptics/haptics';
 
 const reflectionHint = 'What stood out to you?';
 const inputMinHeight = 84;
@@ -257,6 +258,13 @@ export function DayReflectionEditor({
   const savingVisible = useDelayedBusy(state.submitting);
   const reduceMotion = useReduceMotion();
   const viewportHeight = useContext(DayReflectionViewport);
+  const feedback = useHapticFeedback();
+  // A changed face ticks, as it does on the Reflection page.
+  const chooseFeeling = (feeling: FeelingCode | null) => {
+    const previous = controller.getSnapshot().feeling;
+    controller.setFeeling(feeling);
+    if (controller.getSnapshot().feeling !== previous) feedback('selection');
+  };
   const [actionsHeight, setActionsHeight] = useState(56);
   // Reserve the actual action/error area and list padding. Long writing scrolls
   // inside the field instead of pushing Save and Cancel below the keyboard.
@@ -294,7 +302,7 @@ export function DayReflectionEditor({
         colors={colors}
         adding={adding}
         feeling={state.feeling}
-        onFeelingChange={controller.setFeeling}
+        onFeelingChange={chooseFeeling}
         feelingDisabled={state.submitting}
       >
         <TextInput

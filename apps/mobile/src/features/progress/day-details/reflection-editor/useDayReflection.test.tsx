@@ -31,10 +31,15 @@ jest.mock('expo-crypto', () => ({
 jest.mock('../../../../platform/motion/motion', () => ({
   useReduceMotion: () => false,
 }));
+const mockFeedback = jest.fn();
+jest.mock('../../../../platform/haptics/haptics', () => ({
+  useHapticFeedback: () => mockFeedback,
+}));
 
 let repository: AccountRepository;
 let storage: MemoryStorage;
 beforeEach(async () => {
+  mockFeedback.mockClear();
   storage = new MemoryStorage();
   repository = new AccountRepository({
     accountId: owner,
@@ -467,6 +472,8 @@ it('adds and changes the feeling from the faces above the writing, as board AF2 
     screen.getByRole('radio', { name: 'A little bit better' }),
   ).toBeChecked();
   expect(screen.getByTestId('feeling-ring')).toBeTruthy();
+  // A changed face ticks, as it does on the Reflection page.
+  expect(mockFeedback.mock.calls).toEqual([['selection']]);
   await fireEvent.press(
     screen.getByRole('button', { name: 'Save reflection' }),
   );
@@ -482,8 +489,10 @@ it('adds and changes the feeling from the faces above the writing, as board AF2 
   expect(
     screen.getByRole('radio', { name: 'A little bit better' }),
   ).toBeChecked();
+  mockFeedback.mockClear();
   await fireEvent.press(screen.getByRole('radio', { name: 'A lot worse' }));
   expect(screen.getByRole('radio', { name: 'A lot worse' })).toBeChecked();
+  expect(mockFeedback.mock.calls).toEqual([['selection']]);
   expect(
     screen.getByRole('radio', { name: 'A little bit better' }),
   ).not.toBeChecked();
