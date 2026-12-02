@@ -450,9 +450,12 @@ it('slides away at the swipe speed from the height the finger left it', async ()
   await t.beginDrag(0);
   time += 20;
   await t.moveDrag(60);
+  const timing = jest.mocked(Animated.timing);
+  timing.mockClear();
   await t.releaseDrag(60);
   expect(t.exits).toHaveLength(1);
   // The height stays put rather than settling while the sheet slides.
+  expect(timing).toHaveBeenCalledTimes(1);
   expect(t.panelHeight()).toBe(start - 60);
   const { config, from } = t.exits[0]!;
   const distance = 900 - from;
