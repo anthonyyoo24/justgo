@@ -240,9 +240,16 @@ it('keeps immutable submission identities', async () => {
   await expect(
     repo.submitReflection(uuid(1), uuid(101), { text: 'Changed fixture' }),
   ).rejects.toMatchObject({ code: 'CONFLICT' });
+  // A new submission may change the saved feeling and keeps the writing.
   await expect(
     repo.submitReflection(uuid(1), uuid(102), { feeling: 'a_lot_better' }),
-  ).rejects.toMatchObject({ code: 'CONFLICT' });
+  ).resolves.toMatchObject({
+    reflection: {
+      feeling: 'a_lot_better',
+      text: '  Exact fixture whitespace  ',
+      revision: 2,
+    },
+  });
   await expect(
     repo.submitReflection(uuid(1), uuid(103), { text: ' '.repeat(10001) }),
   ).rejects.toBeDefined();

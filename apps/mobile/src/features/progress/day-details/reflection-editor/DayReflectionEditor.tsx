@@ -30,12 +30,18 @@ import {
   type AppearancePreferences,
 } from '../../../../platform/appearance/appearance';
 import { DayReflectionViewport } from '../useDayReflectionKeyboard';
+import { feelingChoices, type FeelingCode } from '@justgo/contracts';
+import { FeelingFace } from '../../../reflections/FeelingFace';
 
 const reflectionHint = 'What stood out to you?';
 const inputMinHeight = 84;
-// The border, padding and label around the writing field. The focus ring
-// draws outside the box and takes no space.
-const boxChrome = 1.5 * 2 + 11 + 12 + 12 + 7;
+// Board AF2 puts the five faces above the writing label: a 12 label line, 12
+// down to 38 faces, 14 down to a divider and 12 down to the writing label.
+const faceSize = 38;
+const feelingSection = 12 + 12 + faceSize + 14 + 1 + 12;
+// The border, padding, faces and label around the writing field. The focus
+// ring draws outside the box and takes no space.
+const boxChrome = 1.5 * 2 + 11 + feelingSection + 12 + 12 + 7;
 
 type ThemeColors = AppearancePreferences['colors'];
 
@@ -49,15 +55,91 @@ const boxLabel = (adding: boolean) =>
 export const dayReflectionFieldName = (adding: boolean) =>
   `${boxLabel(adding)}. Your day reflection`;
 
+// Board AF2: the feeling can be added or changed whenever the writing is, so
+// the faces sit at the top of the box. Tapping the chosen face clears it.
+function FeelingRow({
+  colors,
+  feeling,
+  onChange,
+  disabled = false,
+}: {
+  colors: ThemeColors;
+  feeling: FeelingCode | null;
+  /** Left out by the measuring placeholder, which draws the same row inert. */
+  onChange?: ((feeling: FeelingCode | null) => void) | undefined;
+  disabled?: boolean | undefined;
+}) {
+  return (
+    <View testID="day-feeling-section">
+      <Text
+        aria-hidden
+        style={[styles.boxLabel, { color: colors.sectionLabel }]}
+      >
+        How did it feel?
+      </Text>
+      <View
+        accessibilityRole={onChange ? 'radiogroup' : undefined}
+        accessibilityLabel={onChange ? 'How did it feel?' : undefined}
+        accessible={onChange ? undefined : false}
+        style={styles.faces}
+        testID="day-feeling-choices"
+      >
+        {feelingChoices.map((option) => {
+          const selected = feeling === option.code;
+          const face = (
+            <View style={feeling !== null && !selected && styles.faded}>
+              <FeelingFace
+                feeling={option.code}
+                selected={selected}
+                size={faceSize}
+                faceSize={(faceSize * 36) / 52}
+              />
+            </View>
+          );
+          return onChange ? (
+            <Pressable
+              key={option.code}
+              accessibilityRole="radio"
+              accessibilityLabel={option.label}
+              accessibilityHint={
+                selected ? 'Tap again to clear this feeling' : undefined
+              }
+              accessibilityState={{ checked: selected, disabled }}
+              aria-checked={selected}
+              disabled={disabled}
+              hitSlop={6}
+              onPress={() => onChange(selected ? null : option.code)}
+              testID={`day-feeling-${option.code}`}
+            >
+              {face}
+            </Pressable>
+          ) : (
+            <View key={option.code}>{face}</View>
+          );
+        })}
+      </View>
+      <View
+        style={[styles.divider, { backgroundColor: colors.groundSheet.edge }]}
+      />
+    </View>
+  );
+}
+
 // The focused writing box from board D2E: a soft ring, an accent border and an
 // "Add reflection" or "Edit reflection" label above the field.
 function EditBox({
   colors,
   adding,
+  feeling,
+  onFeelingChange,
+  feelingDisabled,
   children,
 }: {
   colors: ThemeColors;
   adding: boolean;
+  feeling: FeelingCode | null;
+  onFeelingChange?: ((feeling: FeelingCode | null) => void) | undefined;
+  feelingDisabled?: boolean | undefined;
   children: ReactNode;
 }) {
   return (
@@ -74,6 +156,12 @@ function EditBox({
           },
         ]}
       >
+        <FeelingRow
+          colors={colors}
+          feeling={feeling}
+          onChange={onFeelingChange}
+          disabled={feelingDisabled}
+        />
         <Text
           aria-hidden
           style={[styles.boxLabel, { color: colors.sectionLabel }]}
@@ -107,14 +195,16 @@ export function ConnectedDayReflectionEditor({
 export function DayReflectionPlaceholder({
   adding,
   text = '',
+  feeling = null,
 }: {
   adding: boolean;
   text?: string;
+  feeling?: FeelingCode | null;
 }) {
   const { colors } = useTheme();
   return (
     <View testID="reflection-editor-measurement">
-      <EditBox colors={colors} adding={adding}>
+      <EditBox colors={colors} adding={adding} feeling={feeling}>
         <View style={styles.input}>
           <Text
             style={[
@@ -191,10 +281,22 @@ export function DayReflectionEditor({
   // Keep the reveal lightweight, including its actions and hidden dialogs.
   // An empty native editor mounts only after that reveal has finished.
   if (!showInput)
-    return <DayReflectionPlaceholder adding={adding} text={state.text} />;
+    return (
+      <DayReflectionPlaceholder
+        adding={adding}
+        text={state.text}
+        feeling={state.feeling}
+      />
+    );
   return (
     <View>
-      <EditBox colors={colors} adding={adding}>
+      <EditBox
+        colors={colors}
+        adding={adding}
+        feeling={state.feeling}
+        onFeelingChange={controller.setFeeling}
+        feelingDisabled={state.submitting}
+      >
         <TextInput
           ref={inputRef}
           accessibilityLabel={dayReflectionFieldName(adding)}
@@ -410,7 +512,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  inputHint: { position: 'absolute', top: 11 + 12 + 7, left: 14, right: 14 },
+  inputHint: {
+    position: 'absolute',
+    top: 11 + feelingSection + 12 + 7,
+    left: 14,
+    right: 14,
+  },
+  faces: {
+    marginTop: 12,
+    paddingHorizontal: 2,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  // Board AF2 fades the faces that were not chosen.
+  faded: { opacity: 0.42 },
+  divider: { marginTop: 14, height: 1, marginBottom: 12 },
   input: {
     minHeight: inputMinHeight,
     width: '100%',

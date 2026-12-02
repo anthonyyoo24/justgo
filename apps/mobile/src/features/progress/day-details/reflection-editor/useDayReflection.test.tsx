@@ -18,7 +18,10 @@ import {
 } from '../../../../../test-support/journal';
 import { themes } from '../../../../theme/palettes';
 import { useDayReflection } from './useDayReflection';
-import { DayReflectionEditor } from './DayReflectionEditor';
+import {
+  ConnectedDayReflectionEditor,
+  DayReflectionEditor,
+} from './DayReflectionEditor';
 import { ReflectionController } from '../../../reflections/controller';
 import { DayReflectionViewport } from '../useDayReflectionKeyboard';
 
@@ -420,6 +423,82 @@ it('does not mount an editor when the account deactivates during older-row adopt
   adopt.mockRestore();
 });
 
+it('adds and changes the feeling from the faces above the writing, as board AF2 does', async () => {
+  await repository.submitReflection(
+    attempt().id,
+    '30000000-0000-4000-8000-000000000002',
+    { text: 'Saved writing' },
+  );
+  const finished = jest.fn();
+  let ids = 2;
+  const open = () => {
+    const controller = new ReflectionController(
+      repository,
+      attempt().id,
+      finished,
+      { id: () => `30000000-0000-4000-8000-00000000000${++ids}` },
+    );
+    controller.connect();
+    return controller;
+  };
+  let controller = open();
+  const editor = () => (
+    <ConnectedDayReflectionEditor
+      controller={controller}
+      adding={false}
+      onKeepEditing={() => {}}
+    />
+  );
+  const screen = await render(editor());
+  expect(screen.getByTestId('day-feeling-choices').props).toMatchObject({
+    accessibilityRole: 'radiogroup',
+    accessibilityLabel: 'How did it feel?',
+  });
+  expect(screen.getAllByRole('radio')).toHaveLength(5);
+  expect(screen.queryAllByRole('radio', { checked: true })).toHaveLength(0);
+  expect(screen.queryByTestId('feeling-ring')).toBeNull();
+  expect(
+    screen.getByRole('button', { name: 'Save reflection' }),
+  ).toBeDisabled();
+  await fireEvent.press(
+    screen.getByRole('radio', { name: 'A little bit better' }),
+  );
+  expect(
+    screen.getByRole('radio', { name: 'A little bit better' }),
+  ).toBeChecked();
+  expect(screen.getByTestId('feeling-ring')).toBeTruthy();
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Save reflection' }),
+  );
+  await waitFor(() => expect(finished).toHaveBeenCalledTimes(1));
+  expect(repository.getAttempt(attempt().id)?.reflection).toMatchObject({
+    feeling: 'a_little_better',
+    text: 'Saved writing',
+  });
+  controller.dispose();
+  // Reopened, the saved face is chosen and can change to another.
+  controller = open();
+  await screen.rerender(editor());
+  expect(
+    screen.getByRole('radio', { name: 'A little bit better' }),
+  ).toBeChecked();
+  await fireEvent.press(screen.getByRole('radio', { name: 'A lot worse' }));
+  expect(screen.getByRole('radio', { name: 'A lot worse' })).toBeChecked();
+  expect(
+    screen.getByRole('radio', { name: 'A little bit better' }),
+  ).not.toBeChecked();
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Save reflection' }),
+  );
+  await waitFor(() => expect(finished).toHaveBeenCalledTimes(2));
+  expect(repository.getAttempt(attempt().id)?.reflection).toMatchObject({
+    feeling: 'a_lot_worse',
+    text: 'Saved writing',
+  });
+  await screen.unmount();
+  controller.dispose();
+});
+
 it('bounds long writing to leave room for measured actions and errors as the viewport shrinks', async () => {
   const controller = new ReflectionController(
     repository,
@@ -445,14 +524,15 @@ it('bounds long writing to leave room for measured actions and errors as the vie
     minHeight: 84,
     maxHeight: 160,
   });
-  // The edit box's border, padding and label take 45 points of chrome.
-  await screen.rerender(renderEditor(290));
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(153);
+  // The edit box's border, padding, faces and labels take 134 points of
+  // chrome: 45 around the writing and 89 for board AF2's faces row.
+  await screen.rerender(renderEditor(380));
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(154);
   await fireEvent(screen.getByTestId('day-reflection-actions'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 86 } },
   });
-  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(123);
-  expect(123 + 86 + 45 + 36).toBe(290);
+  expect(StyleSheet.flatten(input().props.style).maxHeight).toBe(124);
+  expect(124 + 86 + 134 + 36).toBe(380);
   await screen.rerender(renderEditor(180));
   expect(StyleSheet.flatten(input().props.style)).toMatchObject({
     minHeight: 49,

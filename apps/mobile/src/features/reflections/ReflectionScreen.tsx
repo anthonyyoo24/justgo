@@ -75,7 +75,6 @@ export function ReflectionScreen() {
       kind={attempt?.challengeId ? 'opener' : 'approach'}
       feeling={state.feeling}
       text={state.text}
-      editing={state.editing}
       onFeelingChange={(feeling) => {
         const previous = controller.getSnapshot().feeling;
         controller.setFeeling(feeling);
