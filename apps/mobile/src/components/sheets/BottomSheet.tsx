@@ -409,7 +409,7 @@ function dragResponder(
         isFastSwipe(dy, speed) ||
         releaseCloses(dy, latest.current.height.current)
       )
-        latest.current.close({ from: dy, speed });
+        latest.current.close({ from: dy, speed: swipe.releaseSpeed() });
       else settle();
     },
     onPanResponderTerminate: settle,

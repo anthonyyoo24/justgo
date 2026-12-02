@@ -497,6 +497,51 @@ describe('drag down', () => {
     expect(t.onClose).toHaveBeenCalledTimes(1);
   });
 
+  // On Anthony's phone a fast swipe sped up as it went and the lift came one
+  // frame after the last move. The slide started at the tenth-of-a-second
+  // average, 1.6, below the finger's 2.5, so the sheet slowed and sped up again.
+  it('slides away at the speed the finger let go at, not the swipe average', async () => {
+    mockReduceMotion = false;
+    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+      (value, config) =>
+        ({
+          start: (done?: (result: { finished: boolean }) => void) => {
+            (value as Animated.Value).setValue(config.toValue as number);
+            done?.({ finished: true });
+          },
+          stop: jest.fn(),
+          reset: jest.fn(),
+        }) as unknown as Animated.CompositeAnimation,
+    );
+    const t = await open();
+    timing.mockClear();
+    await act(() => handlers.onPanResponderGrant?.(event, gesture(0)));
+    const start = time;
+    for (const [ms, dy] of [
+      [18, 16],
+      [24, 26],
+      [33, 39],
+      [41, 56],
+      [50, 75],
+      [58, 96],
+      [66, 118],
+      [74, 138],
+    ] as const) {
+      time = start + ms;
+      await act(() => handlers.onPanResponderMove?.(event, gesture(dy)));
+    }
+    time = start + 86;
+    await act(() => handlers.onPanResponderRelease?.(event, gesture(138)));
+    expect(timing).toHaveBeenCalledTimes(1);
+    const [, away] = timing.mock.calls[0]!;
+    const distance = (away.toValue as number) - 138;
+    const step = 0.001;
+    const startSpeed =
+      (away.easing!(step) * distance) / (step * away.duration!);
+    expect(startSpeed).toBeCloseTo(82 / 33, 1);
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+  });
+
   // A drag that stopped the slide away left the sheet up with no way to close it.
   it.each(['before', 'during'])(
     'leaves a closing slide alone when a drag starts %s it, so the sheet still goes',
