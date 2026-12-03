@@ -316,21 +316,23 @@ it('disables duplicate saves immediately, shows delayed saving feedback and keep
   expect(screen.getByText('Save Reflection')).toBeTruthy();
   expect(screen.queryByTestId('reflection-submit-spinner')).toBeNull();
 });
-it('preserves feeling while editing and keeps validation inline', async () => {
+it('lets a saved feeling change and keeps validation inline', async () => {
+  const base = props();
   const screen = await render(
     <ReflectionView
-      {...props()}
+      {...base}
       text="Saved"
       feeling="a_lot_better"
-      editing
       error="Check this field"
     />,
   );
   expect(
     screen
       .getAllByRole('radio')
-      .every((r) => r.props.accessibilityState.disabled),
-  ).toBe(true);
+      .some((r) => r.props.accessibilityState.disabled),
+  ).toBe(false);
+  await fireEvent.press(screen.getByRole('radio', { name: 'The same' }));
+  expect(base.onFeelingChange).toHaveBeenCalledWith('about_the_same');
   expect(screen.getByText('Check this field')).toBeTruthy();
 });
 

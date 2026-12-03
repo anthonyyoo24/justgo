@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { patchIdsOf } from './git.mjs';
+import { changedPaths, patchIdsOf } from './git.mjs';
 
 // Anthony's phone runs the Mac mini's preview-8081 worktree (branch
 // preview/8081), which holds copies of work in progress. A fix branch cut
@@ -171,8 +171,20 @@ export function orphans({ cwd, main, preview, heads }) {
     ...titles(mainSince),
     ...(prs.length ? titles(prs) : []),
   ]);
-  const left = new Set(orphanCommits(commits, carriedIds, carriedTitles));
-  return commits.filter(({ sha }) => left.has(sha)).map(({ line }) => line);
+  const unmatched = new Set(orphanCommits(commits, carriedIds, carriedTitles));
+  // A commit main holds under other titles, one a later preview commit
+  // superseded, and a revert with the commit it undid match nothing above.
+  // Once preview's copy of every path such a commit changed equals main's,
+  // the phone shows nothing that main lacks, so only a commit that changed a
+  // path where preview still differs from main stays listed.
+  const differs = new Set(changedPaths(`${main}..${preview}`, cwd));
+  return commits
+    .filter(
+      ({ sha }) =>
+        unmatched.has(sha) &&
+        changedPaths(`${sha}^!`, cwd).some((path) => differs.has(path)),
+    )
+    .map(({ line }) => line);
 }
 
 // The worktree that has preview checked out, or undefined.
