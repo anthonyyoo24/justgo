@@ -7,7 +7,6 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -15,8 +14,8 @@ import {
   TextInput,
   type TextInputInstance,
   View,
+  type ViewInstance,
 } from 'react-native';
-import { ModalScrim } from '../../../../components/modals/ModalScrim';
 import { caretStyle } from '../../../../platform/caret/caret';
 import { useReduceMotion } from '../../../../platform/motion/motion';
 import type {
@@ -29,13 +28,26 @@ import {
   useTheme,
   type AppearancePreferences,
 } from '../../../../platform/appearance/appearance';
-import { DayReflectionViewport } from '../useDayReflectionKeyboard';
+import {
+  DayReflectionViewport,
+  DayReflectionWritingStart,
+} from '../useDayReflectionKeyboard';
+import { feelingChoices, type FeelingCode } from '@justgo/contracts';
+import { FeelingFace } from '../../../reflections/FeelingFace';
+import { useHapticFeedback } from '../../../../platform/haptics/haptics';
+import { LeaveReflectionDialog } from './LeaveReflectionDialog';
 
 const reflectionHint = 'What stood out to you?';
 const inputMinHeight = 84;
-// The border, padding and label around the writing field. The focus ring
-// draws outside the box and takes no space.
-const boxChrome = 1.5 * 2 + 11 + 12 + 12 + 7;
+// Board AF2 puts the five faces above the writing label: a 10 label line 12
+// down, 12 more to 38 faces, 14 to a divider and 12 to the writing label.
+const faceSize = 38;
+const feelingSection = 1 + 10 + 12 + faceSize + 14 + 1 + 12;
+// Board AF2 sets the writing label on a 10 line too, 8 above the field.
+const writingLabel = 10 + 1 + 7;
+// The border, padding, faces and label around the writing field. The focus
+// ring draws outside the box and takes no space.
+const boxChrome = 1.5 * 2 + 11 + feelingSection + writingLabel + 12;
 
 type ThemeColors = AppearancePreferences['colors'];
 
@@ -49,15 +61,99 @@ const boxLabel = (adding: boolean) =>
 export const dayReflectionFieldName = (adding: boolean) =>
   `${boxLabel(adding)}. Your day reflection`;
 
+// Board AF2: the feeling can be added or changed whenever the writing is, so
+// the faces sit at the top of the box. Tapping the chosen face clears it.
+function FeelingRow({
+  colors,
+  feeling,
+  onChange,
+  disabled = false,
+}: {
+  colors: ThemeColors;
+  feeling: FeelingCode | null;
+  /** Left out by the measuring placeholder, which draws the same row inert. */
+  onChange?: ((feeling: FeelingCode | null) => void) | undefined;
+  disabled?: boolean | undefined;
+}) {
+  return (
+    <View testID="day-feeling-section">
+      <Text
+        aria-hidden
+        style={[
+          styles.boxLabel,
+          styles.feelingLabel,
+          { color: colors.sectionLabel },
+        ]}
+      >
+        How did it feel?
+      </Text>
+      <View
+        accessibilityRole={onChange ? 'radiogroup' : undefined}
+        accessibilityLabel={onChange ? 'How did it feel?' : undefined}
+        accessible={onChange ? undefined : false}
+        style={styles.faces}
+        testID="day-feeling-choices"
+      >
+        {feelingChoices.map((option) => {
+          const selected = feeling === option.code;
+          const face = (
+            <View style={feeling !== null && !selected && styles.faded}>
+              <FeelingFace
+                feeling={option.code}
+                selected={selected}
+                glow={false}
+                size={faceSize}
+                faceSize={(faceSize * 36) / 52}
+              />
+            </View>
+          );
+          return onChange ? (
+            <Pressable
+              key={option.code}
+              accessibilityRole="radio"
+              accessibilityLabel={option.label}
+              accessibilityHint={
+                selected ? 'Tap again to clear this feeling' : undefined
+              }
+              accessibilityState={{ checked: selected, disabled }}
+              aria-checked={selected}
+              disabled={disabled}
+              hitSlop={6}
+              onPress={() => onChange(selected ? null : option.code)}
+              testID={`day-feeling-${option.code}`}
+            >
+              {face}
+            </Pressable>
+          ) : (
+            <View key={option.code}>{face}</View>
+          );
+        })}
+      </View>
+      <View
+        style={[styles.divider, { backgroundColor: colors.groundBorder }]}
+      />
+    </View>
+  );
+}
+
 // The focused writing box from board D2E: a soft ring, an accent border and an
 // "Add reflection" or "Edit reflection" label above the field.
 function EditBox({
   colors,
   adding,
+  feeling,
+  onFeelingChange,
+  feelingDisabled,
+  writingRef,
   children,
 }: {
   colors: ThemeColors;
   adding: boolean;
+  feeling: FeelingCode | null;
+  onFeelingChange?: ((feeling: FeelingCode | null) => void) | undefined;
+  feelingDisabled?: boolean | undefined;
+  /** The live editor's label, where a form too tall to show whole reveals from. */
+  writingRef?: RefObject<ViewInstance | null> | null | undefined;
   children: ReactNode;
 }) {
   return (
@@ -74,12 +170,24 @@ function EditBox({
           },
         ]}
       >
-        <Text
-          aria-hidden
-          style={[styles.boxLabel, { color: colors.sectionLabel }]}
-        >
-          {boxLabel(adding)}
-        </Text>
+        <FeelingRow
+          colors={colors}
+          feeling={feeling}
+          onChange={onFeelingChange}
+          disabled={feelingDisabled}
+        />
+        <View ref={writingRef} collapsable={false}>
+          <Text
+            aria-hidden
+            style={[
+              styles.boxLabel,
+              styles.writingLabel,
+              { color: colors.sectionLabel },
+            ]}
+          >
+            {boxLabel(adding)}
+          </Text>
+        </View>
         {children}
       </View>
     </View>
@@ -107,14 +215,16 @@ export function ConnectedDayReflectionEditor({
 export function DayReflectionPlaceholder({
   adding,
   text = '',
+  feeling = null,
 }: {
   adding: boolean;
   text?: string;
+  feeling?: FeelingCode | null;
 }) {
   const { colors } = useTheme();
   return (
     <View testID="reflection-editor-measurement">
-      <EditBox colors={colors} adding={adding}>
+      <EditBox colors={colors} adding={adding} feeling={feeling}>
         <View style={styles.input}>
           <Text
             style={[
@@ -167,6 +277,14 @@ export function DayReflectionEditor({
   const savingVisible = useDelayedBusy(state.submitting);
   const reduceMotion = useReduceMotion();
   const viewportHeight = useContext(DayReflectionViewport);
+  const writingRef = useContext(DayReflectionWritingStart);
+  const feedback = useHapticFeedback();
+  // A changed face ticks, as it does on the Reflection page.
+  const chooseFeeling = (feeling: FeelingCode | null) => {
+    const previous = controller.getSnapshot().feeling;
+    controller.setFeeling(feeling);
+    if (controller.getSnapshot().feeling !== previous) feedback('selection');
+  };
   const [actionsHeight, setActionsHeight] = useState(56);
   // Reserve the actual action/error area and list padding. Long writing scrolls
   // inside the field instead of pushing Save and Cancel below the keyboard.
@@ -191,10 +309,23 @@ export function DayReflectionEditor({
   // Keep the reveal lightweight, including its actions and hidden dialogs.
   // An empty native editor mounts only after that reveal has finished.
   if (!showInput)
-    return <DayReflectionPlaceholder adding={adding} text={state.text} />;
+    return (
+      <DayReflectionPlaceholder
+        adding={adding}
+        text={state.text}
+        feeling={state.feeling}
+      />
+    );
   return (
     <View>
-      <EditBox colors={colors} adding={adding}>
+      <EditBox
+        colors={colors}
+        adding={adding}
+        feeling={state.feeling}
+        onFeelingChange={chooseFeeling}
+        feelingDisabled={state.submitting}
+        writingRef={writingRef}
+      >
         <TextInput
           ref={inputRef}
           accessibilityLabel={dayReflectionFieldName(adding)}
@@ -310,79 +441,15 @@ export function DayReflectionEditor({
           </Pressable>
         </View>
       </View>
-      <Modal
-        visible={state.dismissOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={onKeepEditing}
-      >
-        <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
-          {/* A tap outside keeps editing, unless the save is already running. */}
-          <ModalScrim
-            testID="leave-reflection-scrim"
-            disabled={state.submitting}
-            onPress={onKeepEditing}
-          />
-          <View
-            accessibilityViewIsModal
-            style={[styles.dialog, { backgroundColor: colors.dialog }]}
-          >
-            <Text
-              accessibilityRole="header"
-              style={[styles.dialogTitle, { color: colors.cardText }]}
-            >
-              Leave your reflection?
-            </Text>
-            <Text style={[styles.dialogText, { color: colors.cardText }]}>
-              You have an unfinished reflection. Choose what to do with it.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                savingVisible ? 'Saving reflection' : 'Save Reflection'
-              }
-              disabled={disabled}
-              accessibilityState={{
-                disabled,
-                busy: savingVisible,
-              }}
-              onPress={() => void controller.submit()}
-              style={[styles.dialogAction, { borderColor: colors.cardText }]}
-            >
-              {savingVisible ? (
-                <ActivityIndicator
-                  testID="day-reflection-dismiss-spinner"
-                  accessible={false}
-                  color={colors.cardText}
-                />
-              ) : (
-                <Text style={[styles.dialogText, { color: colors.cardText }]}>
-                  Save Reflection
-                </Text>
-              )}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={onKeepEditing}
-              style={[styles.dialogAction, { borderColor: colors.cardText }]}
-            >
-              <Text style={[styles.dialogText, { color: colors.cardText }]}>
-                Keep editing
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={state.submitting}
-              onPress={controller.discard}
-              style={[styles.dialogAction, { borderColor: colors.cardText }]}
-            >
-              <Text style={[styles.dialogText, { color: colors.cardText }]}>
-                Discard changes
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <LeaveReflectionDialog
+        open={state.dismissOpen}
+        submitting={state.submitting}
+        savingVisible={savingVisible}
+        saveDisabled={disabled}
+        onSave={() => void controller.submit()}
+        onKeepEditing={onKeepEditing}
+        onDiscard={controller.discard}
+      />
     </View>
   );
 }
@@ -405,12 +472,32 @@ const styles = StyleSheet.create({
     letterSpacing: 1.6,
     textTransform: 'uppercase',
   },
+  // The box's 11 top padding centers a 12 line 12 down. Board AF2 sets this
+  // label on a 10 line, 12 down, so the faces start 34 down as drawn.
+  feelingLabel: { lineHeight: 10, marginTop: 1 },
+  // Under the divider the label keeps its 10 line at the top, so the field
+  // starts 18 below it as drawn.
+  writingLabel: { lineHeight: 10, marginBottom: 1 },
   placeholderText: {
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     lineHeight: 20,
   },
-  inputHint: { position: 'absolute', top: 11 + 12 + 7, left: 14, right: 14 },
+  inputHint: {
+    position: 'absolute',
+    top: 11 + feelingSection + writingLabel,
+    left: 14,
+    right: 14,
+  },
+  faces: {
+    marginTop: 12,
+    paddingHorizontal: 2,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  // Board AF2 fades the faces that were not chosen.
+  faded: { opacity: 0.42 },
+  divider: { marginTop: 14, height: 1, marginBottom: 12 },
   input: {
     minHeight: inputMinHeight,
     width: '100%',
@@ -459,29 +546,5 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontFamily: fontFamilies.regular,
     fontSize: 13,
-  },
-  dialog: {
-    marginTop: 12,
-    borderRadius: 12,
-    padding: 16,
-    gap: 12,
-  },
-  scrim: { flex: 1, justifyContent: 'center', padding: 24 },
-  dialogTitle: {
-    fontFamily: fontFamilies.display,
-    fontWeight: '700',
-    fontSize: 22,
-  },
-  dialogText: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  dialogAction: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 22,
   },
 });

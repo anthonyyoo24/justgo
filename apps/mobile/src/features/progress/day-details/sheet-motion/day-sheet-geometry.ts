@@ -77,11 +77,24 @@ export function daySheetDragHeight(
   );
 }
 
-/** Resizing stops exactly where released; neither distance nor speed dismisses. */
+/** Resizing stops exactly where released. Only a pull past the minimum closes. */
 export function daySheetRelease(
   start: number,
   dy: number,
   bounds: SheetHeights,
 ) {
   return Math.max(bounds.minimum, Math.min(bounds.expanded, start - dy));
+}
+
+/** A pull this far past the minimum closes the sheet. */
+const pullCloseDistance = 80;
+
+/**
+ * True when a release this far past the minimum closes the sheet. The Day
+ * sheet keeps its own distance: the log sheet's grew with its height, and the
+ * Day sheet's 80 already felt right on the phone (2026-12-02). A fast swipe
+ * closes either sheet through `isFastSwipe`.
+ */
+export function daySheetPullCloses(pulled: number) {
+  return pulled >= pullCloseDistance;
 }

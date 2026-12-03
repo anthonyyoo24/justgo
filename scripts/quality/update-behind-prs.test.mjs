@@ -139,7 +139,40 @@ async function runWith(github, extra = {}) {
   return { result, lines, sleeps };
 }
 
-test('only the lowest-numbered armed PR on main that is behind with a passing verdict is updated, pinned to its head', async () => {
+// An owner verdict comment, as the GraphQL listing returns it.
+const verdict = (number, createdAt, word = 'PASS') => ({
+  nodes: [
+    {
+      authorAssociation: 'OWNER',
+      body: `Verifier verdict: ${word} on base \`${sha(0)}\`, head \`${sha(number)}\`\nSensitive: no${word === 'FAIL' ? '\nFailure shown: `test` on the head shows a break' : ''}`,
+      url: `https://github.com/${repo}/pull/${number}#issuecomment-${number}`,
+      createdAt,
+    },
+  ],
+});
+
+test('the next PR follows the merge order: the earliest PASS verdict, then the lowest number', async () => {
+  const github = fakeGitHub({
+    listings: [
+      [
+        pull(1, 'BEHIND'),
+        pull(2, 'BEHIND', { comments: verdict(2, '2026-11-28T10:00:00Z') }),
+        pull(3, 'BEHIND', { comments: verdict(3, '2026-11-28T09:00:00Z') }),
+        pull(4, 'BEHIND', {
+          comments: verdict(4, '2026-11-28T08:00:00Z', 'FAIL'),
+        }),
+      ],
+    ],
+  });
+  const { result } = await runWith(github);
+  assert.deepEqual(github.updated(), [{ number: 3, expected: sha(3) }]);
+  assert.deepEqual(
+    result.skipped.map(({ number }) => number),
+    [2, 1, 4],
+  );
+});
+
+test('with no verdict comment to order by, only the lowest-numbered armed PR on main that is behind with a passing verdict is updated, pinned to its head', async () => {
   const github = fakeGitHub({
     listings: [
       [
@@ -531,7 +564,7 @@ test('the workflow runs on main only, with the PAT secret and no PR code', () =>
   assert.match(workflow, /persist-credentials: false/);
   assert.match(
     workflow,
-    /sparse-checkout: \|\n {12}scripts\/quality\/update-behind-prs\.mjs\n/,
+    /sparse-checkout: \|\n {12}scripts\/quality\/update-behind-prs\.mjs\n {12}scripts\/quality\/merge-order\.mjs\n {12}scripts\/quality\/verdict-status\.mjs\n {12}scripts\/quality\/git\.mjs\n/,
   );
   assert.match(
     workflow,
@@ -546,6 +579,31 @@ test('the workflow runs on main only, with the PAT secret and no PR code', () =>
     [...workflow.matchAll(/^ {8}run: (.+)$/gm)].map((match) => match[1]),
     ['node scripts/quality/update-behind-prs.mjs'],
   );
+  // The sparse checkout holds every local module the script imports.
+  const checkedOut = new Set(
+    workflow
+      .match(/sparse-checkout: \|\n((?: {12}\S+\n)+)/)[1]
+      .trim()
+      .split(/\s+/),
+  );
+  const pending = ['scripts/quality/update-behind-prs.mjs'];
+  const imported = new Set(pending);
+  while (pending.length) {
+    const file = pending.pop();
+    const source = readFileSync(
+      new URL(`../../${file}`, import.meta.url),
+      'utf8',
+    );
+    for (const [, name] of source.matchAll(
+      /^import [^;]*? from '\.\/([\w.-]+)';$/gms,
+    )) {
+      const path = `scripts/quality/${name}`;
+      if (imported.has(path)) continue;
+      imported.add(path);
+      pending.push(path);
+    }
+  }
+  assert.deepEqual([...imported].sort(), [...checkedOut].sort());
   const uses = [...workflow.matchAll(/\buses: ([^\s]+)/g)].map((m) => m[1]);
   assert.ok(uses.length > 0);
   for (const reference of uses)

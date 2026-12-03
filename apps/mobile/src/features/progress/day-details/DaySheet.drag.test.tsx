@@ -38,8 +38,11 @@ const entries: ProgressEntry[] = Array.from({ length: 41 }, (_, index) => ({
 
 async function setup(beforeClose?: (work: () => void) => void) {
   let handlers: PanResponderCallbacks = {};
+  let headerHandlers: PanResponderCallbacks = {};
   const createResponder = PanResponder.create.bind(PanResponder);
   jest.spyOn(PanResponder, 'create').mockImplementation((config) => {
+    // The hook makes the header's responder first, then the top bar's.
+    headerHandlers = handlers;
     handlers = config;
     return createResponder(config);
   });
@@ -50,7 +53,11 @@ async function setup(beforeClose?: (work: () => void) => void) {
     )
     .mockReturnValue({ width: 390, height: 900, scale: 3, fontScale: 1 });
   jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
-  const exits: { from: number; finish: () => void }[] = [];
+  const exits: {
+    from: number;
+    finish: () => void;
+    config: Animated.TimingAnimationConfig;
+  }[] = [];
   jest.spyOn(Animated, 'timing').mockImplementation((value, config) => ({
     start: (callback?: (result: { finished: boolean }) => void) => {
       const animated = value as Animated.Value;
@@ -58,12 +65,13 @@ async function setup(beforeClose?: (work: () => void) => void) {
         animated.setValue(config.toValue as number);
         callback?.({ finished: true });
       };
-      if (config.duration === 220) {
+      // The slide away is the one timing that runs to the window's bottom.
+      if (config.toValue === 900) {
         let from = 0;
         animated.stopAnimation((position) => {
           from = position;
         });
-        exits.push({ from, finish });
+        exits.push({ from, finish, config });
       } else finish();
     },
     stop: jest.fn(),
@@ -130,8 +138,21 @@ async function setup(beforeClose?: (work: () => void) => void) {
       handlers.onPanResponderGrant?.(event, gesture());
       handlers.onPanResponderMove?.(event, gesture(dy));
     });
+  const moveDrag = async (dy: number) =>
+    act(() => handlers.onPanResponderMove?.(event, gesture(dy)));
   const releaseDrag = async (dy: number) =>
     act(() => handlers.onPanResponderRelease?.(event, gesture(dy)));
+  /** Drags far down, comes back up to the minimum height and lets go there. */
+  const shrinkToMinimum = async () => {
+    const start = panelHeight();
+    await beginDrag(2000);
+    const back = start - panelHeight();
+    await act(() => handlers.onPanResponderMove?.(event, gesture(back)));
+    await releaseDrag(back);
+  };
+  const panelOffset = () =>
+    StyleSheet.flatten(screen.getByTestId('day-sheet-panel').props.style)
+      .transform[0].translateY as number;
   const cleanup = async () => screen.unmount();
   return {
     screen,
@@ -140,13 +161,19 @@ async function setup(beforeClose?: (work: () => void) => void) {
     panelHeight,
     panelTop,
     beginDrag,
+    moveDrag,
     releaseDrag,
+    shrinkToMinimum,
+    panelOffset,
+    headerHandlers: () => headerHandlers,
     rerender: (overrides: Partial<typeof props>) =>
       screen.rerender(sheet(overrides)),
     cleanup,
   };
 }
 
+// A drag's speed comes from Date.now, so it stays still unless a test moves it.
+beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(0));
 afterEach(() => jest.restoreAllMocks());
 
 it.each([
@@ -162,8 +189,7 @@ it.each([
     await t.rerender(overrides);
     expect(t.screen.queryByTestId('day-sheet-entry-list')).toBeNull();
     expect(t.panelHeight()).toBe(fallbackHeight);
-    await t.beginDrag(2000);
-    await t.releaseDrag(2000);
+    await t.shrinkToMinimum();
     expect(t.panelHeight()).toBe(340);
 
     await t.rerender({
@@ -210,12 +236,11 @@ it.each(['default', 'expanded'] as const)(
     expect(t.panelHeight()).toBe(initialHeight - 120);
     await t.releaseDrag(120);
     expect(t.panelHeight()).toBe(initialHeight - 120);
-    await t.beginDrag(2000);
+    await t.shrinkToMinimum();
     const minimumHeight = t.panelHeight();
     expect(minimumHeight).toBeGreaterThan(140);
     expect(minimumHeight).toBeLessThan(initialHeight - 120);
-    await t.releaseDrag(2000);
-    expect(t.panelHeight()).toBe(minimumHeight);
+    expect(t.panelOffset()).toBe(0);
     expect(guard).not.toHaveBeenCalled();
     expect(t.exits).toHaveLength(0);
     expect(t.onClose).not.toHaveBeenCalled();
@@ -267,8 +292,7 @@ it('sets the drag floor from the complete first summary row and its padding', as
   await fireEvent(first, 'layout', {
     nativeEvent: { layout: { x: 0, y: 13, width: 320, height: 64 } },
   });
-  await t.beginDrag(2000);
-  await t.releaseDrag(2000);
+  await t.shrinkToMinimum();
   expect(t.panelHeight()).toBe(140 + 12 + 13 + 64 + 20);
   await fireEvent(first, 'layout', {
     nativeEvent: { layout: { x: 0, y: 13, width: 250, height: 108 } },
@@ -331,5 +355,131 @@ it('toggles the native adjustable handle on repeated taps without dismissing the
   expect(handle().props.accessibilityState.expanded).toBe(false);
   expect(t.onClose).not.toHaveBeenCalled();
   expect(t.exits).toHaveLength(0);
+  await t.cleanup();
+});
+
+it.each([
+  ['top bar', false],
+  ['day header', true],
+] as const)(
+  'closes from the %s when dragged 80 past the minimum height',
+  async (_area, header) => {
+    const t = await setup();
+    const handlers = header ? t.headerHandlers() : undefined;
+    const minimum = 140 + 12 + 13 + 75 + 20;
+    const start = t.panelHeight();
+    const pull = start - minimum + 80;
+    if (handlers) {
+      // The header claims as the finger lands, as the top bar does.
+      expect(handlers.onStartShouldSetPanResponder?.(event, gesture())).toBe(
+        true,
+      );
+      await act(() => {
+        handlers.onPanResponderGrant?.(event, gesture());
+        handlers.onPanResponderMove?.(event, gesture(pull));
+      });
+    } else await t.beginDrag(pull);
+    expect(t.panelHeight()).toBe(minimum);
+    expect(t.panelOffset()).toBe(80);
+    if (handlers)
+      await act(() => handlers.onPanResponderRelease?.(event, gesture(pull)));
+    else await t.releaseDrag(pull);
+    expect(t.exits).toHaveLength(1);
+    expect(t.exits[0]!.from).toBe(80);
+    await act(() => t.exits[0]!.finish());
+    expect(t.onClose).toHaveBeenCalledTimes(1);
+    await t.cleanup();
+  },
+);
+
+it('leaves the sheet as it was after a tap on the day header', async () => {
+  const t = await setup();
+  const handlers = t.headerHandlers();
+  const start = t.panelHeight();
+  await act(() => {
+    handlers.onPanResponderGrant?.(event, gesture());
+    handlers.onPanResponderRelease?.(event, gesture());
+  });
+  expect(t.panelHeight()).toBe(start);
+  expect(t.panelOffset()).toBe(0);
+  expect(t.exits).toHaveLength(0);
+  await t.cleanup();
+});
+
+it('slides back from a short pull past the minimum', async () => {
+  const t = await setup();
+  const minimum = 140 + 12 + 13 + 75 + 20;
+  const pull = t.panelHeight() - minimum + 79;
+  await t.beginDrag(pull);
+  expect(t.panelOffset()).toBe(79);
+  await t.releaseDrag(pull);
+  expect(t.panelOffset()).toBe(0);
+  expect(t.panelHeight()).toBe(minimum);
+  expect(t.exits).toHaveLength(0);
+  await t.cleanup();
+});
+
+it('closes on a fast swipe down from its resting height, and only resizes on a slow one', async () => {
+  let time = 1000;
+  jest.mocked(Date.now).mockImplementation(() => time);
+  const t = await setup();
+  const start = t.panelHeight();
+  await t.beginDrag(0);
+  time += 200;
+  await t.moveDrag(40);
+  time += 40;
+  await t.releaseDrag(40);
+  expect(t.exits).toHaveLength(0);
+  expect(t.panelHeight()).toBe(start - 40);
+  await t.beginDrag(0);
+  time += 30;
+  await t.moveDrag(40);
+  time += 10;
+  await t.releaseDrag(40);
+  expect(t.exits).toHaveLength(1);
+  await t.cleanup();
+});
+
+// Anthony's phone: a fast swipe moved the sheet a little, then a second,
+// separate slide closed it (2026-12-02).
+it('slides away at the swipe speed from the height the finger left it', async () => {
+  let time = 1000;
+  jest.mocked(Date.now).mockImplementation(() => time);
+  const t = await setup();
+  const start = t.panelHeight();
+  await t.beginDrag(0);
+  time += 20;
+  await t.moveDrag(60);
+  const timing = jest.mocked(Animated.timing);
+  timing.mockClear();
+  await t.releaseDrag(60);
+  expect(t.exits).toHaveLength(1);
+  // The height stays put rather than settling while the sheet slides.
+  expect(timing).toHaveBeenCalledTimes(1);
+  expect(t.panelHeight()).toBe(start - 60);
+  const { config, from } = t.exits[0]!;
+  const distance = 900 - from;
+  const step = 0.001;
+  const startSpeed =
+    (config.easing!(step) * distance) / (step * config.duration!);
+  expect(startSpeed).toBeCloseTo(3, 1);
+  await t.cleanup();
+});
+
+it('keeps the dirty-close guard for a drag past the minimum and slides back when it refuses', async () => {
+  let authorize: (() => void) | undefined;
+  const guard = jest.fn((work: () => void) => {
+    authorize = work;
+  });
+  const t = await setup(guard);
+  await t.beginDrag(2000);
+  await t.releaseDrag(2000);
+  expect(guard).toHaveBeenCalledTimes(1);
+  expect(t.exits).toHaveLength(0);
+  expect(t.panelOffset()).toBe(0);
+  await act(() => authorize!());
+  expect(t.exits).toHaveLength(1);
+  await act(() => t.exits[0]!.finish());
+  expect(t.onClose).toHaveBeenCalledTimes(1);
   await t.cleanup();
 });
