@@ -15,8 +15,6 @@ import {
   Modal,
   PanResponder,
   Platform,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   type PanResponderInstance,
   Pressable,
   ScrollView,
@@ -29,10 +27,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScaledText as Text } from '../typography/ScaledText';
 import { useTheme } from '../../platform/appearance/appearance';
 import { useModalIsolation } from '../../platform/modals/useModalIsolation';
-import { useSheetMotion } from '../../platform/modals/useSheetMotion';
+import {
+  useSheetMotion,
+  type SheetSwipe,
+} from '../../platform/modals/useSheetMotion';
 import { useReduceMotion } from '../../platform/motion/motion';
 import { fontFamilies } from '../../theme/tokens';
 import { SheetMaterial, sheetRadius } from './SheetMaterial';
+import { createSwipeSpeed, isFastSwipe } from './swipe-speed';
 
 export type BottomSheetControls = {
   /** Slides the sheet away, then calls `onClose`. */
@@ -66,6 +68,7 @@ export function BottomSheet(props: Props) {
     offset,
     open,
     close: slideAway,
+    closeFromSwipe: slideFromSwipe,
     isClosing,
     backdropVisible,
   } = useSheetMotion(true, props.onClose, reduceMotion);
@@ -75,6 +78,14 @@ export function BottomSheet(props: Props) {
     Keyboard.dismiss();
     slideAway();
   }, [isClosing, slideAway]);
+  const closeFromSwipe = useCallback(
+    (swipe: SheetSwipe) => {
+      if (isClosing()) return;
+      Keyboard.dismiss();
+      slideFromSwipe(swipe);
+    },
+    [isClosing, slideFromSwipe],
+  );
   const testID = props.testID ?? 'bottom-sheet';
   return (
     <Modal
@@ -110,6 +121,7 @@ export function BottomSheet(props: Props) {
           offset={offset}
           onLayout={open}
           close={close}
+          closeFromSwipe={closeFromSwipe}
           isClosing={isClosing}
           reduceMotion={reduceMotion}
           bottomInset={insets.bottom}
@@ -129,6 +141,7 @@ function SheetPanel({
   offset,
   onLayout,
   close,
+  closeFromSwipe,
   isClosing,
   reduceMotion,
   bottomInset,
@@ -137,6 +150,7 @@ function SheetPanel({
   offset: Animated.Value;
   onLayout: () => void;
   close: () => void;
+  closeFromSwipe: (swipe: SheetSwipe) => void;
   isClosing: () => boolean;
   reduceMotion: boolean;
   bottomInset: number;
@@ -144,15 +158,17 @@ function SheetPanel({
   const surface = useRef<ViewInstance>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const viewport = useRef(0);
+  const height = useRef(0);
   const [keyboardShown, setKeyboardShown] = useState(false);
   const { colors } = useTheme();
   const sheet = colors.bottomSheet;
   useModalIsolation(surface);
-  const { attach, grabberHandlers, contentHandlers, onScroll } = useDragToClose(
+  const { attach, grabberHandlers, headerHandlers } = useDragToClose(
     offset,
-    close,
+    closeFromSwipe,
     isClosing,
     reduceMotion,
+    height,
   );
   useEffect(() => {
     const shown = () => setKeyboardShown(true);
@@ -179,7 +195,10 @@ function SheetPanel({
       aria-modal
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityViewIsModal
-      onLayout={onLayout}
+      onLayout={(event) => {
+        height.current = event.nativeEvent.layout.height;
+        onLayout();
+      }}
       onAccessibilityEscape={close}
       style={[
         styles.panel,
@@ -210,46 +229,55 @@ function SheetPanel({
             style={[styles.grabber, { backgroundColor: sheet.grabber }]}
           />
         </View>
-        <View style={styles.drag} {...contentHandlers}>
+        {/*
+         * The keyboard leaves the panel only the space above it, which can be
+         * shorter than the content (the log sheet's chips wrap to three rows).
+         * The content then shrinks into that space and scrolls to its end, so
+         * the sheet's last button rises above the keyboard. Taps reach the
+         * content while the keyboard is up, and a tap on its empty area lowers
+         * the keyboard. A drag does not lower it: the scrim and the sheet's
+         * close do. The content never bounces.
+         */}
+        <ScrollView
+          ref={scroll}
+          testID={`${testID}-scroll`}
+          style={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          alwaysBounceVertical={false}
+          bounces={false}
+          overScrollMode="never"
+          onLayout={(event) => {
+            const height = event.nativeEvent.layout.height;
+            if (height < viewport.current)
+              scroll.current?.scrollToEnd({ animated: !reduceMotion });
+            viewport.current = height;
+          }}
+        >
           {/*
-           * The keyboard leaves the panel only the space above it, which can be
-           * shorter than the content (the log sheet's chips wrap to three rows).
-           * The content then shrinks into that space and scrolls to its end, so
-           * the sheet's last button rises above the keyboard. Taps reach the
-           * content while the keyboard is up, and a tap on its empty area lowers
-           * the keyboard. A drag does not lower it: the scrim and the sheet's
-           * close do. The content never bounces, so a drag down from its top
-           * moves the sheet rather than the content.
+           * The boards keep 34 below the content, which a home indicator fills.
+           * The keyboard covers the indicator, so only a small gap stays then.
            */}
-          <ScrollView
-            ref={scroll}
-            testID={`${testID}-scroll`}
-            style={styles.scroll}
-            keyboardShouldPersistTaps="handled"
-            alwaysBounceVertical={false}
-            bounces={false}
-            overScrollMode="never"
-            scrollEventThrottle={16}
-            onScroll={onScroll}
-            onLayout={(event) => {
-              const height = event.nativeEvent.layout.height;
-              if (height < viewport.current)
-                scroll.current?.scrollToEnd({ animated: !reduceMotion });
-              viewport.current = height;
-            }}
+          <View
+            testID={`${testID}-content`}
+            style={[
+              styles.content,
+              {
+                paddingBottom: keyboardShown ? 16 : Math.max(34, bottomInset),
+              },
+            ]}
           >
             {/*
-             * The boards keep 34 below the content, which a home indicator fills.
-             * The keyboard covers the indicator, so only a small gap stays then.
+             * The title and subtitle drag the sheet like the grabber. Their
+             * band spans the sheet's width and meets the grabber's strip, so
+             * no gap around them misses a drag: on the owner's phone drags
+             * that landed between the grabber and the title or beside the
+             * title did nothing (2026-12-02). The rest of the content never
+             * drags.
              */}
             <View
-              testID={`${testID}-content`}
-              style={[
-                styles.content,
-                {
-                  paddingBottom: keyboardShown ? 16 : Math.max(34, bottomInset),
-                },
-              ]}
+              testID={`${testID}-header`}
+              style={styles.header}
+              {...headerHandlers}
             >
               <Text
                 accessibilityRole="header"
@@ -262,57 +290,56 @@ function SheetPanel({
                   {subtitle}
                 </Text>
               ) : null}
-              {typeof children === 'function' ? children({ close }) : children}
             </View>
-          </ScrollView>
-        </View>
+            {typeof children === 'function' ? children({ close }) : children}
+          </View>
+        </ScrollView>
       </View>
     </Animated.View>
   );
 }
 
-/** A drag down this far, or a downward flick, closes the sheet. */
-export const dragCloseDistance = 80;
-const flickSpeed = 0.5;
+/** A drag down past this share of the sheet's height closes it. */
+const dragCloseShare = 0.4;
+/** The least drag that closes a sheet, however short the sheet is. */
+const dragCloseMinimum = 120;
 const dragStart = 6;
 
-/** True when a release at this drag closes the sheet rather than settling it back. */
-export function releaseCloses(dy: number, vy: number) {
-  return dy >= dragCloseDistance || (dy > dragStart && vy >= flickSpeed);
+/**
+ * True when a slow drag released here closes a sheet this tall rather than
+ * settling it back. A drag of 80 closed it too easily on the phone. A fast
+ * swipe closes it through `isFastSwipe`, which measures the finger's own
+ * speed, since the phone's release speed made short drags pass for flicks.
+ */
+export function releaseCloses(dy: number, sheetHeight: number) {
+  return dy >= Math.max(dragCloseMinimum, sheetHeight * dragCloseShare);
 }
 
 /**
- * The sheet follows a downward drag that starts anywhere on it, so a tap on
- * its content still reaches the content. A long enough drag or a flick
- * closes it, and a short one settles it back (at once with Reduce Motion).
- * On the content, a drag that starts while it is scrolled down scrolls it
- * instead, and the sheet stays where it is for the whole drag. The grabber's
- * strip always drags the sheet. Once the sheet is
- * closing, a drag does nothing, so the slide away always finishes and calls
- * `onClose`.
+ * The grabber's strip and the title and subtitle under it drag the sheet. Each
+ * takes a touch as it lands, because on a phone a drag that no view claimed
+ * then never reached a move claim. The sheet follows the finger down, a drag
+ * past 40% of its height or a fast swipe down closes it, and a shorter, slower
+ * one settles it back (at once with Reduce Motion). The slide away starts at
+ * the finger's speed, so a swipe and the close read as one motion. A tap there
+ * changes nothing. Once the sheet is closing, a drag does nothing, so the
+ * slide away always finishes and calls `onClose`.
  */
 function useDragToClose(
   offset: Animated.Value,
-  close: () => void,
+  close: (swipe: SheetSwipe) => void,
   isClosing: () => boolean,
   reduceMotion: boolean,
+  height: RefObject<number>,
 ) {
-  const latest = useRef({ close, isClosing, reduceMotion });
-  // How far the content is scrolled, and whether the touch began at its top.
-  const scroll = useRef({ y: 0, startedAtTop: true });
-  const onScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      scroll.current.y = event.nativeEvent.contentOffset.y;
-    },
-    [],
-  );
+  const latest = useRef({ close, isClosing, reduceMotion, height });
   useLayoutEffect(() => {
-    latest.current = { close, isClosing, reduceMotion };
-  }, [close, isClosing, reduceMotion]);
+    latest.current = { close, isClosing, reduceMotion, height };
+  }, [close, isClosing, reduceMotion, height]);
   // Built once the view mounts, so each responder keeps a drag's state.
   const [responders, setResponders] = useState<{
     grabber: PanResponderInstance;
-    content: PanResponderInstance;
+    header: PanResponderInstance;
   } | null>(null);
   const attach = useCallback(
     (view: ViewInstance | null) => {
@@ -320,8 +347,8 @@ function useDragToClose(
         setResponders(
           (made) =>
             made ?? {
-              grabber: dragResponder(offset, latest, null),
-              content: dragResponder(offset, latest, scroll),
+              grabber: dragResponder(offset, latest),
+              header: dragResponder(offset, latest),
             },
         );
     },
@@ -330,20 +357,18 @@ function useDragToClose(
   return {
     attach,
     grabberHandlers: responders?.grabber.panHandlers ?? {},
-    contentHandlers: responders?.content.panHandlers ?? {},
-    onScroll,
+    headerHandlers: responders?.header.panHandlers ?? {},
   };
 }
 
 function dragResponder(
   offset: Animated.Value,
   latest: RefObject<{
-    close: () => void;
+    close: (swipe: SheetSwipe) => void;
     isClosing: () => boolean;
     reduceMotion: boolean;
+    height: RefObject<number>;
   }>,
-  /** The content's scroll, or null for the grabber, which ignores it. */
-  scroll: RefObject<{ y: number; startedAtTop: boolean }> | null,
 ) {
   const closing = () => latest.current.isClosing();
   const settle = () => {
@@ -360,29 +385,31 @@ function dragResponder(
     }).start();
   };
   const downward = (dx: number, dy: number) =>
-    !closing() &&
-    (scroll?.current.startedAtTop ?? true) &&
-    dy > dragStart &&
-    dy > Math.abs(dx);
+    !closing() && dy > dragStart && dy > Math.abs(dx);
+  const swipe = createSwipeSpeed();
   return PanResponder.create({
-    // Claims no touch: it only notes whether this one began with the content
-    // at its top, so a scroll that reaches the top never turns into a drag.
-    onStartShouldSetPanResponderCapture: () => {
-      if (scroll) scroll.current.startedAtTop = scroll.current.y <= 0;
-      return false;
-    },
+    onStartShouldSetPanResponder: () => !closing(),
     onMoveShouldSetPanResponder: (_event, { dx, dy }) => downward(dx, dy),
     onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) =>
       downward(dx, dy),
     onPanResponderGrant: () => {
+      swipe.reset();
+      swipe.track(0);
       if (!closing()) offset.stopAnimation();
     },
     onPanResponderMove: (_event, { dy }) => {
+      swipe.track(dy);
       if (!closing()) offset.setValue(Math.max(0, dy));
     },
-    onPanResponderRelease: (_event, { dy, vy }) => {
+    onPanResponderRelease: (_event, { dy }) => {
       if (closing()) return;
-      if (releaseCloses(dy, vy)) latest.current.close();
+      swipe.track(dy);
+      const speed = swipe.speed();
+      if (
+        isFastSwipe(dy, speed) ||
+        releaseCloses(dy, latest.current.height.current)
+      )
+        latest.current.close({ from: dy, speed: swipe.releaseSpeed() });
       else settle();
     },
     onPanResponderTerminate: settle,
@@ -416,7 +443,9 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   scroll: { flexGrow: 0, flexShrink: 1 },
-  content: { paddingTop: 18, paddingHorizontal: 24 },
+  content: { paddingHorizontal: 24 },
+  // The content's side padding moves inside the header, so its band is full width.
+  header: { paddingTop: 18, marginHorizontal: -24, paddingHorizontal: 24 },
   title: {
     fontFamily: fontFamilies.display,
     fontSize: 22,
