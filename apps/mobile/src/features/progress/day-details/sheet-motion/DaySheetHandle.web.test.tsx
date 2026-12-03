@@ -10,6 +10,7 @@ async function setup() {
     expanded: false,
     canExpand: true,
     panHandlers: PanResponder.create({}).panHandlers,
+    headerPanHandlers: {},
     attachHandle: jest.fn(),
     toggle: jest.fn(),
     preparePress: jest.fn(),

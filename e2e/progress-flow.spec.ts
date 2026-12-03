@@ -334,6 +334,8 @@ test('handle dragging keeps the chosen height and only Escape or overlay can req
   await page.mouse.move(x, expandedGrip.y + expandedGrip.height / 2 + 250, {
     steps: 12,
   });
+  // A finger that rests before it lifts is a slow drag, which only resizes.
+  await page.waitForTimeout(150);
   await page.mouse.up();
   await expect
     .poll(async () => (await panel.boundingBox())?.height)
@@ -426,20 +428,34 @@ test('four-attempt days fit their content and resist stretching into an empty ex
   await page.mouse.move(cx, cy);
   await page.mouse.down();
   await page.mouse.move(cx, cy + 25, { steps: 2 });
+  await page.waitForTimeout(150);
   await page.mouse.up();
   await expect
     .poll(async () => (await panel.boundingBox())?.height)
     .toBeCloseTo(initial.height - 25, 0);
   const smallerGrip = await handle.boundingBox();
   if (!smallerGrip) throw new Error('Resizable four-attempt handle missing');
-  await page.mouse.move(cx, smallerGrip.y + smallerGrip.height / 2);
+  // Held 450 down, the sheet rests at its minimum height and slides on below
+  // it. Back up to 30 past the minimum, the release keeps it open: only a
+  // drag of 80 past the minimum closes the sheet.
+  const smallerY = smallerGrip.y + smallerGrip.height / 2;
+  await page.mouse.move(cx, smallerY);
   await page.mouse.down();
-  await page.mouse.move(cx, smallerGrip.y + smallerGrip.height / 2 + 450, {
-    steps: 12,
-  });
+  await page.mouse.move(cx, smallerY + 450, { steps: 12 });
+  const held = await panel.boundingBox();
+  if (!held) throw new Error('Held day sheet missing');
+  // The finger's 450 first shrinks the sheet to its minimum, then pulls it.
+  const pulled = 450 - (initial.height - 25 - held.height);
+  expect(pulled).toBeGreaterThan(80);
+  await page.mouse.move(cx, smallerY + 450 - (pulled - 30), { steps: 12 });
+  await page.waitForTimeout(150);
   await page.mouse.up();
+  await expect
+    .poll(async () => (await panel.boundingBox())?.height)
+    .toBeCloseTo(held.height, 0);
   const minimum = await panel.boundingBox();
-  if (!minimum) throw new Error('Dragging below minimum dismissed the sheet');
+  if (!minimum)
+    throw new Error('A drag short of 80 past minimum dismissed the sheet');
   expect(minimum.height).toBeLessThan(initial.height - 100);
   const minimumGrip = await handle.boundingBox();
   if (!minimumGrip) throw new Error('Minimum-height handle missing');
@@ -448,6 +464,7 @@ test('four-attempt days fit their content and resist stretching into an empty ex
   await page.mouse.move(cx, minimumGrip.y + minimumGrip.height / 2 + 60, {
     steps: 6,
   });
+  await page.waitForTimeout(150);
   await page.mouse.up();
   await expect
     .poll(async () => (await panel.boundingBox())?.height)
@@ -457,6 +474,16 @@ test('four-attempt days fit their content and resist stretching into an empty ex
     await page.setViewportSize({ width, height: 844 });
     await expectRowAtViewportBottom(page, 1);
   }
+  // The same 60 down, swiped fast and let go at once, closes the sheet.
+  const swipeGrip = await handle.boundingBox();
+  if (!swipeGrip) throw new Error('Day sheet handle missing before the swipe');
+  const sx = swipeGrip.x + swipeGrip.width / 2;
+  const sy = swipeGrip.y + swipeGrip.height / 2;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(sx, sy + 60, { steps: 2 });
+  await page.mouse.up();
+  await expect(panel).toHaveCount(0);
 });
 
 test('bottom three reflection editors keep their field and actions inside a reduced viewport', async ({
@@ -484,6 +511,8 @@ test('bottom three reflection editors keep their field and actions inside a redu
     await input.fill(text);
     // Browser resizing checks real layout/scroll integration. Native keyboard
     // notifications and occlusion are covered separately, not simulated here.
+    // The resize reveals the form twice, and the browser reports the first
+    // scroll late. The second reveal once stopped short of the actions (#640).
     await page.setViewportSize({ width: 390, height: 500 });
     const save = page.getByRole('button', {
       name: 'Save reflection',

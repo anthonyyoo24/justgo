@@ -427,9 +427,9 @@ fails while any API source or release script names it. The drop's PR removes the
 entry, and that test fails until it does. Before you open the drop's PR, check
 that its journal `when` still follows the newest entry on `main`.
 
-Migration `0034_drop_challenge_duration.sql` is the first one. #671 stopped
-reading `justgo.challenges.duration_seconds`, and gate #697 tracks its two
-releases.
+Migration `0034_drop_challenge_duration.sql` was the first one. #671 stopped
+reading `justgo.challenges.duration_seconds`, and 0034 drops it in the release
+after that code serves (gate #697).
 
 ## Failures and uncertain outcomes
 

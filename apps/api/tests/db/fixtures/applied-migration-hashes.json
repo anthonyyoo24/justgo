@@ -137,5 +137,5 @@
       "when": 1795622128620
     }
   },
-  "unapplied": []
+  "unapplied": ["0034_drop_challenge_duration.sql"]
 }

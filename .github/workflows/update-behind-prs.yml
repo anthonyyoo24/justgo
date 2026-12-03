@@ -1,17 +1,18 @@
 name: Update behind PRs
 
 # Branch protection requires up-to-date branches, and GitHub never updates a
-# PR with auto-merge armed when main moves. This merges main into the next
-# armed PR in line that is behind, one at a time, so checks, description and
-# verdict rerun and GitHub merges it. A finished CI or PR description run can
-# free the next PR (a merge, a failed check or a new verdict), so it runs then
-# too. The script says which PR is next and why.
+# PR with auto-merge armed when main moves. This merges main into only the
+# next armed PR in line that is behind, in the merge-order.mjs order (earliest
+# PASS verdict, then lowest number), so checks, description and verdict rerun
+# on that one PR and GitHub merges it. The other PRs start no CI run. A
+# finished CI or PR description run can free the next PR (a merge, a failed
+# check or a new verdict), so it runs then too. The script says which PR is next and why.
 #
 # PR_UPDATE_TOKEN is a fine-grained personal access token for this repository
 # only, with Contents, Pull requests and Workflows set to read and write. It
 # cannot be GITHUB_TOKEN: GitHub holds the PR runs that a GITHUB_TOKEN push
-# starts until someone approves them. The job checks out only the script, from
-# main, and never runs PR code.
+# starts until someone approves them. The job checks out only the script and
+# the order modules it imports, from main, and never runs PR code.
 on:
   push:
     branches: [main]
@@ -38,6 +39,9 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/quality/update-behind-prs.mjs
+            scripts/quality/merge-order.mjs
+            scripts/quality/verdict-status.mjs
+            scripts/quality/git.mjs
           sparse-checkout-cone-mode: false
       - name: Merge main into the next armed PR that is behind
         env:

@@ -9,7 +9,11 @@ import { blocks, output, reason } from '../../.claude/hooks/bounded-waits.mjs';
 import {
   duration,
   maxTimeout,
+  backoff,
+  gaveUp,
+  githubError,
   parseArgs,
+  talksToGitHub,
   timedOut,
   waitFor,
 } from './wait-for.mjs';
@@ -148,6 +152,7 @@ test('wait-for reads durations and refuses waits with no end', () => {
     timeout: 1_200_000,
     every: 10_000,
     command: 'true',
+    github: false,
   });
   assert.equal(
     parseArgs(['--timeout', '5m', '--every', '2s', '--', 'a', 'b']).command,
@@ -159,6 +164,127 @@ test('wait-for reads durations and refuses waits with no end', () => {
   assert.equal(parseArgs(['--timeout', '2h', '--', 'x']).timeout, maxTimeout);
   assert.throws(() => parseArgs(['--every', '0', '--', 'x']), /100ms/);
   assert.throws(() => parseArgs(['--forever', '--', 'x']), /unknown/);
+});
+
+test('wait-for polls a GitHub check at most once a minute', () => {
+  for (const command of [
+    'gh pr checks 7',
+    'test "$(gh pr view 7 --json state -q .state)" = MERGED',
+    'git fetch && gh run view 1',
+    'curl -sf https://api.github.com/repos/o/r/pulls/7',
+    '(gh api repos/o/r)',
+  ])
+    assert.equal(talksToGitHub(command), true, command);
+  for (const command of [
+    'curl -sf localhost:8081',
+    'git log',
+    'ghost',
+    'npx sigh',
+  ])
+    assert.equal(talksToGitHub(command), false, command);
+  // A GitHub check defaults to 60s and refuses a shorter interval.
+  assert.equal(parseArgs(['--', 'gh', 'pr', 'checks', '7']).every, 60_000);
+  assert.equal(
+    parseArgs(['--every', '2m', '--', 'gh pr checks 7']).every,
+    120_000,
+  );
+  assert.throws(
+    () => parseArgs(['--every', '15s', '--', 'gh pr checks 7']),
+    /at least 60s for a check that talks to GitHub.*PR notifications.*watch-pr\/watch-pr first/,
+  );
+  assert.throws(
+    () => parseArgs(['--every', '59s', '--', 'curl https://api.github.com/x']),
+    /at least 60s/,
+  );
+  // Other checks keep the short default.
+  assert.equal(parseArgs(['--every', '2s', '--', 'curl -sf x']).every, 2_000);
+});
+
+test('a GitHub error doubles the wait up to 5 minutes, as watch-pr does', () => {
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5].map((errors) => backoff(60_000, errors)),
+    [60_000, 60_000, 120_000, 240_000, 300_000, 300_000],
+  );
+  assert.equal(backoff(120_000, 3), 300_000);
+  assert.equal(backoff(600_000, 2), 600_000);
+  for (const output of [
+    'HTTP 502: Bad Gateway (https://api.github.com/graphql)',
+    'HTTP 503',
+    'HTTP 429: Too Many Requests',
+    'GraphQL: API rate limit exceeded for user ID 1.',
+    'You have exceeded a secondary rate limit',
+    'error connecting to api.github.com',
+    'read tcp: connection reset by peer',
+    'net/http: TLS handshake timeout',
+  ])
+    assert.equal(githubError(output), true, output);
+  for (const output of ['', 'OPEN', 'HTTP 404: Not Found', 'pending\t2m'])
+    assert.equal(githubError(output), false, output);
+});
+
+// A check that prints the next line of `steps` on each try and exits 1, or
+// exits 0 on a line `done`.
+function steppedCheck(steps) {
+  const dir = mkdtempSync(join(tmpdir(), 'wait-for-'));
+  const file = join(dir, 'steps');
+  writeFileSync(file, `${steps.join('\n')}\n`);
+  return `line=$(head -n 1 ${file}); sed -i.bak 1d ${file}; [ "$line" = done ] && exit 0; echo "$line"; exit 1`;
+}
+
+test('wait-for backs off on GitHub errors and resets on any other try', async () => {
+  const waits = [];
+  const command = steppedCheck([
+    'HTTP 502',
+    'HTTP 502',
+    'HTTP 502',
+    'HTTP 502',
+    'still pending',
+    'HTTP 503',
+    'done',
+  ]);
+  const result = await waitFor(
+    { command, timeout: 60 * 60_000, every: 60_000, github: true },
+    Date.now,
+    async (ms) => {
+      waits.push(ms);
+    },
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(waits, [60_000, 120_000, 240_000, 300_000, 60_000, 60_000]);
+});
+
+test('wait-for stops after 5 GitHub errors in a row and exits 75', async () => {
+  const waits = [];
+  const result = await waitFor(
+    {
+      command: steppedCheck(Array(6).fill('HTTP 500')),
+      timeout: 60 * 60_000,
+      every: 60_000,
+      github: true,
+    },
+    Date.now,
+    async (ms) => {
+      waits.push(ms);
+    },
+  );
+  assert.equal(result.gaveUp, true);
+  assert.equal(result.tries, 5);
+  assert.deepEqual(waits, [60_000, 120_000, 240_000, 300_000]);
+  // A check that does not talk to GitHub never backs off.
+  const plain = [];
+  await waitFor(
+    {
+      command: steppedCheck(['HTTP 502', 'HTTP 502', 'done']),
+      timeout: 60_000,
+      every: 100,
+    },
+    Date.now,
+    async (ms) => {
+      plain.push(ms);
+    },
+  );
+  assert.deepEqual(plain, [100, 100]);
+  assert.equal(gaveUp, 75);
 });
 
 test('wait-for returns once the check succeeds', async () => {

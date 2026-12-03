@@ -63,6 +63,7 @@ export class ReflectionController {
         text: latest.reflection?.text ?? '',
       };
       const untouched = same(this.snapshot, this.saved);
+      const feelingUntouched = this.snapshot.feeling === this.saved.feeling;
       this.saved = form;
       if (this.snapshot.phase === 'missing')
         this.update({
@@ -73,8 +74,12 @@ export class ReflectionController {
         });
       else if (untouched)
         this.update({ ...form, editing: !!latest.reflection });
+      // Keep a feeling the user picked here; follow one they have not touched.
       else if (latest.reflection)
-        this.update({ editing: true, feeling: latest.reflection.feeling });
+        this.update({
+          editing: true,
+          ...(feelingUntouched && { feeling: latest.reflection.feeling }),
+        });
     };
     this.unsubscribe = this.repository.store.subscribe(refresh);
     // Hydration may also finish between constructing the controller and connecting.
@@ -92,12 +97,8 @@ export class ReflectionController {
     this.listeners.forEach((listener) => listener());
   }
   setFeeling = (feeling: FeelingCode | null) => {
-    if (
-      this.snapshot.editing ||
-      this.snapshot.submitting ||
-      this.snapshot.phase !== 'ready'
-    )
-      return;
+    // A saved feeling can change at any time (Anthony, 2026-12-02).
+    if (this.snapshot.submitting || this.snapshot.phase !== 'ready') return;
     this.update({ feeling, error: null });
   };
   setText = (text: string) => {
@@ -143,7 +144,10 @@ export class ReflectionController {
     }
     if (!submitted.feeling && !normalizedText(submitted.text)) {
       if (!this.snapshot.editing) this.finish();
-      else this.update({ error: 'Add some text to keep this reflection.' });
+      else
+        this.update({
+          error: 'Add a feeling or some text to keep this reflection.',
+        });
       return Promise.resolve();
     }
     const submissionId =
@@ -151,9 +155,10 @@ export class ReflectionController {
         ? this.submittedIdentity.id
         : (this.options.id ?? randomUUID)();
     this.submittedIdentity = { id: submissionId, form: submitted };
-    const patch = this.snapshot.editing
-      ? { text: normalizedText(submitted.text) }
-      : { feeling: submitted.feeling, text: normalizedText(submitted.text) };
+    const patch = {
+      feeling: submitted.feeling,
+      text: normalizedText(submitted.text),
+    };
     this.update({ submitting: true, error: null });
     this.pending = (async () => {
       try {

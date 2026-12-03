@@ -199,6 +199,15 @@ export type ThemeColors = {
     title: string;
     subtitle: string;
   };
+  /**
+   * A dialog in the Day sheet's material (boards LR1 and LR1N): its
+   * outlined button, quiet destructive text and lift (a CSS box shadow).
+   */
+  sheetDialog: {
+    outline: string;
+    danger: string;
+    shadow: string;
+  };
   /** A place chip in a bottom sheet, idle and selected (VP2, phso). */
   venueChip: {
     fill: string;
@@ -479,6 +488,13 @@ const cream: ThemeColors = {
     title: colors.ink,
     subtitle: '#40546A',
   },
+  // Board LR1. Anthony asked for a Keep editing outline a little darker than
+  // the editor's Cancel outline (#E6D2C1), not a dark one (2026-12-02).
+  sheetDialog: {
+    outline: '#D2B8A2',
+    danger: '#B3261E',
+    shadow: '0px 24px 60px rgba(2, 10, 18, 0.35)',
+  },
   venueChip: {
     fill: '#FFFCF8',
     border: '#E0D2C5',
@@ -696,6 +712,12 @@ const navy: ThemeColors = {
     grabber: 'rgba(249, 239, 232, 0.28)',
     title: colors.cream,
     subtitle: 'rgba(249, 239, 232, 0.72)',
+  },
+  // Board LR1N.
+  sheetDialog: {
+    outline: 'rgba(249, 239, 232, 0.2)',
+    danger: '#F4A399',
+    shadow: '0px 24px 60px rgba(2, 10, 18, 0.45)',
   },
   venueChip: {
     fill: 'rgba(249, 239, 232, 0.06)',

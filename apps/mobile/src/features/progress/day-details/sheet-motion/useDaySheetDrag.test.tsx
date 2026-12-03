@@ -37,6 +37,8 @@ async function setup(reduceMotion = true) {
       reset: jest.fn(),
     }));
   const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+  const offset = new Animated.Value(0);
+  const close = jest.fn();
   const options: Parameters<typeof useDaySheetDrag>[0] = {
     visible: true,
     windowHeight: 900,
@@ -46,12 +48,19 @@ async function setup(reduceMotion = true) {
     fallbackHeight: 360,
     hasMore: false,
     reduceMotion,
+    offset,
+    close,
+    isClosing: () => false,
   };
   const hook = await renderHook(
     (props: typeof options) => useDaySheetDrag(props),
     { initialProps: options },
   );
   await act(() => hook.result.current.attachHandle({} as ViewInstance));
+  let offsetValue = 0;
+  offset.addListener(({ value }) => {
+    offsetValue = value;
+  });
   let height = 0;
   const listener = hook.result.current.height.addListener(({ value }) => {
     height = value;
@@ -78,12 +87,16 @@ async function setup(reduceMotion = true) {
     handlers,
     timing,
     dismiss,
+    close,
+    offset: () => offsetValue,
     height: () => height,
     drag,
     cleanup,
   };
 }
 
+// A drag's speed comes from Date.now, so it stays still unless a test moves it.
+beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(0));
 afterEach(() => jest.restoreAllMocks());
 
 it('follows the finger in both directions and keeps intermediate release heights', async () => {
@@ -108,6 +121,8 @@ it('clamps very large downward drags at minimum height and upward drags at avail
   const t = await setup();
   await t.drag(2000, 10);
   expect(t.height()).toBe(252);
+  expect(t.close).toHaveBeenCalledTimes(1);
+  expect(t.offset()).toBe(0);
   await t.drag(2000, 10);
   expect(t.height()).toBe(252);
   await t.drag(-2000, -10);
@@ -319,6 +334,7 @@ it('resizes small fast downward gestures by their distance without a fling', asy
   expect(t.height()).toBe(555);
   await t.drag(25, Number.POSITIVE_INFINITY);
   expect(t.height()).toBe(530);
+  expect(t.close).not.toHaveBeenCalled();
   await t.cleanup();
 });
 
@@ -334,5 +350,38 @@ it('updates the one-row minimum after wrapping while preserving a taller chosen 
   expect(t.height()).toBe(432);
   await t.drag(2000);
   expect(t.height()).toBe(272);
+  await t.cleanup();
+});
+
+it('slides the sheet below its minimum with the finger and closes 80 past it', async () => {
+  const t = await setup();
+  await act(() => {
+    t.handlers.onPanResponderGrant?.(event, gesture());
+    t.handlers.onPanResponderMove?.(event, gesture(580 - 252 + 40));
+  });
+  expect(t.height()).toBe(252);
+  expect(t.offset()).toBe(40);
+  await act(() =>
+    t.handlers.onPanResponderRelease?.(event, gesture(580 - 252 + 40)),
+  );
+  expect(t.offset()).toBe(0);
+  expect(t.close).not.toHaveBeenCalled();
+  await t.drag(80);
+  expect(t.close).toHaveBeenCalledTimes(1);
+  await t.cleanup();
+});
+
+it('leaves a closing sheet to slide away', async () => {
+  const t = await setup();
+  let closing = false;
+  t.close.mockImplementation(() => {
+    closing = true;
+  });
+  await t.rerender({ ...t.options, isClosing: () => closing });
+  await t.drag(2000);
+  expect(t.close).toHaveBeenCalledTimes(1);
+  expect(t.offset()).toBe(2000 - 580 + 252);
+  await t.drag(-200);
+  expect(t.height()).toBe(252);
   await t.cleanup();
 });
