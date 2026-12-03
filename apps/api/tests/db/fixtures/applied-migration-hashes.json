@@ -135,7 +135,11 @@
     "0033_campus_venue.sql": {
       "sha256": "07869428c87f4e1e0296e419c598a4f57efc724db23bcd33ac05d17ea3c1a711",
       "when": 1795622128620
+    },
+    "0034_drop_challenge_duration.sql": {
+      "sha256": "2b631f1febb3319d4ec6855c7d857961f0696d0e4001d7f4b1db8525431605aa",
+      "when": 1795622366027
     }
   },
-  "unapplied": ["0034_drop_challenge_duration.sql"]
+  "unapplied": []
 }
