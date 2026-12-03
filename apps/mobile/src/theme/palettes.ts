@@ -85,8 +85,6 @@ export type ThemeColors = {
     onAction: string;
   };
   chip: string;
-  /** Text on a `chip` pill, such as Reflection's Optional tag. */
-  chipText: string;
   /** The lift under an unchosen feeling face; null where the board draws none. */
   feelingShadow: string | null;
   /** Quieter text on the ground that still reads at body size. */
@@ -404,7 +402,6 @@ const cream: ThemeColors = {
     onAction: colors.cream,
   },
   chip: colors.peach,
-  chipText: colors.ink,
   feelingShadow: '0px 2px 6px rgba(110, 70, 40, 0.1)',
   supportingText: '#4A5E72',
   secondary: '#FFFCF8',
@@ -641,7 +638,6 @@ const navy: ThemeColors = {
     onAction: colors.ink,
   },
   chip: 'rgba(252, 225, 203, 0.14)',
-  chipText: colors.peach,
   feelingShadow: null,
   supportingText: 'rgba(249, 239, 232, 0.72)',
   secondary: 'transparent',
