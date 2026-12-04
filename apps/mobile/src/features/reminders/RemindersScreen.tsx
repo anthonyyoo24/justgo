@@ -73,7 +73,10 @@ export function RemindersScreen({
         </View>
       )}
       {error && (
-        <Text accessibilityRole="alert" style={[styles.note, styles.error]}>
+        <Text
+          accessibilityRole="alert"
+          style={[styles.note, { color: colors.errorText }]}
+        >
           {errors[error]}
         </Text>
       )}
@@ -110,5 +113,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   denied: { gap: spacing.sm },
-  error: { color: '#8B1E32' },
 });

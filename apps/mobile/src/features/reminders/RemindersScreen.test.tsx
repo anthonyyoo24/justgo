@@ -18,6 +18,7 @@ import type {
   ReminderPermission,
   ScheduledNotification,
 } from '../../app-support/notifications/local-notifications.types';
+import { defaultAppearance, themes } from '../../theme/palettes';
 import { SettingsRemindersRow } from './SettingsRemindersRow';
 
 jest.mock('react-native-svg', () =>
@@ -246,5 +247,26 @@ describe('Reminders', () => {
       screen.getByText('Reminders are available in the iPhone app.'),
     ).toBeTruthy();
     expect(screen.queryByText(/off in iOS Settings/)).toBeNull();
+  });
+  it('draws a failed save in the theme’s error colour, readable on navy', async () => {
+    const reminders = new DailyReminders({
+      notifications: device().notifications,
+      storage: {
+        ...memoryStorage(),
+        setItem: () => Promise.reject(new Error('disk full')),
+      },
+    });
+    mockRuntime.dailyReminders = reminders;
+    reminders.start();
+    await act(() => reminders.refresh());
+    await render(<RemindersRoute />);
+    await fireEvent.press(
+      screen.getByRole('switch', { name: 'Morning reminder' }),
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Couldn’t save your reminders. Try again.');
+    expect(alert).toHaveStyle({
+      color: themes[defaultAppearance].colors.errorText,
+    });
   });
 });
