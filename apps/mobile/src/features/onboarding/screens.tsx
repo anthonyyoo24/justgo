@@ -16,10 +16,13 @@ import { LearnedScreen } from './screens/LearnedScreen';
 import { MotivationScreen } from './screens/MotivationScreen';
 import { NameScreen } from './screens/NameScreen';
 import { PersonalizeScreen } from './screens/PersonalizeScreen';
+import { ProblemScreen } from './screens/ProblemScreen';
+import { PromiseScreen } from './screens/PromiseScreen';
 import { QuickScreen } from './screens/QuickScreen';
 import { ScoreScreen } from './screens/ScoreScreen';
 import { ScratchScreen } from './screens/ScratchScreen';
 import { TriedScreen } from './screens/TriedScreen';
+import { WelcomeScreen } from './screens/WelcomeScreen';
 import {
   AfterNumberScreen,
   AnxietyScreen,
@@ -53,9 +56,9 @@ function PlaceholderScreen() {
 /** The screen each step draws. Replace a placeholder when its screen lands. */
 export const onboardingScreens: Record<StepId, ComponentType> = {
   hey: HeyScreen,
-  problem: PlaceholderScreen,
-  promise: PlaceholderScreen,
-  welcome: PlaceholderScreen,
+  problem: ProblemScreen,
+  promise: PromiseScreen,
+  welcome: WelcomeScreen,
   name: NameScreen,
   age: AgeScreen,
   hopes: HopesScreen,

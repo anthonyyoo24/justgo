@@ -38,7 +38,9 @@ it('opens on Hey with no Back button, and a tap anywhere moves on', async () => 
   await fireEvent.press(
     screen.getByRole('button', { name: 'Hey. Tap to continue' }),
   );
-  expect(await screen.findByText('Step “problem”')).toBeTruthy();
+  expect(
+    await screen.findByRole('header', { name: /say nothing\?$/ }),
+  ).toBeTruthy();
 });
 
 it('draws a placeholder for a step not built yet that only moves on', async () => {
