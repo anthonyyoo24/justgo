@@ -158,6 +158,8 @@ const config: ExpoConfig = {
     ],
     'expo-apple-authentication',
     ['expo-secure-store', { faceIDPermission: false }],
+    // Local trial reminders only. No APNs entitlement, push token or server.
+    ['expo-notifications', { enableRemoteNotifications: false }],
     ...(iCloudContainer
       ? [
           [

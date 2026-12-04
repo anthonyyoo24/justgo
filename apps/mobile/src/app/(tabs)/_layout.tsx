@@ -11,6 +11,7 @@ import {
   floatingTabBarSpace,
 } from '../../components/FloatingTabBar';
 import { LogApproachSheet } from '../../features/approaches/LogApproachSheet';
+import { TrialReminderPrompt } from '../../app-support/notifications/TrialReminderPrompt';
 import { useTheme } from '../../platform/appearance/appearance';
 import { colors as baseColors, fontFamilies } from '../../theme/tokens';
 
@@ -132,6 +133,7 @@ export default function TabLayout() {
           </NativeTabs.Trigger>
         </NativeTabs>
         {sheet}
+        <TrialReminderPrompt />
       </>
     );
   }
@@ -152,6 +154,7 @@ export default function TabLayout() {
         <Tabs.Screen name="log" options={{ href: null }} />
       </Tabs>
       {sheet}
+      <TrialReminderPrompt />
     </>
   );
 }

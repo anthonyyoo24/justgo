@@ -21,6 +21,8 @@ module.exports = {
       '<rootDir>/../../node_modules/expo-superwall/build/src/index.js',
     '^(\\.{1,2}/)+SuperwallExpoModule$':
       '<rootDir>/test-support/superwall-native.ts',
+    // The notifications native module does not load under Jest.
+    '^expo-notifications$': '<rootDir>/test-support/expo-notifications.ts',
     // Jest cannot load Reanimated 4's ESM build or its worklets runtime, and
     // Expo Router's test mocks swap in `react-native-reanimated/mock`, which
     // loads both. Every test gets a still-frame stub instead, unless it mocks

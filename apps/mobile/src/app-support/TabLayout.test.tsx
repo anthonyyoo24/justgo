@@ -49,6 +49,11 @@ jest.mock('../features/approaches/LogApproachSheet', () => {
     ),
   };
 });
+// The trial reminder reads the app runtime, which this test does not mount.
+// TrialReminderPrompt.test.tsx covers it.
+jest.mock('./notifications/TrialReminderPrompt', () => ({
+  TrialReminderPrompt: () => null,
+}));
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../test-support/svg'),
 );

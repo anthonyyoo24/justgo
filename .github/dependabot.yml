@@ -35,6 +35,7 @@ updates:
       - dependency-name: expo-font
       - dependency-name: expo-image
       - dependency-name: expo-linking
+      - dependency-name: expo-notifications
       - dependency-name: expo-router
       - dependency-name: expo-secure-store
       - dependency-name: expo-splash-screen
