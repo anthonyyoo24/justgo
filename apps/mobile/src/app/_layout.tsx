@@ -28,6 +28,7 @@ import {
 import { AppStartup, StartupSurface } from '../app-support/startup/AppStartup';
 import { holdNativeSplash } from '../app-support/startup/native-splash';
 import { RouteErrorScreen } from '../app-support/fallbacks/RouteErrorScreen';
+import { onboardingEnabled } from '../features/onboarding/flag';
 
 holdNativeSplash();
 
@@ -139,6 +140,12 @@ function Navigation() {
         guard={welcome || (!!identity.account && !identity.deletionStatus)}
       >
         <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
+      </Stack.Protected>
+      {/* P16-10: a new installation answers onboarding before Welcome. */}
+      <Stack.Protected
+        guard={onboardingEnabled() && identity.needsWelcome && !deleted}
+      >
+        <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
       </Stack.Protected>
       {/* Removing these routes also removes the deleted account's Back history. */}
       <Stack.Protected guard={!deleted && !awaitingAccess}>

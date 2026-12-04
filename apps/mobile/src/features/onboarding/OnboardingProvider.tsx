@@ -101,7 +101,7 @@ export function OnboardingProvider({
   storage = AsyncStorage,
   fallback = null,
 }: PropsWithChildren<{
-  storage?: OnboardingStorage;
+  storage?: OnboardingStorage | undefined;
   fallback?: React.ReactNode;
 }>) {
   const [adapter] = useState(() => storage);

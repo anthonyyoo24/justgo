@@ -107,6 +107,7 @@ const routes = {
   recovery: () => <Text>Recovery ready</Text>,
   'delete-account': () => <Text>Deletion ready</Text>,
   welcome: () => <Text>Welcome ready</Text>,
+  onboarding: () => <Text>Onboarding ready</Text>,
   preview: () => <Text>Preview ready</Text>,
   '+not-found': NotFoundRoute,
 };
@@ -340,6 +341,53 @@ it('routes a fresh installation to welcome without silently creating an account'
   const navigation = await renderRouter(routes, { initialUrl: '/' });
   expect(await screen.findByText('Welcome ready')).toBeTruthy();
   expect(navigation.getPathname()).toBe('/welcome');
+});
+
+describe('with the onboarding flag', () => {
+  const flag = process.env.EXPO_PUBLIC_ONBOARDING_ENABLED;
+  afterEach(() => {
+    if (flag === undefined) delete process.env.EXPO_PUBLIC_ONBOARDING_ENABLED;
+    else process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = flag;
+  });
+
+  it('routes a fresh installation to onboarding when the flag is on', async () => {
+    process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
+    mockSnapshot.identity.account = null;
+    mockSnapshot.identity.needsWelcome = true;
+    const navigation = await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByText('Onboarding ready')).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/onboarding');
+  });
+
+  it('keeps a fresh installation on Welcome when the flag is off', async () => {
+    delete process.env.EXPO_PUBLIC_ONBOARDING_ENABLED;
+    mockSnapshot.identity.account = null;
+    mockSnapshot.identity.needsWelcome = true;
+    const navigation = await renderRouter(routes, {
+      initialUrl: '/onboarding',
+    });
+    expect(await screen.findByText('Welcome ready')).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/welcome');
+  });
+
+  it('keeps an admitted account out of onboarding with the flag on', async () => {
+    process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
+    const navigation = await renderRouter(routes, {
+      initialUrl: '/onboarding',
+    });
+    expect(await screen.findByText('Home ready')).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/');
+  });
+
+  it('sends a deleted account to Welcome, not onboarding, with the flag on', async () => {
+    process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
+    mockSnapshot.identity.account = null;
+    mockSnapshot.identity.deletionStatus = 'deleted';
+    mockSnapshot.identity.needsWelcome = true;
+    const navigation = await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByText('Welcome ready')).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/welcome');
+  });
 });
 
 it('keeps Welcome mounted after provider authentication while its handoff is pending', async () => {
