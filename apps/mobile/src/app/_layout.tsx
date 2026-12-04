@@ -189,6 +189,17 @@ function Navigation() {
           options={{ gestureEnabled: false }}
         />
       </Stack.Protected>
+      {/* The trial screens exist only while billing is on. */}
+      <Stack.Protected
+        guard={process.env.EXPO_PUBLIC_BILLING_ENABLED === 'true' && !deleted}
+      >
+        <Stack.Screen name="paywall/trial" options={page} />
+        <Stack.Screen name="paywall/reminder" options={page} />
+        <Stack.Screen
+          name="paywall/welcome"
+          options={{ gestureEnabled: false }}
+        />
+      </Stack.Protected>
       <Stack.Protected guard={!welcome && __DEV__}>
         <Stack.Screen name="preview" options={page} />
       </Stack.Protected>

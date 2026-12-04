@@ -108,6 +108,9 @@ const routes = {
   'delete-account': () => <Text>Deletion ready</Text>,
   welcome: () => <Text>Welcome ready</Text>,
   preview: () => <Text>Preview ready</Text>,
+  'paywall/trial': () => <Text>Trial explainer ready</Text>,
+  'paywall/reminder': () => <Text>Reminder ask ready</Text>,
+  'paywall/welcome': () => <Text>Welcome to Pro ready</Text>,
   '+not-found': NotFoundRoute,
 };
 
@@ -372,3 +375,33 @@ it.each(['pending', 'cleanup'] as const)(
     expect(navigation.getPathname()).toBe('/delete-account');
   },
 );
+
+describe('paywall screens', () => {
+  const original = process.env.EXPO_PUBLIC_BILLING_ENABLED;
+  afterEach(() => {
+    if (original === undefined) delete process.env.EXPO_PUBLIC_BILLING_ENABLED;
+    else process.env.EXPO_PUBLIC_BILLING_ENABLED = original;
+  });
+
+  it.each([
+    ['/paywall/trial', 'Trial explainer ready'],
+    ['/paywall/reminder', 'Reminder ask ready'],
+    ['/paywall/welcome', 'Welcome to Pro ready'],
+  ])('opens %s while billing is on', async (initialUrl, ready) => {
+    process.env.EXPO_PUBLIC_BILLING_ENABLED = 'true';
+    const navigation = await renderRouter(routes, { initialUrl });
+    expect(await screen.findByText(ready)).toBeTruthy();
+    expect(navigation.getPathname()).toBe(initialUrl);
+  });
+
+  it.each(['/paywall/trial', '/paywall/reminder', '/paywall/welcome'])(
+    'never opens %s while billing is off',
+    async (initialUrl) => {
+      delete process.env.EXPO_PUBLIC_BILLING_ENABLED;
+      const navigation = await renderRouter(routes, { initialUrl });
+      expect(await screen.findByText('Home ready')).toBeTruthy();
+      expect(navigation.getPathname()).toBe('/');
+      expect(screen.queryByText(/Trial explainer|Reminder ask|Welcome to Pro/)).toBeNull();
+    },
+  );
+});
