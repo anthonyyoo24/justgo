@@ -19,6 +19,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import { useReduceMotion } from '../../../platform/motion/motion';
+import { stopPaint } from '../../../theme/stop-paint';
 import { fontFamilies } from '../../../theme/tokens';
 import { ContinueButton } from '../components/ContinueButton';
 import { OnboardingScaffold } from '../components/OnboardingScaffold';
@@ -155,10 +156,10 @@ export function ScratchScreen() {
                 <Svg width={size.width} height={size.height}>
                   <Defs>
                     <LinearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
-                      <Stop offset="0" stopColor="#FFE9D6" />
-                      <Stop offset="0.45" stopColor="#F2C29B" />
-                      <Stop offset="0.6" stopColor="#FCE1CB" />
-                      <Stop offset="1" stopColor="#D9A57C" />
+                      <Stop offset="0" {...stopPaint('#FFE9D6')} />
+                      <Stop offset="0.45" {...stopPaint('#F2C29B')} />
+                      <Stop offset="0.6" {...stopPaint('#FCE1CB')} />
+                      <Stop offset="1" {...stopPaint('#D9A57C')} />
                     </LinearGradient>
                     <Pattern
                       id="dots"
