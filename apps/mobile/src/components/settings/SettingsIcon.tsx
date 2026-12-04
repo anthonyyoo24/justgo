@@ -14,6 +14,8 @@ export type SettingsIconName =
   | 'data'
   | 'follow'
   | 'subscription'
+  | 'calendar'
+  | 'bell'
   | 'export'
   | 'import'
   | 'icloud'
@@ -56,7 +58,9 @@ const paths: Record<Drawn, readonly string[]> = {
     'M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8',
   ],
   follow: ['M3 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5', 'M19 7v6M16 10h6'],
-  subscription: ['M3 9H21M14 15H18'],
+  subscription: ['M3 10h18M14 15h4'],
+  calendar: ['M3.5 10h17M8 3v4M16 3v4'],
+  bell: ['M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z', 'M10 20.5a2 2 0 0 0 4 0'],
   export: [
     'M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V14',
   ],
@@ -171,7 +175,10 @@ export function SettingsIcon({
         </>
       )}
       {name === 'subscription' && (
-        <Rect x={3} y={4} width={18} height={16} rx={2} {...stroke} />
+        <Rect x={3} y={5} width={18} height={14} rx={2.5} {...stroke} />
+      )}
+      {name === 'calendar' && (
+        <Rect x={3.5} y={5} width={17} height={15} rx={2.5} {...stroke} />
       )}
       {paths[name].map((d) => (
         <Path key={d} d={d} {...stroke} />

@@ -16,6 +16,31 @@ export const superwallOptions = {
 
 type Store = typeof useSuperwallStore;
 
+/** A product as the App Store prices it for this phone. */
+export type StoreProduct = {
+  productId: string;
+  /** The localized price per period, such as `$59.99`. */
+  price: string;
+  /** The same price as a number in its currency, for comparing plans. */
+  amount: number;
+  currency: string | null;
+  locale: string;
+};
+export type PurchaseOutcome =
+  | { kind: 'purchased'; transactionId: string | null }
+  | { kind: 'pending' | 'cancelled' | 'failed' };
+export type RestoreOutcome =
+  { kind: 'restored'; transactionId: string | null } | { kind: 'failed' };
+
+/** What the app asks of the App Store. Only the API's answer grants access. */
+export interface StoreBilling {
+  start(): () => void;
+  changeOwner(owner: string | null): void;
+  products(productIds: readonly string[]): Promise<StoreProduct[]>;
+  purchase(productId: string): Promise<PurchaseOutcome>;
+  restore(): Promise<RestoreOutcome>;
+}
+
 const identifiedUser = (user: UserAttributes | null | undefined) =>
   typeof user?.appUserId === 'string' && user.appUserId !== ''
     ? user.appUserId
@@ -31,7 +56,7 @@ const identifiedUser = (user: UserAttributes | null | undefined) =>
  * This never mounts `SuperwallProvider`. That provider forwards every link the
  * app opens to Superwall, including the `justgo://auth/callback` sign-in link.
  */
-export class SuperwallBilling {
+export class SuperwallBilling implements StoreBilling {
   private owner: string | null = null;
   private running = false;
   private again = false;
@@ -58,6 +83,84 @@ export class SuperwallBilling {
     if (this.owner === owner) return;
     this.owner = owner;
     void this.reconcile();
+  }
+
+  /** The App Store's answer for these products, or none while Superwall is not configured or the store cannot say. */
+  async products(productIds: readonly string[]): Promise<StoreProduct[]> {
+    const state = this.store.getState();
+    if (!state.isConfigured) return [];
+    try {
+      return (await state.products([...productIds])).map((product) => ({
+        productId: product.productIdentifier,
+        price: product.localizedPrice,
+        amount: product.price,
+        currency: product.currencyCode ?? null,
+        locale: product.locale,
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Buys one product through StoreKit. A purchase names its App Store
+   * transaction for the API to verify, or null when the store has not
+   * listed it yet. Nothing here grants access.
+   */
+  async purchase(productId: string): Promise<PurchaseOutcome> {
+    const state = this.store.getState();
+    if (!state.isConfigured) return { kind: 'failed' };
+    let result;
+    try {
+      result = await state.purchase(productId);
+    } catch {
+      return { kind: 'failed' };
+    }
+    switch (result.type) {
+      case 'purchased':
+        return {
+          kind: 'purchased',
+          transactionId: await this.activeTransaction(productId),
+        };
+      case 'pending':
+      case 'cancelled':
+      case 'failed':
+        return { kind: result.type };
+    }
+  }
+
+  /** Asks the App Store to restore this Apple account's purchases, and names the newest active subscription it holds. */
+  async restore(): Promise<RestoreOutcome> {
+    const state = this.store.getState();
+    if (!state.isConfigured) return { kind: 'failed' };
+    try {
+      if ((await state.restorePurchases()).result !== 'restored')
+        return { kind: 'failed' };
+    } catch {
+      return { kind: 'failed' };
+    }
+    return { kind: 'restored', transactionId: await this.activeTransaction() };
+  }
+
+  /** The newest active App Store subscription transaction, optionally of one product. */
+  private async activeTransaction(productId?: string) {
+    try {
+      const info = await this.store.getState().getCustomerInfo();
+      const newest = (info?.subscriptions ?? [])
+        .filter(
+          (transaction) =>
+            transaction.isActive &&
+            !transaction.isRevoked &&
+            // The API takes App Store transaction IDs, which are decimal.
+            /^[0-9]{1,32}$/.test(transaction.transactionId) &&
+            (!productId || transaction.productId === productId),
+        )
+        .sort((a, b) => Date.parse(b.purchaseDate) - Date.parse(a.purchaseDate))
+        .at(0);
+      return newest?.transactionId ?? null;
+    } catch {
+      return null;
+    }
   }
 
   private async reconcile() {
@@ -87,6 +190,6 @@ export class SuperwallBilling {
   }
 }
 
-export function createSuperwallBilling(enabled: boolean) {
+export function createSuperwallBilling(enabled: boolean): StoreBilling | null {
   return enabled ? new SuperwallBilling() : null;
 }

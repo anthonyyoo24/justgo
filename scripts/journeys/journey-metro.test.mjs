@@ -88,11 +88,14 @@ for (const ports of [
  console.log(config.resolver.resolveRequest(authContext,'./managed-auth','ios').filePath.endsWith('test-support/journey-native-managed-auth.ts'));
  console.log(config.resolver.resolveRequest(authContext,'./managed-auth','android').filePath);
  console.log(config.resolver.resolveRequest(context,'./managed-auth','web').filePath);
+ console.log(config.resolver.resolveRequest(context,'../billing/superwall','web').filePath.endsWith('test-support/journey-billing.ts'));
+ console.log(config.resolver.resolveRequest(context,'../billing/superwall','ios').filePath);
+ console.log(config.resolver.resolveRequest({...context,originModulePath:'another'},'../billing/superwall','web').filePath);
  `,
     );
     assert.equal(
       output.trim(),
-      'true\nnormal\nnormal\ntrue\ntrue\nnormal\ntrue\nnormal\nnormal\ntrue\ntrue\nnormal\nnormal',
+      'true\nnormal\nnormal\ntrue\ntrue\nnormal\ntrue\nnormal\nnormal\ntrue\ntrue\nnormal\nnormal\ntrue\nnormal\nnormal',
     );
   });
 }

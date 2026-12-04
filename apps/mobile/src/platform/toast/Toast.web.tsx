@@ -48,6 +48,10 @@ export function showRecoveryToast(channel: string, id: string) {
 export function dismissActivityToasts() {
   toast.dismiss();
 }
-export function showMessageToast(channel: string, message: string) {
-  toast.custom(notice('alert', message), { toasterId: channel });
+export function showMessageToast(
+  channel: string,
+  message: string,
+  icon: NoticeIcon = 'alert',
+) {
+  toast.custom(notice(icon, message), { toasterId: channel });
 }

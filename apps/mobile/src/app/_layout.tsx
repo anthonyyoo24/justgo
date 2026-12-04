@@ -145,6 +145,7 @@ function Navigation() {
         <Stack.Screen name="settings" options={page} />
         <Stack.Screen name="data" options={page} />
         <Stack.Screen name="reminders" options={page} />
+        <Stack.Screen name="subscription" options={page} />
         <Stack.Screen name="delete-account" />
         <Stack.Screen name="recovery" options={page} />
         <Stack.Screen name="account/recover" />

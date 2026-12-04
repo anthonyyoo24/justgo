@@ -74,6 +74,7 @@ test('the installed Router resolves each application URL to exactly one file', (
       '/reflection',
       '/settings',
       '/streak',
+      '/subscription',
       '/success',
       '/welcome',
     ].sort(),

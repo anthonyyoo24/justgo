@@ -15,6 +15,9 @@ jest.mock('../../features/settings/export/SettingsExportRow', () => ({
 jest.mock('../../features/reminders/SettingsRemindersRow', () => ({
   SettingsRemindersRow: () => null,
 }));
+jest.mock('../../app-support/providers/AppProvider', () => ({
+  useRuntime: () => ({ access: null }),
+}));
 jest.mock('../../platform/toast/Toast', () => ({
   showMessageToast: jest.fn(),
 }));
