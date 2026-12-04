@@ -120,7 +120,7 @@ export function ReminderAskScreen({
           />
         </Pressable>
       ) : null}
-      <View style={styles.center}>
+      <View style={styles.content}>
         <Text accessibilityRole="header" style={styles.title}>
           {'We’ll send you\na reminder before your\nfree trial ends'}
         </Text>
@@ -140,13 +140,13 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   pressed: { opacity: 0.65 },
-  center: {
-    flexGrow: 1,
-    justifyContent: 'center',
+  content: {
+    // The board pins the title 167pt below the status bar, as PW 1 and PW 7
+    // place their content from the top safe area, rather than centering it.
     // The board insets the title 30pt. 24pt keeps its three lines on web, where
     // Libre Baskerville is wider than the iOS Baskerville the board draws.
     paddingHorizontal: 24,
-    paddingTop: 68,
+    paddingTop: 167,
   },
   title: {
     textAlign: 'center',
