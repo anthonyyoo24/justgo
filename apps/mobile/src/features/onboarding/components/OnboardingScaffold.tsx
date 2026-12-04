@@ -1,5 +1,14 @@
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Ground } from '../../../components/Ground';
 import { ScaledText } from '../../../components/typography/ScaledText';
@@ -21,6 +30,8 @@ const footerReserve = 52 + 4 + 24;
  *
  * - `wide` uses the 18pt margins of the fact and chart boards instead of 36.
  * - `contentTop` moves the body's top from the boards' usual 140.
+ * - `titleStyle` adjusts the title, such as n39's and n40's 21pt.
+ * - `footerAboveKeyboard` lifts the footer 16pt above an open keyboard (02).
  */
 export function OnboardingScaffold({
   title,
@@ -29,6 +40,8 @@ export function OnboardingScaffold({
   footer,
   wide = false,
   contentTop = 140,
+  titleStyle,
+  footerAboveKeyboard = false,
 }: {
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -36,9 +49,12 @@ export function OnboardingScaffold({
   footer?: ReactNode;
   wide?: boolean;
   contentTop?: number;
+  titleStyle?: StyleProp<TextStyle>;
+  footerAboveKeyboard?: boolean;
 }) {
   const { progress, canGoBack, back } = useOnboarding();
   const board = useBoardInsets();
+  const keyboard = useKeyboardHeight(footerAboveKeyboard);
   const margin = wide ? 18 : 36;
   return (
     <View style={styles.screen}>
@@ -54,7 +70,10 @@ export function OnboardingScaffold({
         }}
       >
         {title !== undefined && (
-          <ScaledText accessibilityRole="header" style={styles.title}>
+          <ScaledText
+            accessibilityRole="header"
+            style={[styles.title, titleStyle]}
+          >
             {title}
           </ScaledText>
         )}
@@ -109,12 +128,38 @@ export function OnboardingScaffold({
         </View>
       )}
       {footer !== undefined && (
-        <View style={[styles.footer, { bottom: board.bottom(48) }]}>
+        <View
+          style={[
+            styles.footer,
+            { bottom: keyboard > 0 ? keyboard + 16 : board.bottom(48) },
+          ]}
+        >
           {footer}
         </View>
       )}
     </View>
   );
+}
+
+/**
+ * The open iOS keyboard's height, or 0 while it is closed or not tracked.
+ * Android resizes the window for the keyboard itself, and the web has none.
+ */
+function useKeyboardHeight(track: boolean) {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!track || Platform.OS !== 'ios') return;
+    const shown = Keyboard.addListener('keyboardWillShow', (event) =>
+      setHeight(event.endCoordinates.height),
+    );
+    const hidden = Keyboard.addListener('keyboardWillHide', () => setHeight(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+      setHeight(0);
+    };
+  }, [track]);
+  return height;
 }
 
 const styles = StyleSheet.create({

@@ -24,6 +24,10 @@ export const onboardingColors = {
   pickedFill: 'rgba(252, 225, 203, 0.13)',
   emptyCheck: 'rgba(249, 239, 232, 0.30)',
   field: 'rgba(11, 33, 51, 0.45)',
+  fieldPlaceholder: 'rgba(249, 239, 232, 0.50)',
+  namePlaceholder: 'rgba(249, 239, 232, 0.44)',
+  disabledFill: 'rgba(249, 239, 232, 0.09)',
+  disabledText: 'rgba(249, 239, 232, 0.42)',
   bubble: '#1B3A57',
 } as const;
 
