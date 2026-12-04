@@ -133,11 +133,7 @@ it.each(['light', 'dark'] as const)(
     expect(StyleSheet.flatten(input.props.style).boxShadow).toBe(
       theme.colors.fieldShadow ?? undefined,
     );
-    for (const supporting of [
-      'Compared to before the opener.',
-      'Choose one.',
-      'What went well? What was hard? What would you try next time?',
-    ])
+    for (const supporting of ['Compared to before the opener.', 'Choose one.'])
       expect(screen.getByText(supporting)).toHaveStyle({
         color: theme.colors.supportingText,
       });
@@ -369,24 +365,28 @@ it('spaces the screen as boards R1NT and R3NT do at 390pt', async () => {
 });
 
 it.each([
-  ['light', '#FCE1CB', '#102C49', '0px 2px 6px rgba(110, 70, 40, 0.1)'],
-  ['dark', 'rgba(252, 225, 203, 0.14)', '#FCE1CB', undefined],
+  ['light', '0px 2px 6px rgba(110, 70, 40, 0.1)'],
+  ['dark', undefined],
 ] as const)(
-  'draws the %s Optional tag and face lift the way boards R3 and R1 do',
-  async (appearance, chip, chipText, lift) => {
+  'draws the %s reflection heading and face lift the way boards R3 and R1 do',
+  async (appearance, lift) => {
     const screen = await render(
       inTheme(
         appearance,
         <ReflectionView {...props()} feeling="a_little_better" />,
       ),
     );
-    // A 10pt line with 5pt padding makes the boards' 20pt tag.
-    expect(screen.getByText('Optional')).toHaveStyle({
-      backgroundColor: chip,
-      color: chipText,
-      lineHeight: 10,
-      paddingVertical: 5,
-    });
+    // The Skip button already makes the feeling and the text optional, so
+    // the boards draw no Optional tag and no hint line: the placeholder
+    // alone asks the questions.
+    expect(screen.getByRole('header', { name: 'Your reflection' })).toHaveStyle(
+      { fontSize: 23, lineHeight: 28 },
+    );
+    expect(screen.queryByText(/optional/i)).toBeNull();
+    expect(screen.queryByText(/What went well/)).toBeNull();
+    expect(screen.getByLabelText('Your reflection').props.placeholder).toBe(
+      'What happened? What did you do well, and what would you do differently next time?',
+    );
     for (const radio of screen.getAllByRole('radio')) {
       const chosen = radio.props.accessibilityState?.checked === true;
       expect(

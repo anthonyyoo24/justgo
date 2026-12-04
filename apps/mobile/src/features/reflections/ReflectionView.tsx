@@ -167,24 +167,11 @@ export function ReflectionView({
             onLayout={onSectionLayout}
             style={[styles.reflectionSection, { marginTop: 48 * scale }]}
           >
-            <View style={styles.reflectionHeadingRow}>
-              <Text
-                accessibilityRole="header"
-                style={[styles.reflectionHeading, { color: colors.text }]}
-              >
-                Your reflection
-              </Text>
-              <Text
-                style={[
-                  styles.optional,
-                  { backgroundColor: colors.chip, color: colors.chipText },
-                ]}
-              >
-                Optional
-              </Text>
-            </View>
-            <Text style={[styles.prompt, { color: colors.supportingText }]}>
-              What went well? What was hard? What would you try next time?
+            <Text
+              accessibilityRole="header"
+              style={[styles.reflectionHeading, { color: colors.text }]}
+            >
+              Your reflection
             </Text>
             <TextInput
               accessibilityLabel="Your reflection"
@@ -192,7 +179,7 @@ export function ReflectionView({
               multiline
               scrollEnabled
               textAlignVertical="top"
-              placeholder="How did it go, and why do you feel this way?"
+              placeholder="What happened? What did you do well, and what would you do differently next time?"
               placeholderTextColor={colors.fieldPlaceholder}
               selectionColor={colors.sectionLabel}
               keyboardAppearance={keyboard}
@@ -325,32 +312,11 @@ const styles = StyleSheet.create({
   },
   selectedLabel: { fontFamily: fontFamilies.bold },
   reflectionSection: { gap: 8 },
-  reflectionHeadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
   reflectionHeading: {
     fontFamily: fontFamilies.display,
     fontWeight: '700',
-    fontSize: 19,
-    lineHeight: 23,
-  },
-  optional: {
-    overflow: 'hidden',
-    borderRadius: 999,
-    paddingVertical: 5,
-    paddingHorizontal: 9,
-    fontFamily: fontFamilies.bold,
-    fontSize: 10,
-    lineHeight: 10,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  prompt: {
-    fontFamily: fontFamilies.medium,
-    fontSize: 13.5,
-    lineHeight: 19.5,
+    fontSize: 23,
+    lineHeight: 28,
   },
   input: {
     marginTop: 6,
