@@ -109,6 +109,9 @@ it('shows Other’s hint until it is picked, then opens its write-in', async () 
     }),
   );
   expect(screen.queryByText('Tap to write your own')).toBeNull();
+  // The hint is hidden, so the row's name drops it too.
+  const other = screen.getByRole('checkbox', { name: 'Other' });
+  expect(other).toBeChecked();
   await fireEvent.changeText(screen.getByLabelText('Your own'), 'Eye contact');
   expect(saved().answers).toEqual({
     improve: { picks: ['other'], writeIns: { other: 'Eye contact' } },

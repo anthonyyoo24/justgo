@@ -114,9 +114,14 @@ it('keeps the score hidden and Continue shut until the foil is scratched off', a
 it('reveals the card at once for a screen reader', async () => {
   await render(<OnboardingFlow storage={storageAt('scratch', overthinker)} />);
   const foil = await screen.findByRole('button', { name: 'Scratch to reveal' });
+  // aria-hidden hides the card on web too, where the native-only props do not.
+  const cover = () =>
+    screen.getByTestId('score-card-cover', { includeHiddenElements: true });
+  expect(cover().props['aria-hidden']).toBe(true);
   await fireEvent(foil, 'accessibilityAction', {
     nativeEvent: { actionName: 'activate' },
   });
+  expect(cover().props['aria-hidden']).toBe(false);
   expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
   expect(screen.getByLabelText('Approach score 38 out of 100')).toBeTruthy();
 });
