@@ -15,6 +15,7 @@ import {
   nativeCalls,
   superwallNative,
 } from '../../../test-support/superwall-native';
+import { deferred } from '../../../test-support/journal';
 import type {
   ManagedIdentityState,
   ManagedIdentityStorage,
@@ -98,6 +99,8 @@ let offline: boolean;
 // Each bearer's next /v1/access answer, or a status the server fails with.
 let answers: Record<string, () => unknown>;
 let guestAnswer: () => unknown;
+// The next /v1/billing/verifications answer, or a status with its error code.
+let verification: () => unknown;
 
 function Probe() {
   const current = useRuntime();
@@ -224,6 +227,7 @@ beforeEach(async () => {
     [otherToken]: unpaid,
   };
   guestAnswer = unpaid;
+  verification = unpaid;
   fetcher = jest
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
@@ -239,6 +243,15 @@ beforeEach(async () => {
           : response(answer);
       }
       if (path === '/v1/guest/access') return response(guestAnswer());
+      if (path === '/v1/billing/verifications') {
+        const answer = await verification();
+        return Array.isArray(answer)
+          ? response(
+              { code: answer[1], requestId: 'req-1' },
+              answer[0] as number,
+            )
+          : response(answer);
+      }
       if (path.endsWith('/auth/session'))
         return response({
           ...session,
@@ -643,4 +656,64 @@ it('tells subscribers when the saved answer changes and rechecks a fresh snapsho
   await act(async () => runtime.access!.recheck());
   expect(listener).toHaveBeenCalledTimes(1);
   expect(runtime.access!.answer()?.status).toBe('verified');
+});
+
+it('sends a purchase to the API and unlocks only on a verified answer for the same owner', async () => {
+  answers[firstToken] = unpaid;
+  await mount();
+  await waitFor(() => expect(runtime.access!.answer()?.status).toBe('unpaid'));
+  const verifications = () =>
+    fetcher.mock.calls
+      .filter(
+        ([url]) =>
+          new URL(String(url)).pathname === '/v1/billing/verifications',
+      )
+      .map(([, init]) => [
+        new Headers(init?.headers).get('authorization'),
+        JSON.parse(String(init?.body)),
+      ]);
+  const checks = accessRequests().length;
+
+  // Apple does not know it, another account holds it, or the API is down.
+  expect(await runtime.access!.verifyPurchase('2000000000000001')).toBe(
+    'unpaid',
+  );
+  verification = () => [409, 'CONFLICT'];
+  expect(await runtime.access!.verifyPurchase('2000000000000001')).toBe(
+    'conflict',
+  );
+  verification = () => [503, 'UNAVAILABLE'];
+  expect(await runtime.access!.verifyPurchase('2000000000000001')).toBe(
+    'failed',
+  );
+  expect(accessRequests()).toHaveLength(checks);
+  expect(runtime.access!.hasAccess()).toBe(false);
+
+  // A verified answer unlocks only through the access check it triggers.
+  verification = () => verified(Date.now(), 365 * 24 * hour);
+  answers[firstToken] = () => verified(Date.now(), 365 * 24 * hour);
+  let result: string | undefined;
+  await act(async () => {
+    result = await runtime.access!.verifyPurchase('2000000000000002');
+  });
+  expect(result).toBe('verified');
+  expect(accessRequests()).toHaveLength(checks + 1);
+  expect(runtime.access!.hasAccess()).toBe(true);
+  expect(verifications()).toEqual(
+    ['1', '1', '1', '2'].map((last) => [
+      `Bearer ${firstToken}`,
+      { transactionId: `200000000000000${last}` },
+    ]),
+  );
+
+  // An answer for an owner who left the phone changes nothing.
+  const later = deferred<unknown>();
+  verification = () => later.promise;
+  const pending = runtime.access!.verifyPurchase('2000000000000003');
+  await waitFor(() => expect(verifications()).toHaveLength(5));
+  await act(async () =>
+    runtime.access!.changeOwner({ kind: 'account', id: otherUserId }),
+  );
+  later.resolve(verified(Date.now(), hour));
+  expect(await pending).toBe('failed');
 });

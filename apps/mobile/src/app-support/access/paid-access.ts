@@ -5,8 +5,16 @@ import type {
   AccountClient,
   GuestAccountClient,
 } from '../../lib/network/account-client';
+import { ApiError } from '../../lib/network/http';
 
 export type AccessOwner = { id: string; kind: 'account' | 'guest' };
+/**
+ * The API's answer to an App Store transaction: `conflict` when another
+ * signed-in account holds it, `failed` when the API could not be asked or the
+ * owner changed while it answered.
+ */
+export type PurchaseVerification =
+  'verified' | 'unpaid' | 'conflict' | 'failed';
 
 const refreshAfterMs = 5 * 60_000;
 const savedAccessSchema = z
@@ -181,6 +189,43 @@ export class PaidAccess {
     } finally {
       // Cleared before the promise settles, so a trigger that arrives later starts a new check.
       if (generation === this.generation) this.check = null;
+    }
+  }
+  /**
+   * Asks the API to verify an App Store transaction for the current owner.
+   * Only a verified answer refreshes the saved access, and through
+   * `/v1/access`, so nothing on the phone grants it.
+   */
+  async verifyPurchase(transactionId: string): Promise<PurchaseVerification> {
+    const owner = this.owner;
+    const generation = this.generation;
+    // A guest without a server account has no owner to verify for.
+    const client =
+      owner?.kind === 'account'
+        ? this.options.client
+        : this.options.guestClient;
+    if (!owner || !client) return 'failed';
+    let answer;
+    try {
+      answer = await client.request(
+        '/v1/billing/verifications',
+        accessResponseSchema,
+        { method: 'POST', body: { transactionId } },
+      );
+    } catch (error) {
+      return error instanceof ApiError && error.code === 'CONFLICT'
+        ? 'conflict'
+        : 'failed';
+    }
+    if (generation !== this.generation) return 'failed';
+    switch (answer.status) {
+      case 'verified':
+        await this.recheck();
+        return 'verified';
+      case 'unpaid':
+        return 'unpaid';
+      case 'unavailable':
+        return 'failed';
     }
   }
   /** Whether the saved verification still grants access. A refusal starts an online check. */

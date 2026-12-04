@@ -2,6 +2,7 @@ import { useSuperwallStore } from 'expo-superwall';
 import { Linking } from 'react-native';
 import {
   nativeCalls,
+  storeSubscription,
   superwallNative,
 } from '../../../test-support/superwall-native';
 import {
@@ -24,6 +25,7 @@ const allowedNative = new Set([
   'getUserAttributes',
   'identify',
   'products',
+  'purchase',
   'reset',
   'restorePurchases',
 ]);
@@ -222,31 +224,114 @@ it('stays off unless billing is on, and always off on web', () => {
   expect(createWebSuperwallBilling()).toBeNull();
 });
 
-it('reads a localized store price and restores only once Superwall is configured', async () => {
+const annual = 'com.anthonyyoo.justgo.pro.annual';
+const monthly = 'com.anthonyyoo.justgo.pro.monthly';
+
+it('reads localized store products only once Superwall is configured', async () => {
   superwallNative.sells([
     {
-      productIdentifier: 'com.anthonyyoo.justgo.pro.annual',
-      localizedPrice: '$59.99',
+      productIdentifier: annual,
+      localizedPrice: '59,99 €',
+      price: 59.99,
+      currencyCode: 'EUR',
+      locale: 'de_DE@currency=EUR',
     },
   ]);
   const billing = new SuperwallBilling();
-  expect(await billing.price('com.anthonyyoo.justgo.pro.annual')).toBeNull();
-  expect(await billing.restore()).toBe(false);
+  expect(await billing.products([annual])).toEqual([]);
   expect(callsTo('products')).toEqual([]);
+
+  start(billing);
+  await settle();
+  expect(await billing.products([annual, monthly])).toEqual([
+    {
+      productId: annual,
+      price: '59,99 €',
+      amount: 59.99,
+      currency: 'EUR',
+      locale: 'de_DE@currency=EUR',
+    },
+  ]);
+  superwallNative.failNext('products');
+  expect(await billing.products([annual])).toEqual([]);
+});
+
+it('buys a product and names the transaction the App Store recorded for it', async () => {
+  const billing = new SuperwallBilling();
+  expect(await billing.purchase(annual)).toEqual({ kind: 'failed' });
+  expect(callsTo('purchase')).toEqual([]);
+
+  start(billing);
+  await settle();
+  superwallNative.holds([
+    storeSubscription(monthly, { purchaseDate: '2026-11-01T00:00:00Z' }),
+  ]);
+  const bought = await billing.purchase(annual);
+  const recorded = superwallNative
+    .subscriptions()
+    .find((transaction) => transaction.productId === annual)!;
+  expect(bought).toEqual({
+    kind: 'purchased',
+    transactionId: recorded.transactionId,
+  });
+  expect(callsTo('purchase').map((call) => call.args)).toEqual([[annual]]);
+
+  for (const type of ['cancelled', 'pending', 'failed'] as const) {
+    superwallNative.purchaseAnswers({ type });
+    expect(await billing.purchase(annual)).toEqual({ kind: type });
+  }
+  superwallNative.failNext('purchase');
+  expect(await billing.purchase(annual)).toEqual({ kind: 'failed' });
+});
+
+it('names no transaction when the history holds none it can send', async () => {
+  const billing = new SuperwallBilling();
+  start(billing);
+  await settle();
+  // A revoked, an expired and a malformed transaction are never sent.
+  superwallNative.holds([
+    storeSubscription(annual, { isRevoked: true }),
+    storeSubscription(annual, { isActive: false }),
+    storeSubscription(annual, { transactionId: 'not-a-number' }),
+  ]);
+  superwallNative.purchaseAnswers({ type: 'purchased' });
+  superwallNative.failNext('getCustomerInfo');
+  expect(await billing.purchase(annual)).toEqual({
+    kind: 'purchased',
+    transactionId: null,
+  });
+  expect(await billing.restore()).toEqual({
+    kind: 'restored',
+    transactionId: superwallNative.subscriptions().at(-1)!.transactionId,
+  });
+  superwallNative.holds(superwallNative.subscriptions().slice(0, 3));
+  expect(await billing.restore()).toEqual({
+    kind: 'restored',
+    transactionId: null,
+  });
+});
+
+it('restores only once Superwall is configured, naming the newest active subscription', async () => {
+  const billing = new SuperwallBilling();
+  expect(await billing.restore()).toEqual({ kind: 'failed' });
   expect(callsTo('restorePurchases')).toEqual([]);
 
   start(billing);
   await settle();
-  expect(await billing.price('com.anthonyyoo.justgo.pro.annual')).toBe(
-    '$59.99',
-  );
-  expect(await billing.price('com.anthonyyoo.justgo.pro.monthly')).toBeNull();
-  superwallNative.failNext('products');
-  expect(await billing.price('com.anthonyyoo.justgo.pro.annual')).toBeNull();
-
-  expect(await billing.restore()).toBe(true);
+  const newest = storeSubscription(annual, {
+    purchaseDate: '2026-11-20T00:00:00Z',
+  });
+  superwallNative.holds([
+    storeSubscription(monthly, { purchaseDate: '2026-10-01T00:00:00Z' }),
+    newest,
+    storeSubscription(monthly, { purchaseDate: '2026-11-01T00:00:00Z' }),
+  ]);
+  expect(await billing.restore()).toEqual({
+    kind: 'restored',
+    transactionId: newest.transactionId,
+  });
   superwallNative.restoreFails();
-  expect(await billing.restore()).toBe(false);
+  expect(await billing.restore()).toEqual({ kind: 'failed' });
   superwallNative.failNext('restorePurchases');
-  expect(await billing.restore()).toBe(false);
+  expect(await billing.restore()).toEqual({ kind: 'failed' });
 });

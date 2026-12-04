@@ -36,6 +36,7 @@ it('names the plan, its store period and the date Apple verified', () => {
     date: `Renews ${long(renews)}`,
     trialDaysLeft: null,
     renews: true,
+    active: true,
   });
   expect(
     summarizeSubscription(
@@ -88,6 +89,7 @@ it('shows a plan without access as ended, with no trial and nothing to cancel', 
     date: `Ended ${long(ended)}`,
     trialDaysLeft: null,
     renews: false,
+    active: false,
   });
 });
 

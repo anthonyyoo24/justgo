@@ -1,8 +1,10 @@
 import type { AccessResponse } from '@justgo/contracts';
 
+export const annualProductId = 'com.anthonyyoo.justgo.pro.annual';
+export const monthlyProductId = 'com.anthonyyoo.justgo.pro.monthly';
 const plans: Record<string, { name: string; period: 'month' | 'year' }> = {
-  'com.anthonyyoo.justgo.pro.annual': { name: 'Annual', period: 'year' },
-  'com.anthonyyoo.justgo.pro.monthly': { name: 'Monthly', period: 'month' },
+  [annualProductId]: { name: 'Annual', period: 'year' },
+  [monthlyProductId]: { name: 'Monthly', period: 'month' },
 };
 const day = 24 * 60 * 60_000;
 
@@ -21,6 +23,8 @@ export type SubscriptionSummary =
       trialDaysLeft: number | null;
       /** Whether the plan still renews, so cancelling means something. */
       renews: boolean;
+      /** Whether the plan still grants access, so it can still change. */
+      active: boolean;
     };
 
 const longDate = (iso: string) =>
@@ -66,6 +70,7 @@ export function summarizeSubscription(
         ? Math.max(1, Math.ceil((Date.parse(answer.expiresAt) - now) / day))
         : null,
     renews,
+    active: hasAccess,
   };
 }
 

@@ -57,8 +57,13 @@ export function showRecoveryToast(channel: string, id: string) {
 export function dismissActivityToasts() {
   toast.dismiss();
 }
-export function showMessageToast(channel: string, message: string) {
-  toast.custom(<NoticeToast icon="alert" message={message} />, {
+/** A short message, marked as a problem unless `icon` says otherwise. */
+export function showMessageToast(
+  channel: string,
+  message: string,
+  icon: NoticeIcon = 'alert',
+) {
+  toast.custom(<NoticeToast icon={icon} message={message} />, {
     toasterId: channel,
   });
   AccessibilityInfo.announceForAccessibility(message);
