@@ -150,10 +150,7 @@ export function ScratchScreen() {
       footer={<ContinueButton disabled={!revealed} onPress={next} />}
     >
       <View style={styles.frame}>
-        <View
-          accessibilityElementsHidden={!revealed}
-          importantForAccessibility={revealed ? 'auto' : 'no-hide-descendants'}
-        >
+        <View testID="score-card-cover" aria-hidden={!revealed}>
           <ScoreCard result={result} />
         </View>
         {!gone && (

@@ -110,7 +110,11 @@ export function ChoiceList({
               accessibilityRole={kind === 'single' ? 'radio' : 'checkbox'}
               accessibilityState={{ checked: isPicked }}
               aria-checked={isPicked}
-              accessibilityLabel={[option.label, option.detail, option.badge]
+              accessibilityLabel={[
+                option.label,
+                writeIn ? undefined : option.detail,
+                option.badge,
+              ]
                 .filter(Boolean)
                 .join(', ')}
               onPress={() => onPick(option.value)}
