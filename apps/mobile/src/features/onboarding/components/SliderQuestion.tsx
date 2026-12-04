@@ -12,11 +12,13 @@ import { useOnboarding } from '../OnboardingProvider';
 import { onboardingColors } from './onboarding-style';
 
 const thumbWidth = 38;
+/** Wide enough for 10 inside the board's 16pt padding. */
+const bubbleWidth = 52;
 
 /**
- * The boards' 0–10 slider (s13): a value bubble over a 38×24 peach thumb on
- * an 8pt track, ticks with the chosen value in bold peach, and a caption at
- * each end. The drawn starting value is saved when the screen opens, so
+ * The boards' 0–10 slider (s13): an outlined value bubble with a pointer over
+ * a 38×24 peach thumb on an 8pt track, a tick line and number under each step
+ * with the chosen one in peach, and a caption at each end. The drawn starting value is saved when the screen opens, so
  * Continue never waits on a drag. Screen readers adjust it by one step.
  */
 export function SliderQuestion({
@@ -85,7 +87,6 @@ export function SliderQuestion({
       accessibilityValue={{ min, max, now: value }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={onAction}
-      style={styles.slider}
     >
       <View
         {...dragHandlers}
@@ -93,17 +94,32 @@ export function SliderQuestion({
         onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
         style={styles.dragArea}
       >
-        <View style={[styles.bubble, { left: offset + thumbWidth / 2 - 22 }]}>
-          <ScaledText maxFontSizeMultiplier={1.4} style={styles.bubbleText}>
-            {value}
-          </ScaledText>
-        </View>
         <View style={styles.track}>
           <View style={[styles.fill, { width: offset + thumbWidth / 2 }]} />
         </View>
         <View style={[styles.thumb, { left: offset }]} />
+        <View
+          style={[
+            styles.bubble,
+            { left: offset + thumbWidth / 2 - bubbleWidth / 2 },
+          ]}
+        >
+          <View style={styles.pointer} />
+          <View style={styles.bubbleFace}>
+            <ScaledText maxFontSizeMultiplier={1.4} style={styles.bubbleText}>
+              {value}
+            </ScaledText>
+          </View>
+        </View>
       </View>
       <View style={styles.ticks}>
+        {ticks.map((tick) => (
+          <View key={tick} style={styles.tickColumn}>
+            <View style={[styles.tickLine, tick === value && styles.chosen]} />
+          </View>
+        ))}
+      </View>
+      <View style={[styles.ticks, styles.numbers]}>
         {ticks.map((tick) => (
           <ScaledText
             key={tick}
@@ -124,25 +140,44 @@ export function SliderQuestion({
   );
 }
 
+// s13's slider box: bubble at 0, thumb at 54, track at 62, tick lines at 94,
+// numbers at 114 and captions at 160.
 const styles = StyleSheet.create({
-  slider: { gap: 12 },
-  dragArea: { height: 88, justifyContent: 'flex-end', paddingBottom: 8 },
-  bubble: {
-    position: 'absolute',
-    top: 0,
-    width: 44,
-    height: 40,
+  dragArea: { height: 78 },
+  bubble: { position: 'absolute', top: 0, width: bubbleWidth, height: 36 },
+  bubbleFace: {
+    flex: 1,
     borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: onboardingColors.backBorder,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: onboardingColors.bubble,
   },
+  // The pointer sits under the face, so only its lower half shows.
+  pointer: {
+    position: 'absolute',
+    left: bubbleWidth / 2 - 5,
+    bottom: -5.5,
+    width: 10,
+    height: 10,
+    transform: [{ rotate: '45deg' }],
+    backgroundColor: onboardingColors.bubble,
+    borderRightWidth: 1.5,
+    borderBottomWidth: 1.5,
+    borderColor: onboardingColors.backBorder,
+  },
   bubbleText: {
-    fontFamily: fontFamilies.bold,
-    fontSize: 20,
-    color: onboardingColors.text,
+    fontFamily: fontFamilies.semibold,
+    fontSize: 15,
+    color: onboardingColors.peach,
+    fontVariant: ['tabular-nums'],
   },
   track: {
+    position: 'absolute',
+    top: 62,
+    left: 0,
+    right: 0,
     height: 8,
     borderRadius: 4,
     backgroundColor: onboardingColors.track,
@@ -151,26 +186,50 @@ const styles = StyleSheet.create({
   fill: { height: 8, backgroundColor: onboardingColors.peach },
   thumb: {
     position: 'absolute',
-    bottom: 0,
+    top: 54,
     width: thumbWidth,
     height: 24,
     borderRadius: 12,
     backgroundColor: onboardingColors.peach,
     boxShadow: `0 3px 0 ${onboardingColors.peachLip}`,
   },
-  ticks: { flexDirection: 'row', justifyContent: 'space-between' },
-  tick: {
-    fontFamily: fontFamilies.medium,
-    fontSize: 13,
-    color: onboardingColors.muted,
+  ticks: {
+    marginTop: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
   },
-  chosenTick: { fontFamily: fontFamilies.bold, color: onboardingColors.peach },
-  captions: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
-  caption: {
-    flex: 1,
+  numbers: { marginTop: 9 },
+  tickColumn: { width: 20, alignItems: 'center' },
+  tickLine: {
+    width: 2,
+    height: 11,
+    borderRadius: 1,
+    backgroundColor: onboardingColors.emptyCheck,
+  },
+  chosen: { backgroundColor: onboardingColors.peach },
+  tick: {
+    width: 20,
+    textAlign: 'center',
     fontFamily: fontFamilies.medium,
     fontSize: 14,
-    lineHeight: 19,
+    lineHeight: 17,
+    color: onboardingColors.muted,
+    fontVariant: ['tabular-nums'],
+  },
+  chosenTick: { fontFamily: fontFamilies.bold, color: onboardingColors.peach },
+  captions: {
+    marginTop: 29,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 24,
+  },
+  caption: {
+    maxWidth: 140,
+    fontFamily: fontFamilies.medium,
+    fontSize: 15.5,
+    lineHeight: 21,
     color: onboardingColors.muted,
   },
   captionEnd: { textAlign: 'right' },

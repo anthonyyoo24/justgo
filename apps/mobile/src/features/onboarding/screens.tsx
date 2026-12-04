@@ -11,6 +11,20 @@ import { LearnedScreen } from './screens/LearnedScreen';
 import { MotivationScreen } from './screens/MotivationScreen';
 import { NameScreen } from './screens/NameScreen';
 import { TriedScreen } from './screens/TriedScreen';
+import {
+  AfterNumberScreen,
+  AnxietyScreen,
+  ApproachCountScreen,
+  ApproachOutcomeScreen,
+  AskOftenScreen,
+  AskWhenScreen,
+  AttractionScreen,
+  ContactScreen,
+  ConversationLengthScreen,
+  GroupScreen,
+  RechargeScreen,
+  SkillsScreen,
+} from './screens/QuizScreens';
 
 /**
  * Stands in for a step whose screen is not built yet, so the whole flow can be
@@ -43,19 +57,19 @@ export const onboardingScreens: Record<StepId, ComponentType> = {
   'fact-in-person': PlaceholderScreen,
   personalize: PlaceholderScreen,
   quick: PlaceholderScreen,
-  recharge: PlaceholderScreen,
-  anxiety: PlaceholderScreen,
+  recharge: RechargeScreen,
+  anxiety: AnxietyScreen,
   'fact-nervous': PlaceholderScreen,
-  'approach-count': PlaceholderScreen,
-  'approach-outcome': PlaceholderScreen,
-  'conversation-length': PlaceholderScreen,
-  'ask-often': PlaceholderScreen,
-  contact: PlaceholderScreen,
-  'ask-when': PlaceholderScreen,
-  'after-number': PlaceholderScreen,
-  attraction: PlaceholderScreen,
-  group: PlaceholderScreen,
-  skills: PlaceholderScreen,
+  'approach-count': ApproachCountScreen,
+  'approach-outcome': ApproachOutcomeScreen,
+  'conversation-length': ConversationLengthScreen,
+  'ask-often': AskOftenScreen,
+  contact: ContactScreen,
+  'ask-when': AskWhenScreen,
+  'after-number': AfterNumberScreen,
+  attraction: AttractionScreen,
+  group: GroupScreen,
+  skills: SkillsScreen,
   analyzing: PlaceholderScreen,
   generated: PlaceholderScreen,
   scratch: PlaceholderScreen,
