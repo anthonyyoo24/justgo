@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { OnboardingFlow } from '../OnboardingFlow';
 import { onboardingStorageKey } from '../OnboardingProvider';
@@ -6,8 +12,9 @@ import { onboardingStorageKey } from '../OnboardingProvider';
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }),
 }));
+let mockReduceMotion = true;
 jest.mock('../../../platform/motion/motion', () => ({
-  useReduceMotion: () => true,
+  useReduceMotion: () => mockReduceMotion,
 }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('expo-router', () => ({
@@ -66,6 +73,38 @@ it('shows the 60-day chart and moves on to the venues', async () => {
     }),
   ).toBeTruthy();
 });
+
+// The board's `up` keyframe: each tag starts 12pt low and clear, and rises
+// as it fades in. Reduce Motion shows it in place at once.
+it.each([
+  [false, { opacity: 0, translateY: 12 }],
+  [true, { opacity: 1, translateY: 0 }],
+])(
+  'starts each chart tag lifted with Reduce Motion %s',
+  async (reduceMotion, first) => {
+    mockReduceMotion = reduceMotion;
+    try {
+      await render(
+        <OnboardingFlow
+          storage={storageWith({ step: 'chart', answers: {} })}
+        />,
+      );
+      for (const label of ['Using JustGO', 'By yourself']) {
+        const tag = await screen.findByTestId(`chart-tag-${label}`, {
+          includeHiddenElements: true,
+        });
+        const style = StyleSheet.flatten(tag.props.style);
+        expect({
+          opacity: style.opacity,
+          translateY: (style.transform as { translateY: number }[])[0]!
+            .translateY,
+        }).toEqual(first);
+      }
+    } finally {
+      mockReduceMotion = true;
+    }
+  },
+);
 
 it('lists the eight venues and saves the picks on the phone', async () => {
   const storage = storageWith({ step: 'venues', answers: {} });
@@ -188,6 +227,112 @@ describe('reminder times', () => {
     expect(
       screen.getByRole('button', { name: 'Evening time, 12:00 AM' }),
     ).toBeTruthy();
+  });
+
+  // Board JG-OB-navy-14t2b draws 57, 58 and 59 above 00: the hour and minute
+  // wheels go round, and VoiceOver still lists each value once.
+  it('wraps the hour and minute wheels past their ends', async () => {
+    await render(
+      <OnboardingFlow
+        storage={storageWith({ step: 'reminder-times', answers: {} })}
+      />,
+    );
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Morning time, 8:00 AM' }),
+    );
+    expect(screen.getAllByRole('radio', { name: /^Hour / })).toHaveLength(12);
+    expect(screen.getAllByRole('radio', { name: /^Minute / })).toHaveLength(60);
+    expect(screen.getAllByRole('radio', { name: /^(AM|PM)$/ })).toHaveLength(2);
+    // The keyboard reaches each value once too. On web, Pressable sets its own
+    // tabIndex and ignores `focusable`, so the copies need tabIndex -1.
+    const minuteRows = within(screen.getByLabelText('Minute')).getAllByRole(
+      'radio',
+      { includeHiddenElements: true },
+    );
+    expect(minuteRows).toHaveLength(180);
+    expect(minuteRows.filter((row) => row.props.tabIndex !== -1)).toHaveLength(
+      60,
+    );
+
+    // The rows a sighted user sees around the band, and a scroll one row up.
+    const around = (wheel: string, picked: string) => {
+      const rows = within(screen.getByLabelText(wheel)).getAllByRole('radio', {
+        includeHiddenElements: true,
+      });
+      const band = rows.indexOf(screen.getByRole('radio', { name: picked }));
+      return {
+        shown: rows
+          .slice(band - 3, band + 4)
+          .map(
+            (row) =>
+              within(row).getByText(/./, { includeHiddenElements: true }).props
+                .children as string,
+          ),
+        up: () =>
+          fireEvent.scroll(screen.getByLabelText(wheel), {
+            nativeEvent: { contentOffset: { y: (band - 1) * 26 } },
+          }),
+      };
+    };
+    const minutes = around('Minute', 'Minute 00');
+    expect(minutes.shown).toEqual(['57', '58', '59', '00', '01', '02', '03']);
+    await minutes.up();
+    expect(screen.getByRole('radio', { name: 'Minute 59' })).toBeChecked();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hour 1' }));
+    const hours = around('Hour', 'Hour 1');
+    expect(hours.shown).toEqual(['10', '11', '12', '1', '2', '3', '4']);
+    await hours.up();
+    expect(screen.getByRole('radio', { name: 'Hour 12' })).toBeChecked();
+    // The wheels settle back on their middle copy without changing the pick.
+    await act(() => new Promise((settled) => setTimeout(settled, 200)));
+    expect(screen.getByRole('radio', { name: 'Hour 12' })).toBeChecked();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(
+      screen.getByRole('button', { name: 'Morning time, 12:59 AM' }),
+    ).toBeTruthy();
+  });
+
+  // Board JG-OB-navy-14t2b's peach glow, `radial-gradient(70% 45% at 50% 0%)`
+  // over the fill, and its 14pt close X at stroke 2 in an 18pt box.
+  it('draws the board glow and close X on the time sheet', async () => {
+    await render(
+      <OnboardingFlow
+        storage={storageWith({ step: 'reminder-times', answers: {} })}
+      />,
+    );
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Morning time, 8:00 AM' }),
+    );
+    const glow = screen.getByTestId('time-sheet-glow', {
+      includeHiddenElements: true,
+    });
+    expect(StyleSheet.flatten(glow.props.style)).toEqual({
+      position: 'absolute',
+      left: '-20%',
+      width: '140%',
+      top: '-45%',
+      height: '90%',
+    });
+    // Peach at alpha 0x33 (0.2) in the middle, fading to clear at the edge.
+    expect(
+      glow.queryAll((node) => node.type === 'RNSVGRadialGradient')[0]!.props,
+    ).toMatchObject({
+      cx: '50%',
+      cy: '50%',
+      gradient: [0, 0x33fce1cb, 1, 0x00fce1cb],
+    });
+
+    const close = screen.getByRole('button', { name: 'Close' });
+    const x = close.queryAll((node) => node.type === 'RNSVGSvgView')[0]!;
+    expect(x.props).toMatchObject({ width: 18, height: 18 });
+    expect(
+      close.queryAll((node) => node.type === 'RNSVGGroup')[0]!.props,
+    ).toMatchObject({ strokeWidth: 2 });
+    expect(
+      close.queryAll((node) => node.type === 'RNSVGPath')[0]!.props,
+    ).toMatchObject({ d: 'M2 2l14 14M16 2 2 16' });
   });
 
   // The navy fill must cover the whole sheet. An Svg with no size draws

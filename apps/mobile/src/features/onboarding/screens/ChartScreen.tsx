@@ -4,6 +4,7 @@ import Animated, {
   cancelAnimation,
   Easing,
   useAnimatedProps,
+  useAnimatedStyle,
   useSharedValue,
   withDelay,
   withTiming,
@@ -35,7 +36,6 @@ import { useOnboarding } from '../OnboardingProvider';
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const AnimatedG = Animated.createAnimatedComponent(G);
 
 // The board's chart, on its 350×270 grid.
 const up =
@@ -137,37 +137,46 @@ function EndDot({
 }
 
 /**
- * The board's `up` keyframe for a tag inside the chart, as a fade. The board
- * also lifts the tag 12pt, but react-native-svg passes an animated
- * `translateY` straight to the DOM on web, and native has no proven way to
- * animate a group's transform, so the tag only fades in.
+ * The board's `up` keyframe for a tag: it fades in and rises 12pt. The tag
+ * draws in its own Svg over the chart, on the same 350×270 grid, so a View's
+ * transform lifts it on web and native alike. An animated group transform
+ * inside the chart reaches the web DOM as an unknown `translateY` prop.
  */
-function FadeInGroup({
+function RisingTag({
   progress,
-  children,
-}: {
+  scale,
+  ...tag
+}: TagProps & {
   progress: SharedValue<number>;
-  children: ReactNode;
+  /** The chart's width over the board's 350. */
+  scale: SharedValue<number>;
 }) {
-  const props = useAnimatedProps(() => ({ opacity: progress.value }));
-  return <AnimatedG animatedProps={props}>{children}</AnimatedG>;
+  const style = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * 12 * scale.value }],
+  }));
+  return (
+    <Animated.View
+      testID={`chart-tag-${tag.label}`}
+      style={[StyleSheet.absoluteFill, style]}
+    >
+      <Svg width="100%" height="100%" viewBox="0 0 350 270">
+        <Tag {...tag} />
+      </Svg>
+    </Animated.View>
+  );
 }
 
-function Tag({
-  x,
-  y,
-  width,
-  fill,
-  ink,
-  label,
-}: {
+type TagProps = {
   x: number;
   y: number;
   width: number;
   fill: string;
   ink: string;
   label: string;
-}) {
+};
+
+function Tag({ x, y, width, fill, ink, label }: TagProps) {
   return (
     <>
       <Rect x={x} y={y} width={width} height={28} rx={9} fill={fill} />
@@ -194,8 +203,12 @@ function HabitChart() {
   const popUp = useProgress(2000, 500);
   const tagDown = useProgress(1800, 500);
   const tagUp = useProgress(2200, 500);
+  const scale = useSharedValue(1);
   return (
     <View
+      onLayout={(event) => {
+        scale.value = event.nativeEvent.layout.width / 350;
+      }}
       accessible
       accessibilityRole="image"
       accessibilityLabel="How good your game becomes over time. Using JustGO, it climbs from today to day 60. By yourself, it dips."
@@ -343,26 +356,6 @@ function HabitChart() {
           color={coral}
           progress={popDown}
         />
-        <FadeInGroup progress={tagUp}>
-          <Tag
-            x={236}
-            y={24}
-            width={104}
-            fill={green}
-            ink="#0F3D1F"
-            label="Using JustGO"
-          />
-        </FadeInGroup>
-        <FadeInGroup progress={tagDown}>
-          <Tag
-            x={188}
-            y={167}
-            width={84}
-            fill={coral}
-            ink="#111111"
-            label="By yourself"
-          />
-        </FadeInGroup>
         <Line
           x1={30}
           x2={330}
@@ -396,6 +389,28 @@ function HabitChart() {
           DAY 60
         </SvgText>
       </Svg>
+      {/* Nothing the chart draws after the tags reaches their boxes, so
+          drawing them over the chart keeps the board's stacking. */}
+      <RisingTag
+        progress={tagUp}
+        scale={scale}
+        x={236}
+        y={24}
+        width={104}
+        fill={green}
+        ink="#0F3D1F"
+        label="Using JustGO"
+      />
+      <RisingTag
+        progress={tagDown}
+        scale={scale}
+        x={188}
+        y={167}
+        width={84}
+        fill={coral}
+        ink="#111111"
+        label="By yourself"
+      />
     </View>
   );
 }

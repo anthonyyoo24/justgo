@@ -29,6 +29,7 @@ export const useAnimatedProps = (read: () => object) => read();
 export const useAnimatedStyle = (read: () => object) => read();
 export const withRepeat = (animation: unknown) => animation;
 export const withTiming = (to: number) => to;
+export const withDelay = (_delay: number, animation: unknown) => animation;
 export const cancelAnimation = () => {};
 export const Easing = {
   linear: (t: number) => t,

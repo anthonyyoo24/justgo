@@ -1,4 +1,11 @@
-import { useRef, useState, type ReactNode } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Modal,
   Pressable,
@@ -13,6 +20,7 @@ import Svg, {
   Defs,
   LinearGradient,
   Path,
+  RadialGradient,
   Rect,
   Stop,
 } from 'react-native-svg';
@@ -297,6 +305,20 @@ function TimeSheet({
           </Defs>
           <Rect width="100%" height="100%" fill="url(#reminder-sheet)" />
         </Svg>
+        {/* The board's `radial-gradient(70% 45% at 50% 0%)`: an ellipse whose
+            radii are 70% of the sheet's width and 45% of its height, centered
+            on the top edge. The box is that ellipse's bounds. */}
+        <View testID="time-sheet-glow" aria-hidden style={styles.glow}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <RadialGradient id="reminder-glow" cx="50%" cy="50%" r="50%">
+                <Stop offset={0} {...stopPaint('rgba(252, 225, 203, 0.2)')} />
+                <Stop offset={1} {...stopPaint('rgba(252, 225, 203, 0)')} />
+              </RadialGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#reminder-glow)" />
+          </Svg>
+        </View>
         <View style={styles.grabber} />
         <Pressable
           accessibilityRole="button"
@@ -305,15 +327,15 @@ function TimeSheet({
           style={styles.close}
         >
           <Svg
-            width={20}
-            height={20}
-            viewBox="0 0 24 24"
+            width={18}
+            height={18}
+            viewBox="0 0 18 18"
             fill="none"
             stroke={onboardingColors.text}
-            strokeWidth={2.2}
+            strokeWidth={2}
             strokeLinecap="round"
           >
-            <Path d="M5 5l14 14M19 5 5 19" />
+            <Path d="M2 2l14 14M16 2 2 16" />
           </Svg>
         </Pressable>
         <View style={styles.wheels}>
@@ -326,6 +348,7 @@ function TimeSheet({
             onChange={setHour}
             width={40}
             align="flex-end"
+            wraps
           />
           <Wheel
             label="Minute"
@@ -335,6 +358,7 @@ function TimeSheet({
             onChange={setMinute}
             width={40}
             align="center"
+            wraps
           />
           <Wheel
             label="AM or PM"
@@ -373,7 +397,10 @@ const fadeByDistance = [
 
 /**
  * One wheel: a list that snaps to 26pt rows with the picked row in the band.
- * Scrolling a row into the band or tapping it picks it.
+ * Scrolling a row into the band or tapping it picks it. A wheel that `wraps`
+ * repeats its values, so 59 sits above 00 and 12 above 1, and returns to the
+ * middle copy once it settles. Only the middle copy reaches VoiceOver and the
+ * keyboard, so each value is listed once.
  */
 function Wheel({
   label,
@@ -383,6 +410,7 @@ function Wheel({
   onChange,
   width,
   align,
+  wraps = false,
 }: {
   label: string;
   /** Each row's name, so VoiceOver tells an hour from a minute. */
@@ -392,13 +420,29 @@ function Wheel({
   onChange: (index: number) => void;
   width: number;
   align: 'flex-start' | 'center' | 'flex-end';
+  wraps?: boolean;
 }) {
   const list = useRef<ScrollViewInstance>(null);
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(settle.current), []);
+  const count = values.length;
+  // At least 60 rows on each side of the middle copy, more than a fling covers.
+  const copies = wraps ? 2 * Math.ceil(60 / count) + 1 : 1;
+  const middle = Math.floor(copies / 2) * count;
+  // The row in the band, counted across every copy.
+  const [row, setRow] = useState(middle + index);
   const pad = rowHeight * Math.floor(visibleRows / 2);
-  const pick = (picked: number) => {
-    onChange(picked);
-    list.current?.scrollTo({ y: picked * rowHeight, animated: true });
-  };
+  const scrollTo = (target: number, animated: boolean) =>
+    list.current?.scrollTo({ y: target * rowHeight, animated });
+  // Stable, so a scroll re-renders only the rows whose fade changes.
+  const pick = useCallback(
+    (position: number) => {
+      setRow(position);
+      onChange(position % count);
+      list.current?.scrollTo({ y: position * rowHeight, animated: true });
+    },
+    [count, onChange],
+  );
   return (
     <ScrollView
       ref={list}
@@ -412,39 +456,87 @@ function Wheel({
       snapToInterval={rowHeight}
       decelerationRate="fast"
       scrollEventThrottle={16}
-      onLayout={() =>
-        list.current?.scrollTo({ y: index * rowHeight, animated: false })
-      }
+      onLayout={() => scrollTo(row, false)}
       onScroll={(event) => {
-        const at = Math.round(event.nativeEvent.contentOffset.y / rowHeight);
-        const picked = Math.min(Math.max(at, 0), values.length - 1);
-        if (picked !== index) onChange(picked);
+        const at = Math.min(
+          Math.max(
+            Math.round(event.nativeEvent.contentOffset.y / rowHeight),
+            0,
+          ),
+          copies * count - 1,
+        );
+        const value = at % count;
+        if (at !== row) setRow(at);
+        if (value !== index) onChange(value);
+        if (!wraps) return;
+        clearTimeout(settle.current);
+        settle.current = setTimeout(() => {
+          if (at === middle + value) return;
+          setRow(middle + value);
+          scrollTo(middle + value, false);
+        }, 150);
       }}
     >
-      {values.map((value, position) => (
-        <Pressable
-          key={value}
-          accessibilityRole="radio"
-          accessibilityLabel={itemLabel(value)}
-          accessibilityState={{ checked: position === index }}
-          aria-checked={position === index}
-          onPress={() => pick(position)}
-          style={[styles.wheelRow, { alignItems: align }]}
-        >
-          <ScaledText
-            maxFontSizeMultiplier={1}
-            style={[
-              styles.wheelText,
-              fadeByDistance[Math.min(Math.abs(position - index), 3)],
-            ]}
-          >
-            {value}
-          </ScaledText>
-        </Pressable>
-      ))}
+      {Array.from({ length: copies }, () => values)
+        .flat()
+        .map((value, position) => (
+          <WheelRow
+            key={position}
+            position={position}
+            value={value}
+            label={itemLabel(value)}
+            checked={position % count === index}
+            listed={position >= middle && position < middle + count}
+            distance={Math.min(Math.abs(position - row), 3)}
+            align={align}
+            onPick={pick}
+          />
+        ))}
     </ScrollView>
   );
 }
+
+const WheelRow = memo(function WheelRow({
+  position,
+  value,
+  label,
+  checked,
+  listed,
+  distance,
+  align,
+  onPick,
+}: {
+  position: number;
+  value: string;
+  label: string;
+  checked: boolean;
+  /** False for a repeated row, which VoiceOver and the keyboard skip. */
+  listed: boolean;
+  distance: number;
+  align: 'flex-start' | 'center' | 'flex-end';
+  onPick: (position: number) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked }}
+      aria-checked={checked}
+      aria-hidden={!listed}
+      // Not `focusable`: react-native-web's Pressable sets its own tabIndex.
+      tabIndex={listed ? 0 : -1}
+      onPress={() => onPick(position)}
+      style={[styles.wheelRow, { alignItems: align }]}
+    >
+      <ScaledText
+        maxFontSizeMultiplier={1}
+        style={[styles.wheelText, fadeByDistance[distance]]}
+      >
+        {value}
+      </ScaledText>
+    </Pressable>
+  );
+});
 
 const styles = StyleSheet.create({
   card: {
@@ -597,6 +689,13 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  glow: {
+    position: 'absolute',
+    left: '-20%',
+    width: '140%',
+    top: '-45%',
+    height: '90%',
   },
   wheels: {
     position: 'absolute',
