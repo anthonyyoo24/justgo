@@ -3,6 +3,7 @@ import { SettingsPage } from '../../components/settings/SettingsPage';
 import { SettingsAppearanceRow } from './SettingsAppearanceRow';
 import { SettingsMotionRow } from './SettingsMotionRow';
 import { SettingsHapticsRow } from './SettingsHapticsRow';
+import { SettingsRemindersRow } from '../reminders/SettingsRemindersRow';
 import {
   SettingsGroup,
   SettingsActionRow,
@@ -15,6 +16,7 @@ export function SettingsScreen() {
         <SettingsAppearanceRow />
         <SettingsHapticsRow />
         <SettingsMotionRow />
+        <SettingsRemindersRow />
         {__DEV__ && (
           <SettingsActionRow
             icon="help"

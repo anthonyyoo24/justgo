@@ -12,6 +12,9 @@ import { MotionContext } from '../../platform/motion/motion';
 jest.mock('../../features/settings/export/SettingsExportRow', () => ({
   SettingsExportRow: () => null,
 }));
+jest.mock('../../features/reminders/SettingsRemindersRow', () => ({
+  SettingsRemindersRow: () => null,
+}));
 jest.mock('../../platform/toast/Toast', () => ({
   showMessageToast: jest.fn(),
 }));

@@ -70,6 +70,7 @@ test('the installed Router resolves each application URL to exactly one file', (
       '/preview',
       '/progress',
       '/recovery',
+      '/reminders',
       '/reflection',
       '/settings',
       '/streak',

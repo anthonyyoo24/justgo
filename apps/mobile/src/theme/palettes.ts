@@ -295,6 +295,31 @@ export type ThemeColors = {
     todayFill: readonly GradientStop[] | null;
     todayGlow: string;
   };
+  /**
+   * Daily reminder rows (board JG-OB-navy-14t2) and the time wheel on their
+   * sheet (14t2b): an on row and an off row, the slot icons on their chips,
+   * the switch, and the wheel's text and selection band.
+   */
+  reminderRow: {
+    onFill: string;
+    onBorder: string;
+    offFill: string;
+    offBorder: string;
+    lip: string;
+    label: string;
+    time: string;
+    offTime: string;
+    chevron: string;
+    switchOn: string;
+    switchOnKnob: string;
+    switchOff: string;
+    switchOffKnob: string;
+    morning: string;
+    midday: string;
+    evening: string;
+    wheelText: string;
+    wheelBand: string;
+  };
   /** The confirmation dialog card, whiter than `card` in navy. */
   dialog: string;
   /** The dialog's message text, its Cancel outline and its lift. */
@@ -531,6 +556,26 @@ const cream: ThemeColors = {
     controlBorder: '#E0D2C5',
     knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
   },
+  reminderRow: {
+    onFill: '#FFFCF8',
+    onBorder: 'rgba(200, 96, 63, 0.45)',
+    offFill: 'rgba(255, 252, 248, 0.55)',
+    offBorder: '#E6D2C1',
+    lip: '0 3px 0 rgba(110, 70, 40, 0.12)',
+    label: '#4A5E72',
+    time: colors.ink,
+    offTime: 'rgba(16, 44, 73, 0.45)',
+    chevron: '#9A8676',
+    switchOn: '#C8603F',
+    switchOnKnob: '#FFFCF8',
+    switchOff: 'rgba(16, 44, 73, 0.14)',
+    switchOffKnob: colors.white,
+    morning: '#D97A3A',
+    midday: '#C9952A',
+    evening: '#5F86B3',
+    wheelText: colors.ink,
+    wheelBand: 'rgba(16, 44, 73, 0.07)',
+  },
   progress: {
     calendarText: colors.ink,
     streakLabel: colors.ink,
@@ -753,6 +798,26 @@ const navy: ThemeColors = {
     footnote: 'rgba(249, 239, 232, 0.66)',
     controlBorder: '#E0D2C5',
     knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
+  },
+  reminderRow: {
+    onFill: 'rgba(252, 225, 203, 0.08)',
+    onBorder: 'rgba(252, 225, 203, 0.38)',
+    offFill: 'rgba(249, 239, 232, 0.06)',
+    offBorder: 'rgba(249, 239, 232, 0.13)',
+    lip: '0 3px 0 rgba(3, 12, 22, 0.42)',
+    label: 'rgba(249, 239, 232, 0.58)',
+    time: colors.cream,
+    offTime: 'rgba(249, 239, 232, 0.45)',
+    chevron: 'rgba(249, 239, 232, 0.58)',
+    switchOn: colors.peach,
+    switchOnKnob: colors.ink,
+    switchOff: 'rgba(249, 239, 232, 0.16)',
+    switchOffKnob: 'rgba(249, 239, 232, 0.62)',
+    morning: '#E8955A',
+    midday: '#E8B84A',
+    evening: '#8FB3D9',
+    wheelText: colors.cream,
+    wheelBand: 'rgba(249, 239, 232, 0.10)',
   },
   progress: {
     calendarText: '#FFFFFF',

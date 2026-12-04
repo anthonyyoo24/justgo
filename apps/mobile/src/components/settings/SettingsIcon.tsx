@@ -9,6 +9,7 @@ export type SettingsIconName =
   | 'external'
   | 'haptics'
   | 'motion'
+  | 'reminders'
   | 'account'
   | 'data'
   | 'follow'
@@ -45,6 +46,11 @@ const paths: Record<Drawn, readonly string[]> = {
   external: ['M8 16L16.5 7.5M9.5 7.5h7v7'],
   haptics: ['M4.5 9v6M19.5 9v6M2 10.5v3M22 10.5v3'],
   motion: ['M3 12c2.5-5 5.5-5 8 0s5.5 5 8 0'],
+  // A bell, drawn in the same outline as the other Preferences rows.
+  reminders: [
+    'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z',
+    'M10 20.5a2 2 0 0 0 4 0',
+  ],
   account: ['M4.5 20c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8'],
   data: [
     'M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8',
