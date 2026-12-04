@@ -230,22 +230,33 @@ it('counts the ring up and moves on by itself with motion on', async () => {
   // Not now in JG 37: no reminder line.
   expect(screen.queryByText(/Set your reminder/)).toBeNull();
   expect(screen.getByText('Picked 3 challenges for week one')).toBeTruthy();
-  expect(
-    screen.getByRole('progressbar', { name: 'Building your plan' }),
-  ).not.toHaveAccessibilityValue({ now: 100 });
+  const ring = () =>
+    screen.getByRole('progressbar', { name: 'Building your plan' });
+  expect(ring()).toHaveAccessibilityValue({ min: 0, max: 100, now: 0 });
+  // aria values, which React Native Web also reads, unlike accessibilityValue.
+  expect(ring().props).toMatchObject({
+    'aria-valuemin': 0,
+    'aria-valuemax': 100,
+    'aria-valuenow': 0,
+  });
 
-  await act(() => jest.advanceTimersByTime(buildDuration));
-  expect(
-    screen.getByRole('progressbar', { name: 'Building your plan' }),
-  ).toHaveAccessibilityValue({ now: 100 });
+  await act(() => jest.advanceTimersByTime(buildDuration / 2));
+  const midway = ring().props as { 'aria-valuenow': number };
+  expect(midway['aria-valuenow']).toBeGreaterThan(0);
+  expect(midway['aria-valuenow']).toBeLessThan(100);
+  expect(ring()).toHaveAccessibilityValue({ now: midway['aria-valuenow'] });
+
+  await act(() => jest.advanceTimersByTime(buildDuration / 2));
+  expect(ring()).toHaveAccessibilityValue({ now: 100 });
+  expect(ring().props).toMatchObject({ 'aria-valuenow': 100 });
   expect(screen.getByLabelText('Saving your letter, done')).toBeTruthy();
 
   await act(() => jest.advanceTimersByTime(1000));
-  expect(
-    await screen.findByRole('header', {
-      name: 'You’ll have a consistent approaching habit by',
-    }),
-  ).toBeTruthy();
+  const title = await screen.findByRole('header', {
+    name: 'You’ll have a consistent approaching habit by',
+  });
+  // The board balances the title's lines.
+  expect(title.props.lineBreakStrategyIOS).toBe('push-out');
   expect(screen.getByLabelText('12 hellos in your first month')).toBeTruthy();
   expect(screen.getByLabelText('Your places: Anywhere')).toBeTruthy();
 });

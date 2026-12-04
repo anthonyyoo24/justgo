@@ -6,7 +6,11 @@ import { fontFamilies } from '../../../theme/tokens';
 import { ContinueButton } from '../components/ContinueButton';
 import { FadeUp } from '../components/FadeUp';
 import { OnboardingScaffold } from '../components/OnboardingScaffold';
-import { displayFont, onboardingColors } from '../components/onboarding-style';
+import {
+  balancedLines,
+  displayFont,
+  onboardingColors,
+} from '../components/onboarding-style';
 import { useOnboarding } from '../OnboardingProvider';
 import {
   firstName,
@@ -80,10 +84,17 @@ export function HabitPlanScreen() {
     <OnboardingScaffold
       wide
       contentTop={128}
-      title={name ? `${name}, ${lead}` : `Y${lead.slice(1)}`}
-      titleStyle={styles.title}
       footer={<ContinueButton label="Start my plan" onPress={next} />}
     >
+      {/* The board balances the title's lines, which the scaffold's title
+          does not, so this screen sets its own. */}
+      <ScaledText
+        accessibilityRole="header"
+        lineBreakStrategyIOS="push-out"
+        style={[styles.title, balancedLines]}
+      >
+        {name ? `${name}, ${lead}` : `Y${lead.slice(1)}`}
+      </ScaledText>
       <FadeUp delay={300} style={styles.pillRow}>
         <View style={styles.pill}>
           <ScaledText style={styles.pillText}>{longDate(day)}</ScaledText>
@@ -145,10 +156,13 @@ const card = {
 
 const styles = StyleSheet.create({
   title: {
+    ...displayFont,
     marginHorizontal: 18,
     fontSize: 22,
     lineHeight: 28.6,
+    letterSpacing: -0.2,
     textAlign: 'center',
+    color: text,
   },
   pillRow: { marginTop: 14, alignItems: 'center' },
   pill: {
@@ -199,7 +213,7 @@ const styles = StyleSheet.create({
   monthCount: {
     fontFamily: fontFamilies.bold,
     fontSize: 28,
-    lineHeight: 30,
+    lineHeight: 28,
     color: onboardingColors.peach,
   },
   monthText: {
@@ -209,7 +223,8 @@ const styles = StyleSheet.create({
     lineHeight: 19.5,
     color: text,
   },
-  steps: { marginTop: 22, marginHorizontal: 6, gap: 14 },
+  // The board leaves 30pt between the hellos card and this list.
+  steps: { marginTop: 30, marginHorizontal: 6, gap: 14 },
   stepsHeading: {
     ...displayFont,
     fontSize: 16,

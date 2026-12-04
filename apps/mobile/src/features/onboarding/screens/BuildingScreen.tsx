@@ -157,7 +157,11 @@ export function BuildingScreen() {
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Building your plan"
-        accessibilityValue={{ min: 0, max: 100, now: percent }}
+        // aria values, which React Native Web also reads, unlike
+        // accessibilityValue.
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
       >
         <Svg
           width={ringSize}
@@ -189,9 +193,16 @@ export function BuildingScreen() {
             transform="rotate(-90 66 66)"
           />
         </Svg>
-        <View aria-hidden style={styles.percentRow}>
+        {/* The board centres the digits alone, 4pt left, and hangs the % off
+            their right edge, so the number never shifts as it counts. */}
+        <View aria-hidden style={styles.digits}>
           <ScaledText style={styles.percent}>{percent}</ScaledText>
-          <ScaledText style={styles.percentSign}>%</ScaledText>
+          <ScaledText
+            numberOfLines={1}
+            style={[styles.percent, styles.percentSign]}
+          >
+            %
+          </ScaledText>
         </View>
       </View>
       <ScaledText accessibilityRole="header" style={styles.title}>
@@ -240,19 +251,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  percentRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  digits: { left: -4 },
   percent: {
     ...displayFont,
     fontSize: 30,
-    lineHeight: 34,
+    lineHeight: 30,
     color: onboardingColors.text,
   },
-  percentSign: {
-    ...displayFont,
-    fontSize: 30,
-    lineHeight: 34,
-    color: onboardingColors.text,
-  },
+  percentSign: { position: 'absolute', left: '100%', top: 0 },
   title: {
     ...displayFont,
     marginTop: 36,
