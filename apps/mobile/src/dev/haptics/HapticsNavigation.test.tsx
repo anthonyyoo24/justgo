@@ -12,6 +12,9 @@ import { MotionContext } from '../../platform/motion/motion';
 jest.mock('../../features/settings/export/SettingsExportRow', () => ({
   SettingsExportRow: () => null,
 }));
+jest.mock('../../features/reminders/SettingsRemindersRow', () => ({
+  SettingsRemindersRow: () => null,
+}));
 jest.mock('../../app-support/providers/AppProvider', () => ({
   useRuntime: () => ({ access: null }),
 }));

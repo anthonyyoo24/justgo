@@ -144,6 +144,7 @@ function Navigation() {
       <Stack.Protected guard={!deleted && !awaitingAccess}>
         <Stack.Screen name="settings" options={page} />
         <Stack.Screen name="data" options={page} />
+        <Stack.Screen name="reminders" options={page} />
         <Stack.Screen name="subscription" options={page} />
         <Stack.Screen name="delete-account" />
         <Stack.Screen name="recovery" options={page} />
