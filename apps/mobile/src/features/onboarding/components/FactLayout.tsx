@@ -18,42 +18,54 @@ export type FactPoint = {
 /**
  * A "Did you know…" step (JG 14, 19, 34): an image well, the serif heading,
  * a bold lead line, points with icon chips that fade up one after another,
- * and the source line above Continue.
+ * and the source line above Continue when the board cites one.
+ *
+ * `compact` is JG 19's denser layout for long points: a 154pt well at top 132
+ * and smaller, tighter points.
  */
 export function FactLayout({
   image,
   lead,
   points,
   source,
+  compact = false,
 }: {
   /** Fills the 196pt well. Leave it out to keep the empty tinted well. */
   image?: ReactNode;
   lead: ReactNode;
   points: readonly FactPoint[];
-  source: string;
+  /** The cited source. Leave it out when the board shows none (JG 34). */
+  source?: string;
+  compact?: boolean;
 }) {
   const { next } = useOnboarding();
   return (
     <OnboardingScaffold
       wide
-      contentTop={150}
+      contentTop={compact ? 132 : 150}
       footer={<ContinueButton onPress={next} />}
     >
-      <View style={styles.well}>{image}</View>
-      <View style={styles.body}>
+      <View style={[styles.well, compact && styles.compactWell]}>{image}</View>
+      <View style={[styles.body, compact && styles.compactBody]}>
         <ScaledText accessibilityRole="header" style={styles.heading}>
           Did you know…
         </ScaledText>
         <ScaledText style={styles.lead}>{lead}</ScaledText>
-        <View style={styles.points}>
+        <View style={[styles.points, compact && styles.compactPoints]}>
           {points.map((point, index) => (
             <FadeUp key={index} delay={200 + index * 250} style={styles.point}>
               <View style={styles.icon}>{point.icon}</View>
-              <ScaledText style={styles.pointText}>{point.text}</ScaledText>
+              <ScaledText
+                style={[styles.pointText, compact && styles.compactPointText]}
+              >
+                {point.text}
+              </ScaledText>
             </FadeUp>
           ))}
         </View>
-        <ScaledText style={styles.source}>{source}</ScaledText>
+        {source !== undefined && (
+          <ScaledText style={styles.source}>{source}</ScaledText>
+        )}
       </View>
     </OnboardingScaffold>
   );
@@ -66,7 +78,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: 'rgba(252, 225, 203, 0.14)',
   },
+  compactWell: { height: 154 },
   body: { marginTop: 22 },
+  compactBody: { marginTop: 18 },
   heading: {
     ...displayFont,
     fontSize: 22,
@@ -82,6 +96,7 @@ const styles = StyleSheet.create({
     color: onboardingColors.text,
   },
   points: { marginTop: 20, gap: 18 },
+  compactPoints: { marginTop: 16, gap: 13 },
   point: { flexDirection: 'row', alignItems: 'flex-start', gap: 13 },
   icon: { marginTop: 1 },
   pointText: {
@@ -91,6 +106,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: 'rgba(249, 239, 232, 0.80)',
   },
+  compactPointText: { fontSize: 14.5, lineHeight: 20 },
   source: {
     marginTop: 28,
     marginHorizontal: 12,

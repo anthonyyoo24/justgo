@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ScaledText } from '../../../components/typography/ScaledText';
 import { useOnboarding } from '../OnboardingProvider';
@@ -17,7 +17,8 @@ export function LoaderScreen({
   text,
   duration = loaderDuration,
 }: {
-  text: string;
+  /** Nest a peach `Text` for a phrase the board picks out. */
+  text: ReactNode;
   duration?: number;
 }) {
   // `next` changes only when the step does, so answers never restart the wait.

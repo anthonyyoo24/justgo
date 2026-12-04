@@ -1,0 +1,226 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { loaderDuration } from '../components/LoaderScreen';
+import { OnboardingFlow } from '../OnboardingFlow';
+import { onboardingStorageKey } from '../OnboardingProvider';
+
+let mockReduceMotion = true;
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }),
+}));
+jest.mock('../../../platform/motion/motion', () => ({
+  useReduceMotion: () => mockReduceMotion,
+}));
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+
+function memoryStorage(saved: object) {
+  const data = new Map([[onboardingStorageKey, JSON.stringify(saved)]]);
+  return {
+    getItem: (key: string) => Promise.resolve(data.get(key) ?? null),
+    setItem: (key: string, value: string) => {
+      data.set(key, value);
+      return Promise.resolve();
+    },
+  };
+}
+
+afterEach(() => {
+  mockReduceMotion = true;
+});
+
+type RenderedNode = {
+  readonly props: { readonly style?: unknown };
+  readonly parent: RenderedNode | null;
+};
+
+/** The opacity of the nearest ancestor that sets one: the `FadeUp`. */
+function fadeOpacity(node: RenderedNode | null): unknown {
+  for (let current = node; current; current = current.parent) {
+    const style = StyleSheet.flatten(
+      current.props.style as StyleProp<ViewStyle>,
+    );
+    if (style?.opacity !== undefined) return style.opacity;
+  }
+  return undefined;
+}
+
+describe('fact steps', () => {
+  it('JG 14 shows both figures and the cited sources, then moves on', async () => {
+    await render(
+      <OnboardingFlow
+        storage={memoryStorage({ step: 'fact-in-person', answers: {} })}
+      />,
+    );
+    expect(
+      await screen.findByRole('header', { name: 'Did you know…' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Most people still want to meet in person'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('60% of women would rather meet a partner in person.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Only 1 in 5 people under 30 who have a partner met them on a dating site or app.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Economist/YouGov (2018); Pew Research Center (2023)'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(
+      await screen.findByText('Now let’s personalize your growth plan.'),
+    ).toBeTruthy();
+  });
+
+  it('JG 19 shows its three points and Craske et al., then moves on', async () => {
+    await render(
+      <OnboardingFlow
+        storage={memoryStorage({ step: 'fact-nervous', answers: {} })}
+      />,
+    );
+    expect(
+      await screen.findByText('Feeling nervous matters less than you think'),
+    ).toBeTruthy();
+    expect(screen.getByText(/that didn’t predict worse results/)).toBeTruthy();
+    expect(
+      screen.getByText(/fear levels predicted better long-term results\.$/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/what you feared didn’t happen, or wasn’t as bad/),
+    ).toBeTruthy();
+    expect(screen.getByText('Craske et al. (2014)')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Step “approach-count”')).toBeTruthy();
+  });
+
+  it('JG 34 shows its three points with no source line, as drawn', async () => {
+    await render(
+      <OnboardingFlow
+        storage={memoryStorage({ step: 'fact-freezing', answers: {} })}
+      />,
+    );
+    expect(
+      await screen.findByText(
+        'When you bail on the approach, that doesn’t necessarily mean you lack courage',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/built the habit yet/)).toBeTruthy();
+    expect(screen.getByText(/the more reasons it’ll find/)).toBeTruthy();
+    expect(screen.getByText(/^The 3-second rule: go before/)).toBeTruthy();
+    expect(screen.queryByText(/\(\d{4}\)/)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Step “chart”')).toBeTruthy();
+  });
+});
+
+describe('loader steps', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  async function waitOut(ms: number) {
+    await act(async () => {
+      jest.advanceTimersByTime(ms);
+      await Promise.resolve();
+    });
+  }
+
+  it('JG 15 and JG 16 move on by themselves, and Back skips them', async () => {
+    const { unmount } = await render(
+      <OnboardingFlow
+        storage={memoryStorage({
+          step: 'personalize',
+          answers: { name: 'Anthony' },
+        })}
+      />,
+    );
+    expect(
+      await screen.findByRole('header', {
+        name: 'Now let’s personalize your growth plan.',
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+
+    await waitOut(loaderDuration - 1);
+    expect(
+      screen.getByText('Now let’s personalize your growth plan.'),
+    ).toBeTruthy();
+    await waitOut(1);
+    expect(
+      await screen.findByRole('header', {
+        name: 'A few quick questions, Anthony.',
+      }),
+    ).toBeTruthy();
+
+    await waitOut(loaderDuration);
+    expect(await screen.findByText('Step “recharge”')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(
+      await screen.findByText('Most people still want to meet in person'),
+    ).toBeTruthy();
+    unmount();
+  });
+
+  it('JG 16 leaves the name out when none was given', async () => {
+    const { unmount } = await render(
+      <OnboardingFlow
+        storage={memoryStorage({ step: 'quick', answers: { name: '  ' } })}
+      />,
+    );
+    expect(
+      await screen.findByRole('header', { name: 'A few quick questions.' }),
+    ).toBeTruthy();
+    unmount();
+  });
+
+  it('a loader left with Back before its wait ends does not move on', async () => {
+    const { unmount } = await render(
+      <OnboardingFlow
+        storage={memoryStorage({ step: 'personalize', answers: {} })}
+      />,
+    );
+    await screen.findByText('Now let’s personalize your growth plan.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(
+      await screen.findByText('Most people still want to meet in person'),
+    ).toBeTruthy();
+
+    await waitOut(loaderDuration * 2);
+    expect(
+      screen.getByText('Most people still want to meet in person'),
+    ).toBeTruthy();
+    unmount();
+  });
+
+  it.each([
+    { reduceMotion: true, startOpacity: 1 },
+    { reduceMotion: false, startOpacity: 0 },
+  ])(
+    'with Reduce Motion $reduceMotion, the text starts at opacity $startOpacity, and the step still moves on after the same wait',
+    async ({ reduceMotion, startOpacity }) => {
+      mockReduceMotion = reduceMotion;
+      const { unmount } = await render(
+        <OnboardingFlow
+          storage={memoryStorage({ step: 'quick', answers: { name: 'Sam' } })}
+        />,
+      );
+      const text = await screen.findByText('A few quick questions, Sam.');
+      expect(fadeOpacity(text)).toBe(startOpacity);
+
+      await waitOut(loaderDuration);
+      expect(await screen.findByText('Step “recharge”')).toBeTruthy();
+      unmount();
+    },
+  );
+});
