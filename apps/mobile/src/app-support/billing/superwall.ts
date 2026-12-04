@@ -37,9 +37,7 @@ type PaidOutcome = {
   transactionId: string | null;
 };
 export type PaywallOutcome =
-  | PaidOutcome
-  | { kind: 'declined' }
-  | { kind: 'failed' };
+  PaidOutcome | { kind: 'declined' } | { kind: 'failed' };
 export type PaywallParams = Record<string, string>;
 
 // A placement whose presentation finished without any handler event fails
@@ -64,10 +62,12 @@ function activeTransaction(
         (Date.parse(b.purchaseDate) || 0) - (Date.parse(a.purchaseDate) || 0),
     );
   return (
-    active.find((subscription) => subscription.productId === productId) ??
-    active[0] ??
-    null
-  )?.transactionId ?? null;
+    (
+      active.find((subscription) => subscription.productId === productId) ??
+      active[0] ??
+      null
+    )?.transactionId ?? null
+  );
 }
 
 const identifiedUser = (user: UserAttributes | null | undefined) =>

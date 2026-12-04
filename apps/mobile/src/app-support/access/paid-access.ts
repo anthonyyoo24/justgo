@@ -10,11 +10,7 @@ import { ApiError } from '../../lib/network/http';
 export type AccessOwner = { id: string; kind: 'account' | 'guest' };
 /** The API's answer to one App Store transaction. Only `verified` grants access. */
 export type PurchaseConfirmation =
-  | 'verified'
-  | 'unpaid'
-  | 'conflict'
-  | 'refused'
-  | 'unavailable';
+  'verified' | 'unpaid' | 'conflict' | 'refused' | 'unavailable';
 
 const refreshAfterMs = 5 * 60_000;
 const savedAccessSchema = z
