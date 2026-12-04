@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import RemindersRoute from '../../app/reminders';
 import {
   DailyReminders,
@@ -140,6 +140,33 @@ describe('Reminders', () => {
     });
     expect(times(phone.scheduled)).toEqual([
       'justgo.daily-reminder.evening 19:0',
+    ]);
+  });
+
+  it('toggles a switch on Space on web', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    const phone = device();
+    await open(phone.notifications);
+    const morning = () =>
+      screen.getByRole('switch', { name: 'Morning reminder' });
+    // `webSwitchProps` gives web its `aria-checked` (switch-props.test.ts).
+    expect(morning()).not.toBeChecked();
+    const preventDefault = jest.fn();
+    await fireEvent(morning(), 'keyDown', {
+      nativeEvent: { key: 'Tab' },
+      preventDefault,
+    });
+    expect(phone.scheduled.size).toBe(0);
+    await fireEvent(morning(), 'keyDown', {
+      nativeEvent: { key: ' ' },
+      preventDefault,
+    });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(morning()).toBeChecked();
+    });
+    expect(times(phone.scheduled)).toEqual([
+      'justgo.daily-reminder.morning 8:0',
     ]);
   });
 

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ScaledText as Text } from '../../components/typography/ScaledText';
+import { webSwitchProps } from '../../components/settings/switch-props';
 import { useTheme } from '../../platform/appearance/appearance';
 import { fontFamilies } from '../../theme/tokens';
 import {
@@ -75,6 +76,9 @@ export function ReminderTimeRows({
         const { on, time } = times[slot];
         const label = slotLabels[slot];
         const shown = formatReminderTime(time);
+        const toggle = () => {
+          if (!disabled) onToggle(slot, !on);
+        };
         return (
           <View
             key={slot}
@@ -125,9 +129,8 @@ export function ReminderTimeRows({
               accessibilityState={{ checked: on, disabled }}
               disabled={disabled}
               hitSlop={8}
-              onPress={() => {
-                onToggle(slot, !on);
-              }}
+              onPress={toggle}
+              {...webSwitchProps(on, toggle)}
               style={[
                 styles.track,
                 { backgroundColor: on ? row.switchOn : row.switchOff },

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../components/sheets/BottomSheet';
-import { PrimaryButton } from '../../components/PrimaryButton';
 import { ScaledText as Text } from '../../components/typography/ScaledText';
 import { useTheme } from '../../platform/appearance/appearance';
 import { fontFamilies, spacing } from '../../theme/tokens';
@@ -39,13 +38,26 @@ export function ReminderTimeSheet({
         <View style={styles.body}>
           <ReminderTimeWheel time={draft} onChange={setDraft} />
           <View style={styles.actions}>
-            <PrimaryButton
-              label="Save"
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Save"
               onPress={() => {
                 onSave(draft);
                 close();
               }}
-            />
+              style={({ pressed }) => [
+                styles.save,
+                {
+                  backgroundColor: colors.primary,
+                  boxShadow: `0px 4px 0px ${colors.primaryLip}`,
+                },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.saveText, { color: colors.onPrimary }]}>
+                Save
+              </Text>
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Cancel"
@@ -68,14 +80,34 @@ export function ReminderTimeSheet({
   );
 }
 
+// Board 14t2b: the sheet's own 24 point inset frames the wheel and its band.
+// Save reaches 6 points further, to 18 from each edge, as a 52 point button
+// with a 14 point radius and a 17 point label. Cancel is a faded 15 point
+// label 12 points below it (a 44 point target, so 4 points of the gap are its
+// own).
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 24, paddingTop: spacing.sm, gap: spacing.lg },
-  actions: { gap: spacing.xs },
+  body: { paddingTop: spacing.sm, gap: spacing.lg },
+  actions: { gap: spacing.sm, marginHorizontal: -6 },
+  save: {
+    minHeight: 52,
+    borderRadius: 14,
+    paddingHorizontal: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveText: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 17,
+    lineHeight: 21,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.65 },
   cancelText: {
     fontFamily: fontFamilies.semibold,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
+    opacity: 0.72,
   },
 });

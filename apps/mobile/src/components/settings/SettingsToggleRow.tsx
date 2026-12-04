@@ -1,14 +1,8 @@
-import {
-  Animated,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type KeyDownEvent,
-} from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../platform/appearance/appearance';
 import type { SettingsIconName } from './SettingsIcon';
 import { SettingsRowContent } from './SettingsRows';
+import { webSwitchProps } from './switch-props';
 import { useToggleProgress } from './toggle-motion';
 
 /** The visual toggle emits no native feedback; its owner controls any haptics. */
@@ -45,23 +39,9 @@ export function SettingsToggleRow({
       accessibilityLabel={label}
       accessibilityHint={hint}
       accessibilityState={{ checked: value, disabled, busy }}
-      aria-checked={value}
       disabled={disabled}
       onPress={toggle}
-      {...(Platform.OS === 'web'
-        ? {
-            // RN Web already handles Enter; switch roles need Space support.
-            onKeyDown: (event: KeyDownEvent) => {
-              if (
-                event.nativeEvent.key === ' ' ||
-                event.nativeEvent.key === 'Spacebar'
-              ) {
-                event.preventDefault();
-                toggle();
-              }
-            },
-          }
-        : {})}
+      {...webSwitchProps(value, toggle)}
     >
       <SettingsRowContent
         icon={icon}
