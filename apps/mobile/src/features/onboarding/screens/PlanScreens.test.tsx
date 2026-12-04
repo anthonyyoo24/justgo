@@ -1,0 +1,91 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { OnboardingFlow } from '../OnboardingFlow';
+import { onboardingStorageKey } from '../OnboardingProvider';
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }),
+}));
+jest.mock('../../../platform/motion/motion', () => ({
+  useReduceMotion: () => true,
+}));
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+jest.mock('expo-router', () => ({
+  Redirect: ({ href }: { href: string }) => {
+    const { Text: MockText } =
+      jest.requireActual<typeof import('react-native')>('react-native');
+    return <MockText>{`redirect:${href}`}</MockText>;
+  },
+}));
+
+function storageWith(saved: object) {
+  const data = new Map<string, string>();
+  data.set(onboardingStorageKey, JSON.stringify(saved));
+  return {
+    data,
+    getItem: (key: string) => Promise.resolve(data.get(key) ?? null),
+    setItem: (key: string, value: string) => {
+      data.set(key, value);
+      return Promise.resolve();
+    },
+  };
+}
+
+const venues = [
+  'Cafe',
+  'Gym',
+  'Campus',
+  'Streets',
+  'Park',
+  'Bookstore',
+  'Bars & Clubs',
+  'Transit',
+];
+
+it('shows the 60-day chart and moves on to the venues', async () => {
+  await render(
+    <OnboardingFlow storage={storageWith({ step: 'chart', answers: {} })} />,
+  );
+  expect(
+    await screen.findByRole('header', {
+      name: 'Everything can change in 60 days',
+    }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole('image', { name: /climbs from today to day 60/ }),
+  ).toBeTruthy();
+  expect(
+    // Steps that hide behind earlier answers drop out of the count.
+    screen.getByLabelText('Step 33 of 41'),
+  ).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  expect(
+    await screen.findByRole('header', {
+      name: 'Which venues make the most sense for your daily challenges?',
+    }),
+  ).toBeTruthy();
+});
+
+it('lists the eight venues and saves the picks on the phone', async () => {
+  const storage = storageWith({ step: 'venues', answers: {} });
+  await render(<OnboardingFlow storage={storage} />);
+  await screen.findByText('Pick all that apply.');
+  expect(
+    screen.getAllByRole('checkbox').map((row) => row.props.accessibilityLabel),
+  ).toEqual(venues);
+
+  const next = screen.getByRole('button', { name: 'Continue' });
+  expect(next).toBeDisabled();
+
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Cafe' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Transit' }));
+  expect(screen.getByRole('checkbox', { name: 'Transit' })).toBeChecked();
+  expect(next).toBeEnabled();
+
+  await fireEvent.press(next);
+  expect(await screen.findByText('Step “reminder-times”')).toBeTruthy();
+  const saved = JSON.parse(storage.data.get(onboardingStorageKey) ?? '{}') as {
+    answers: Record<string, unknown>;
+  };
+  expect(saved.answers.venues).toEqual({ picks: ['cafe', 'transit'] });
+});
