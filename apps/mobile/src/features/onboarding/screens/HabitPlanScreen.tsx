@@ -190,6 +190,7 @@ const styles = StyleSheet.create({
   tileLabel: {
     fontFamily: fontFamilies.semibold,
     fontSize: 10.5,
+    lineHeight: 10.5,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
     color: onboardingColors.muted,

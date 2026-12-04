@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { loaderDuration } from '../components/LoaderScreen';
 import { OnboardingFlow } from '../OnboardingFlow';
 import { onboardingStorageKey } from '../OnboardingProvider';
@@ -198,6 +199,20 @@ it('walks from the letter to the plan and finishes onboarding', async () => {
   );
   expect(await screen.findByText('redirect:/welcome')).toBeTruthy();
   expect(saved(storage).completed).toBe(true);
+});
+
+// The boards set these lines at `line-height:1`, so their glyphs sit where
+// the board draws them, not lower in a looser natural line, at any text size.
+it.each([
+  ['Your journey begins', 'committed'],
+  ['Your places', 'plan'],
+  ['Start with', 'plan'],
+])('sets “%s” on the %s screen one line high', async (text, step) => {
+  await render(
+    <OnboardingFlow storage={storageWith({ step, answers })} now={now} />,
+  );
+  const style = StyleSheet.flatten((await screen.findByText(text)).props.style);
+  expect(style.lineHeight).toBe(style.fontSize);
 });
 
 it('does not commit when he lets go early', async () => {

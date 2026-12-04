@@ -411,7 +411,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
     color: 'rgba(249, 239, 232, 0.58)',
   },
-  committed: { marginTop: 28, alignItems: 'center', gap: 16 },
+  // The board places the check at top 664, 27pt under the letter card.
+  committed: { marginTop: 27, alignItems: 'center', gap: 16 },
   check: {
     width: 62,
     height: 62,
@@ -421,5 +422,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: `0 0 0 7px rgba(252, 225, 203, 0.14), 0 0 44px 14px rgba(252, 225, 203, 0.45)`,
   },
-  begins: { ...displayFont, fontSize: 17, color: text },
+  begins: { ...displayFont, fontSize: 17, lineHeight: 17, color: text },
 });
