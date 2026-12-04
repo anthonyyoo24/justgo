@@ -4,10 +4,10 @@
 
 JustGO launches paid, with a hard paywall (Anthony, 2026-11-19). Starting a challenge needs a subscription. Recovery, settings, legal pages, data export and deletion stay free.
 Superwall's paywall editor shows the paywall and buys through StoreKit. The JustGO API decides access, and it verifies every purchase with Apple.
-The offer is Annual US$59.99 with a 7-day free trial, preselected, and Monthly US$12.99 with no trial.
+The offer is Annual US$59.99 with a 7-day free trial, preselected and marked "Save 50%", and Monthly US$9.99 with no trial.
 Guests can buy without signing in. Continuing without sign-in gives the phone an anonymous server account, and a later Apple or Google sign-in keeps that account and its subscription.
 The program enforces one rule. No client flag, Superwall status or webhook payload unlocks paid use until the API has confirmed the subscription with Apple.
-PRs are P16-1 to P16-15. P16-13 to P16-15 were added on 2026-11-20 and run before P16-9 finishes. P16-17, the trial reminder, was added on 2026-12-03. Appendix E keeps the nine subscription rules and the decisions in force.
+PRs are P16-1 to P16-15. P16-13 to P16-15 were added on 2026-11-20 and run before P16-9 finishes. P16-17, the trial reminder, was added on 2026-12-03. P16-18, daily challenge reminders, and P16-19, the Transit venue, were added on 2026-12-04. Appendix E keeps the nine subscription rules and the decisions in force.
 
 ## How to read this
 
@@ -33,7 +33,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] Anthony finishes the owner steps. Each box names its evidence.
   - [x] Paid Apps agreement, tax and banking are signed in App Store Connect Business as an individual on November 20, 2026. Evidence is the agreement status in `docs/operations/APPLE_SETUP.md`.
   - [ ] JustGO is enrolled in the App Store Small Business Program. Evidence is Apple's acceptance email date in `docs/operations/APPLE_SETUP.md`.
-  - [ ] The subscription group `JustGO Pro` holds `com.anthonyyoo.justgo.pro.annual` (US$59.99, 7-day free trial) and `com.anthonyyoo.justgo.pro.monthly` (US$12.99). Prices for CA and UK come from Apple's price table. Evidence is the product list in `docs/operations/APPLE_SETUP.md`.
+  - [ ] The subscription group `JustGO Pro` holds `com.anthonyyoo.justgo.pro.annual` (US$59.99, 7-day free trial) and `com.anthonyyoo.justgo.pro.monthly` (US$9.99, which the paywall's "Save 50%" on the annual plan assumes). Prices for CA and UK come from Apple's price table. Evidence is the product list in `docs/operations/APPLE_SETUP.md`.
   - [ ] An In-App Purchase key exists. Its key ID and issuer ID are recorded, and the `.p8` file stays in his password manager. Evidence is the key ID in `docs/operations/APPLE_SETUP.md`, with no secret.
   - [ ] Anthony can open the Superwall project, and the app and the In-App Purchase key are connected there. Evidence is a screenshot with keys masked.
   - [ ] Superwall answers in writing on the fee basis, a DPA, deleting one user's data, appAccountToken from `identify()`, and which events `eventTrackingBehavior` keeps. Evidence is the reply saved under `.local/phase-16/`.
@@ -58,9 +58,11 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
   - [ ] P16-9 after P16-7, P16-8 and P16-14.
   - [ ] P16-10 after P16-9.
   - [ ] P16-11 after P16-6, P16-9 and P16-14.
+  - [ ] P16-18 and P16-19 branch from `main`. P16-17 already put `expo-notifications` in the binary.
 - [ ] Hold the file boundaries. API PRs touch only `apps/api/**`, `packages/contracts/**` and the docs they make necessary. Mobile PRs touch only `apps/mobile/**` and their docs. P16-12 touches only `docs/legal/**`, `docs/operations/**`, the legal reader and its tests, `scripts/quality/policy-copy.test.mjs` and the analytics rule in `AGENTS.md`.
 - [ ] Hold the review gate. P16-9, P16-10 and P16-11 change an interaction. They wait for Anthony's review in chat with screenshots and a video before merge.
 - [ ] Keep every paid path behind `BILLING_ENABLED` on the API and the matching mobile flag until #110 passes. Free access stays the default.
+- [ ] Keep the new onboarding, with its daily reminders, behind `EXPO_PUBLIC_ONBOARDING_ENABLED`, off by default. The PR that turns it on waits for Anthony.
 
 ### PR mechanics, for every PR
 
@@ -422,7 +424,7 @@ API lanes run against loopback `justgo_test` and the fixture API. Web lanes driv
 
 - [ ] Add `expo-superwall` at the version the prototype proved on Expo SDK 58.
 - [ ] Configure it once at startup with the public API key and `eventTrackingBehavior: 'superwallOnly'`, or `'none'` if the prototype shows paywalls and purchases still work with it.
-- [ ] Call `identify()` with the owner ID on account change, and `reset()` on logout. A guest stays anonymous until P16-14 gives it a guest account, whose ID it then identifies with. Never send onboarding answers, journal text or reflections as user attributes.
+- [ ] Call `identify()` with the owner ID on account change, and `reset()` on logout. A guest stays anonymous until P16-14 gives it a guest account, whose ID it then identifies with. Never send onboarding answers, journal text or reflections as user attributes. The one exception is the paywall headline, which may receive the onboarding values it shows as placement parameters (P16-10, Anthony, 2026-12-04).
 
 **You see.**
 
@@ -707,6 +709,8 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 - [ ] When `canStartChallenge()` refuses, register the Superwall placement `start_challenge`, gated in the dashboard. Superwall shows the paywall Anthony designs in its editor.
 - [ ] After `purchased` or `restored`, send the transaction to `POST /v1/billing/verifications` at once, bypassing the five-minute threshold (rule 5). Unlock only on a verified response. Show an honest pending state while it runs. A guest verifies with its guest account's bearer from P16-14.
 - [ ] A cancelled or failed purchase returns to the previous screen with nothing unlocked.
+- [ ] The paywall is hard. It has no close button and no sign-in link. Sign-in stays on JG 4 Welcome, and "Pro" naming stays (Anthony, 2026-12-04).
+- [ ] Follow the canvas paywall row, boards PW 1–8 in navy (Appendix D). PW 1 (trial explainer) and PW 2 (trial reminder ask) show for the annual plan only. PW 8 keeps its copy as drawn (Anthony, 2026-12-04).
 
 **You see.**
 
@@ -758,12 +762,17 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 
 - [ ] Create `apps/mobile/src/features/onboarding/` with its screens, state and tests.
 - [ ] Edit the root stack, `scripts/quality/routes.test.mjs` and the welcome route.
+- [ ] JG 4 Welcome replaces the old Welcome. Its own held PR drops the Welcome line from `scripts/quality/policy-copy.test.mjs` and changes the Privacy Policy draft to match (Anthony, 2026-12-04).
 
 **Build.**
 
-- [ ] Add short question blocks about where the person wants to start, a starting-point playback, and a commitment pledge, as `.local/phase-16/gleam-analysis.md` recommends. Keep the answers on the phone only.
+- [ ] Build the navy onboarding row JG 1–43 from the canvas (Appendix D), behind `EXPO_PUBLIC_ONBOARDING_ENABLED`, off by default. Turning it on waits for Anthony.
+- [ ] Keep the answers on the phone. Only the paywall headline may use them, passed as `onboarding_complete` placement parameters (Anthony, 2026-12-04).
+- [ ] Use one length, 60 days. Every date, on JG 43 and on the paywall headline, is the start date plus 60 days (Anthony, 2026-12-04).
+- [ ] Count only the steps a person sees in the progress bar, so a skipped quiz branch never makes it jump. "Step N of 43" on the boards is board order only. A skipped quiz answer scores a plain default that the builder records.
+- [ ] JG 37 sets the daily challenge reminders that P16-18 schedules.
 - [ ] End onboarding at the `onboarding_complete` placement, which shows the same paywall.
-- [ ] Skip what the analysis rejects. No attribution question, no gender question, no invented scores or reviews, and no outcome promises.
+- [ ] Drop JG 8 (the attribution question) and JG 11b (when does it start). Ask no gender question, and show no invented reviews or ratings. The score (JG 33) and the outcome promises stay (Anthony, 2026-12-04).
 
 **You see.**
 
@@ -780,11 +789,11 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 - [ ] Lane 2. Answer every question and go back twice. Save `back.png`. Pass when the answers stay.
 - [ ] Lane 3. Kill the app halfway and reopen. Save `resume.png`. Pass when it resumes at the same screen.
 - [ ] Lane 4. Finish onboarding with an existing subscription. Save `subscribed.png`. Pass when no paywall shows.
-- [ ] Lane 5. Read the network log through onboarding. Save `network.txt`. Pass when no answer leaves the phone.
+- [ ] Lane 5. Read the network log through onboarding. Save `network.txt`. Pass when no answer leaves the phone except the paywall headline's placement parameters.
 - [ ] Lane 6. Use the largest text size. Save `large-text.png`. Pass when nothing is clipped.
 - [ ] Lane 7. Turn on Reduce Motion. Save `reduced-motion.png`. Pass when animations are replaced.
 - [ ] Lane 8. Use VoiceOver through the pledge. Save `voiceover.png`. Pass when every control is reachable and named.
-- [ ] Lane 9. Sign in from onboarding. Save `sign-in.png`. Pass when recovery and sign-in stay reachable without paying.
+- [ ] Lane 9. Sign in from JG 4's "I already have an account". Save `sign-in.png`. Pass when recovery and sign-in stay reachable without paying.
 - [ ] Lane 10. Run on the smallest supported iPhone size. Save `small-screen.png`. Pass when every screen fits.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
@@ -953,6 +962,49 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 
 - [ ] A covering verdict at the exact head SHA, then `pnpm run merge:pr`.
 
+## Remind about the daily challenge (P16-18)
+
+**Depends on.** None. P16-17 already put `expo-notifications` in the binary.
+
+**Files.**
+
+- [ ] Add the daily reminder schedule beside the trial reminder in `apps/mobile/src/app-support/notifications/`, the JG 37 screen in `apps/mobile/src/features/onboarding/`, and a Settings row.
+
+**Build.**
+
+- [ ] JG 37 offers three local reminders: Morning 8:00, Midday 12:30 and Evening 7:00. Each time can be changed in a time sheet or turned off. Remind me shows the iOS prompt (Anthony, 2026-12-04).
+- [ ] A Settings row changes the times or turns the reminders off later.
+- [ ] These are not the trial reminder, which P16-17 owns.
+- [ ] Both ride `EXPO_PUBLIC_ONBOARDING_ENABLED`, off by default.
+
+**Verify, unit.**
+
+- [ ] With a fake device and clock: schedule, change a time, turn one off, a refused permission and idempotent launches. Run `pnpm --filter @justgo/mobile run test --runTestsByPath src/app-support/notifications`.
+
+**Verify, live.**
+
+- [ ] In the iOS Simulator, iOS lists one pending daily request per reminder that is on, at its time. A physical phone shows the delivered notification. File a `gate` issue for what the Simulator cannot show.
+
+**Merge.**
+
+- [ ] A covering verdict at the exact head SHA, then `pnpm run merge:pr`.
+
+## Add the Transit venue (P16-19)
+
+**Depends on.** None.
+
+**Build.**
+
+- [ ] Add `transit` to `venueSchema` in `packages/contracts`, with its challenge cards in a new migration, so JG 36 can offer it (Anthony, 2026-12-04). The migration runs only on local `justgo_test` until a release applies it.
+
+**Verify.**
+
+- [ ] Run `pnpm run build:contracts && pnpm run typecheck` and `pnpm run test:db`, and read the Transit cards back from `GET /v1/challenges`.
+
+**Merge.**
+
+- [ ] A covering verdict at the exact head SHA, then `pnpm run merge:pr`.
+
 ## Close the program
 
 - [ ] Every box above is checked with its evidence.
@@ -999,6 +1051,7 @@ No prototype has run yet. Each question below stays unproven until a throwaway b
 - Installed free builds accept only `free_beta`. When `BILLING_ENABLED` turns on, old builds may stop working. P16-2 records the update path.
 - Apple App Review guideline 3.1.2 requires the price, period, trial terms, auto-renew text, Terms and Privacy on the paywall. P16-9 lane 7 checks it before submission.
 - Apple App Review guideline 5.1.1 rejects forced sign-in before purchase. Guest purchase covers it.
+- Apple reviews outcome claims under guideline 2.3.1. The score (JG 33) and the promises on JG 43 and PW 3 stay by Anthony's choice on 2026-12-04.
 - No control skill drives native purchases end to end on a physical phone. Native lanes run in the simulator with a StoreKit file, and #110 covers the physical phone.
 
 ## Appendix D. Links and reading list
@@ -1006,6 +1059,7 @@ No prototype has run yet. Each question below stays unproven until a throwaway b
 - `AGENTS.md`, especially Rules and what enforces them, Security and privacy, and Git and autonomy.
 - `docs/operations/APPLE_SETUP.md` for the App Store Connect app, products and keys.
 - `docs/operations/ACCOUNT_SYNC_SETUP.md` for sign-in and adoption.
+- The design canvas at https://claude.ai/artifact/GEL9hhsF7eKFTS7VBZUrTw. Onboarding is its navy row JG 1–43. The paywall is its navy paywall row, whose boards the canvas titles "JG 1" to "JG 8" and code and PRs call PW 1–8. Cream comes later.
 - `.local/phase-16/gleam-analysis.md` for the onboarding and paywall reference. Copy it there from the brainstorm notes before P16-10 starts.
 - Superwall Expo docs at https://superwall.com/docs/expo/quickstart/install and webhooks at https://superwall.com/docs/integrations/webhooks/v2.
 - Apple App Store Server API at https://developer.apple.com/documentation/appstoreserverapi.
@@ -1018,11 +1072,14 @@ No prototype has run yet. Each question below stays unproven until a throwaway b
 Decisions.
 
 - Provider. Superwall (Anthony, 2026-10-28, confirmed 2026-11-19). If a prototype in Appendix A fails, ask Anthony before switching provider.
-- Paywall. Hard, shown by Superwall's paywall editor (Anthony, 2026-11-19). Recovery, settings, legal pages, data export and deletion stay reachable without paying.
-- Offer. Annual US$59.99 with a 7-day free trial, preselected, and Monthly US$12.99 with no trial. No weekly plan. CA and UK prices come from Apple's price table (Anthony, 2026-11-19).
+- Paywall. Hard, shown by Superwall's paywall editor (Anthony, 2026-11-19). No close button and no sign-in link, and "Pro" naming stays. The trial screens PW 1–2 apply to the annual plan only (Anthony, 2026-12-04). Recovery, settings, legal pages, data export and deletion stay reachable without paying.
+- Offer. Annual US$59.99 with a 7-day free trial, preselected and marked "Save 50%", and Monthly US$9.99 with no trial. No weekly plan. CA and UK prices come from Apple's price table (Anthony, 2026-11-19). Monthly moved from US$12.99 to US$9.99, and App Store Connect must match (Anthony, 2026-12-04).
 - People who used the app before billing, today the TestFlight testers. Same paywall and trial as new users. Their history and journal stay (Anthony, 2026-11-19).
 - Guests. Can buy without signing in (Anthony, 2026-11-19). With billing on, continuing without sign-in makes a Supabase anonymous user and a JustGO guest account. Apple or Google sign-in links to that same user and keeps the subscription. When the identity already owns an account, the phone signs in there and the subscription moves to it. The journal and history stay on the phone (Anthony, 2026-11-20, replacing the guest purchase with no owner).
-- Reference. Onboarding and paywall follow the Gleam app's screens, adapted as the Gleam analysis says (Anthony, 2026-11-19).
+- Reference. Onboarding and paywall follow the Gleam app's screens, adapted as the Gleam analysis says (Anthony, 2026-11-19). The canvas in Appendix D now draws them, and its onboarding wins over the old skip list. JG 8 and JG 11b are dropped, and the score and the outcome promises stay (Anthony, 2026-12-04).
+- Onboarding. It rides `EXPO_PUBLIC_ONBOARDING_ENABLED`, off by default, and turning it on waits for Anthony. JG 4 Welcome replaces the old Welcome, and the Welcome line leaves `policy-copy.test.mjs` with the Privacy Policy draft change in its own held PR. Its answers stay on the phone, except that the paywall headline may use them. One length, 60 days, and every date is the start date plus 60 days. Progress counts only the steps shown. Missing and failure states get plain defaults now (Anthony, 2026-12-04).
+- Daily reminders. Morning 8:00, Midday 12:30 and Evening 7:00 local reminders, set on JG 37 and changed or turned off from Settings, in P16-18 (Anthony, 2026-12-04).
+- Venues. Transit joins them, in P16-19 (Anthony, 2026-12-04).
 - No EU storefronts at launch. As an individual seller, the EU Digital Services Act trader declaration would show Anthony's home address on the App Store. Leave the EU countries out in Pricing and Availability, and never declare "not a trader". Revisit once JustGO sells through a company (Anthony, 2026-11-20).
 - Seller. JustGO launches paid with Anthony as an individual seller, and a Canadian corporation takes over after launch, so the company does not block the launch. The company has its own name and uses its accountant's or lawyer's address as its registered office, because that address becomes the public D-U-N-S and EU trader address (Anthony, 2026-11-26). `docs/operations/APPLE_SETUP.md` records the Apple side.
 - Trial reminder. One local notification 2 days before an annual trial ends, asked for in context after a short explaining sheet, never at launch. No push notifications or server (Anthony, 2026-12-03).
