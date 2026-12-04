@@ -38,7 +38,8 @@ function setup({ guest = false }: { guest?: boolean } = {}) {
       values.delete(key);
     },
   };
-  // The access check answers unpaid, and each verification takes the next answer.
+  // The access check answers `state.access`, and each verification takes the next answer.
+  const state: { access: unknown } = { access: unpaid };
   const verifications: Answer[] = [];
   const requests: { path: string; method: string; body: unknown }[] = [];
   const fetcher = jest.fn(
@@ -55,7 +56,7 @@ function setup({ guest = false }: { guest?: boolean } = {}) {
         if (!next) throw new Error('unexpected verification');
         return next();
       }
-      return json(unpaid);
+      return json(state.access);
     },
   );
   const session = (userId: string) => ({
@@ -86,23 +87,27 @@ function setup({ guest = false }: { guest?: boolean } = {}) {
       : null,
     now: () => now,
   });
-  return { access, values, verifications, requests, fetcher };
+  return { access, state, values, verifications, requests, fetcher };
 }
 
 const verificationRequests = (
   requests: { path: string; method: string; body: unknown }[],
 ) => requests.filter(({ path }) => path === '/v1/billing/verifications');
 
-describe('PaidAccess.confirmPurchase', () => {
-  it('posts the transaction as the account and saves a verified answer at once', async () => {
-    const { access, values, verifications, requests } = setup();
+// paid-access.test.ts covers unpaid, conflict, a failed API and an owner change
+// through the app runtime. These cases cover the rest of the paywall's needs.
+describe('PaidAccess.verifyPurchase', () => {
+  it('posts the transaction as the account and saves the access check it triggers', async () => {
+    const { access, state, values, verifications, requests } = setup();
     access.changeOwner({ id: owner, kind: 'account' });
     await access.refresh();
     expect(access.canStart()).toBe(false);
     verifications.push(() => json(verified));
-    await expect(access.confirmPurchase(owner, transactionId)).resolves.toBe(
+    state.access = verified;
+    await expect(access.verifyPurchase(transactionId, owner)).resolves.toBe(
       'verified',
     );
+    expect(requests.at(-1)).toMatchObject({ path: '/v1/access' });
     expect(verificationRequests(requests)).toEqual([
       {
         path: '/v1/billing/verifications',
@@ -121,8 +126,9 @@ describe('PaidAccess.confirmPurchase', () => {
   it('answers unpaid for a lapsed subscription and keeps access refused', async () => {
     const { access, verifications } = setup();
     access.changeOwner({ id: owner, kind: 'account' });
+    await access.refresh();
     verifications.push(() => json(unpaid));
-    await expect(access.confirmPurchase(owner, transactionId)).resolves.toBe(
+    await expect(access.verifyPurchase(transactionId, owner)).resolves.toBe(
       'unpaid',
     );
     expect(access.canStart()).toBe(false);
@@ -130,11 +136,9 @@ describe('PaidAccess.confirmPurchase', () => {
   });
 
   it.each([
-    ['CONFLICT', 409, 'conflict'],
     ['NOT_FOUND', 404, 'refused'],
     ['INVALID_REQUEST', 400, 'refused'],
-    ['UNAVAILABLE', 503, 'unavailable'],
-    ['RATE_LIMITED', 429, 'unavailable'],
+    ['RATE_LIMITED', 429, 'failed'],
   ] as const)(
     'maps %s to %s and saves nothing',
     async (code, status, expected) => {
@@ -142,7 +146,7 @@ describe('PaidAccess.confirmPurchase', () => {
       access.changeOwner({ id: owner, kind: 'account' });
       await access.refresh();
       verifications.push(() => failure(code, status));
-      await expect(access.confirmPurchase(owner, transactionId)).resolves.toBe(
+      await expect(access.verifyPurchase(transactionId, owner)).resolves.toBe(
         expected,
       );
       expect(access.answer()).toEqual(unpaid);
@@ -150,58 +154,39 @@ describe('PaidAccess.confirmPurchase', () => {
     },
   );
 
-  it('treats an unavailable answer and a dropped connection as unavailable', async () => {
+  it('treats an unavailable answer and a dropped connection as failed', async () => {
     const { access, verifications } = setup();
     access.changeOwner({ id: owner, kind: 'account' });
     await access.refresh();
     verifications.push(() =>
       json({ status: 'unavailable', checkedAt: iso(now) }),
     );
-    await expect(access.confirmPurchase(owner, transactionId)).resolves.toBe(
-      'unavailable',
+    await expect(access.verifyPurchase(transactionId, owner)).resolves.toBe(
+      'failed',
     );
     verifications.push(() => Promise.reject(new TypeError('offline')));
-    await expect(access.confirmPurchase(owner, transactionId)).resolves.toBe(
-      'unavailable',
+    await expect(access.verifyPurchase(transactionId, owner)).resolves.toBe(
+      'failed',
     );
     expect(access.answer()).toEqual(unpaid);
-  });
-
-  it('saves nothing when the owner changes during the call', async () => {
-    const { access, verifications } = setup();
-    access.changeOwner({ id: owner, kind: 'account' });
-    await access.refresh();
-    let release: (response: Response) => void = () => {};
-    verifications.push(
-      () =>
-        new Promise<Response>((resolve) => {
-          release = resolve;
-        }),
-    );
-    const confirmation = access.confirmPurchase(owner, transactionId);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    access.changeOwner(null);
-    release(json(verified));
-    await expect(confirmation).resolves.toBe('unavailable');
-    expect(access.answer()).toBeNull();
-    expect(access.canStart()).toBe(false);
   });
 
   it('refuses a transaction for an owner that is not current', async () => {
     const { access, requests } = setup();
     access.changeOwner({ id: owner, kind: 'account' });
     await expect(
-      access.confirmPurchase('someone-else', transactionId),
-    ).resolves.toBe('unavailable');
+      access.verifyPurchase(transactionId, 'someone-else'),
+    ).resolves.toBe('failed');
     expect(verificationRequests(requests)).toEqual([]);
   });
 
   it('verifies a guest through its guest account', async () => {
-    const { access, verifications, fetcher } = setup({ guest: true });
+    const { access, state, verifications, fetcher } = setup({ guest: true });
     access.changeOwner({ id: guestOwner, kind: 'guest' });
     verifications.push(() => json(verified));
+    state.access = verified;
     await expect(
-      access.confirmPurchase(guestOwner, transactionId),
+      access.verifyPurchase(transactionId, guestOwner),
     ).resolves.toBe('verified');
     expect(access.canStart()).toBe(true);
     const call = fetcher.mock.calls.find(([input]) =>
@@ -216,8 +201,8 @@ describe('PaidAccess.confirmPurchase', () => {
     const { access, requests } = setup();
     access.changeOwner({ id: guestOwner, kind: 'guest' });
     await expect(
-      access.confirmPurchase(guestOwner, transactionId),
-    ).resolves.toBe('unavailable');
+      access.verifyPurchase(transactionId, guestOwner),
+    ).resolves.toBe('failed');
     expect(verificationRequests(requests)).toEqual([]);
   });
 });

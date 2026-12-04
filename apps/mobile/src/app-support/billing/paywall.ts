@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { JournalStorage } from '../../data/activity/model';
-import type { PaidAccess, PurchaseConfirmation } from '../access/paid-access';
+import type { PaidAccess, PurchaseVerification } from '../access/paid-access';
 import type { PaywallOutcome, PaywallParams } from './superwall';
 
 export type PaywallPlacement = 'start_challenge' | 'onboarding_complete';
@@ -21,14 +21,14 @@ export const paywallMessages = {
   offline: 'Connect to the internet to continue.',
 } as const;
 
-const confirmationMessages: Record<
-  Exclude<PurchaseConfirmation, 'verified'>,
+const verificationMessages: Record<
+  Exclude<PurchaseVerification, 'verified'>,
   string
 > = {
   unpaid: paywallMessages.refused,
   refused: paywallMessages.refused,
   conflict: paywallMessages.conflict,
-  unavailable: paywallMessages.unavailable,
+  failed: paywallMessages.unavailable,
 };
 
 const pendingSchema = z
@@ -41,7 +41,12 @@ const pendingSchema = z
 
 type Access = Pick<
   PaidAccess,
-  'ownerId' | 'refresh' | 'canStart' | 'confirmPurchase' | 'subscribe'
+  | 'ownerId'
+  | 'refresh'
+  | 'canStart'
+  | 'hasAccess'
+  | 'verifyPurchase'
+  | 'subscribe'
 >;
 
 const sixtyDaysMs = 60 * 86_400_000;
@@ -180,17 +185,24 @@ export class Paywall {
     this.options.notify(paywallMessages.verifying);
     const result = await this.confirm(owner, transactionId);
     if (result === 'verified') return 'unlocked';
-    this.options.notify(confirmationMessages[result]);
+    this.options.notify(verificationMessages[result]);
     return 'locked';
   }
 
-  /** Asks the API, and keeps the pending purchase only while the API could not answer. */
-  private async confirm(owner: string, transactionId: string) {
-    const result = await this.options.access.confirmPurchase(
-      owner,
-      transactionId,
-    );
-    if (result !== 'unavailable') await this.clearPending(owner, transactionId);
+  /**
+   * Asks the API, and keeps the pending purchase while the API could not
+   * answer. A verified purchase whose access check did not land yet counts as
+   * not answered, so the next retry asks again.
+   */
+  private async confirm(
+    owner: string,
+    transactionId: string,
+  ): Promise<PurchaseVerification> {
+    const { access } = this.options;
+    const answer = await access.verifyPurchase(transactionId, owner);
+    const result =
+      answer === 'verified' && !access.hasAccess() ? 'failed' : answer;
+    if (result !== 'failed') await this.clearPending(owner, transactionId);
     return result;
   }
 

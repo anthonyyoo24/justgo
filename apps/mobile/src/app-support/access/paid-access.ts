@@ -8,9 +8,14 @@ import type {
 import { ApiError } from '../../lib/network/http';
 
 export type AccessOwner = { id: string; kind: 'account' | 'guest' };
-/** The API's answer to one App Store transaction. Only `verified` grants access. */
-export type PurchaseConfirmation =
-  'verified' | 'unpaid' | 'conflict' | 'refused' | 'unavailable';
+/**
+ * The API's answer to an App Store transaction: `conflict` when another
+ * signed-in account holds it, `refused` when the App Store does not know it or
+ * the API rejects it, and `failed` when the API could not be asked or the
+ * owner changed while it answered. Only `failed` is worth asking again.
+ */
+export type PurchaseVerification =
+  'verified' | 'unpaid' | 'conflict' | 'refused' | 'failed';
 
 const refreshAfterMs = 5 * 60_000;
 const savedAccessSchema = z
@@ -92,6 +97,10 @@ export class PaidAccess {
   private emit() {
     for (const listener of [...this.listeners]) listener();
   }
+  /** Whether the saved verification still grants access, without starting a check. */
+  hasAccess() {
+    return grantsAccess(this.saved, this.now());
+  }
   changeOwner(owner: AccessOwner | null) {
     if (sameOwner(this.owner, owner)) return;
     this.owner = owner;
@@ -114,8 +123,10 @@ export class PaidAccess {
         parsed?.success &&
         sameOwner(parsed.data.owner, owner) &&
         generation === this.generation
-      )
+      ) {
         this.saved = parsed.data;
+        this.emit();
+      }
     } catch {
       // An unreadable snapshot counts as missing, so the next check replaces it.
     }
@@ -127,13 +138,23 @@ export class PaidAccess {
   /** Checks with the API when the snapshot is missing or older than five minutes. Concurrent calls share one check. */
   refresh(): Promise<void> {
     if (!this.owner) return Promise.resolve();
-    this.check ??= this.verify(this.owner, this.generation);
+    this.check ??= this.verify(this.owner, this.generation, false);
     return this.check;
   }
-  private async verify(owner: AccessOwner, generation: number) {
+  /** Checks with the API even when the snapshot is fresh, after any running check, as a restore needs. */
+  async recheck(): Promise<void> {
+    while (this.check) await this.check;
+    if (!this.owner) return;
+    this.check = this.verify(this.owner, this.generation, true);
+    return this.check;
+  }
+  private async verify(owner: AccessOwner, generation: number, force: boolean) {
     try {
       await this.hydration;
-      if (generation !== this.generation || isFresh(this.saved, this.now()))
+      if (
+        generation !== this.generation ||
+        (!force && isFresh(this.saved, this.now()))
+      )
         return;
       const { client, guestClient } = this.options;
       let access;
@@ -171,6 +192,51 @@ export class PaidAccess {
       if (generation === this.generation) this.check = null;
     }
   }
+  /**
+   * Asks the API to verify an App Store transaction for the current owner, as
+   * its own account or guest account. Only a verified answer refreshes the
+   * saved access, and through `/v1/access`, so nothing on the phone grants it.
+   * With `ownerId`, an owner that is no longer current asks nothing.
+   */
+  async verifyPurchase(
+    transactionId: string,
+    ownerId?: string,
+  ): Promise<PurchaseVerification> {
+    const owner = this.owner;
+    const generation = this.generation;
+    // A guest without a server account has no owner to verify for.
+    const client =
+      owner?.kind === 'account'
+        ? this.options.client
+        : this.options.guestClient;
+    if (!owner || !client) return 'failed';
+    if (ownerId !== undefined && owner.id !== ownerId) return 'failed';
+    let answer;
+    try {
+      answer = await client.request(
+        '/v1/billing/verifications',
+        accessResponseSchema,
+        { method: 'POST', body: { transactionId } },
+      );
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.code === 'CONFLICT') return 'conflict';
+        if (error.code === 'NOT_FOUND' || error.code === 'INVALID_REQUEST')
+          return 'refused';
+      }
+      return 'failed';
+    }
+    if (generation !== this.generation) return 'failed';
+    switch (answer.status) {
+      case 'verified':
+        await this.recheck();
+        return 'verified';
+      case 'unpaid':
+        return 'unpaid';
+      case 'unavailable':
+        return 'failed';
+    }
+  }
   /** Whether the saved verification still grants access. A refusal starts an online check. */
   canStart() {
     if (grantsAccess(this.saved, this.now())) return true;
@@ -184,64 +250,5 @@ export class PaidAccess {
       writes = this.writes;
       await writes;
     } while (writes !== this.writes);
-  }
-  /**
-   * Asks the API to verify an App Store transaction for this owner, as the
-   * owner's own account or guest account. A verified or unpaid answer replaces
-   * the saved one at once, without the five-minute wait. An owner that changed
-   * during the call, a failed request or an `unavailable` answer saves nothing.
-   */
-  async confirmPurchase(
-    ownerId: string,
-    transactionId: string,
-  ): Promise<PurchaseConfirmation> {
-    await this.hydration;
-    // A check already on its way could land after this answer and replace it.
-    await this.check;
-    const owner = this.owner;
-    const generation = this.generation;
-    if (owner?.id !== ownerId) return 'unavailable';
-    const { client, guestClient } = this.options;
-    const options = { method: 'POST' as const, body: { transactionId } };
-    let access: AccessResponse;
-    try {
-      if (owner.kind === 'account')
-        access = await client.request(
-          '/v1/billing/verifications',
-          accessResponseSchema,
-          options,
-        );
-      else if (guestClient)
-        access = await guestClient.request(
-          '/v1/billing/verifications',
-          accessResponseSchema,
-          options,
-        );
-      // A guest with no server account yet has no one to verify for.
-      else return 'unavailable';
-    } catch (error) {
-      if (error instanceof ApiError) {
-        if (error.code === 'CONFLICT') return 'conflict';
-        if (error.code === 'NOT_FOUND' || error.code === 'INVALID_REQUEST')
-          return 'refused';
-      }
-      return 'unavailable';
-    }
-    if (generation !== this.generation || access.status === 'unavailable')
-      return 'unavailable';
-    const saved: SavedAccess = {
-      version: 1,
-      owner,
-      receivedAt: this.now(),
-      access,
-    };
-    this.saved = saved;
-    this.writes = this.writes
-      .then(() =>
-        this.options.storage.setItem(this.key(owner), JSON.stringify(saved)),
-      )
-      .catch(() => {});
-    this.emit();
-    return access.status === 'verified' ? 'verified' : 'unpaid';
   }
 }

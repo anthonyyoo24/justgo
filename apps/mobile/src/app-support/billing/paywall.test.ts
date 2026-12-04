@@ -49,6 +49,7 @@ function launch(
   outcomes: PaywallOutcome[] = [],
 ) {
   let access = unpaid as unknown;
+  let grantsOnVerify = true;
   const verifications: (() => Response | Promise<Response>)[] = [];
   const posted: unknown[] = [];
   const fetcher = jest.fn(
@@ -58,7 +59,13 @@ function launch(
         posted.push(JSON.parse(String(init?.body)));
         const next = verifications.shift();
         if (!next) throw new Error('unexpected verification');
-        return next();
+        const response = await next();
+        // Like the API, a verified purchase is what the next access check answers.
+        if (response.ok && grantsOnVerify) {
+          const body = (await response.clone().json()) as { status?: string };
+          if (body.status === 'verified') access = body;
+        }
+        return response;
       }
       return json(access);
     },
@@ -97,6 +104,10 @@ function launch(
     posted,
     answerAccess: (next: unknown) => {
       access = next;
+    },
+    /** The access check stops following verified purchases, as when it cannot be reached. */
+    holdAccess: () => {
+      grantsOnVerify = false;
     },
   };
 }
@@ -218,6 +229,20 @@ describe('Paywall.open', () => {
     expect(second.access.canStart()).toBe(true);
     expect(device.values.has(pendingKey)).toBe(false);
     stop();
+  });
+
+  it('keeps a verified purchase pending until the access check grants it', async () => {
+    const device = phone();
+    const app = launch(device, [purchased()]);
+    app.holdAccess();
+    signIn(app);
+    app.verifications.push(() => json(verified));
+    await expect(app.paywall.open('start_challenge')).resolves.toBe('locked');
+    expect(app.notify.mock.calls).toEqual([
+      [paywallMessages.verifying],
+      [paywallMessages.unavailable],
+    ]);
+    expect(device.values.has(pendingKey)).toBe(true);
   });
 
   it('retries a pending purchase before it shows the paywall again', async () => {
