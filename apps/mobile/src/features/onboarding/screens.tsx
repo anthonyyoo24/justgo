@@ -4,9 +4,11 @@ import { OnboardingScaffold } from './components/OnboardingScaffold';
 import { stepDefinition, type StepId } from './flow';
 import { useOnboarding } from './OnboardingProvider';
 import { AgeScreen } from './screens/AgeScreen';
+import { AnalyzingScreen } from './screens/AnalyzingScreen';
 import { FactFreezingScreen } from './screens/FactFreezingScreen';
 import { FactInPersonScreen } from './screens/FactInPersonScreen';
 import { FactNervousScreen } from './screens/FactNervousScreen';
+import { GeneratedScreen } from './screens/GeneratedScreen';
 import { HeyScreen } from './screens/HeyScreen';
 import { HopesScreen } from './screens/HopesScreen';
 import { ImproveScreen } from './screens/ImproveScreen';
@@ -15,6 +17,8 @@ import { MotivationScreen } from './screens/MotivationScreen';
 import { NameScreen } from './screens/NameScreen';
 import { PersonalizeScreen } from './screens/PersonalizeScreen';
 import { QuickScreen } from './screens/QuickScreen';
+import { ScoreScreen } from './screens/ScoreScreen';
+import { ScratchScreen } from './screens/ScratchScreen';
 import { TriedScreen } from './screens/TriedScreen';
 import {
   AfterNumberScreen,
@@ -75,10 +79,10 @@ export const onboardingScreens: Record<StepId, ComponentType> = {
   attraction: AttractionScreen,
   group: GroupScreen,
   skills: SkillsScreen,
-  analyzing: PlaceholderScreen,
-  generated: PlaceholderScreen,
-  scratch: PlaceholderScreen,
-  score: PlaceholderScreen,
+  analyzing: AnalyzingScreen,
+  generated: GeneratedScreen,
+  scratch: ScratchScreen,
+  score: ScoreScreen,
   'fact-freezing': FactFreezingScreen,
   chart: PlaceholderScreen,
   venues: PlaceholderScreen,
