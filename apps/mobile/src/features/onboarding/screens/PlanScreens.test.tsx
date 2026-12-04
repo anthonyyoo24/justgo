@@ -254,7 +254,7 @@ describe('reminder times', () => {
       60,
     );
 
-    // The rows a sighted user sees around the band, and a scroll one row up.
+    // The rows a sighted user sees around the band, and a drag one row up.
     const around = (wheel: string, picked: string) => {
       const rows = within(screen.getByLabelText(wheel)).getAllByRole('radio', {
         includeHiddenElements: true,
@@ -268,10 +268,14 @@ describe('reminder times', () => {
               within(row).getByText(/./, { includeHiddenElements: true }).props
                 .children as string,
           ),
-        up: () =>
-          fireEvent.scroll(screen.getByLabelText(wheel), {
+        up: async () => {
+          const list = screen.getByLabelText(wheel);
+          await fireEvent(list, 'scrollBeginDrag');
+          await fireEvent.scroll(list, {
             nativeEvent: { contentOffset: { y: (band - 1) * 26 } },
-          }),
+          });
+          await fireEvent(list, 'scrollEndDrag');
+        },
       };
     };
     const minutes = around('Minute', 'Minute 00');
@@ -291,6 +295,35 @@ describe('reminder times', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(
       screen.getByRole('button', { name: 'Morning time, 12:59 AM' }),
+    ).toBeTruthy();
+  });
+
+  // Tab, Full Keyboard Access and VoiceOver scroll a wheel to show the row
+  // they focus. That scroll has no drag, and the picked time stays.
+  it('keeps the picked time when focus scrolls a wheel', async () => {
+    await render(
+      <OnboardingFlow
+        storage={storageWith({ step: 'reminder-times', answers: {} })}
+      />,
+    );
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Morning time, 8:00 AM' }),
+    );
+    const hours = screen.getByLabelText('Hour');
+    const rows = within(hours).getAllByRole('radio', {
+      includeHiddenElements: true,
+    });
+    const hourOne = rows.indexOf(screen.getByRole('radio', { name: 'Hour 1' }));
+    await fireEvent.scroll(hours, {
+      nativeEvent: { contentOffset: { y: hourOne * 26 } },
+    });
+    expect(screen.getByRole('radio', { name: 'Hour 8' })).toBeChecked();
+    await act(() => new Promise((settled) => setTimeout(settled, 200)));
+    expect(screen.getByRole('radio', { name: 'Hour 8' })).toBeChecked();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(
+      screen.getByRole('button', { name: 'Morning time, 8:00 AM' }),
     ).toBeTruthy();
   });
 

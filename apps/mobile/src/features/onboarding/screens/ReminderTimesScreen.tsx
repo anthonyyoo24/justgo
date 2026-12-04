@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -397,7 +398,7 @@ const fadeByDistance = [
 
 /**
  * One wheel: a list that snaps to 26pt rows with the picked row in the band.
- * Scrolling a row into the band or tapping it picks it. A wheel that `wraps`
+ * Dragging or flinging a row into the band, or tapping it, picks it. A wheel that `wraps`
  * repeats its values, so 59 sits above 00 and 12 above 1, and returns to the
  * middle copy once it settles. Only the middle copy reaches VoiceOver and the
  * keyboard, so each value is listed once.
@@ -434,9 +435,23 @@ function Wheel({
   const pad = rowHeight * Math.floor(visibleRows / 2);
   const scrollTo = (target: number, animated: boolean) =>
     list.current?.scrollTo({ y: target * rowHeight, animated });
+  // A scroll picks a row only while the user drives it: a finger on the
+  // wheel, or within 150 ms of a lifted finger, a fling or a mouse wheel.
+  // Focus scrolls a wheel too, when Tab, Full Keyboard Access or VoiceOver
+  // brings a row into view, and that must not change the time.
+  const input = useRef({ dragging: false, touching: false, movedAt: -1e9 });
+  const moved = () => {
+    input.current.movedAt = Date.now();
+  };
+  const lift = () => {
+    input.current.touching = false;
+    moved();
+  };
   // Stable, so a scroll re-renders only the rows whose fade changes.
   const pick = useCallback(
     (position: number) => {
+      // A settle still pending from a focus scroll would restore the old pick.
+      clearTimeout(settle.current);
       setRow(position);
       onChange(position % count);
       list.current?.scrollTo({ y: position * rowHeight, animated: true });
@@ -457,6 +472,19 @@ function Wheel({
       decelerationRate="fast"
       scrollEventThrottle={16}
       onLayout={() => scrollTo(row, false)}
+      onScrollBeginDrag={() => {
+        input.current.dragging = true;
+      }}
+      onScrollEndDrag={() => {
+        input.current.dragging = false;
+        moved();
+      }}
+      onTouchStart={() => {
+        input.current.touching = true;
+      }}
+      onTouchEnd={lift}
+      onTouchCancel={lift}
+      {...(Platform.OS === 'web' ? { onWheel: moved } : {})}
       onScroll={(event) => {
         const at = Math.min(
           Math.max(
@@ -466,14 +494,20 @@ function Wheel({
           copies * count - 1,
         );
         const value = at % count;
+        const { dragging, touching, movedAt } = input.current;
+        const driven = dragging || touching || Date.now() - movedAt < 150;
+        if (driven) moved();
         if (at !== row) setRow(at);
-        if (value !== index) onChange(value);
-        if (!wraps) return;
+        if (driven && value !== index) onChange(value);
+        // Once still, the band holds the pick: the row a user scrolled to, or
+        // the earlier pick after any other scroll. A wrapping wheel also
+        // returns to its middle copy.
+        const picked = driven ? value : index;
         clearTimeout(settle.current);
         settle.current = setTimeout(() => {
-          if (at === middle + value) return;
-          setRow(middle + value);
-          scrollTo(middle + value, false);
+          if (at === middle + picked) return;
+          setRow(middle + picked);
+          scrollTo(middle + picked, picked !== value);
         }, 150);
       }}
     >
