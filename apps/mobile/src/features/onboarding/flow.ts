@@ -156,7 +156,13 @@ export const steps = [
   },
   { id: 'practice', boards: ['JG 39'], chrome: 'bar', answers: ['practice'] },
   { id: 'letter', boards: ['JG 40'], chrome: 'bar', answers: ['committedOn'] },
-  { id: 'committed', boards: ['JG 41'], chrome: 'bar', answers: [] },
+  {
+    id: 'committed',
+    boards: ['JG 41'],
+    chrome: 'bar',
+    answers: [],
+    auto: true,
+  },
   {
     id: 'building',
     boards: ['JG 42'],

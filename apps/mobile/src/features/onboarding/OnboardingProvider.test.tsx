@@ -137,8 +137,9 @@ it('starts over on an unreadable save and completes after the last step', async 
   await show(storage);
   expect(await screen.findByText('step:plan')).toBeTruthy();
   await fireEvent.press(screen.getByText('Back'));
-  // Back skips the Building loader, which would only move on again.
-  expect(screen.getByText('step:committed')).toBeTruthy();
+  // Back skips the JG 41 and JG 42 steps, which would only move on again.
+  expect(screen.getByText('step:letter')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Next'));
   await fireEvent.press(screen.getByText('Next'));
   await fireEvent.press(screen.getByText('Next'));
   await fireEvent.press(screen.getByText('Next'));

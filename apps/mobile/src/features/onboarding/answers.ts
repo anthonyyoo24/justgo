@@ -12,6 +12,8 @@ export type ChoiceOption = {
   readonly label: string;
   /** A second, muted line under the label (JG 10, JG 11). */
   readonly detail?: string;
+  /** A small green pill after the label, such as JG 39's "Recommended". */
+  readonly badge?: string;
   /** Picking it clears every other pick, and any other pick clears it. */
   readonly exclusive?: true;
   /** Picking it opens a short optional text field under the row. */
@@ -313,15 +315,13 @@ export const questions = {
       { value: 'trying', label: 'Just trying it out' },
     ],
   },
-  // JG 39
+  // JG 39. The deck plans one challenge a day, so the board's "1 to 5",
+  // "5 to 10" and "10+ a day" are left out.
   practice: {
     kind: 'single',
     options: [
       { value: 'few-a-week', label: 'A few times a week' },
-      { value: 'one-a-day', label: '1 a day', detail: 'Recommended' },
-      { value: 'one-to-five', label: '1 to 5 a day' },
-      { value: 'five-to-ten', label: '5 to 10 a day' },
-      { value: 'ten-plus', label: '10+ a day' },
+      { value: 'one-a-day', label: '1 a day', badge: 'Recommended' },
     ],
   },
   // JG 40. The day the user held to commit.

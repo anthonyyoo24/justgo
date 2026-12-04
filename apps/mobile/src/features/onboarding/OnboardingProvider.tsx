@@ -73,6 +73,8 @@ export type OnboardingController = OnboardingState & {
   /** Where the progress bar stands, or null on a bare step. */
   readonly progress: StepProgress | null;
   readonly canGoBack: boolean;
+  /** The phone's clock, in ms since the epoch. Tests pass a fixed one. */
+  now: () => number;
   /** Saves one answer. `undefined` clears it. */
   answer: <K extends AnswerKey>(
     key: K,
@@ -99,12 +101,15 @@ export function useOnboarding(): OnboardingController {
 export function OnboardingProvider({
   children,
   storage = AsyncStorage,
+  now = Date.now,
   fallback = null,
 }: PropsWithChildren<{
   storage?: OnboardingStorage | undefined;
+  now?: (() => number) | undefined;
   fallback?: React.ReactNode;
 }>) {
   const [adapter] = useState(() => storage);
+  const [clock] = useState(() => now);
   const [state, setState] = useState<OnboardingState | null>(null);
   const saved = useRef<OnboardingState | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -175,11 +180,12 @@ export function OnboardingProvider({
         canGoBack:
           stepDefinition(state.step).chrome === 'bar' &&
           previousStep(state.step, state.answers) !== null,
+        now: clock,
         answer,
         next,
         back,
       },
-    [state, answer, next, back],
+    [state, clock, answer, next, back],
   );
   if (!value) return <>{fallback}</>;
   return (

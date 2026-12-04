@@ -27,12 +27,14 @@ export function ProfileQuestion({
   dense?: ChoiceDensity;
 }) {
   const { answers, next } = useOnboarding();
+  // Only the shorter rows come with the 21pt title and the 16pt list gap.
+  const compact = dense === true || dense === 'snug' || dense === 'tight';
   return (
     <OnboardingScaffold
       title={title}
       subtitle={subtitle}
       // n39 and n40 set their longer questions at 21pt.
-      titleStyle={dense ? styles.denseTitle : undefined}
+      titleStyle={compact ? styles.denseTitle : undefined}
       footer={
         <ContinueButton
           disabled={!isAnswered(answers, answerKey)}
@@ -40,7 +42,7 @@ export function ProfileQuestion({
         />
       }
     >
-      <View style={dense ? styles.denseList : styles.list}>
+      <View style={compact ? styles.denseList : styles.list}>
         <ChoiceQuestion answerKey={answerKey} dense={dense} icons={icons} />
       </View>
     </OnboardingScaffold>
