@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Circle, Path, Rect } from 'react-native-svg';
 import {
@@ -11,6 +11,7 @@ import { ChoiceQuestion } from '../components/ChoiceList';
 import { ContinueButton } from '../components/ContinueButton';
 import { IconChip } from '../components/IconChip';
 import { OnboardingScaffold } from '../components/OnboardingScaffold';
+import { useBoardInsets } from '../components/onboarding-style';
 import { SliderQuestion } from '../components/SliderQuestion';
 import { useOnboarding } from '../OnboardingProvider';
 
@@ -134,11 +135,23 @@ function ChoiceScreen<K extends ChoiceKey>({
 function SliderScreen({
   title,
   answerKey,
+  compact = false,
 }: {
   title: string;
   answerKey: SliderKey;
+  /** s14, s18 and s19 draw the compact slider at a fixed top of 315. */
+  compact?: boolean;
 }) {
   const { answers, next } = useOnboarding();
+  const board = useBoardInsets();
+  // Where the subtitle ends, measured so the compact slider lands at 315.
+  const [textEnd, setTextEnd] = useState<number | null>(null);
+  const gap = compact
+    ? Math.max(
+        compactMinimumGap,
+        textEnd === null ? 0 : board.top(compactSliderTop) - textEnd,
+      )
+    : regularGap;
   return (
     <OnboardingScaffold
       title={title}
@@ -150,8 +163,16 @@ function SliderScreen({
         />
       }
     >
-      <View style={styles.slider}>
-        <SliderQuestion answerKey={answerKey} accessibilityLabel={title} />
+      <View
+        testID="onboarding-slider-text-end"
+        onLayout={(event) => setTextEnd(event.nativeEvent.layout.y)}
+      />
+      <View testID="onboarding-slider-box" style={{ marginTop: gap }}>
+        <SliderQuestion
+          answerKey={answerKey}
+          accessibilityLabel={title}
+          compact={compact}
+        />
       </View>
     </OnboardingScaffold>
   );
@@ -168,6 +189,7 @@ export function AnxietyScreen() {
     <SliderScreen
       title="How would you rate your approach anxiety?"
       answerKey="approachAnxiety"
+      compact
     />
   );
 }
@@ -334,6 +356,7 @@ export function AttractionScreen() {
     <SliderScreen
       title="How do you rate your ability to create attraction in a conversation?"
       answerKey="attraction"
+      compact
     />
   );
 }
@@ -344,6 +367,7 @@ export function GroupScreen() {
     <SliderScreen
       title="How comfortable are you talking to a group of girls?"
       answerKey="groupComfort"
+      compact
     />
   );
 }
@@ -364,8 +388,13 @@ export function SkillsScreen() {
   );
 }
 
+// s13 puts the slider's bubble 45pt under the subtitle. s14, s18 and s19 put
+// their slider box at 315 whatever their titles' lengths, and a title that
+// large text pushes lower keeps 24pt above the bubble.
+const regularGap = 45;
+const compactSliderTop = 315;
+const compactMinimumGap = 24;
+
 const styles = StyleSheet.create({
   choices: { marginTop: 24 },
-  // s13 puts the slider's bubble 45pt under the subtitle.
-  slider: { marginTop: 45 },
 });

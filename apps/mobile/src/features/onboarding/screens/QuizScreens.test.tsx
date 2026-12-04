@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { OnboardingAnswers } from '../answers';
 import type { StepId } from '../flow';
 import { OnboardingFlow } from '../OnboardingFlow';
@@ -58,17 +59,60 @@ it.each([
     expect(await screen.findByRole('header', { name: title })).toBeTruthy();
     expect(screen.getByText('Slide to choose your answer.')).toBeTruthy();
     const slider = screen.getByRole('adjustable', { name: title });
-    expect(slider.props.accessibilityValue).toEqual({
-      min: 0,
-      max: 10,
-      now: 5,
-    });
+    expect(slider).toHaveAccessibilityValue({ min: 0, max: 10, now: 5 });
     expect(continueButton().props.accessibilityState).toMatchObject({
       disabled: false,
     });
     expect(savedAnswers(storage)[key]).toBe(5);
   },
 );
+
+const sliderGap = () =>
+  StyleSheet.flatten(screen.getByTestId('onboarding-slider-box').props.style)
+    .marginTop;
+
+it.each([
+  ['anxiety', 'How would you rate your approach anxiety?'],
+  [
+    'attraction',
+    'How do you rate your ability to create attraction in a conversation?',
+  ],
+  ['group', 'How comfortable are you talking to a group of girls?'],
+] as const)(
+  'the %s slider draws compact at the board top of 315',
+  async (step, title) => {
+    await open(step, { approachCount: '1-5' });
+    await screen.findByRole('header', { name: title });
+    expect(screen.getByTestId('onboarding-slider-thumb')).toHaveStyle({
+      width: 36,
+      height: 22,
+    });
+    // A 47pt status bar moves the board's 315 to 312.
+    const textEnd = screen.getByTestId('onboarding-slider-text-end');
+    await fireEvent(textEnd, 'layout', {
+      nativeEvent: { layout: { x: 36, y: 231, width: 318, height: 0 } },
+    });
+    expect(sliderGap()).toBe(81);
+    // Large text that pushes the subtitle past 288 keeps a 24pt gap.
+    await fireEvent(textEnd, 'layout', {
+      nativeEvent: { layout: { x: 36, y: 300, width: 318, height: 0 } },
+    });
+    expect(sliderGap()).toBe(24);
+  },
+);
+
+it('keeps JG 17 regular, 45pt under the subtitle', async () => {
+  await open('recharge');
+  await screen.findByRole('header', { name: 'How do you recharge?' });
+  expect(screen.getByTestId('onboarding-slider-thumb')).toHaveStyle({
+    width: 38,
+    height: 24,
+  });
+  await fireEvent(screen.getByTestId('onboarding-slider-text-end'), 'layout', {
+    nativeEvent: { layout: { x: 36, y: 200, width: 318, height: 0 } },
+  });
+  expect(sliderGap()).toBe(45);
+});
 
 it('moves from JG 17 to JG 18 and on to the nervous fact', async () => {
   await open('recharge');
