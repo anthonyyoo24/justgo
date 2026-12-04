@@ -97,6 +97,9 @@ export function createJourneyBilling(options: {
       }
     },
     restore: () => Promise.resolve({ kind: 'restored', transactionId: latest }),
+    // The journey store has no paywall screen, so a presentation closes at
+    // once. Access comes only from a purchase verified by the fixture API.
+    present: () => Promise.resolve({ kind: 'declined' }),
   };
   return {
     billing,

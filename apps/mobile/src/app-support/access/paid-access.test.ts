@@ -27,6 +27,11 @@ import {
   useRuntime,
 } from '../providers/AppProvider';
 
+// The paywall's notice toasts through sonner-native, which Jest does not transform.
+jest.mock('../../platform/toast/Toast', () => ({
+  showMessageToast: jest.fn(),
+}));
+
 jest.mock('expo-crypto', () => {
   let sequence = 10;
   return {
@@ -619,6 +624,7 @@ it('starts challenges with no access request or saved snapshot when the flag is 
   await mount();
   expect(runtime.access).toBeNull();
   expect(runtime.superwall).toBeNull();
+  expect(runtime.paywall).toBeNull();
   expect(runtime.canStartChallenge()).toBe(true);
   offline = false;
   await act(async () => onAppState('active'));

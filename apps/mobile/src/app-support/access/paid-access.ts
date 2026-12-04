@@ -10,11 +10,12 @@ import { ApiError } from '../../lib/network/http';
 export type AccessOwner = { id: string; kind: 'account' | 'guest' };
 /**
  * The API's answer to an App Store transaction: `conflict` when another
- * signed-in account holds it, `failed` when the API could not be asked or the
- * owner changed while it answered.
+ * signed-in account holds it, `refused` when the App Store does not know it or
+ * the API rejects it, and `failed` when the API could not be asked or the
+ * owner changed while it answered. Only `failed` is worth asking again.
  */
 export type PurchaseVerification =
-  'verified' | 'unpaid' | 'conflict' | 'failed';
+  'verified' | 'unpaid' | 'conflict' | 'refused' | 'failed';
 
 const refreshAfterMs = 5 * 60_000;
 const savedAccessSchema = z
@@ -192,11 +193,15 @@ export class PaidAccess {
     }
   }
   /**
-   * Asks the API to verify an App Store transaction for the current owner.
-   * Only a verified answer refreshes the saved access, and through
-   * `/v1/access`, so nothing on the phone grants it.
+   * Asks the API to verify an App Store transaction for the current owner, as
+   * its own account or guest account. Only a verified answer refreshes the
+   * saved access, and through `/v1/access`, so nothing on the phone grants it.
+   * With `ownerId`, an owner that is no longer current asks nothing.
    */
-  async verifyPurchase(transactionId: string): Promise<PurchaseVerification> {
+  async verifyPurchase(
+    transactionId: string,
+    ownerId?: string,
+  ): Promise<PurchaseVerification> {
     const owner = this.owner;
     const generation = this.generation;
     // A guest without a server account has no owner to verify for.
@@ -205,6 +210,7 @@ export class PaidAccess {
         ? this.options.client
         : this.options.guestClient;
     if (!owner || !client) return 'failed';
+    if (ownerId !== undefined && owner.id !== ownerId) return 'failed';
     let answer;
     try {
       answer = await client.request(
@@ -213,9 +219,12 @@ export class PaidAccess {
         { method: 'POST', body: { transactionId } },
       );
     } catch (error) {
-      return error instanceof ApiError && error.code === 'CONFLICT'
-        ? 'conflict'
-        : 'failed';
+      if (error instanceof ApiError) {
+        if (error.code === 'CONFLICT') return 'conflict';
+        if (error.code === 'NOT_FOUND' || error.code === 'INVALID_REQUEST')
+          return 'refused';
+      }
+      return 'failed';
     }
     if (generation !== this.generation) return 'failed';
     switch (answer.status) {

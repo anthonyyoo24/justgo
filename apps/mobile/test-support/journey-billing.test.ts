@@ -77,3 +77,15 @@ it('signs a purchase at the fixture store for the current owner, and answers as 
   fetcher.mockRejectedValueOnce(new Error('offline'));
   await expect(billing.purchase(monthly)).resolves.toEqual({ kind: 'failed' });
 });
+
+it('closes a paywall at once and sends nothing, since journeys have no paywall screen', async () => {
+  const fetcher = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
+  const { billing } = createJourneyBilling({
+    apiUrl: 'http://127.0.0.1:3000/functions/v1/api/',
+    fetcher,
+  });
+  await expect(billing.present('start_challenge')).resolves.toEqual({
+    kind: 'declined',
+  });
+  expect(fetcher).not.toHaveBeenCalled();
+});

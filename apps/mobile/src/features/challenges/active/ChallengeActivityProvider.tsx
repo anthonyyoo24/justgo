@@ -37,9 +37,16 @@ export function ChallengeActivityProvider({ children }: PropsWithChildren) {
 }
 
 function AccountActivity({ children }: PropsWithChildren) {
-  const { challenges, canStartChallenge } = useRuntime();
+  const { challenges, canStartChallenge, paywall } = useRuntime();
+  // With billing off there is no paywall, and a refused start stays refused.
+  const unlock = useCallback(
+    async () =>
+      paywall ? (await paywall.open('start_challenge')) === 'unlocked' : false,
+    [paywall],
+  );
   const activity = useActiveChallenge(challenges, {
     canStart: canStartChallenge,
+    ...(paywall ? { unlock } : {}),
   });
   const [presentedStart, setPresentedStart] = useState<ChallengeStart | null>(
     null,

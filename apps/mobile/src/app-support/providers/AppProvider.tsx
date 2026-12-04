@@ -18,6 +18,8 @@ import { catalogSchema } from '@justgo/contracts';
 import { canStartChallenge } from '../access/admission';
 import { PaidAccess } from '../access/paid-access';
 import { createSuperwallBilling } from '../billing/superwall';
+import { Paywall } from '../billing/paywall';
+import { showMessageToast } from '../../platform/toast/Toast';
 import { createLocalNotifications } from '../notifications/local-notifications';
 import type { LocalNotifications } from '../notifications/local-notifications.types';
 import { TrialReminder } from '../notifications/trial-reminder';
@@ -70,6 +72,17 @@ export function createAppRuntime<
     ? new PaidAccess({ url, storage, client, guestClient })
     : null;
   const superwall = createSuperwallBilling(billing);
+  // With billing off there is no paywall, so starting a challenge matches the
+  // free app.
+  const paywall =
+    access && superwall
+      ? new Paywall({
+          present: (placement, params) => superwall.present(placement, params),
+          access,
+          storage,
+          notify: (message) => showMessageToast('activity', message),
+        })
+      : null;
   // The trial reminder follows the saved access answer, so it waits for the
   // saved identity and the owner's saved answer before it changes anything.
   const localNotifications = access ? notifications() : null;
@@ -202,6 +215,7 @@ export function createAppRuntime<
     activity,
     access,
     superwall,
+    paywall,
     trialReminder,
     canStartChallenge: () => canStartChallenge(access),
     subscribe: () => {
@@ -231,6 +245,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     const unsubscribe = runtime.subscribe();
     const stopSuperwall = runtime.superwall?.start();
     const stopTrialReminder = runtime.trialReminder?.start();
+    const stopPaywall = runtime.paywall?.start();
     const unsubscribeNetwork = listenToConnectivity((nextOnline) => {
       const wasOnline = online;
       online = nextOnline;
@@ -241,6 +256,7 @@ export function AppProvider({ children }: PropsWithChildren) {
         });
         void runtime.challenges.refresh();
         void runtime.access?.refresh();
+        void runtime.paywall?.resume();
       }
     });
     void runtime.identity.initialize();
@@ -259,6 +275,7 @@ export function AppProvider({ children }: PropsWithChildren) {
         void runtime.client.queries.invalidateQueries();
         void runtime.challenges.refresh();
         void runtime.access?.refresh();
+        void runtime.paywall?.resume();
         // Notification permission can change in iOS Settings while away.
         void runtime.trialReminder?.refresh();
         runtime.telemetry.track('app_foregrounded');
@@ -269,6 +286,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       unsubscribe();
       stopSuperwall?.();
       stopTrialReminder?.();
+      stopPaywall?.();
       subscription.remove();
       unsubscribeNetwork();
       runtime.challenges.dispose();

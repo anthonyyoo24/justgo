@@ -218,6 +218,7 @@ const upgradeMessage = (verification: PurchaseVerification) => {
     case 'conflict':
       return messages.otherAccount;
     case 'unpaid':
+    case 'refused':
     case 'failed':
       return messages.upgradeUnconfirmed;
   }
@@ -351,6 +352,7 @@ const restoreMessage = (verification: PurchaseVerification) => {
       return messages.nothingToRestore;
     case 'conflict':
       return messages.otherAccount;
+    case 'refused':
     case 'failed':
       return messages.restoreFailed;
   }
