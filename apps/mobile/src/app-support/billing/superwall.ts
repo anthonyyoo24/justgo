@@ -60,6 +60,35 @@ export class SuperwallBilling {
     void this.reconcile();
   }
 
+  /**
+   * The App Store's localized price of one product, such as `$12.99`, or null
+   * while Superwall is not configured or the store has no answer.
+   */
+  async price(productId: string): Promise<string | null> {
+    const state = this.store.getState();
+    if (!state.isConfigured) return null;
+    try {
+      const products = await state.products([productId]);
+      return (
+        products.find((product) => product.productIdentifier === productId)
+          ?.localizedPrice ?? null
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  /** Asks the App Store to restore this Apple account's purchases. True when it restored. */
+  async restore(): Promise<boolean> {
+    const state = this.store.getState();
+    if (!state.isConfigured) return false;
+    try {
+      return (await state.restorePurchases()).result === 'restored';
+    } catch {
+      return false;
+    }
+  }
+
   private async reconcile() {
     if (this.running) {
       this.again = true;

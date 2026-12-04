@@ -23,7 +23,9 @@ const allowedNative = new Set([
   'getSubscriptionStatus',
   'getUserAttributes',
   'identify',
+  'products',
   'reset',
+  'restorePurchases',
 ]);
 
 const settle = async () => {
@@ -218,4 +220,33 @@ it('stays off unless billing is on, and always off on web', () => {
   expect(createSuperwallBilling(false)).toBeNull();
   expect(createSuperwallBilling(true)).toBeInstanceOf(SuperwallBilling);
   expect(createWebSuperwallBilling()).toBeNull();
+});
+
+it('reads a localized store price and restores only once Superwall is configured', async () => {
+  superwallNative.sells([
+    {
+      productIdentifier: 'com.anthonyyoo.justgo.pro.annual',
+      localizedPrice: '$59.99',
+    },
+  ]);
+  const billing = new SuperwallBilling();
+  expect(await billing.price('com.anthonyyoo.justgo.pro.annual')).toBeNull();
+  expect(await billing.restore()).toBe(false);
+  expect(callsTo('products')).toEqual([]);
+  expect(callsTo('restorePurchases')).toEqual([]);
+
+  start(billing);
+  await settle();
+  expect(await billing.price('com.anthonyyoo.justgo.pro.annual')).toBe(
+    '$59.99',
+  );
+  expect(await billing.price('com.anthonyyoo.justgo.pro.monthly')).toBeNull();
+  superwallNative.failNext('products');
+  expect(await billing.price('com.anthonyyoo.justgo.pro.annual')).toBeNull();
+
+  expect(await billing.restore()).toBe(true);
+  superwallNative.restoreFails();
+  expect(await billing.restore()).toBe(false);
+  superwallNative.failNext('restorePurchases');
+  expect(await billing.restore()).toBe(false);
 });

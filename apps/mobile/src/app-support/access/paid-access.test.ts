@@ -618,3 +618,29 @@ it('starts challenges with no access request or saved snapshot when the flag is 
   ).toEqual([]);
   expect(nativeCalls).toEqual([]);
 });
+
+it('tells subscribers when the saved answer changes and rechecks a fresh snapshot only on demand', async () => {
+  await mount();
+  await waitFor(() =>
+    expect(runtime.access!.answer()?.status).toBe('verified'),
+  );
+  expect(runtime.access!.hasAccess()).toBe(true);
+  const listener = jest.fn();
+  const unsubscribe = runtime.access!.subscribe(listener);
+
+  // A fresh snapshot skips refresh, and recheck asks the API anyway.
+  await act(async () => runtime.access!.refresh());
+  expect(accessRequests()).toHaveLength(1);
+  answers[firstToken] = unpaid;
+  await act(async () => runtime.access!.recheck());
+  expect(accessRequests()).toHaveLength(2);
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(runtime.access!.answer()?.status).toBe('unpaid');
+  expect(runtime.access!.hasAccess()).toBe(false);
+
+  unsubscribe();
+  answers[firstToken] = () => verified(Date.now(), hour);
+  await act(async () => runtime.access!.recheck());
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(runtime.access!.answer()?.status).toBe('verified');
+});

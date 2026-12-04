@@ -88,6 +88,10 @@ export class PaidAccess {
   private emit() {
     for (const listener of [...this.listeners]) listener();
   }
+  /** Whether the saved verification still grants access, without starting a check. */
+  hasAccess() {
+    return grantsAccess(this.saved, this.now());
+  }
   changeOwner(owner: AccessOwner | null) {
     if (sameOwner(this.owner, owner)) return;
     this.owner = owner;
@@ -110,8 +114,10 @@ export class PaidAccess {
         parsed?.success &&
         sameOwner(parsed.data.owner, owner) &&
         generation === this.generation
-      )
+      ) {
         this.saved = parsed.data;
+        this.emit();
+      }
     } catch {
       // An unreadable snapshot counts as missing, so the next check replaces it.
     }
@@ -123,13 +129,23 @@ export class PaidAccess {
   /** Checks with the API when the snapshot is missing or older than five minutes. Concurrent calls share one check. */
   refresh(): Promise<void> {
     if (!this.owner) return Promise.resolve();
-    this.check ??= this.verify(this.owner, this.generation);
+    this.check ??= this.verify(this.owner, this.generation, false);
     return this.check;
   }
-  private async verify(owner: AccessOwner, generation: number) {
+  /** Checks with the API even when the snapshot is fresh, after any running check, as a restore needs. */
+  async recheck(): Promise<void> {
+    while (this.check) await this.check;
+    if (!this.owner) return;
+    this.check = this.verify(this.owner, this.generation, true);
+    return this.check;
+  }
+  private async verify(owner: AccessOwner, generation: number, force: boolean) {
     try {
       await this.hydration;
-      if (generation !== this.generation || isFresh(this.saved, this.now()))
+      if (
+        generation !== this.generation ||
+        (!force && isFresh(this.saved, this.now()))
+      )
         return;
       const { client, guestClient } = this.options;
       let access;
