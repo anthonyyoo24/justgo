@@ -108,11 +108,9 @@ export function ChoiceList({
               accessibilityRole={kind === 'single' ? 'radio' : 'checkbox'}
               accessibilityState={{ checked: isPicked }}
               aria-checked={isPicked}
-              accessibilityLabel={
-                option.detail
-                  ? `${option.label}, ${option.detail}`
-                  : option.label
-              }
+              accessibilityLabel={[option.label, option.detail, option.badge]
+                .filter(Boolean)
+                .join(', ')}
               onPress={() => onPick(option.value)}
               style={[
                 styles.choice,
@@ -129,6 +127,9 @@ export function ChoiceList({
                   <ScaledText style={styles.detail}>{option.detail}</ScaledText>
                 )}
               </View>
+              {option.badge !== undefined && (
+                <ScaledText style={styles.badge}>{option.badge}</ScaledText>
+              )}
               {(isPicked || kind === 'multi') && (
                 <CheckCircle picked={isPicked} />
               )}
@@ -246,6 +247,18 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 16.25,
     color: onboardingColors.muted,
+  },
+  badge: {
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    overflow: 'hidden',
+    backgroundColor: onboardingColors.green,
+    color: onboardingColors.onGreen,
+    fontFamily: fontFamilies.bold,
+    fontSize: 11,
+    lineHeight: 11,
+    letterSpacing: 0.2,
   },
   circle: {
     width: 22,

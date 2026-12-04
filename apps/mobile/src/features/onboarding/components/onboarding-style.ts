@@ -29,6 +29,8 @@ export const onboardingColors = {
   disabledFill: 'rgba(249, 239, 232, 0.09)',
   disabledText: 'rgba(249, 239, 232, 0.42)',
   bubble: '#1B3A57',
+  green: '#5DBB89',
+  onGreen: '#0B2133',
 } as const;
 
 export const displayFont = {

@@ -27,14 +27,21 @@ function CurrentStep() {
  * with a light status bar, shows the screen for the saved step, and hands
  * over to Welcome once the last step is done.
  */
-export function OnboardingFlow({ storage }: { storage?: OnboardingStorage }) {
+export function OnboardingFlow({
+  storage,
+  now,
+}: {
+  storage?: OnboardingStorage;
+  /** The clock the plan's dates read. Tests pass a fixed one. */
+  now?: () => number;
+}) {
   const saved = useAppearancePreferences();
   const navy = useMemo(() => ({ ...saved, ...themes.dark }), [saved]);
   return (
     <AppearanceContext.Provider value={navy}>
       <View style={styles.screen}>
         <StatusBar style="light" />
-        <OnboardingProvider storage={storage}>
+        <OnboardingProvider storage={storage} now={now}>
           <CurrentStep />
         </OnboardingProvider>
       </View>
