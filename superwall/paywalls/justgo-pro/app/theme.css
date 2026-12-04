@@ -6,7 +6,11 @@
   --peach: #fce1cb;
   --peach-shadow: #ddaf8a;
   --ink: #102c49;
-  --sw-background: #0b2133;
+  /* Superwall paints its root, route stack and each route with this. Clear
+     them so the gradient on html and body and the glow on .shell show
+     through. config.ts keeps #0B2133 as the native background behind the
+     page. The paywall has one page, so no route slides over another. */
+  --sw-background: transparent;
   --sw-page-inset-bottom: 0px;
   color-scheme: dark;
 }
