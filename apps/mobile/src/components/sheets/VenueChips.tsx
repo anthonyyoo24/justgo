@@ -31,7 +31,7 @@ const sizes = {
 } as const;
 
 /**
- * The seven places as one radio group of pill chips. The selected chip fills
+ * The eight places as one radio group of pill chips. The selected chip fills
  * with the theme's selected color. `selected` may be null, so none is checked.
  */
 export function VenueChips({

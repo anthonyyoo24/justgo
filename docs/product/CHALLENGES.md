@@ -65,7 +65,7 @@ in this version. A nullable model field and the authoring drafts below do not
 make those UI requirements. Existing respectful-content principles still apply.
 Levels and progression are deferred. Retain Level 1 history without thresholds,
 and omit the “3 / 12” indicator or any equivalent progress line. Decks cycle, so
-there is no normal exhausted state. Validate all seven nonempty venues and render
+there is no normal exhausted state. Validate all eight nonempty venues and render
 real downloaded cards. A missing initial catalog uses loading, failure or offline
 recovery.
 
@@ -236,6 +236,29 @@ Situations: before class, studying nearby, finding your way, the dining hall, re
 | CA-14 | Introduce yourself to someone who lives on your floor.           |         |
 | CA-15 | Stop at a club or event table and ask what it’s about.           |         |
 | CA-16 | Ask someone at a club meeting or event if it’s their first time. |         |
+
+## Transit — 16 cards
+
+Situations: the bus stop, boarding and leaving the bus, the train or subway platform, finding your way in the station, the ticket machine, and riders you see on board. Each card asks one quick thing, because people on a bus or train cannot easily step away. No card has subtext drafted yet.
+
+| Card  | Challenge text                                                        | Subtext |
+| ----- | --------------------------------------------------------------------- | ------- |
+| TR-01 | Say hi to someone waiting at your bus stop.                           |         |
+| TR-02 | Ask someone at the bus stop if the bus has come by yet.               |         |
+| TR-03 | Greet the driver as you get on the bus.                               |         |
+| TR-04 | Thank the driver as you get off the bus.                              |         |
+| TR-05 | Ask someone near you on the bus what the next stop is.                |         |
+| TR-06 | Ask someone on the platform if this train stops where you’re going.   |         |
+| TR-07 | Ask someone on the platform how long the wait usually is.             |         |
+| TR-08 | Say something about the delay to someone waiting near you.            |         |
+| TR-09 | Ask someone at the station which exit is best for where you’re going. |         |
+| TR-10 | Ask someone at the ticket machine which fare they’d recommend.        |         |
+| TR-11 | Ask someone in the subway station how to get to another line.         |         |
+| TR-12 | Offer your seat to someone who’s standing.                            |         |
+| TR-13 | Ask someone reading on the train if they’d recommend the book.        |         |
+| TR-14 | Ask someone with a suitcase if they’re heading somewhere fun.         |         |
+| TR-15 | Ask someone with a bike on the train where they like to ride.         |         |
+| TR-16 | Say hi to someone you often see on your commute.                      |         |
 
 ## Cross-venue overlap index
 

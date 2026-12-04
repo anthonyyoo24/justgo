@@ -79,6 +79,7 @@ it.each([
       'Bookstore',
       'Bars & Clubs',
       'Campus',
+      'Transit',
     ]);
     const streets = screen.getByRole('radio', { name: 'Streets' });
     const park = screen.getByRole('radio', { name: 'Park' });
@@ -134,7 +135,7 @@ it('draws the log sheet chips smaller, left-aligned and with none checked', asyn
     screen
       .getAllByRole('radio')
       .map((radio) => radio.props.accessibilityState.checked),
-  ).toEqual(Array(7).fill(false));
+  ).toEqual(Array(8).fill(false));
   const cafe = screen.getByRole('radio', { name: 'Cafe' });
   expect(style(cafe)).toMatchObject({
     minHeight: 38,

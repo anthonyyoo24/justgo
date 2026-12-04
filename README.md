@@ -1,7 +1,7 @@
 # JustGO
 
 An iOS-first social-confidence app with local guest use, optional Apple or Google
-accounts, seven venue decks, explicit reflections and durable Progress history.
+accounts, eight venue decks, explicit reflections and durable Progress history.
 Signed-in collections synchronize history and journal through JustGO's API.
 Optional iCloud Sync and the complete Download and Import controls are separate.
 

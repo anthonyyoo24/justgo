@@ -9,6 +9,7 @@ const references: Record<Venue, string> = {
   bookstore: 'Ask someone for a book recommendation.',
   bars: 'Introduce yourself to someone new.',
   campus: 'Ask someone what they’re studying.',
+  transit: 'Say hi to someone waiting at your bus stop.',
 };
 
 // Include these development examples when checking native card copy length.

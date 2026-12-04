@@ -82,12 +82,12 @@ afterAll(async () => {
   await Promise.all([db.pool.end(), admin.end()]);
 });
 describe('canonical catalog and final route cutover', () => {
-  it('keeps exactly the reviewed 121 placements, all seven venues and current Level 1 wording', async () => {
+  it('keeps exactly the reviewed 137 placements, all eight venues and current Level 1 wording', async () => {
     const a = await account();
     const response = await request(a.sessionToken, '');
     expect(response.statusCode, response.body).toBe(200);
     const { cards } = response.json<Catalog>();
-    expect(cards).toHaveLength(121);
+    expect(cards).toHaveLength(137);
     const perVenue: Record<string, number> = {
       streets: 18,
       park: 19,
@@ -96,6 +96,7 @@ describe('canonical catalog and final route cutover', () => {
       bookstore: 17,
       bars: 19,
       campus: 16,
+      transit: 16,
     };
     for (const venue of venues) {
       const selected = cards.filter((card) => card.venue === venue.id);
@@ -167,6 +168,12 @@ describe('canonical catalog and final route cutover', () => {
       challengeId: 'ca-16',
       position: 16,
       text: 'Ask someone at a club meeting or event if it’s their first time.',
+      subtext: null,
+    });
+    expect(cards.find((card) => card.id === 'TR-16')).toMatchObject({
+      challengeId: 'tr-16',
+      position: 16,
+      text: 'Say hi to someone you often see on your commute.',
       subtext: null,
     });
   });
