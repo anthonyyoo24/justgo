@@ -70,7 +70,7 @@ export function VenuesScreen() {
       }
     >
       <View style={styles.list}>
-        <ChoiceQuestion answerKey="venues" icons={icons} />
+        <ChoiceQuestion answerKey="venues" dense="snug" icons={icons} />
       </View>
     </OnboardingScaffold>
   );

@@ -136,18 +136,20 @@ function EndDot({
   );
 }
 
-/** The board's `up` keyframe for a tag inside the chart. */
-function FadeUpGroup({
+/**
+ * The board's `up` keyframe for a tag inside the chart, as a fade. The board
+ * also lifts the tag 12pt, but react-native-svg passes an animated
+ * `translateY` straight to the DOM on web, and native has no proven way to
+ * animate a group's transform, so the tag only fades in.
+ */
+function FadeInGroup({
   progress,
   children,
 }: {
   progress: SharedValue<number>;
   children: ReactNode;
 }) {
-  const props = useAnimatedProps(() => ({
-    opacity: progress.value,
-    translateY: 12 * (1 - progress.value),
-  }));
+  const props = useAnimatedProps(() => ({ opacity: progress.value }));
   return <AnimatedG animatedProps={props}>{children}</AnimatedG>;
 }
 
@@ -199,7 +201,7 @@ function HabitChart() {
       accessibilityLabel="How good your game becomes over time. Using JustGO, it climbs from today to day 60. By yourself, it dips."
       style={styles.chart}
     >
-      <Svg width={350} height={270} viewBox="0 0 350 270">
+      <Svg width="100%" height="100%" viewBox="0 0 350 270">
         <Defs>
           <LinearGradient
             id={`${id}-up`}
@@ -341,7 +343,7 @@ function HabitChart() {
           color={coral}
           progress={popDown}
         />
-        <FadeUpGroup progress={tagUp}>
+        <FadeInGroup progress={tagUp}>
           <Tag
             x={236}
             y={24}
@@ -350,8 +352,8 @@ function HabitChart() {
             ink="#0F3D1F"
             label="Using JustGO"
           />
-        </FadeUpGroup>
-        <FadeUpGroup progress={tagDown}>
+        </FadeInGroup>
+        <FadeInGroup progress={tagDown}>
           <Tag
             x={188}
             y={167}
@@ -360,7 +362,7 @@ function HabitChart() {
             ink="#111111"
             label="By yourself"
           />
-        </FadeUpGroup>
+        </FadeInGroup>
         <Line
           x1={30}
           x2={330}
@@ -510,7 +512,13 @@ export function ChartScreen() {
 }
 
 const styles = StyleSheet.create({
-  chart: { marginLeft: 2, width: 350, height: 270 },
+  // The board's 350×270 chart, scaled down to fit a narrower screen.
+  chart: {
+    marginLeft: 2,
+    width: '100%',
+    maxWidth: 350,
+    aspectRatio: 350 / 270,
+  },
   body: { marginTop: 10, marginHorizontal: 6 },
   heading: {
     ...displayFont,
@@ -520,7 +528,7 @@ const styles = StyleSheet.create({
     color: onboardingColors.text,
   },
   figure: { color: onboardingColors.peach },
-  points: { marginTop: 18, gap: 10 },
+  points: { marginTop: 10, gap: 10 },
   point: { flexDirection: 'row', alignItems: 'center', gap: 13 },
   pointIcon: {
     width: 30,
@@ -534,7 +542,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fontFamilies.medium,
     fontSize: 14,
-    lineHeight: 19,
+    lineHeight: 19.3,
     color: 'rgba(249, 239, 232, 0.80)',
   },
   source: {

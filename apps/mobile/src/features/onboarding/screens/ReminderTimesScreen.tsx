@@ -227,6 +227,7 @@ function SlotRow({
         accessibilityRole="switch"
         accessibilityLabel={`${name} reminder`}
         accessibilityState={{ checked: on }}
+        aria-checked={on}
         hitSlop={10}
         onPress={onToggle}
         style={[styles.switch, on ? styles.switchOn : styles.switchOff]}
@@ -282,7 +283,12 @@ function TimeSheet({
         accessibilityLabel={`${name} time`}
         style={[styles.sheet, { height: board.bottom(400) }]}
       >
-        <Svg style={StyleSheet.absoluteFill} aria-hidden>
+        <Svg
+          width="100%"
+          height="100%"
+          style={StyleSheet.absoluteFill}
+          aria-hidden
+        >
           <Defs>
             <LinearGradient id="reminder-sheet" x1="0" y1="0" x2="0" y2="1">
               <Stop offset={0} {...stopPaint('#183856')} />
@@ -340,7 +346,7 @@ function TimeSheet({
             align="flex-start"
           />
         </View>
-        <View style={[styles.sheetFooter, { bottom: board.bottom(48) }]}>
+        <View style={[styles.sheetFooter, { bottom: board.bottom(40) }]}>
           <ContinueButton label="Save" onPress={save} />
           <Pressable
             accessibilityRole="button"
@@ -398,7 +404,9 @@ function Wheel({
       ref={list}
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={{ width, height: rowHeight * visibleRows }}
+      // Web and native ScrollViews grow by default, which spread the wheels
+      // apart. Each keeps the board's width.
+      style={{ width, flexGrow: 0, height: rowHeight * visibleRows }}
       contentContainerStyle={{ paddingVertical: pad }}
       showsVerticalScrollIndicator={false}
       snapToInterval={rowHeight}
@@ -419,6 +427,7 @@ function Wheel({
           accessibilityRole="radio"
           accessibilityLabel={itemLabel(value)}
           accessibilityState={{ checked: position === index }}
+          aria-checked={position === index}
           onPress={() => pick(position)}
           style={[styles.wheelRow, { alignItems: align }]}
         >
@@ -439,7 +448,7 @@ function Wheel({
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 30,
+    marginTop: 40,
     marginHorizontal: -2,
     transform: [{ rotate: '-2.5deg' }],
     borderRadius: 18,
@@ -486,7 +495,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: 'rgba(11, 33, 51, 0.82)',
   },
-  rows: { marginTop: 24, marginHorizontal: -18, gap: 10 },
+  rows: { marginTop: 23, marginHorizontal: -18, gap: 10 },
   row: {
     minHeight: 78,
     borderRadius: 14,
@@ -505,7 +514,8 @@ const styles = StyleSheet.create({
     borderColor: onboardingColors.rowBorder,
     backgroundColor: onboardingColors.rowFill,
   },
-  rowTime: { flex: 1, gap: 5, paddingVertical: 12 },
+  // The board sets the name 19pt and the time 37pt below the row's top.
+  rowTime: { flex: 1, gap: 1, paddingTop: 14, paddingBottom: 12 },
   slotName: {
     fontFamily: fontFamilies.medium,
     fontSize: 13,

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { OnboardingFlow } from '../OnboardingFlow';
 import { onboardingStorageKey } from '../OnboardingProvider';
 
@@ -187,6 +188,25 @@ describe('reminder times', () => {
     expect(
       screen.getByRole('button', { name: 'Evening time, 12:00 AM' }),
     ).toBeTruthy();
+  });
+
+  // The navy fill must cover the whole sheet. An Svg with no size draws
+  // 300x150 on web, which left most of the sheet see-through.
+  it('fills the whole time sheet with its navy material', async () => {
+    await render(
+      <OnboardingFlow
+        storage={storageWith({ step: 'reminder-times', answers: {} })}
+      />,
+    );
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Morning time, 8:00 AM' }),
+    );
+    let sheet = screen.getByRole('radio', { name: 'Hour 8' });
+    while (StyleSheet.flatten(sheet.props.style)?.borderTopLeftRadius !== 32) {
+      sheet = sheet.parent!;
+    }
+    const fill = sheet.queryAll((node) => node.type === 'RNSVGSvgView')[0]!;
+    expect(fill.props).toMatchObject({ width: '100%', height: '100%' });
   });
 
   it('turns Remind me off with every time off, and Not now saves the choice', async () => {
