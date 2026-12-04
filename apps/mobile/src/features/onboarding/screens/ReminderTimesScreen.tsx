@@ -1,0 +1,617 @@
+import { useRef, useState, type ReactNode } from 'react';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+  type ViewInstance,
+} from 'react-native';
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  Path,
+  Rect,
+  Stop,
+} from 'react-native-svg';
+import { ScaledText } from '../../../components/typography/ScaledText';
+import { useModalIsolation } from '../../../platform/modals/useModalIsolation';
+import { useReduceMotion } from '../../../platform/motion/motion';
+import { stopPaint } from '../../../theme/stop-paint';
+import { fontFamilies } from '../../../theme/tokens';
+import {
+  questions,
+  reminderSlots,
+  type ReminderSlot,
+  type ReminderSlots,
+  type ReminderTime,
+} from '../answers';
+import { ContinueButton } from '../components/ContinueButton';
+import { IconChip } from '../components/IconChip';
+import {
+  displayFont,
+  onboardingColors,
+  useBoardInsets,
+} from '../components/onboarding-style';
+import { OnboardingScaffold } from '../components/OnboardingScaffold';
+import { useOnboarding } from '../OnboardingProvider';
+
+const slotNames: Record<ReminderSlot, string> = {
+  morning: 'Morning',
+  midday: 'Midday',
+  evening: 'Evening',
+};
+
+// The board's slot icons and tints, on a 24×24 grid.
+const slotIcons: Record<ReminderSlot, ReactNode> = {
+  morning: (
+    <IconChip tint="#E8955A">
+      <Path d="M3 17h18M7 17a5 5 0 0 1 10 0M12 7v3M5.6 10.6l1.8 1.4M18.4 10.6l-1.8 1.4" />
+    </IconChip>
+  ),
+  midday: (
+    <IconChip tint="#E8B84A">
+      <Circle cx={12} cy={12} r={4} />
+      <Path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+    </IconChip>
+  ),
+  evening: (
+    <IconChip tint="#8FB3D9">
+      <Path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+    </IconChip>
+  ),
+};
+
+/** "8:00 AM" for 8:00, "12:30 PM" for 12:30. */
+export function formatReminderTime({ hour, minute }: ReminderTime) {
+  const suffix = hour < 12 ? 'AM' : 'PM';
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${suffix}`;
+}
+
+/**
+ * JG 37: the times of day the user wants a reminder. The choice stays local
+ * until Remind me or Not now saves it with the other answers. Nothing is
+ * scheduled and no notification permission is asked here.
+ */
+export function ReminderTimesScreen() {
+  const { answers, answer, next } = useOnboarding();
+  const [slots, setSlots] = useState<ReminderSlots>(
+    () => answers.reminderTimes?.slots ?? questions.reminderTimes.suggested,
+  );
+  const [editing, setEditing] = useState<ReminderSlot | null>(null);
+  const allOff = reminderSlots.every((slot) => !slots[slot].on);
+  const billing = process.env.EXPO_PUBLIC_BILLING_ENABLED === 'true';
+
+  const change = (
+    slot: ReminderSlot,
+    value: Partial<ReminderSlots[ReminderSlot]>,
+  ) =>
+    setSlots((current) => ({
+      ...current,
+      [slot]: { ...current[slot], ...value },
+    }));
+  const finish = (remind: boolean) => {
+    answer('reminderTimes', { remind, slots });
+    next();
+  };
+
+  return (
+    <OnboardingScaffold
+      title="What times suit you best?"
+      subtitle="Pick the times that fit your day. Turn off any you don’t need."
+      footer={
+        <View style={styles.footer}>
+          {billing && (
+            <ScaledText style={styles.headsUp}>
+              Plus a heads-up before your free week ends.
+            </ScaledText>
+          )}
+          <ContinueButton
+            label="Remind me"
+            disabled={allOff}
+            onPress={() => finish(true)}
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => finish(false)}
+            style={styles.textButton}
+          >
+            <ScaledText maxFontSizeMultiplier={1.6} style={styles.notNow}>
+              Not now
+            </ScaledText>
+          </Pressable>
+        </View>
+      }
+    >
+      <SampleNotification />
+      <View style={styles.rows}>
+        {reminderSlots.map((slot) => (
+          <SlotRow
+            key={slot}
+            slot={slot}
+            on={slots[slot].on}
+            time={slots[slot].time}
+            onToggle={() => change(slot, { on: !slots[slot].on })}
+            onEdit={() => setEditing(slot)}
+          />
+        ))}
+      </View>
+      {/* The footer is taller than the one button the scaffold leaves room for. */}
+      <View style={{ height: billing ? 84 : 52 }} />
+      {editing && (
+        <TimeSheet
+          name={slotNames[editing]}
+          time={slots[editing].time}
+          onSave={(time) => {
+            change(editing, { time });
+            setEditing(null);
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+    </OnboardingScaffold>
+  );
+}
+
+function SampleNotification() {
+  const text = 'Today’s challenge is ready. You’ve got this.';
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Sample reminder from JustGO at 8:00 AM: ${text}`}
+      style={styles.card}
+    >
+      <View style={styles.appIcon}>
+        <ScaledText maxFontSizeMultiplier={1.2} style={styles.appIconText}>
+          GO
+        </ScaledText>
+      </View>
+      <View style={styles.cardBody}>
+        <View style={styles.cardHead}>
+          <ScaledText style={styles.cardApp}>JustGO</ScaledText>
+          <ScaledText style={styles.cardTime}>8:00 AM</ScaledText>
+        </View>
+        <ScaledText style={styles.cardText}>{text}</ScaledText>
+      </View>
+    </View>
+  );
+}
+
+function SlotRow({
+  slot,
+  on,
+  time,
+  onToggle,
+  onEdit,
+}: {
+  slot: ReminderSlot;
+  on: boolean;
+  time: ReminderTime;
+  onToggle: () => void;
+  onEdit: () => void;
+}) {
+  const name = slotNames[slot];
+  const shown = formatReminderTime(time);
+  return (
+    <View style={[styles.row, on ? styles.rowOn : styles.rowOff]}>
+      {slotIcons[slot]}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${name} time, ${shown}`}
+        accessibilityHint="Opens a time picker"
+        onPress={onEdit}
+        style={styles.rowTime}
+      >
+        <ScaledText style={styles.slotName}>{name}</ScaledText>
+        <View style={styles.timeLine}>
+          <ScaledText style={[styles.time, !on && styles.timeOff]}>
+            {shown}
+          </ScaledText>
+          <Svg
+            width={14}
+            height={14}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={onboardingColors.muted}
+            strokeWidth={2.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <Path d="m9 6 6 6-6 6" />
+          </Svg>
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityLabel={`${name} reminder`}
+        accessibilityState={{ checked: on }}
+        hitSlop={10}
+        onPress={onToggle}
+        style={[styles.switch, on ? styles.switchOn : styles.switchOff]}
+      >
+        <View style={[styles.thumb, on ? styles.thumbOn : styles.thumbOff]} />
+      </Pressable>
+    </View>
+  );
+}
+
+const rowHeight = 26;
+const visibleRows = 7;
+const hours = Array.from({ length: 12 }, (_, index) => String(index + 1));
+const minutes = Array.from({ length: 60 }, (_, index) =>
+  String(index).padStart(2, '0'),
+);
+const halves = ['AM', 'PM'];
+
+/** JG 37's time sheet: hour, minute and AM or PM wheels with Save and Cancel. */
+function TimeSheet({
+  name,
+  time,
+  onSave,
+  onCancel,
+}: {
+  name: string;
+  time: ReminderTime;
+  onSave: (time: ReminderTime) => void;
+  onCancel: () => void;
+}) {
+  const reduceMotion = useReduceMotion();
+  const board = useBoardInsets();
+  const surface = useRef<ViewInstance>(null);
+  useModalIsolation(surface);
+  // The hour wheel's index is 0 for 1 o'clock through 11 for 12 o'clock.
+  const [hour, setHour] = useState((time.hour % 12 || 12) - 1);
+  const [minute, setMinute] = useState(time.minute);
+  const [half, setHalf] = useState(time.hour < 12 ? 0 : 1);
+  const save = () => onSave({ hour: ((hour + 1) % 12) + half * 12, minute });
+
+  return (
+    <Modal
+      transparent
+      visible
+      animationType={reduceMotion ? 'none' : 'slide'}
+      onRequestClose={onCancel}
+      statusBarTranslucent
+    >
+      <View style={styles.scrim} />
+      <View
+        ref={surface}
+        accessibilityViewIsModal
+        accessibilityLabel={`${name} time`}
+        style={[styles.sheet, { height: board.bottom(400) }]}
+      >
+        <Svg style={StyleSheet.absoluteFill} aria-hidden>
+          <Defs>
+            <LinearGradient id="reminder-sheet" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset={0} {...stopPaint('#183856')} />
+              <Stop offset={1} {...stopPaint('#11293F')} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#reminder-sheet)" />
+        </Svg>
+        <View style={styles.grabber} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          onPress={onCancel}
+          style={styles.close}
+        >
+          <Svg
+            width={20}
+            height={20}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={onboardingColors.text}
+            strokeWidth={2.2}
+            strokeLinecap="round"
+          >
+            <Path d="M5 5l14 14M19 5 5 19" />
+          </Svg>
+        </Pressable>
+        <View style={styles.wheels}>
+          <View style={styles.band} />
+          <Wheel
+            label="Hour"
+            itemLabel={(value) => `Hour ${value}`}
+            values={hours}
+            index={hour}
+            onChange={setHour}
+            width={40}
+            align="flex-end"
+          />
+          <Wheel
+            label="Minute"
+            itemLabel={(value) => `Minute ${value}`}
+            values={minutes}
+            index={minute}
+            onChange={setMinute}
+            width={40}
+            align="center"
+          />
+          <Wheel
+            label="AM or PM"
+            itemLabel={(value) => value}
+            values={halves}
+            index={half}
+            onChange={setHalf}
+            width={44}
+            align="flex-start"
+          />
+        </View>
+        <View style={[styles.sheetFooter, { bottom: board.bottom(48) }]}>
+          <ContinueButton label="Save" onPress={save} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={onCancel}
+            style={styles.textButton}
+          >
+            <ScaledText maxFontSizeMultiplier={1.6} style={styles.cancel}>
+              Cancel
+            </ScaledText>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+// The board's wheel rows grow smaller and fainter away from the band.
+const fadeByDistance = [
+  { fontSize: 21, opacity: 1, fontFamily: fontFamilies.medium },
+  { fontSize: 18, opacity: 0.55, fontFamily: fontFamilies.regular },
+  { fontSize: 16, opacity: 0.3, fontFamily: fontFamilies.regular },
+  { fontSize: 14, opacity: 0.14, fontFamily: fontFamilies.regular },
+] as const;
+
+/**
+ * One wheel: a list that snaps to 26pt rows with the picked row in the band.
+ * Scrolling a row into the band or tapping it picks it.
+ */
+function Wheel({
+  label,
+  itemLabel,
+  values,
+  index,
+  onChange,
+  width,
+  align,
+}: {
+  label: string;
+  /** Each row's name, so VoiceOver tells an hour from a minute. */
+  itemLabel: (value: string) => string;
+  values: readonly string[];
+  index: number;
+  onChange: (index: number) => void;
+  width: number;
+  align: 'flex-start' | 'center' | 'flex-end';
+}) {
+  const list = useRef<ScrollViewInstance>(null);
+  const pad = rowHeight * Math.floor(visibleRows / 2);
+  const pick = (picked: number) => {
+    onChange(picked);
+    list.current?.scrollTo({ y: picked * rowHeight, animated: true });
+  };
+  return (
+    <ScrollView
+      ref={list}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={{ width, height: rowHeight * visibleRows }}
+      contentContainerStyle={{ paddingVertical: pad }}
+      showsVerticalScrollIndicator={false}
+      snapToInterval={rowHeight}
+      decelerationRate="fast"
+      scrollEventThrottle={16}
+      onLayout={() =>
+        list.current?.scrollTo({ y: index * rowHeight, animated: false })
+      }
+      onScroll={(event) => {
+        const at = Math.round(event.nativeEvent.contentOffset.y / rowHeight);
+        const picked = Math.min(Math.max(at, 0), values.length - 1);
+        if (picked !== index) onChange(picked);
+      }}
+    >
+      {values.map((value, position) => (
+        <Pressable
+          key={value}
+          accessibilityRole="radio"
+          accessibilityLabel={itemLabel(value)}
+          accessibilityState={{ checked: position === index }}
+          onPress={() => pick(position)}
+          style={[styles.wheelRow, { alignItems: align }]}
+        >
+          <ScaledText
+            maxFontSizeMultiplier={1}
+            style={[
+              styles.wheelText,
+              fadeByDistance[Math.min(Math.abs(position - index), 3)],
+            ]}
+          >
+            {value}
+          </ScaledText>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    marginTop: 30,
+    marginHorizontal: -2,
+    transform: [{ rotate: '-2.5deg' }],
+    borderRadius: 18,
+    backgroundColor: 'rgba(249, 239, 232, 0.92)',
+    boxShadow: '0 10px 26px rgba(3, 12, 22, 0.45)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  appIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: '#102C49',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  appIconText: {
+    ...displayFont,
+    fontSize: 13,
+    lineHeight: 16,
+    color: onboardingColors.peach,
+  },
+  cardBody: { flex: 1 },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between' },
+  cardApp: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 13,
+    lineHeight: 16,
+    color: '#0B2133',
+  },
+  cardTime: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 16,
+    color: 'rgba(11, 33, 51, 0.55)',
+  },
+  cardText: {
+    marginTop: 3,
+    fontFamily: fontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 17,
+    color: 'rgba(11, 33, 51, 0.82)',
+  },
+  rows: { marginTop: 24, marginHorizontal: -18, gap: 10 },
+  row: {
+    minHeight: 78,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    boxShadow: `0 3px 0 ${onboardingColors.rowLip}`,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+  },
+  rowOn: {
+    borderColor: 'rgba(252, 225, 203, 0.38)',
+    backgroundColor: 'rgba(252, 225, 203, 0.08)',
+  },
+  rowOff: {
+    borderColor: onboardingColors.rowBorder,
+    backgroundColor: onboardingColors.rowFill,
+  },
+  rowTime: { flex: 1, gap: 5, paddingVertical: 12 },
+  slotName: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 16,
+    color: onboardingColors.muted,
+  },
+  timeLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  time: {
+    ...displayFont,
+    fontSize: 22,
+    lineHeight: 28,
+    color: onboardingColors.text,
+  },
+  timeOff: { color: 'rgba(249, 239, 232, 0.45)' },
+  switch: { width: 50, height: 30, borderRadius: 15, padding: 3 },
+  switchOn: { backgroundColor: onboardingColors.peach },
+  switchOff: { backgroundColor: onboardingColors.track },
+  thumb: { width: 24, height: 24, borderRadius: 12 },
+  thumbOn: { marginLeft: 20, backgroundColor: '#102C49' },
+  thumbOff: { backgroundColor: 'rgba(249, 239, 232, 0.62)' },
+  footer: { marginBottom: -8 },
+  headsUp: {
+    marginHorizontal: 18,
+    marginBottom: 18,
+    textAlign: 'center',
+    fontFamily: fontFamilies.medium,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: 'rgba(249, 239, 232, 0.70)',
+  },
+  textButton: {
+    marginTop: 12,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notNow: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 15,
+    lineHeight: 18,
+    color: onboardingColors.muted,
+  },
+  cancel: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 15,
+    lineHeight: 18,
+    color: 'rgba(249, 239, 232, 0.72)',
+  },
+  scrim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(4, 14, 24, 0.58)',
+  },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    borderTopWidth: 1,
+    borderColor: 'rgba(249, 239, 232, 0.14)',
+    boxShadow: '0 -18px 40px rgba(2, 10, 18, 0.45)',
+  },
+  grabber: {
+    position: 'absolute',
+    top: 10,
+    alignSelf: 'center',
+    width: 40,
+    height: 5,
+    borderRadius: 9,
+    backgroundColor: 'rgba(249, 239, 232, 0.28)',
+  },
+  close: {
+    position: 'absolute',
+    top: 6,
+    right: 9,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wheels: {
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    top: 44,
+    height: rowHeight * visibleRows,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 22,
+  },
+  band: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 74,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: 'rgba(249, 239, 232, 0.10)',
+  },
+  wheelRow: { height: rowHeight, justifyContent: 'center' },
+  wheelText: {
+    lineHeight: rowHeight,
+    color: onboardingColors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  sheetFooter: { position: 'absolute', left: 18, right: 18 },
+});

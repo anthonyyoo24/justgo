@@ -20,6 +20,7 @@ import { PersonalizeScreen } from './screens/PersonalizeScreen';
 import { ProblemScreen } from './screens/ProblemScreen';
 import { PromiseScreen } from './screens/PromiseScreen';
 import { QuickScreen } from './screens/QuickScreen';
+import { ReminderTimesScreen } from './screens/ReminderTimesScreen';
 import { ScoreScreen } from './screens/ScoreScreen';
 import { ScratchScreen } from './screens/ScratchScreen';
 import { TriedScreen } from './screens/TriedScreen';
@@ -91,7 +92,7 @@ export const onboardingScreens: Record<StepId, ComponentType> = {
   'fact-freezing': FactFreezingScreen,
   chart: ChartScreen,
   venues: VenuesScreen,
-  'reminder-times': PlaceholderScreen,
+  'reminder-times': ReminderTimesScreen,
   commitment: PlaceholderScreen,
   practice: PlaceholderScreen,
   letter: PlaceholderScreen,
