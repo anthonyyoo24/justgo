@@ -11,9 +11,9 @@ const promises = [
   {
     clause:
       "Before signing in with Apple or Google, we explain that your history and journal synchronize through JustGO's cloud service.",
+    // Onboarding's JG 4 replaces the old Welcome and signs in only through the
+    // provider sign-in screen, so that screen alone keeps this promise.
     screens: {
-      'apps/mobile/src/app-support/identity/welcome/WelcomeView.tsx':
-        'Signing in saves your challenge history, feelings and reflections to JustGO’s cloud to sync across devices.',
       'apps/mobile/src/app-support/identity/account/ProviderSignInScreen.tsx':
         'Signing in saves your challenge history, feelings and reflections to JustGO’s cloud service so they can sync across your signed-in devices.',
     },

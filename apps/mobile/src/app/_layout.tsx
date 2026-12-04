@@ -141,10 +141,8 @@ function Navigation() {
       >
         <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       </Stack.Protected>
-      {/* P16-10: a new installation answers onboarding before Welcome. */}
-      <Stack.Protected
-        guard={onboardingEnabled() && identity.needsWelcome && !deleted}
-      >
+      {/* P16-10: onboarding's JG 4 replaces Welcome, after deletion too. */}
+      <Stack.Protected guard={onboardingEnabled() && welcome}>
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
       </Stack.Protected>
       {/* Removing these routes also removes the deleted account's Back history. */}

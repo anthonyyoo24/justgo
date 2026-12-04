@@ -116,3 +116,38 @@ it.each(['guest', 'signed-out'] as const)(
     expect(screen.queryByText('Redirect: /recovery')).toBeNull();
   },
 );
+
+describe('with the onboarding flag on', () => {
+  const flag = process.env.EXPO_PUBLIC_ONBOARDING_ENABLED;
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
+  });
+  afterEach(() => {
+    if (flag === undefined) delete process.env.EXPO_PUBLIC_ONBOARDING_ENABLED;
+    else process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = flag;
+  });
+
+  it('resumes a fresh installation where its onboarding stopped', async () => {
+    identity.mockReturnValue({
+      initialized: true,
+      busy: false,
+      account: null,
+      needsWelcome: true,
+    });
+    const screen = await render(<AccessScreen />);
+    expect(screen.getByText('Redirect: /onboarding')).toBeTruthy();
+  });
+
+  it('opens a deleted account on JG 4, not the old Welcome', async () => {
+    identity.mockReturnValue({
+      initialized: true,
+      account: null,
+      busy: false,
+      deletionStatus: 'deleted',
+      needsWelcome: true,
+    });
+    const screen = await render(<AccessScreen />);
+    expect(screen.getByText('Redirect: /onboarding?step=welcome')).toBeTruthy();
+    expect(screen.queryByText('Redirect: /welcome')).toBeNull();
+  });
+});

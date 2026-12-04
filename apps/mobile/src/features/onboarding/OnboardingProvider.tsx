@@ -95,16 +95,22 @@ export function useOnboarding(): OnboardingController {
  * Holds the flow's state and saves each change in order. A failed save keeps
  * the state in memory, so the flow goes on and only a kill loses it. Children
  * render once the save is read, so no answer races the hydration.
+ *
+ * `openAt` moves the saved flow to that step once, when the save is read, and
+ * reopens a finished flow there. The saved answers stay as they are.
  */
 export function OnboardingProvider({
   children,
   storage = AsyncStorage,
   fallback = null,
+  openAt,
 }: PropsWithChildren<{
   storage?: OnboardingStorage | undefined;
   fallback?: React.ReactNode;
+  openAt?: StepId | undefined;
 }>) {
   const [adapter] = useState(() => storage);
+  const [opening] = useState(() => openAt);
   const [state, setState] = useState<OnboardingState | null>(null);
   const saved = useRef<OnboardingState | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -117,12 +123,15 @@ export function OnboardingProvider({
       .then((loaded) => {
         if (cancelled) return;
         saved.current = loaded;
-        setState(loaded);
+        // A changed step differs from the save, so the next effect stores it.
+        setState(
+          opening ? { ...loaded, step: opening, completed: false } : loaded,
+        );
       });
     return () => {
       cancelled = true;
     };
-  }, [adapter]);
+  }, [adapter, opening]);
 
   useEffect(() => {
     if (!state || state === saved.current) return;

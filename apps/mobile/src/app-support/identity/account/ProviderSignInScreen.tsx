@@ -8,6 +8,7 @@ import { spacing, typography } from '../../../theme/tokens';
 import { useAcceptanceLinks } from '../../acceptance/useAcceptanceLinks';
 import { ProviderButtons } from '../auth/ProviderButtons';
 import { useProviderSignIn } from './useProviderSignIn';
+import { welcomeHref } from '../../../features/onboarding/flag';
 
 export function ProviderSignInScreen() {
   const { identity } = useRuntime();
@@ -42,7 +43,7 @@ export function ProviderSignInScreen() {
   return (
     <SettingsPage
       title="Sign in"
-      backHref={state.needsWelcome ? '/welcome' : '/recovery'}
+      backHref={state.needsWelcome ? welcomeHref() : '/recovery'}
     >
       <View style={styles.content}>
         <Text accessibilityRole="header" style={[styles.title, ground]}>
