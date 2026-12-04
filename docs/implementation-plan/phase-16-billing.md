@@ -7,7 +7,7 @@ Superwall's paywall editor shows the paywall and buys through StoreKit. The Just
 The offer is Annual US$59.99 with a 7-day free trial, preselected, and Monthly US$12.99 with no trial.
 Guests can buy without signing in. Continuing without sign-in gives the phone an anonymous server account, and a later Apple or Google sign-in keeps that account and its subscription.
 The program enforces one rule. No client flag, Superwall status or webhook payload unlocks paid use until the API has confirmed the subscription with Apple.
-PRs are P16-1 to P16-15. P16-13 to P16-15 were added on 2026-11-20 and run before P16-9 finishes. Appendix E keeps the nine subscription rules and the decisions in force.
+PRs are P16-1 to P16-15. P16-13 to P16-15 were added on 2026-11-20 and run before P16-9 finishes. P16-17, the trial reminder, was added on 2026-12-03. Appendix E keeps the nine subscription rules and the decisions in force.
 
 ## How to read this
 
@@ -919,6 +919,40 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 - [ ] `main` merged in after the verdict, with `verdict-patch.mjs` saying `carries`.
 - [ ] The owner merges through `pnpm run merge:pr`.
 
+## Remind before the trial ends (P16-17)
+
+**Depends on.** P16-8. Its reminder line on the Manage subscription screen follows P16-11.
+
+**Files.**
+
+- [ ] Add `expo-notifications` with `enableRemoteNotifications: false` in `apps/mobile/app.config.ts`. Local notifications only: no push token, APNs entitlement or server.
+- [ ] Create `apps/mobile/src/app-support/notifications/` with the device adapter (and its web stand-in, which returns none), `TrialReminder`, `useTrialReminder` and the explaining sheet, `TrialReminderPrompt`.
+- [ ] Let `PaidAccess` expose its saved answer, whether it has loaded, and a subscription, and build the reminder in `createAppRuntime` only with billing on.
+
+**Build.**
+
+- [ ] While the saved verified answer is an annual subscription with `trial: true` that still renews, schedule one local reminder 2 days before `expiresAt` (Day 5 of 7): "Your JustGO free trial ends in 2 days. You can cancel in Settings before then."
+- [ ] Keep a reminder that already matches its owner and time, so launches do not churn it. Reschedule when the trial end moves. Cancel when the trial converts or ends, auto-renew turns off, the plan changes, access turns unpaid, the account signs out or switches, or less than 2 days are left. While identity or the saved answer is still loading, change nothing.
+- [ ] Ask in context, never at launch. While such a trial is active and the app has not asked, a sheet explains the reminder. Remind me shows the iOS prompt after the sheet leaves. Not now, a scrim tap or a drag ends the question for good. An iOS refusal is final until the user changes it in iOS Settings, and a foreground return reads the setting again. Provisional permission schedules without asking.
+
+**You see.**
+
+- [ ] On an annual trial, the tabs show the reminder sheet once. After Remind me and Allow, iOS lists one pending `justgo.trial-reminder` for Day 5.
+
+**Verify, unit.**
+
+- [ ] `TrialReminder` with a controllable clock and a fake device: schedule, idempotent launches, reschedule, cancel, sign-out, owner switch, loading, provisional, explain-then-ask, refusal, Not now and iOS Settings. Run `pnpm --filter @justgo/mobile run test --runTestsByPath src/app-support/notifications src/app-support/access/paid-access.test.ts`.
+
+**Verify, live.**
+
+- [ ] Build a dev client and, in the iOS Simulator with billing on and a sandbox annual trial, check the pending request's date. A physical phone shows the delivered notification. File a `gate` issue for what the Simulator cannot show.
+
+**Follow-up.** After P16-11 lands, the Manage subscription screen says "We'll remind you on <date>, in N days." while a reminder is scheduled, and that reminders are off, with a way to iOS Settings, when permission is denied.
+
+**Merge.**
+
+- [ ] A covering verdict at the exact head SHA, then `pnpm run merge:pr`.
+
 ## Close the program
 
 - [ ] Every box above is checked with its evidence.
@@ -991,6 +1025,7 @@ Decisions.
 - Reference. Onboarding and paywall follow the Gleam app's screens, adapted as the Gleam analysis says (Anthony, 2026-11-19).
 - No EU storefronts at launch. As an individual seller, the EU Digital Services Act trader declaration would show Anthony's home address on the App Store. Leave the EU countries out in Pricing and Availability, and never declare "not a trader". Revisit once JustGO sells through a company (Anthony, 2026-11-20).
 - Seller. JustGO launches paid with Anthony as an individual seller, and a Canadian corporation takes over after launch, so the company does not block the launch. The company has its own name and uses its accountant's or lawyer's address as its registered office, because that address becomes the public D-U-N-S and EU trader address (Anthony, 2026-11-26). `docs/operations/APPLE_SETUP.md` records the Apple side.
+- Trial reminder. One local notification 2 days before an annual trial ends, asked for in context after a short explaining sheet, never at launch. No push notifications or server (Anthony, 2026-12-03).
 - Keep out. No Stripe checkout, Redis or always-on worker. No client premium flag. No private-history recovery from a receipt. No provider call inside a database transaction. General analytics stays in Phase 17.
 
 The nine subscription rules.

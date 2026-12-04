@@ -18,6 +18,9 @@ import { catalogSchema } from '@justgo/contracts';
 import { canStartChallenge } from '../access/admission';
 import { PaidAccess } from '../access/paid-access';
 import { createSuperwallBilling } from '../billing/superwall';
+import { createLocalNotifications } from '../notifications/local-notifications';
+import type { LocalNotifications } from '../notifications/local-notifications.types';
+import { TrialReminder } from '../notifications/trial-reminder';
 import { IdentityController } from '../identity/controller';
 import { ManagedIdentityController } from '../identity/auth/managed-controller';
 import { createManagedIdentityController } from '../identity/auth/create-managed-identity';
@@ -35,6 +38,7 @@ export function createAppRuntime<
   url = process.env.EXPO_PUBLIC_API_URL,
   storage: JournalStorage = asyncStorageJournalStorage,
   billing = process.env.EXPO_PUBLIC_BILLING_ENABLED === 'true',
+  notifications: () => LocalNotifications | null = createLocalNotifications,
 ) {
   const client = new AccountClient(createHttpClient(url), {
     current: identity.currentSession,
@@ -66,6 +70,30 @@ export function createAppRuntime<
     ? new PaidAccess({ url, storage, client, guestClient })
     : null;
   const superwall = createSuperwallBilling(billing);
+  // The trial reminder follows the saved access answer, so it waits for the
+  // saved identity and the owner's saved answer before it changes anything.
+  const localNotifications = access ? notifications() : null;
+  const trialReminder =
+    access && localNotifications
+      ? new TrialReminder({
+          notifications: localNotifications,
+          storage,
+          source: {
+            current: () =>
+              identity.getSnapshot().initialized && access.loaded()
+                ? { owner: access.ownerId(), answer: access.answer() }
+                : null,
+            subscribe: (listener) => {
+              const stopAccess = access.subscribe(listener);
+              const stopIdentity = identity.subscribe(listener);
+              return () => {
+                stopAccess();
+                stopIdentity();
+              };
+            },
+          },
+        })
+      : null;
   // Saved access shares the erased namespace, so its writes finish first.
   const beforeErase = async (owner: string) => {
     if (access?.ownerId() === owner) access.changeOwner(null);
@@ -174,6 +202,7 @@ export function createAppRuntime<
     activity,
     access,
     superwall,
+    trialReminder,
     canStartChallenge: () => canStartChallenge(access),
     subscribe: () => {
       sync();
@@ -201,6 +230,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     updateEnvironment();
     const unsubscribe = runtime.subscribe();
     const stopSuperwall = runtime.superwall?.start();
+    const stopTrialReminder = runtime.trialReminder?.start();
     const unsubscribeNetwork = listenToConnectivity((nextOnline) => {
       const wasOnline = online;
       online = nextOnline;
@@ -229,6 +259,8 @@ export function AppProvider({ children }: PropsWithChildren) {
         void runtime.client.queries.invalidateQueries();
         void runtime.challenges.refresh();
         void runtime.access?.refresh();
+        // Notification permission can change in iOS Settings while away.
+        void runtime.trialReminder?.refresh();
         runtime.telemetry.track('app_foregrounded');
       }
     });
@@ -236,6 +268,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       runtime.identity.setActive(false);
       unsubscribe();
       stopSuperwall?.();
+      stopTrialReminder?.();
       subscription.remove();
       unsubscribeNetwork();
       runtime.challenges.dispose();

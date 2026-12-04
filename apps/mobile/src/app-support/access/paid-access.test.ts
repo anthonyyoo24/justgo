@@ -4,6 +4,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { useSuperwallStore } from 'expo-superwall';
 import type { SessionResponse } from '@justgo/contracts';
+import { notificationsFake } from '../../../test-support/expo-notifications';
 import { asyncStorageJournalStorage } from '../../data/activity/persistence/storage';
 import { listenToConnectivity } from '../../platform/connectivity/connectivity';
 import { createIdentityApi } from '../identity/api';
@@ -162,6 +163,7 @@ beforeEach(async () => {
   process.env.EXPO_PUBLIC_API_URL = api;
   process.env.EXPO_PUBLIC_BILLING_ENABLED = 'true';
   superwallNative.reset();
+  notificationsFake.reset();
   useSuperwallStore.setState({
     isConfigured: false,
     isLoading: false,
@@ -483,6 +485,56 @@ it('tells Superwall only the owner ID of the account on the phone and resets it 
   ]);
   expect(nativeCalls.map(({ method }) => method)).not.toContain(
     'setUserAttributes',
+  );
+});
+
+it('keeps a Day 5 trial reminder for the account on the phone and cancels it on sign-out', async () => {
+  const annualTrial = (endsAt: number) => ({
+    status: 'verified',
+    checkedAt: iso(Date.now()),
+    expiresAt: iso(endsAt),
+    source: 'subscription',
+    productId: 'com.anthonyyoo.justgo.pro.annual',
+    trial: true,
+    autoRenew: true,
+  });
+  answers[firstToken] = () => annualTrial(start + 7 * 24 * hour);
+  answers[otherToken] = () => annualTrial(start + 3 * 24 * hour);
+  const reminders = () =>
+    notificationsFake
+      .scheduled()
+      .map(({ identifier, content, trigger }) => [
+        identifier,
+        content.data?.owner,
+        iso(trigger.date),
+      ]);
+  await mount();
+  await waitFor(() =>
+    expect(reminders()).toEqual([
+      ['justgo.trial-reminder', userId, iso(start + 5 * 24 * hour)],
+    ]),
+  );
+  expect(runtime.trialReminder?.getSnapshot()).toMatchObject({
+    permission: 'granted',
+    remindAt: start + 5 * 24 * hour,
+  });
+
+  await act(async () =>
+    controller.rejectSession(firstToken, 'SESSION_REVOKED'),
+  );
+  await waitFor(() => expect(reminders()).toEqual([]));
+
+  session = { ...session, userId: otherUserId };
+  providerSession = {
+    ...providerSession,
+    authUserId: id(80),
+    accessToken: otherToken,
+  };
+  await act(async () => controller.signIn('apple'));
+  await waitFor(() =>
+    expect(reminders()).toEqual([
+      ['justgo.trial-reminder', otherUserId, iso(start + 1 * 24 * hour)],
+    ]),
   );
 });
 

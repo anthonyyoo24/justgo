@@ -1,4 +1,4 @@
-import { accessResponseSchema } from '@justgo/contracts';
+import { accessResponseSchema, type AccessResponse } from '@justgo/contracts';
 import { z } from 'zod';
 import type { JournalStorage } from '../../data/activity/model';
 import type {
@@ -44,7 +44,9 @@ export class PaidAccess {
   private owner: AccessOwner | null = null;
   private saved: SavedAccess | null = null;
   private generation = 0;
+  private hydrating = false;
   private hydration: Promise<void> = Promise.resolve();
+  private readonly listeners = new Set<() => void>();
   private check: Promise<void> | null = null;
   private writes: Promise<void> = Promise.resolve();
   constructor(
@@ -68,15 +70,35 @@ export class PaidAccess {
   ownerId() {
     return this.owner?.id ?? null;
   }
+  /** The current owner's saved answer, or null before one arrives. It starts no check. */
+  answer(): AccessResponse | null {
+    return this.saved?.access ?? null;
+  }
+  /** False while the current owner's saved answer is still being read. */
+  loaded() {
+    return !this.hydrating;
+  }
+  /** Calls the listener when the owner, its loading or its saved answer changes. */
+  subscribe(listener: () => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+  private emit() {
+    for (const listener of [...this.listeners]) listener();
+  }
   changeOwner(owner: AccessOwner | null) {
     if (sameOwner(this.owner, owner)) return;
     this.owner = owner;
     this.saved = null;
     this.check = null;
     const generation = ++this.generation;
+    this.hydrating = !!owner;
     this.hydration = owner
       ? this.hydrate(owner, generation)
       : Promise.resolve();
+    this.emit();
     void this.refresh();
   }
   private async hydrate(owner: AccessOwner, generation: number) {
@@ -92,6 +114,10 @@ export class PaidAccess {
         this.saved = parsed.data;
     } catch {
       // An unreadable snapshot counts as missing, so the next check replaces it.
+    }
+    if (generation === this.generation) {
+      this.hydrating = false;
+      this.emit();
     }
   }
   /** Checks with the API when the snapshot is missing or older than five minutes. Concurrent calls share one check. */
@@ -135,6 +161,7 @@ export class PaidAccess {
           this.options.storage.setItem(this.key(owner), JSON.stringify(saved)),
         )
         .catch(() => {});
+      this.emit();
     } finally {
       // Cleared before the promise settles, so a trigger that arrives later starts a new check.
       if (generation === this.generation) this.check = null;
