@@ -1,4 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import { OnboardingFlow } from './OnboardingFlow';
 import { onboardingStorageKey } from './OnboardingProvider';
 
@@ -10,6 +15,7 @@ jest.mock('../../platform/motion/motion', () => ({
 }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn() }),
   Redirect: ({ href }: { href: string }) => {
     const { Text: MockText } =
       jest.requireActual<typeof import('react-native')>('react-native');
@@ -52,12 +58,35 @@ it('draws a placeholder for a step not built yet that only moves on', async () =
   expect(await screen.findByText('Step “committed”')).toBeTruthy();
 });
 
-it('hands a finished flow to Welcome', async () => {
+it('enters the app from a finished flow through the Terms, not Welcome', async () => {
+  const onEnter = jest.fn();
   await render(
     <OnboardingFlow
       storage={storageWith({ step: 'plan', answers: {}, completed: true })}
+      onEnter={onEnter}
     />,
   );
-  expect(await screen.findByText('redirect:/welcome')).toBeTruthy();
+  expect(await screen.findByText('redirect:/acceptance')).toBeTruthy();
+  expect(onEnter).toHaveBeenCalled();
+  expect(screen.queryByText('redirect:/welcome')).toBeNull();
   expect(screen.queryByText('Hey')).toBeNull();
+});
+
+it.each([
+  ['a finished flow', { step: 'plan', completed: true }],
+  ['a flow left on a question', { step: 'age' }],
+  ['a fresh installation', undefined],
+])('reopens %s on JG 4 and keeps its saved answers', async (_name, saved) => {
+  const answers = saved ? { name: 'Sam', ageRange: '25-34' } : {};
+  const storage = storageWith(saved && { ...saved, answers });
+  await render(<OnboardingFlow storage={storage} openAt="welcome" />);
+  expect(
+    await screen.findByRole('header', { name: 'Welcome to JustGO' }),
+  ).toBeTruthy();
+  expect(screen.queryByText('redirect:/acceptance')).toBeNull();
+  await waitFor(async () =>
+    expect(
+      JSON.parse((await storage.getItem(onboardingStorageKey)) ?? '{}'),
+    ).toEqual({ step: 'welcome', answers, completed: false }),
+  );
 });

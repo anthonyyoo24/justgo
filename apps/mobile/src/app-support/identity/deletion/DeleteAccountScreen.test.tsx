@@ -583,3 +583,16 @@ it('reconciles a deletion restored between construction and subscription, then u
   await s.unmount();
   expect(mockIdentityListeners.size).toBe(0);
 });
+it('sends a deleted account to JG 4 when onboarding is on', async () => {
+  const flag = process.env.EXPO_PUBLIC_ONBOARDING_ENABLED;
+  process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
+  try {
+    mockState = { ...mockState, account: null, deletionStatus: 'deleted' };
+    const s = await render(<DeleteAccountRoute />);
+    expect(s.getByText('Redirect: /onboarding?step=welcome')).toBeTruthy();
+    expect(s.queryByText('Redirect: /welcome')).toBeNull();
+  } finally {
+    if (flag === undefined) delete process.env.EXPO_PUBLIC_ONBOARDING_ENABLED;
+    else process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = flag;
+  }
+});

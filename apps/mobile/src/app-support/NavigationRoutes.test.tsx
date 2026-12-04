@@ -12,6 +12,7 @@ import RootLayout, { unstable_settings } from '../app/_layout';
 import AccessRoute from '../app/access';
 import OpenersRoute from '../app/(tabs)/index';
 import NotFoundRoute from '../app/+not-found';
+import WelcomeRoute from '../app/welcome';
 
 let mockSnapshot = {
   identity: {
@@ -49,7 +50,13 @@ jest.mock('./providers/AppProvider', () => {
   return {
     AppProvider: ({ children }: { children: ReactNode }) => children,
     useIdentity: () => useSnapshot().identity,
+    useRuntime: () => ({ identity: {} }),
   };
+});
+// The real Welcome route, so its flag-on redirect runs, around a stub screen.
+jest.mock('./identity/welcome/WelcomeScreen', () => {
+  const { Text } = require('react-native') as typeof import('react-native');
+  return { WelcomeScreen: () => <Text>Welcome ready</Text> };
 });
 jest.mock('./identity/welcome/WelcomeTransition', () => ({
   WelcomeTransition: ({ children }: { children: ReactNode }) => children,
@@ -106,7 +113,7 @@ const routes = {
   data: () => <Text>Data ready</Text>,
   recovery: () => <Text>Recovery ready</Text>,
   'delete-account': () => <Text>Deletion ready</Text>,
-  welcome: () => <Text>Welcome ready</Text>,
+  welcome: WelcomeRoute,
   onboarding: () => <Text>Onboarding ready</Text>,
   preview: () => <Text>Preview ready</Text>,
   '+not-found': NotFoundRoute,
@@ -379,12 +386,85 @@ describe('with the onboarding flag', () => {
     expect(navigation.getPathname()).toBe('/');
   });
 
-  it('sends a deleted account to Welcome, not onboarding, with the flag on', async () => {
+  it('sends a deleted account to JG 4, not the old Welcome, with the flag on', async () => {
     process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
     mockSnapshot.identity.account = null;
     mockSnapshot.identity.deletionStatus = 'deleted';
     mockSnapshot.identity.needsWelcome = true;
     const navigation = await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByText('Onboarding ready')).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/onboarding');
+    expect(navigation.getSearchParams()).toEqual({ step: 'welcome' });
+  });
+
+  it('sends a deleted legacy account to JG 4 with the flag on', async () => {
+    process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
+    mockSnapshot.identity.account = null;
+    mockSnapshot.identity.deletionStatus = 'deleted';
+    const navigation = await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByText('Onboarding ready')).toBeTruthy();
+    expect(navigation.getSearchParams()).toEqual({ step: 'welcome' });
+  });
+
+  it("leaves the deleted account's screens for JG 4 with the flag on", async () => {
+    process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
+    const navigation = await renderRouter(routes, { initialUrl: '/' });
+    await act(() => router.push('/settings'));
+    expect(await screen.findByText('Settings ready')).toBeTruthy();
+    await act(() => {
+      mockSnapshot = {
+        ...mockSnapshot,
+        identity: {
+          ...mockSnapshot.identity,
+          account: null,
+          deletionStatus: 'deleted',
+          needsWelcome: true,
+        },
+      };
+      for (const listener of mockListeners) listener();
+    });
+    expect(await screen.findByText('Onboarding ready')).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/onboarding');
+    expect(navigation.getSearchParams()).toEqual({ step: 'welcome' });
+    expect(screen.queryByText('Welcome ready')).toBeNull();
+    expect(screen.queryByText('Settings ready')).toBeNull();
+  });
+
+  it('sends a typed Welcome link to onboarding with the flag on', async () => {
+    process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
+    mockSnapshot.identity.account = null;
+    mockSnapshot.identity.needsWelcome = true;
+    const navigation = await renderRouter(routes, { initialUrl: '/welcome' });
+    expect(await screen.findByText('Onboarding ready')).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/onboarding');
+    expect(screen.queryByText('Welcome ready')).toBeNull();
+  });
+
+  it("sends an account's typed Welcome link home with the flag on", async () => {
+    process.env.EXPO_PUBLIC_ONBOARDING_ENABLED = 'true';
+    const navigation = await renderRouter(routes, { initialUrl: '/welcome' });
+    expect(await screen.findByText('Home ready')).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/');
+    expect(screen.queryByText('Welcome ready')).toBeNull();
+  });
+
+  it('keeps a typed Welcome link on the old Welcome with the flag off', async () => {
+    delete process.env.EXPO_PUBLIC_ONBOARDING_ENABLED;
+    mockSnapshot.identity.account = null;
+    mockSnapshot.identity.needsWelcome = true;
+    const navigation = await renderRouter(routes, { initialUrl: '/welcome' });
+    expect(await screen.findByText('Welcome ready')).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/welcome');
+  });
+
+  it('keeps a deleted account on the old Welcome with the flag off', async () => {
+    delete process.env.EXPO_PUBLIC_ONBOARDING_ENABLED;
+    mockSnapshot.identity.account = null;
+    mockSnapshot.identity.deletionStatus = 'deleted';
+    mockSnapshot.identity.needsWelcome = true;
+    const navigation = await renderRouter(routes, {
+      initialUrl: '/onboarding?step=welcome',
+    });
     expect(await screen.findByText('Welcome ready')).toBeTruthy();
     expect(navigation.getPathname()).toBe('/welcome');
   });

@@ -8,11 +8,13 @@ import { colors, spacing, typography } from '../../../theme/tokens';
 import { CancelSubscriptionRow } from './CancelSubscriptionRow';
 import { DeleteAccountConfirmation } from './DeleteAccountConfirmation';
 import { useAccountDeletionDialog } from './useAccountDeletionDialog';
+import { welcomeHref } from '../../../features/onboarding/flag';
 
 export function DeleteAccountScreen() {
   const { state, pending, open, dialog } = useAccountDeletionDialog();
   const router = useRouter();
-  if (state.deletionStatus === 'deleted') return <Redirect href="/welcome" />;
+  if (state.deletionStatus === 'deleted')
+    return <Redirect href={welcomeHref()} />;
   return (
     <SettingsPage title="Delete account" backHref="/settings">
       <SettingsGroup title="Before you delete">
