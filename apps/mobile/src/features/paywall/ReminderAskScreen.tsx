@@ -143,7 +143,9 @@ const styles = StyleSheet.create({
   center: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 30,
+    // The board insets the title 30pt. 24pt keeps its three lines on web, where
+    // Libre Baskerville is wider than the iOS Baskerville the board draws.
+    paddingHorizontal: 24,
     paddingTop: 68,
   },
   title: {

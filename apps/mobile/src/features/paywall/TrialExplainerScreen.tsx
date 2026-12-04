@@ -186,7 +186,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowText: { flex: 1, paddingTop: 7, paddingBottom: 16 },
+  // The board's 86pt rows (118pt for the last) set the pitch; the small bottom
+  // padding only keeps rows apart when large text outgrows them.
+  rowText: { flex: 1, paddingTop: 7, paddingBottom: 6 },
   rowTitle: {
     color: paywallColors.text,
     fontFamily: fontFamilies.medium,
