@@ -59,7 +59,7 @@ export function ReminderAskScreen({
   requestPermission: () => Promise<unknown>;
   onContinue: () => void;
   onRestore: () => void;
-  onBack?: () => void;
+  onBack?: (() => void) | undefined;
 }) {
   const [busy, setBusy] = useState(false);
   const asking = useRef(false);

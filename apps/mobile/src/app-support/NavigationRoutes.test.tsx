@@ -401,7 +401,9 @@ describe('paywall screens', () => {
       const navigation = await renderRouter(routes, { initialUrl });
       expect(await screen.findByText('Home ready')).toBeTruthy();
       expect(navigation.getPathname()).toBe('/');
-      expect(screen.queryByText(/Trial explainer|Reminder ask|Welcome to Pro/)).toBeNull();
+      expect(
+        screen.queryByText(/Trial explainer|Reminder ask|Welcome to Pro/),
+      ).toBeNull();
     },
   );
 });

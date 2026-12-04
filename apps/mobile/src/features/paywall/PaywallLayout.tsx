@@ -80,11 +80,7 @@ function PaywallGround() {
           </RadialGradient>
         </Defs>
         <Rect width={box.width} height={box.height} fill={`url(#${id})`} />
-        <Rect
-          width={box.width}
-          height={box.height}
-          fill={`url(#${id}-glow)`}
-        />
+        <Rect width={box.width} height={box.height} fill={`url(#${id}-glow)`} />
       </Svg>
     </View>
   );

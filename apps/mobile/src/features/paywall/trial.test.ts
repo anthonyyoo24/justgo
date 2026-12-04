@@ -2,9 +2,7 @@ import { billingDateLabel, reminderDay, trialDays } from './trial';
 
 it('bills on the local calendar day a week after the trial starts', () => {
   expect(billingDateLabel(new Date(2026, 10, 27, 9, 30))).toBe('Dec 4, 2026');
-  expect(billingDateLabel(new Date(2026, 11, 28, 23, 59))).toBe(
-    'Jan 4, 2027',
-  );
+  expect(billingDateLabel(new Date(2026, 11, 28, 23, 59))).toBe('Jan 4, 2027');
 });
 
 it('keeps the calendar day across a daylight-saving change', () => {
