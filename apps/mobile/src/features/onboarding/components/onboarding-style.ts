@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { themes } from '../../../theme/palettes';
 import { fontFamilies } from '../../../theme/tokens';
@@ -35,6 +35,20 @@ export const displayFont = {
   fontFamily: fontFamilies.display,
   fontWeight: '700',
 } as const;
+
+/**
+ * The boards set `text-wrap: balance` on centred loader text, so "A few quick
+ * questions, Anthony." breaks as "A few quick" / "questions, Anthony." and
+ * never leaves the name alone on a line. react-native-web passes CSS it does
+ * not know straight to the DOM, so web balances the same way. React Native's
+ * types have no `textWrap`, hence the cast. Native text cannot balance; iOS
+ * gets `lineBreakStrategyIOS="push-out"` beside this, which keeps a single
+ * word off the last line.
+ */
+export const balancedLines: TextStyle =
+  Platform.OS === 'web'
+    ? ({ textWrap: 'balance' } as unknown as TextStyle)
+    : {};
 
 /**
  * Board offsets measured from a 390×844 frame whose status bar is 50pt and

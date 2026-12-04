@@ -122,7 +122,9 @@ it('moves from JG 17 to JG 18 and on to the nervous fact', async () => {
     name: 'How would you rate your approach anxiety?',
   });
   await fireEvent.press(continueButton());
-  expect(await screen.findByText('Step “fact-nervous”')).toBeTruthy();
+  expect(
+    await screen.findByText('Feeling nervous matters less than you think'),
+  ).toBeTruthy();
 });
 
 it.each([

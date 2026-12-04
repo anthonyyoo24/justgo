@@ -43,13 +43,11 @@ it('opens on Hey with no Back button, and a tap anywhere moves on', async () => 
 
 it('draws a placeholder for a step not built yet that only moves on', async () => {
   await render(
-    <OnboardingFlow
-      storage={storageWith({ step: 'fact-in-person', answers: {} })}
-    />,
+    <OnboardingFlow storage={storageWith({ step: 'letter', answers: {} })} />,
   );
-  expect(await screen.findByText('Not built yet (JG 14)')).toBeTruthy();
+  expect(await screen.findByText('Not built yet (JG 40)')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  expect(await screen.findByText('Step “personalize”')).toBeTruthy();
+  expect(await screen.findByText('Step “committed”')).toBeTruthy();
 });
 
 it('hands a finished flow to Welcome', async () => {

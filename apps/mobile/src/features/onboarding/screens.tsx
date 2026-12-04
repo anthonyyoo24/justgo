@@ -4,12 +4,17 @@ import { OnboardingScaffold } from './components/OnboardingScaffold';
 import { stepDefinition, type StepId } from './flow';
 import { useOnboarding } from './OnboardingProvider';
 import { AgeScreen } from './screens/AgeScreen';
+import { FactFreezingScreen } from './screens/FactFreezingScreen';
+import { FactInPersonScreen } from './screens/FactInPersonScreen';
+import { FactNervousScreen } from './screens/FactNervousScreen';
 import { HeyScreen } from './screens/HeyScreen';
 import { HopesScreen } from './screens/HopesScreen';
 import { ImproveScreen } from './screens/ImproveScreen';
 import { LearnedScreen } from './screens/LearnedScreen';
 import { MotivationScreen } from './screens/MotivationScreen';
 import { NameScreen } from './screens/NameScreen';
+import { PersonalizeScreen } from './screens/PersonalizeScreen';
+import { QuickScreen } from './screens/QuickScreen';
 import { TriedScreen } from './screens/TriedScreen';
 import {
   AfterNumberScreen,
@@ -54,12 +59,12 @@ export const onboardingScreens: Record<StepId, ComponentType> = {
   motivation: MotivationScreen,
   learned: LearnedScreen,
   tried: TriedScreen,
-  'fact-in-person': PlaceholderScreen,
-  personalize: PlaceholderScreen,
-  quick: PlaceholderScreen,
+  'fact-in-person': FactInPersonScreen,
+  personalize: PersonalizeScreen,
+  quick: QuickScreen,
   recharge: RechargeScreen,
   anxiety: AnxietyScreen,
-  'fact-nervous': PlaceholderScreen,
+  'fact-nervous': FactNervousScreen,
   'approach-count': ApproachCountScreen,
   'approach-outcome': ApproachOutcomeScreen,
   'conversation-length': ConversationLengthScreen,
@@ -74,7 +79,7 @@ export const onboardingScreens: Record<StepId, ComponentType> = {
   generated: PlaceholderScreen,
   scratch: PlaceholderScreen,
   score: PlaceholderScreen,
-  'fact-freezing': PlaceholderScreen,
+  'fact-freezing': FactFreezingScreen,
   chart: PlaceholderScreen,
   venues: PlaceholderScreen,
   'reminder-times': PlaceholderScreen,
