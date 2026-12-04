@@ -18,6 +18,25 @@ export type ChoiceOption = {
   readonly writeIn?: { readonly placeholder: string; readonly label: string };
 };
 
+export const reminderSlots = ['morning', 'midday', 'evening'] as const;
+export type ReminderSlot = (typeof reminderSlots)[number];
+/** A local time of day, 24-hour. */
+export type ReminderTime = { readonly hour: number; readonly minute: number };
+export type ReminderSlots = {
+  readonly [S in ReminderSlot]: {
+    readonly on: boolean;
+    readonly time: ReminderTime;
+  };
+};
+/**
+ * JG 37's daily reminder times. `remind` is false after "Not now". Nothing
+ * schedules them yet: the reminder scheduler reads them in a later change.
+ */
+export type ReminderTimesAnswer = {
+  readonly remind: boolean;
+  readonly slots: ReminderSlots;
+};
+
 export type Question =
   | { readonly kind: 'single'; readonly options: readonly ChoiceOption[] }
   | { readonly kind: 'multi'; readonly options: readonly ChoiceOption[] }
@@ -31,7 +50,12 @@ export type Question =
     }
   | { readonly kind: 'text'; readonly maxLength: number }
   /** A calendar day, `YYYY-MM-DD`. */
-  | { readonly kind: 'date' };
+  | { readonly kind: 'date' }
+  | {
+      readonly kind: 'reminders';
+      /** The rows as drawn before the user changes them. */
+      readonly suggested: ReminderSlots;
+    };
 
 export const writeInMaxLength = 80;
 
@@ -269,6 +293,15 @@ export const questions = {
       { value: 'transit', label: 'Transit' },
     ],
   },
+  // JG 37
+  reminderTimes: {
+    kind: 'reminders',
+    suggested: {
+      morning: { on: true, time: { hour: 8, minute: 0 } },
+      midday: { on: false, time: { hour: 12, minute: 30 } },
+      evening: { on: true, time: { hour: 19, minute: 0 } },
+    },
+  },
   // JG 38
   commitment: {
     kind: 'single',
@@ -321,7 +354,9 @@ type AnswerOf<Q> = Q extends { kind: 'single' }
       ? number
       : Q extends { kind: 'text' | 'date' }
         ? string
-        : never;
+        : Q extends { kind: 'reminders' }
+          ? ReminderTimesAnswer
+          : never;
 
 export type AnswerValue<K extends AnswerKey> = AnswerOf<Questions[K]>;
 export type OnboardingAnswers = { readonly [K in AnswerKey]?: AnswerValue<K> };
@@ -380,6 +415,36 @@ function parseMulti(
   return Object.keys(writeIns).length > 0 ? { picks, writeIns } : { picks };
 }
 
+function isTimeOfDay(value: unknown): value is ReminderTime {
+  if (!isRecord(value)) return false;
+  const { hour, minute } = value;
+  return (
+    typeof hour === 'number' &&
+    Number.isInteger(hour) &&
+    hour >= 0 &&
+    hour <= 23 &&
+    typeof minute === 'number' &&
+    Number.isInteger(minute) &&
+    minute >= 0 &&
+    minute <= 59
+  );
+}
+
+function parseReminderTimes(raw: unknown): ReminderTimesAnswer | undefined {
+  if (!isRecord(raw) || typeof raw.remind !== 'boolean') return undefined;
+  const rawSlots = raw.slots;
+  if (!isRecord(rawSlots)) return undefined;
+  const slots: Partial<Record<ReminderSlot, ReminderSlots[ReminderSlot]>> = {};
+  for (const slot of reminderSlots) {
+    const entry = rawSlots[slot];
+    if (!isRecord(entry) || typeof entry.on !== 'boolean') return undefined;
+    if (!isTimeOfDay(entry.time)) return undefined;
+    const { hour, minute } = entry.time;
+    slots[slot] = { on: entry.on, time: { hour, minute } };
+  }
+  return { remind: raw.remind, slots: slots as ReminderSlots };
+}
+
 function parseAnswer(question: Question, raw: unknown): unknown {
   switch (question.kind) {
     case 'single':
@@ -405,6 +470,8 @@ function parseAnswer(question: Question, raw: unknown): unknown {
         !Number.isNaN(Date.parse(`${raw}T00:00:00Z`))
         ? raw
         : undefined;
+    case 'reminders':
+      return parseReminderTimes(raw);
   }
 }
 

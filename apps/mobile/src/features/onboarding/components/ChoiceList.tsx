@@ -38,13 +38,15 @@ function CheckCircle({ picked }: { picked: boolean }) {
 }
 
 /**
- * Row height and gap: the boards' 50pt rows 10pt apart, n39's 44pt rows 7pt
+ * Row height and gap: the boards' 50pt rows 10pt apart, the venue board's
+ * 46pt rows 8pt apart (`'snug'`), n39's 44pt rows 7pt
  * apart (`true`), or n40's 42pt rows 6pt apart (`'tight'`).
  */
-export type ChoiceDensity = boolean | 'tight';
+export type ChoiceDensity = boolean | 'snug' | 'tight';
 
 const densities = {
   regular: { minHeight: 50, gap: 10, padding: 6 },
+  snug: { minHeight: 46, gap: 8, padding: 6 },
   dense: { minHeight: 44, gap: 7, padding: 5 },
   tight: { minHeight: 42, gap: 6, padding: 5 },
 } as const;
@@ -78,8 +80,8 @@ export function ChoiceList({
   onWriteIn?: (value: string, text: string) => void;
 }) {
   const density =
-    dense === 'tight'
-      ? densities.tight
+    dense === 'tight' || dense === 'snug'
+      ? densities[dense]
       : dense
         ? densities.dense
         : densities.regular;
@@ -105,6 +107,7 @@ export function ChoiceList({
             <Pressable
               accessibilityRole={kind === 'single' ? 'radio' : 'checkbox'}
               accessibilityState={{ checked: isPicked }}
+              aria-checked={isPicked}
               accessibilityLabel={
                 option.detail
                   ? `${option.label}, ${option.detail}`

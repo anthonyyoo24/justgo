@@ -174,7 +174,11 @@ describe('fact steps', () => {
     expect(screen.queryByText(/\(\d{4}\)/)).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-    expect(await screen.findByText('Step “chart”')).toBeTruthy();
+    expect(
+      await screen.findByRole('header', {
+        name: 'Everything can change in 60 days',
+      }),
+    ).toBeTruthy();
   });
 });
 
