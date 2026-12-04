@@ -67,6 +67,7 @@ test('the installed Router resolves each application URL to exactly one file', (
       '/data',
       '/delete-account',
       '/log',
+      '/onboarding',
       '/preview',
       '/progress',
       '/recovery',
