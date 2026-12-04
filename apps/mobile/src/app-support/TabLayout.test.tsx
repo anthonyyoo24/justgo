@@ -51,9 +51,15 @@ jest.mock('../features/approaches/LogApproachSheet', () => {
 });
 // The trial reminder reads the app runtime, which this test does not mount.
 // TrialReminderPrompt.test.tsx covers it.
-jest.mock('./notifications/TrialReminderPrompt', () => ({
-  TrialReminderPrompt: () => null,
-}));
+jest.mock('./notifications/TrialReminderPrompt', () => {
+  const { Text } =
+    jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    TrialReminderPrompt: () => (
+      <Text testID="trial-reminder-stand-in">Trial reminder</Text>
+    ),
+  };
+});
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../test-support/svg'),
 );
@@ -199,6 +205,15 @@ describe('on iOS', () => {
     expect(screen.getByTestId('log-sheet-stand-in')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('log-sheet-stand-in'));
     expect(screen.queryByTestId('log-sheet-stand-in')).toBeNull();
+  });
+
+  it('holds the trial reminder while the log sheet is open', async () => {
+    await render(inTheme('dark', <TabLayout />));
+    expect(screen.getByTestId('trial-reminder-stand-in')).toBeTruthy();
+    await act(() => triggers()[2]?.listeners?.tabPress());
+    expect(screen.queryByTestId('trial-reminder-stand-in')).toBeNull();
+    await fireEvent.press(screen.getByTestId('log-sheet-stand-in'));
+    expect(screen.getByTestId('trial-reminder-stand-in')).toBeTruthy();
   });
 });
 

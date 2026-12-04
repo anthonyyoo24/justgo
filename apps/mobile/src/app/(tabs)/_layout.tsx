@@ -68,8 +68,12 @@ export default function TabLayout() {
   const { colors } = useTheme();
   // The sheet mounts only while it is open, so each opening starts fresh.
   const [logging, setLogging] = useState(false);
-  const sheet = logging && (
+  // The trial reminder waits while the log sheet is open, so two sheets never
+  // stack.
+  const sheet = logging ? (
     <LogApproachSheet onClose={() => setLogging(false)} />
+  ) : (
+    <TrialReminderPrompt />
   );
   // iOS draws the system Liquid Glass bar. Its "+" is a search-role tab, which
   // iOS 26.1+ floats as its own circle; it stays disabled, so pressing it only
@@ -133,7 +137,6 @@ export default function TabLayout() {
           </NativeTabs.Trigger>
         </NativeTabs>
         {sheet}
-        <TrialReminderPrompt />
       </>
     );
   }
@@ -154,7 +157,6 @@ export default function TabLayout() {
         <Tabs.Screen name="log" options={{ href: null }} />
       </Tabs>
       {sheet}
-      <TrialReminderPrompt />
     </>
   );
 }

@@ -251,6 +251,20 @@ describe('TrialReminder', () => {
     expect(device.calls).toHaveLength(1);
   });
 
+  it('keeps the owner’s reminder while its saved answer is missing', async () => {
+    const { device, access, reminder } = await setup();
+    access.set({ owner, answer: null });
+    await reminder.reconcile();
+    expect(device.calls).toEqual([`schedule ${iso(start + 5 * day)}`]);
+    expect(reminder.getSnapshot()).toMatchObject({
+      trialEndsAt: start + 7 * day,
+      remindAt: start + 5 * day,
+    });
+    access.set({ owner, answer: trial(start + 7 * day) });
+    await reminder.reconcile();
+    expect(device.calls).toHaveLength(1);
+  });
+
   it('schedules nothing once fewer than two days are left', async () => {
     const { device, reminder } = await setup({
       answer: trial(start + 2 * day - 1),
