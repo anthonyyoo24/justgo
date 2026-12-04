@@ -123,7 +123,7 @@ function PlanCard({
     >
       <Text
         maxFontSizeMultiplier={2}
-        style={[styles.eyebrow, { color: roles.sectionLabel }]}
+        style={[styles.eyebrow, { color: roles.planEyebrow }]}
       >
         CURRENT PLAN
       </Text>
