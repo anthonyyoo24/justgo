@@ -818,24 +818,24 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 
 **Build.**
 
-- [ ] Settings shows the plan and renewal date, a Manage Subscription button that opens Apple's page, and Restore Purchases.
+- [ ] Settings has a Manage subscriptions row after Data. Its Manage subscription screen (boards MS1 and MS1C) shows the plan card with the App Store price and the renewal date, a free-trial notice above the card, a Cancel subscription button that opens Apple's page, and Restore Purchases.
 - [ ] Account deletion keeps the notice that deleting does not cancel the Apple subscription, and asks Superwall to delete that user's data by the method Superwall confirmed.
 - [ ] Settings shows a guest's subscription under its guest account. Sign-in keeps or moves it as P16-14 builds, and this step adds no other handover.
 
 **You see.**
 
-- [ ] Settings shows `Annual, renews <date>` for a subscribed account.
+- [ ] Manage subscription shows `Annual`, `$59.99 a year` and `Renews <date>` for a subscribed account, and `N days left in your free trial.` above the card during a trial.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Settings tests cover subscribed, trial, expired and guest states. Run `pnpm --filter @justgo/mobile run test --runTestsByPath src/features/settings/subscription`.
+- [ ] Settings tests cover subscribed, trial, expired, guest and no-billing states. Run `pnpm --filter @justgo/mobile run test src/features/settings/subscription`, since `--runTestsByPath` with a folder finds no tests.
 - [ ] Deletion and adoption cases. Run `pnpm --filter @justgo/mobile run test --runTestsByPath src/app-support/identity/deletion src/app-support/providers/activity-runtime.managed.test.ts`.
 - [ ] API adoption and deletion cases. Run `pnpm run test:db`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `opus high` at the PR head, per the boot recipe.
 
 - [ ] Lane 1. Regression lane against trunk. Open settings at trunk and head. Save `settings.png`. Pass when every trunk row is still there and the head adds the subscription row.
-- [ ] Lane 2. Tap Manage Subscription. Save `manage.png`. Pass when Apple's subscription page opens.
+- [ ] Lane 2. Tap Cancel subscription. Save `manage.png`. Pass when Apple's subscription page opens.
 - [ ] Lane 3. Tap Restore Purchases with a sandbox subscription. Save `restore.png`. Pass when the API verifies it.
 - [ ] Lane 4. Buy as a guest, then sign in. Save `adopt.png`. Pass when the account has access and the row has the owner.
 - [ ] Lane 5. Sign in to a second account on the same phone. Save `second-account.png`. Pass when the restore rules in the PR decide the owner and no private history moves.

@@ -8,6 +8,8 @@ const listeners = new Map<string, Set<Listener>>();
 let alias = 0;
 let attributes: Attributes = {};
 let configureResult: Promise<void> = Promise.resolve();
+let storeProducts: { productIdentifier: string; localizedPrice: string }[] = [];
+let restoreResult: { result: 'restored' | 'failed' } = { result: 'restored' };
 
 const anonymous = (): Attributes => ({
   aliasId: `$SuperwallAlias:${++alias}`,
@@ -20,6 +22,13 @@ const methods: Record<string, (...args: never[]) => unknown> = {
   getUserAttributes: () => Promise.resolve({ ...attributes }),
   getSubscriptionStatus: () => Promise.resolve({ status: 'INACTIVE' }),
   getCustomerInfo: () => Promise.resolve(null),
+  products: (ids: string[]) =>
+    Promise.resolve(
+      storeProducts.filter((product) =>
+        ids.includes(product.productIdentifier),
+      ),
+    ),
+  restorePurchases: () => Promise.resolve(restoreResult),
   identify: (userId: string) => {
     if (attributes.appUserId !== userId) {
       if (attributes.appUserId !== undefined) attributes = anonymous();
@@ -45,6 +54,15 @@ export const superwallNative = {
     listeners.clear();
     attributes = anonymous();
     configureResult = Promise.resolve();
+    storeProducts = [];
+    restoreResult = { result: 'restored' };
+  },
+  /** The products the App Store answers with, as StoreKit localizes them. */
+  sells(products: { productIdentifier: string; localizedPrice: string }[]) {
+    storeProducts = products;
+  },
+  restoreFails() {
+    restoreResult = { result: 'failed' };
   },
   identifiedAs(userId: string) {
     attributes = { ...anonymous(), appUserId: userId };

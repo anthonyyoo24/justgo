@@ -265,6 +265,8 @@ export type ThemeColors = {
     /** The ring around a small round control in a row, such as a social link. */
     controlBorder: string;
     knobShadow: string;
+    /** Cancel subscription under the plan card (MS1, MS1C). */
+    cancelLink: string;
   };
   /**
    * Progress (boards P1, P1C): the "Current streak" label, the Best streak and
@@ -530,6 +532,7 @@ const cream: ThemeColors = {
     footnote: '#4A5E72',
     controlBorder: '#E0D2C5',
     knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
+    cancelLink: '#A33F25',
   },
   progress: {
     calendarText: colors.ink,
@@ -753,6 +756,7 @@ const navy: ThemeColors = {
     footnote: 'rgba(249, 239, 232, 0.66)',
     controlBorder: '#E0D2C5',
     knobShadow: '0 2px 5px rgba(0, 0, 0, 0.22)',
+    cancelLink: '#F4B98C',
   },
   progress: {
     calendarText: '#FFFFFF',

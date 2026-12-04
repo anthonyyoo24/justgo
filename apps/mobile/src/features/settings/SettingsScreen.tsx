@@ -7,8 +7,10 @@ import {
   SettingsGroup,
   SettingsActionRow,
 } from '../../components/settings/SettingsRows';
+import { useRuntime } from '../../app-support/providers/AppProvider';
 
 export function SettingsScreen() {
+  const { access } = useRuntime();
   return (
     <SettingsPage title="Settings" titleHidden>
       <SettingsGroup title="Preferences">
@@ -41,6 +43,15 @@ export function SettingsScreen() {
           chevron
         />
         <SettingsActionRow icon="data" label="Data" href="/data" chevron />
+        {access && (
+          // Board S1SUB: only a build with billing on has a plan to manage.
+          <SettingsActionRow
+            icon="subscription"
+            label="Manage subscriptions"
+            href="/subscription"
+            chevron
+          />
+        )}
       </SettingsGroup>
 
       <SettingsInformationGroups />

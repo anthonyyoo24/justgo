@@ -5,7 +5,7 @@ import {
   within,
 } from '@testing-library/react-native';
 import type { LinkProps } from 'expo-router';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import SettingsRoute from '../../app/settings';
 import { SettingsScreen } from './SettingsScreen';
 import {
@@ -18,10 +18,15 @@ import { showMessageToast } from '../../platform/toast/Toast';
 jest.mock('react-native-svg', () =>
   jest.requireActual('../../../test-support/svg'),
 );
+// The paid access of a build with billing on, or null with it off.
+let mockAccess: object | null = null;
 jest.mock('../../app-support/providers/AppProvider', () => ({
   useIdentity: () => ({ account: null }),
   useJournal: () => null,
-  useRuntime: () => ({ client: { ownsAccount: () => false } }),
+  useRuntime: () => ({
+    client: { ownsAccount: () => false },
+    access: mockAccess,
+  }),
 }));
 jest.mock('expo-constants', () => ({ expoConfig: { version: '0.1.0' } }));
 jest.mock('./export/SettingsExportRow', () => ({
@@ -110,6 +115,7 @@ beforeEach(() => {
   mockRouter.push.mockClear();
   openUrl.mockReset().mockResolvedValue(undefined);
   jest.mocked(showMessageToast).mockClear();
+  mockAccess = null;
 });
 afterAll(() => {
   for (const key of linkEnvironmentKeys) {
@@ -439,4 +445,30 @@ it('opens configured public legal pages', async () => {
     expect(openUrl).toHaveBeenCalledWith('https://example.com/terms'),
   );
   expect(screen.queryByText('Apple’s standard license agreement')).toBeNull();
+});
+
+it('adds Manage subscriptions after Data, at the same height, only with billing on (S1SUB)', async () => {
+  const off = await render(<SettingsScreen />);
+  expect(off.queryByText('Manage subscriptions')).toBeNull();
+  await off.unmount();
+
+  mockAccess = {};
+  const screen = await render(<SettingsScreen />);
+  const account = within(
+    screen.getByRole('header', { name: 'Account & data' }).parent!,
+  );
+  expect(
+    account.getAllByRole('link').map((link) => link.props.accessibilityLabel),
+  ).toEqual(['Account', 'Data', 'Manage subscriptions']);
+  const row = account.getByRole('link', { name: 'Manage subscriptions' });
+  expect(StyleSheet.flatten(row.props.style)).toEqual(
+    StyleSheet.flatten(account.getByRole('link', { name: 'Data' }).props.style),
+  );
+  expect(
+    row.queryAll(
+      (node) => node.type === 'Path' && node.props.d === 'M3 10h18M14 15h4',
+    ),
+  ).toHaveLength(1);
+  await fireEvent.press(row);
+  expect(mockRouter.push).toHaveBeenCalledWith('/subscription');
 });
