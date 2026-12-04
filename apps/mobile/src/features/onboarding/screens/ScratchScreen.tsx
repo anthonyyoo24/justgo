@@ -4,9 +4,9 @@ import {
   StyleSheet,
   View,
   type AccessibilityActionEvent,
+  type GestureResponderEvent,
   type LayoutChangeEvent,
 } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Svg, {
   Circle,
   Defs,
@@ -112,12 +112,28 @@ export function ScratchScreen() {
     [revealed, reveal, size],
   );
 
-  const pan = usePanGesture({
-    runOnJS: true,
-    minDistance: 0,
-    onBegin: (event) => scratch({ x: event.x, y: event.y }, true),
-    onUpdate: (event) => scratch({ x: event.x, y: event.y }, false),
-  });
+  // A move is measured from where the touch began in page coordinates, so a
+  // touch that lands on the drawing inside the foil still maps onto the foil.
+  const origin = useRef({ x: 0, y: 0, pageX: 0, pageY: 0 });
+  const responder = {
+    onStartShouldSetResponder: () => true,
+    onMoveShouldSetResponder: () => true,
+    // Refusing to hand the touch over also stops the scaffold from scrolling.
+    onResponderTerminationRequest: () => false,
+    onResponderGrant: (event: GestureResponderEvent) => {
+      const { locationX, locationY, pageX, pageY } = event.nativeEvent;
+      origin.current = { x: locationX, y: locationY, pageX, pageY };
+      scratch({ x: locationX, y: locationY }, true);
+    },
+    onResponderMove: (event: GestureResponderEvent) => {
+      const { pageX, pageY } = event.nativeEvent;
+      const start = origin.current;
+      scratch(
+        { x: start.x + pageX - start.pageX, y: start.y + pageY - start.pageY },
+        false,
+      );
+    },
+  };
 
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -141,84 +157,73 @@ export function ScratchScreen() {
           <ScoreCard result={result} />
         </View>
         {!gone && (
-          <GestureDetector gesture={pan}>
-            <Animated.View
-              accessible
-              accessibilityRole="button"
-              accessibilityLabel="Scratch to reveal"
-              accessibilityHint="Reveals your approach score"
-              accessibilityActions={[{ name: 'activate' }]}
-              onAccessibilityAction={onAccessibilityAction}
-              onLayout={onLayout}
-              style={[styles.foil, { opacity }]}
-            >
-              <View style={styles.clip}>
-                <Svg width={size.width} height={size.height}>
-                  <Defs>
-                    <LinearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
-                      <Stop offset="0" {...stopPaint('#FFE9D6')} />
-                      <Stop offset="0.45" {...stopPaint('#F2C29B')} />
-                      <Stop offset="0.6" {...stopPaint('#FCE1CB')} />
-                      <Stop offset="1" {...stopPaint('#D9A57C')} />
-                    </LinearGradient>
-                    <Pattern
-                      id="dots"
-                      width={16}
-                      height={16}
-                      patternUnits="userSpaceOnUse"
-                    >
+          <Animated.View
+            {...responder}
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel="Scratch to reveal"
+            accessibilityHint="Reveals your approach score"
+            accessibilityActions={[{ name: 'activate' }]}
+            onAccessibilityAction={onAccessibilityAction}
+            onLayout={onLayout}
+            style={[styles.foil, { opacity }]}
+          >
+            <View style={styles.clip}>
+              <Svg width={size.width} height={size.height}>
+                <Defs>
+                  <LinearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
+                    <Stop offset="0" {...stopPaint('#FFE9D6')} />
+                    <Stop offset="0.45" {...stopPaint('#F2C29B')} />
+                    <Stop offset="0.6" {...stopPaint('#FCE1CB')} />
+                    <Stop offset="1" {...stopPaint('#D9A57C')} />
+                  </LinearGradient>
+                  <Pattern
+                    id="dots"
+                    width={16}
+                    height={16}
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <Circle cx={8} cy={8} r={1.3} fill="#fff" opacity={0.28} />
+                  </Pattern>
+                  <Mask id="scratched">
+                    <Rect width={size.width} height={size.height} fill="#fff" />
+                    {points.map((point, index) => (
                       <Circle
-                        cx={8}
-                        cy={8}
-                        r={1.3}
-                        fill="#fff"
-                        opacity={0.28}
+                        key={index}
+                        cx={point.x}
+                        cy={point.y}
+                        r={brush}
+                        fill="#000"
                       />
-                    </Pattern>
-                    <Mask id="scratched">
-                      <Rect
-                        width={size.width}
-                        height={size.height}
-                        fill="#fff"
-                      />
-                      {points.map((point, index) => (
-                        <Circle
-                          key={index}
-                          cx={point.x}
-                          cy={point.y}
-                          r={brush}
-                          fill="#000"
-                        />
-                      ))}
-                    </Mask>
-                  </Defs>
-                  <G mask="url(#scratched)">
-                    <Rect
-                      width={size.width}
-                      height={size.height}
-                      fill="url(#foil)"
-                    />
-                    <Rect
-                      width={size.width}
-                      height={size.height}
-                      fill="url(#dots)"
-                    />
-                    <SvgText
-                      x={size.width / 2}
-                      y={size.height / 2 + 6}
-                      textAnchor="middle"
-                      fontFamily={fontFamilies.display}
-                      fontWeight="700"
-                      fontSize={24}
-                      fill="#102C49"
-                    >
-                      Scratch to reveal
-                    </SvgText>
-                  </G>
-                </Svg>
-              </View>
-            </Animated.View>
-          </GestureDetector>
+                    ))}
+                  </Mask>
+                </Defs>
+                <G mask="url(#scratched)">
+                  <Rect
+                    width={size.width}
+                    height={size.height}
+                    fill="url(#foil)"
+                  />
+                  <Rect
+                    width={size.width}
+                    height={size.height}
+                    fill="url(#dots)"
+                  />
+                  <SvgText
+                    x={size.width / 2}
+                    y={size.height / 2 + 6}
+                    textAnchor="middle"
+                    fontFamily={fontFamilies.display}
+                    fontWeight="700"
+                    fontSize={24}
+                    fill="#102C49"
+                  >
+                    Scratch to reveal
+                  </SvgText>
+                </G>
+              </Svg>
+            </View>
+          </Animated.View>
         )}
       </View>
     </OnboardingScaffold>

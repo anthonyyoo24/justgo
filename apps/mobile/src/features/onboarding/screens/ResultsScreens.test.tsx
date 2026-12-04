@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactNode } from 'react';
 import type { OnboardingAnswers } from '../answers';
 import { loaderDuration } from '../components/LoaderScreen';
 import { OnboardingFlow } from '../OnboardingFlow';
@@ -14,19 +13,10 @@ jest.mock('../../../platform/motion/motion', () => ({
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('expo-router', () => ({ Redirect: () => null }));
 
-type PanEvent = { x: number; y: number };
-type PanConfig = {
-  onBegin?: (event: PanEvent) => void;
-  onUpdate?: (event: PanEvent) => void;
-};
-let mockPan: PanConfig = {};
-jest.mock('react-native-gesture-handler', () => ({
-  usePanGesture: (config: PanConfig) => {
-    mockPan = config;
-    return { config };
-  },
-  GestureDetector: ({ children }: { children: ReactNode }) => children,
-}));
+/** A touch at `x`, `y` on the foil, which sits at page 36, 150. */
+const touch = (x: number, y: number) => ({
+  nativeEvent: { locationX: x, locationY: y, pageX: 36 + x, pageY: 150 + y },
+});
 
 function storageAt(step: string, answers: OnboardingAnswers = {}) {
   const data = new Map<string, string>([
@@ -92,19 +82,22 @@ it('keeps the score hidden and Continue shut until the foil is scratched off', a
   ).toBeNull();
 
   // One short stroke is not enough.
-  await act(() => {
-    mockPan.onBegin?.({ x: 40, y: 40 });
-    mockPan.onUpdate?.({ x: 80, y: 40 });
-  });
+  await fireEvent(foil, 'responderGrant', touch(40, 40));
+  await fireEvent(foil, 'responderMove', touch(80, 40));
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
   expect(foil).toBeOnTheScreen();
 
   // Back and forth across the card.
-  await act(() => {
-    for (let y = 15; y <= 540; y += 30) {
-      for (let x = 10; x <= 318; x += 20) mockPan.onUpdate?.({ x, y });
+  // Once half the foil is cleared it unmounts, so look it up before each move.
+  scratching: for (let y = 15; y <= 540; y += 30) {
+    for (let x = 10; x <= 318; x += 20) {
+      const current = screen.queryByRole('button', {
+        name: 'Scratch to reveal',
+      });
+      if (!current) break scratching;
+      await fireEvent(current, 'responderMove', touch(x, y));
     }
-  });
+  }
   expect(
     screen.queryByRole('button', { name: 'Scratch to reveal' }),
   ).toBeNull();
