@@ -5,7 +5,7 @@ This directory is the maintained source for verifying JustGO's user-facing behav
 ## Baseline preconditions
 
 - The checkout's `bin/verify doctor` reports `idle` before a scripted drive, or `serving` before pane work.
-- Postgres `justgo_test` is migrated. Migrations seed the seven venue decks.
+- Postgres `justgo_test` is migrated. Migrations seed the eight venue decks.
 - Each drive starts from a fresh browser context and its own fixture account or guest collection.
 - Viewport 390x844, reduced motion, Chromium. These are the journey defaults.
 

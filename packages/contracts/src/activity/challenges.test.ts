@@ -27,8 +27,8 @@ describe('canonical challenge catalog contracts', () => {
         false,
       );
   });
-  it('accepts seven named venues and IANA zones while rejecting offsets and unknown zones', () => {
-    expect(venueSchema.options).toHaveLength(7);
+  it('accepts eight named venues and IANA zones while rejecting offsets and unknown zones', () => {
+    expect(venueSchema.options).toHaveLength(8);
     expect(venueSchema.safeParse('all').success).toBe(false);
     expect(timeZoneSchema.safeParse('America/Toronto').success).toBe(true);
     for (const zone of ['invalid/timezone', '+05:30'])

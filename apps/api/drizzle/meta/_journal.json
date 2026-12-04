@@ -246,6 +246,13 @@
       "when": 1795622366027,
       "tag": "0034_drop_challenge_duration",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796362780709,
+      "tag": "0035_transit_venue",
+      "breakpoints": true
     }
   ]
 }

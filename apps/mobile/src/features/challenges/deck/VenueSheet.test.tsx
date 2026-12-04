@@ -29,9 +29,10 @@ const venues = [
   'Bookstore',
   'Bars & Clubs',
   'Campus',
+  'Transit',
 ];
 
-it('asks where you are and offers the seven places', async () => {
+it('asks where you are and offers the eight places', async () => {
   const screen = await render(
     <VenueSheet selected="cafe" onSelect={() => {}} onClose={() => {}} />,
   );

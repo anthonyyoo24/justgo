@@ -22,6 +22,7 @@ async function expectPicked(page: Page, name: string, selectedFill: string) {
     'Bookstore',
     'Bars & Clubs',
     'Campus',
+    'Transit',
   ];
   for (const other of others.filter((o) => o !== name))
     expect(await fill(page, other)).not.toBe(selectedFill);
@@ -247,3 +248,48 @@ for (const close of ['scrim', 'escape'] as const) {
     expect(gap).toBeLessThan(500);
   });
 }
+
+// Transit is the eighth place, last in the sheet, with its own train icon and
+// its own 16 cards.
+test('place-sheet (transit): Transit shows its icon, saves as the place and deals a Transit card', async ({
+  page,
+  fixtureDatabase,
+}) => {
+  const feature = 'place-sheet-transit';
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await continueAsGuest(page);
+  const transitTexts = (
+    await fixtureDatabase.query<{ text: string }>(
+      `select c.text from justgo.venue_cards vc
+         join justgo.challenges c on c.id = vc.challenge_id
+        where vc.venue_id = 'transit' order by vc.position`,
+    )
+  ).rows.map(({ text }) => text);
+  expect(transitTexts).toHaveLength(16);
+
+  await openSheet(page, 'Streets');
+  const radios = sheetOf(page).getByRole('radio');
+  await expect(radios).toHaveCount(8);
+  await expect(radios.last()).toHaveAccessibleName('Transit');
+  await expect(place(page, 'Transit').locator('svg')).toHaveCount(1);
+  await capture(page, feature, '01-open');
+
+  await pickAndWatchClose(page, 'Transit');
+  await expect(placePill(page, 'Transit')).toBeVisible();
+  const opener = page.getByTestId('opener-text');
+  await expect
+    .poll(async () => transitTexts.includes((await opener.textContent()) ?? ''))
+    .toBe(true);
+  const transitOpener = await opener.textContent();
+  await capture(page, feature, '02-picked-transit');
+
+  // The pick was saved: a reload keeps Transit.
+  await page.reload();
+  await expect(placePill(page, 'Transit')).toBeVisible();
+  await writeProof(feature, {
+    places: 8,
+    transitCards: transitTexts.length,
+    transitOpener,
+    savedAfterReload: 'Transit',
+  });
+});

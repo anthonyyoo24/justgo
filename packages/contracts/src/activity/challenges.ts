@@ -7,6 +7,7 @@ export const venueSchema = z.enum([
   'bookstore',
   'bars',
   'campus',
+  'transit',
 ]);
 export type Venue = z.infer<typeof venueSchema>;
 export const venues: { id: Venue; label: string }[] = [
@@ -17,6 +18,7 @@ export const venues: { id: Venue; label: string }[] = [
   { id: 'bookstore', label: 'Bookstore' },
   { id: 'bars', label: 'Bars & Clubs' },
   { id: 'campus', label: 'Campus' },
+  { id: 'transit', label: 'Transit' },
 ];
 export const challengeCardSchema = z
   .object({

@@ -1088,6 +1088,150 @@
       "position": 18,
       "text": "Say “Excuse me, I noticed something interesting about you…” and improvise.",
       "subtext": null
+    },
+    {
+      "id": "TR-01",
+      "challengeId": "tr-01",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 1,
+      "text": "Say hi to someone waiting at your bus stop.",
+      "subtext": null
+    },
+    {
+      "id": "TR-02",
+      "challengeId": "tr-02",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 2,
+      "text": "Ask someone at the bus stop if the bus has come by yet.",
+      "subtext": null
+    },
+    {
+      "id": "TR-03",
+      "challengeId": "tr-03",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 3,
+      "text": "Greet the driver as you get on the bus.",
+      "subtext": null
+    },
+    {
+      "id": "TR-04",
+      "challengeId": "tr-04",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 4,
+      "text": "Thank the driver as you get off the bus.",
+      "subtext": null
+    },
+    {
+      "id": "TR-05",
+      "challengeId": "tr-05",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 5,
+      "text": "Ask someone near you on the bus what the next stop is.",
+      "subtext": null
+    },
+    {
+      "id": "TR-06",
+      "challengeId": "tr-06",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 6,
+      "text": "Ask someone on the platform if this train stops where you’re going.",
+      "subtext": null
+    },
+    {
+      "id": "TR-07",
+      "challengeId": "tr-07",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 7,
+      "text": "Ask someone on the platform how long the wait usually is.",
+      "subtext": null
+    },
+    {
+      "id": "TR-08",
+      "challengeId": "tr-08",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 8,
+      "text": "Say something about the delay to someone waiting near you.",
+      "subtext": null
+    },
+    {
+      "id": "TR-09",
+      "challengeId": "tr-09",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 9,
+      "text": "Ask someone at the station which exit is best for where you’re going.",
+      "subtext": null
+    },
+    {
+      "id": "TR-10",
+      "challengeId": "tr-10",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 10,
+      "text": "Ask someone at the ticket machine which fare they’d recommend.",
+      "subtext": null
+    },
+    {
+      "id": "TR-11",
+      "challengeId": "tr-11",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 11,
+      "text": "Ask someone in the subway station how to get to another line.",
+      "subtext": null
+    },
+    {
+      "id": "TR-12",
+      "challengeId": "tr-12",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 12,
+      "text": "Offer your seat to someone who’s standing.",
+      "subtext": null
+    },
+    {
+      "id": "TR-13",
+      "challengeId": "tr-13",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 13,
+      "text": "Ask someone reading on the train if they’d recommend the book.",
+      "subtext": null
+    },
+    {
+      "id": "TR-14",
+      "challengeId": "tr-14",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 14,
+      "text": "Ask someone with a suitcase if they’re heading somewhere fun.",
+      "subtext": null
+    },
+    {
+      "id": "TR-15",
+      "challengeId": "tr-15",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 15,
+      "text": "Ask someone with a bike on the train where they like to ride.",
+      "subtext": null
+    },
+    {
+      "id": "TR-16",
+      "challengeId": "tr-16",
+      "levelId": "level-1",
+      "venue": "transit",
+      "position": 16,
+      "text": "Say hi to someone you often see on your commute.",
+      "subtext": null
     }
   ],
   "retired": []

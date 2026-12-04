@@ -161,13 +161,13 @@ afterAll(async () => {
 });
 
 describe('completed attempt resources', () => {
-  it('downloads ordered current catalog for all seven venues', async () => {
+  it('downloads ordered current catalog for all eight venues', async () => {
     const a = await account(),
       catalog = (
         await request(a.sessionToken, '/v1/challenges')
       ).json<Catalog>();
-    expect(catalog.cards).toHaveLength(121);
-    expect(new Set(catalog.cards.map((c) => c.venue)).size).toBe(7);
+    expect(catalog.cards).toHaveLength(137);
+    expect(new Set(catalog.cards.map((c) => c.venue)).size).toBe(8);
     for (const card of catalog.cards) {
       expect(card).not.toHaveProperty('revisionId');
       expect(card).toHaveProperty('position');
@@ -423,7 +423,16 @@ describe('completed attempt resources', () => {
       await request(a.sessionToken, '/v1/challenges')
     ).json<Catalog>();
     const missingVenue = (
-      ['streets', 'gym', 'cafe', 'park', 'bookstore', 'bars', 'campus'] as const
+      [
+        'streets',
+        'gym',
+        'cafe',
+        'park',
+        'bookstore',
+        'bars',
+        'campus',
+        'transit',
+      ] as const
     ).find(
       (v) =>
         !catalog.cards.some(
