@@ -124,6 +124,14 @@ it('JG 4 welcomes as drawn, with a stand-in for the photo, and Begin moves to th
       includeHiddenElements: true,
     }),
   ).toBeTruthy();
+  // The fade is hidden with aria-hidden, which works on every platform. The native-only
+  // hiding props reach the browser's <svg> as unknown attributes and leave it exposed.
+  const fade = screen.getByTestId('welcome-fade', {
+    includeHiddenElements: true,
+  });
+  expect(fade.props['aria-hidden']).toBe(true);
+  expect(fade.props.accessibilityElementsHidden).toBeUndefined();
+  expect(fade.props.importantForAccessibility).toBeUndefined();
   expect(screen.queryByText('tap to continue')).toBeNull();
   expect(screen.queryByRole('button', { name: /back/i })).toBeNull();
 

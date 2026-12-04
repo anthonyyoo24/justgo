@@ -57,9 +57,9 @@ export function WelcomeScreen() {
       <Svg
         width="100%"
         height={fadeHeight}
+        testID="welcome-fade"
         style={styles.fade}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
+        aria-hidden
       >
         <Defs>
           <LinearGradient id={fadeId} x1="0" y1="0" x2="0" y2="1">
