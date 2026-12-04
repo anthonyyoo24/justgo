@@ -5,8 +5,16 @@ import type {
   AccountClient,
   GuestAccountClient,
 } from '../../lib/network/account-client';
+import { ApiError } from '../../lib/network/http';
 
 export type AccessOwner = { id: string; kind: 'account' | 'guest' };
+/** The API's answer to one App Store transaction. Only `verified` grants access. */
+export type PurchaseConfirmation =
+  | 'verified'
+  | 'unpaid'
+  | 'conflict'
+  | 'refused'
+  | 'unavailable';
 
 const refreshAfterMs = 5 * 60_000;
 const savedAccessSchema = z
@@ -180,5 +188,64 @@ export class PaidAccess {
       writes = this.writes;
       await writes;
     } while (writes !== this.writes);
+  }
+  /**
+   * Asks the API to verify an App Store transaction for this owner, as the
+   * owner's own account or guest account. A verified or unpaid answer replaces
+   * the saved one at once, without the five-minute wait. An owner that changed
+   * during the call, a failed request or an `unavailable` answer saves nothing.
+   */
+  async confirmPurchase(
+    ownerId: string,
+    transactionId: string,
+  ): Promise<PurchaseConfirmation> {
+    await this.hydration;
+    // A check already on its way could land after this answer and replace it.
+    await this.check;
+    const owner = this.owner;
+    const generation = this.generation;
+    if (owner?.id !== ownerId) return 'unavailable';
+    const { client, guestClient } = this.options;
+    const options = { method: 'POST' as const, body: { transactionId } };
+    let access: AccessResponse;
+    try {
+      if (owner.kind === 'account')
+        access = await client.request(
+          '/v1/billing/verifications',
+          accessResponseSchema,
+          options,
+        );
+      else if (guestClient)
+        access = await guestClient.request(
+          '/v1/billing/verifications',
+          accessResponseSchema,
+          options,
+        );
+      // A guest with no server account yet has no one to verify for.
+      else return 'unavailable';
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.code === 'CONFLICT') return 'conflict';
+        if (error.code === 'NOT_FOUND' || error.code === 'INVALID_REQUEST')
+          return 'refused';
+      }
+      return 'unavailable';
+    }
+    if (generation !== this.generation || access.status === 'unavailable')
+      return 'unavailable';
+    const saved: SavedAccess = {
+      version: 1,
+      owner,
+      receivedAt: this.now(),
+      access,
+    };
+    this.saved = saved;
+    this.writes = this.writes
+      .then(() =>
+        this.options.storage.setItem(this.key(owner), JSON.stringify(saved)),
+      )
+      .catch(() => {});
+    this.emit();
+    return access.status === 'verified' ? 'verified' : 'unpaid';
   }
 }

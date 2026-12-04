@@ -9,10 +9,16 @@ export function useActiveChallenge(
   controller: ChallengeController,
   {
     canStart,
+    unlock,
     now = Date.now,
     timeZone = currentTimeZone,
   }: {
     canStart: () => boolean;
+    /**
+     * Asks to unlock a start that access refused, as the paywall does. True
+     * means access may now allow it, and the start is checked again.
+     */
+    unlock?: () => Promise<boolean>;
     now?: () => number;
     timeZone?: () => string;
   },
@@ -35,7 +41,7 @@ export function useActiveChallenge(
   }, []);
   /** The front queue when a swipe in `direction` would act now, else null. */
   const actionable = useCallback(
-    (direction: -1 | 1) => {
+    (direction: -1 | 1, checkAccess = true) => {
       const state = controller.getSnapshot();
       const queue = state.queues[state.selected];
       if (
@@ -44,7 +50,7 @@ export function useActiveChallenge(
         state.saving ||
         state.success ||
         !queue?.cards.length ||
-        (direction === 1 && !canStart())
+        (direction === 1 && checkAccess && !canStart())
       )
         return null;
       return { selected: state.selected, queue };
@@ -62,7 +68,12 @@ export function useActiveChallenge(
   );
   const onAction = useCallback(
     async (direction: -1 | 1) => {
-      const target = actionable(direction);
+      let target = actionable(direction);
+      // Only a start refused by access alone goes to unlock, and the start is
+      // checked again afterwards, since the deck may have moved meanwhile.
+      if (!target && direction === 1 && unlock && actionable(1, false)) {
+        if (await unlock()) target = actionable(1);
+      }
       if (!target) return;
       if (direction === -1) controller.skip();
       else {
@@ -77,7 +88,7 @@ export function useActiveChallenge(
       }
       return controller.getSnapshot().queues[target.selected]?.turn;
     },
-    [controller, actionable, now, timeZone],
+    [controller, actionable, unlock, now, timeZone],
   );
   const finish = useCallback(
     async (outcome: 'completed' | 'given_up') => {

@@ -274,3 +274,68 @@ it('finishes an admitted challenge once after expiry with its original start', a
   expect(mockFeedback.mock.calls).toEqual([['accept'], ['completed']]);
   await screen.unmount();
 });
+
+it('opens the paywall for a start access refused, and starts only once it unlocks', async () => {
+  let permitted = false;
+  const unlock = jest.fn(async () => {
+    permitted = true;
+    return true;
+  });
+  const screen = await renderHook(() =>
+    useActiveChallenge(controller, {
+      ...capture,
+      canStart: () => permitted,
+      unlock,
+    }),
+  );
+  await act(async () => swipe(screen.result.current, 1));
+  expect(unlock).toHaveBeenCalledTimes(1);
+  expect(screen.result.current.active).toMatchObject({
+    card: controller.getSnapshot().queues[controller.getSnapshot().selected]!
+      .cards[0],
+  });
+  await screen.unmount();
+});
+
+it('keeps the start refused when the paywall stays locked or access still refuses', async () => {
+  const locked = jest.fn(async () => false);
+  const screen = await renderHook(() =>
+    useActiveChallenge(controller, {
+      ...capture,
+      canStart: () => false,
+      unlock: locked,
+    }),
+  );
+  await act(async () => swipe(screen.result.current, 1));
+  expect(locked).toHaveBeenCalledTimes(1);
+  expect(screen.result.current.active).toBeNull();
+  await screen.unmount();
+
+  // An unlock the saved access does not confirm still starts nothing.
+  const unconfirmed = jest.fn(async () => true);
+  const again = await renderHook(() =>
+    useActiveChallenge(controller, {
+      ...capture,
+      canStart: () => false,
+      unlock: unconfirmed,
+    }),
+  );
+  await act(async () => swipe(again.result.current, 1));
+  expect(unconfirmed).toHaveBeenCalledTimes(1);
+  expect(again.result.current.active).toBeNull();
+  expect(repository.store.getState().journal.operations).toEqual([]);
+  await again.unmount();
+});
+
+it('never opens the paywall for a skip or a start refused for another reason', async () => {
+  const unlock = jest.fn(async () => true);
+  const screen = await renderHook(() =>
+    useActiveChallenge(controller, { ...capture, unlock }),
+  );
+  await act(async () => swipe(screen.result.current, -1));
+  await act(async () => swipe(screen.result.current, 1));
+  // A start already in progress refuses a second one without the paywall.
+  await act(async () => swipe(screen.result.current, 1));
+  expect(unlock).not.toHaveBeenCalled();
+  await screen.unmount();
+});

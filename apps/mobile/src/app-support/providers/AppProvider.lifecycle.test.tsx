@@ -15,6 +15,11 @@ import {
   useRuntime,
 } from './AppProvider';
 
+// The paywall's notice toasts through sonner-native, which Jest does not transform.
+jest.mock('../../platform/toast/Toast', () => ({
+  showMessageToast: jest.fn(),
+}));
+
 jest.mock('expo-crypto', () => ({
   randomUUID: () => '00000000-0000-4000-8000-000000000009',
   getRandomValues: (array: Uint8Array) => array.fill(0xbb),
