@@ -96,7 +96,11 @@ describe('fact steps', () => {
     expect(screen.getByText('Craske et al. (2014)')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-    expect(await screen.findByText('Step “approach-count”')).toBeTruthy();
+    expect(
+      await screen.findByRole('header', {
+        name: 'How many women have you approached in your lifetime?',
+      }),
+    ).toBeTruthy();
   });
 
   it('JG 34 shows its three points with no source line, as drawn', async () => {
@@ -163,7 +167,9 @@ describe('loader steps', () => {
     ).toBeTruthy();
 
     await waitOut(loaderDuration);
-    expect(await screen.findByText('Step “recharge”')).toBeTruthy();
+    expect(
+      await screen.findByRole('header', { name: 'How do you recharge?' }),
+    ).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(
@@ -219,7 +225,9 @@ describe('loader steps', () => {
       expect(fadeOpacity(text)).toBe(startOpacity);
 
       await waitOut(loaderDuration);
-      expect(await screen.findByText('Step “recharge”')).toBeTruthy();
+      expect(
+        await screen.findByRole('header', { name: 'How do you recharge?' }),
+      ).toBeTruthy();
       unmount();
     },
   );
