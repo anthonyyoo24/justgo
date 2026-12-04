@@ -4,7 +4,11 @@ import { ScaledText } from '../../../components/typography/ScaledText';
 import { useOnboarding } from '../OnboardingProvider';
 import { FadeUp } from './FadeUp';
 import { OnboardingScaffold } from './OnboardingScaffold';
-import { displayFont, onboardingColors } from './onboarding-style';
+import {
+  balancedLines,
+  displayFont,
+  onboardingColors,
+} from './onboarding-style';
 
 export const loaderDuration = 2400;
 
@@ -35,7 +39,11 @@ export function LoaderScreen({
     <OnboardingScaffold contentTop={loaderInset.top} fill>
       <View style={styles.centre}>
         <FadeUp>
-          <ScaledText accessibilityRole="header" style={styles.text}>
+          <ScaledText
+            accessibilityRole="header"
+            lineBreakStrategyIOS="push-out"
+            style={[styles.text, balancedLines]}
+          >
             {text}
           </ScaledText>
         </FadeUp>

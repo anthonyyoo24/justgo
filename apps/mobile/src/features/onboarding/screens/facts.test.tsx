@@ -227,11 +227,11 @@ describe('loader steps', () => {
       screen.getByText('Now let’s personalize your growth plan.'),
     ).toBeTruthy();
     await waitOut(1);
-    expect(
-      await screen.findByRole('header', {
-        name: 'A few quick questions, Anthony.',
-      }),
-    ).toBeTruthy();
+    const quick = await screen.findByRole('header', {
+      name: 'A few quick questions, Anthony.',
+    });
+    // The board balances the lines, so the name never sits alone on line 2.
+    expect(quick.props.lineBreakStrategyIOS).toBe('push-out');
 
     await waitOut(loaderDuration);
     expect(
