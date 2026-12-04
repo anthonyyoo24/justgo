@@ -68,6 +68,13 @@ export function createLocalNotifications(): LocalNotifications | null {
         trigger: { type: SchedulableTriggerInputTypes.DATE, date },
       });
     },
+    scheduleDaily: async ({ id, title, body, hour, minute, data }) => {
+      await scheduleNotificationAsync({
+        identifier: id,
+        content: { title, body, data, sound: 'default' },
+        trigger: { type: SchedulableTriggerInputTypes.DAILY, hour, minute },
+      });
+    },
     cancel: (id) => cancelScheduledNotificationAsync(id),
   };
 }

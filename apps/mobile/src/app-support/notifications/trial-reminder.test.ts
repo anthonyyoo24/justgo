@@ -56,6 +56,10 @@ function fakeNotifications(permission: ReminderPermission = 'granted') {
       });
       return Promise.resolve();
     },
+    scheduleDaily: (request) => {
+      calls.push(`daily ${request.id}`);
+      return Promise.resolve();
+    },
     cancel: (id) => {
       calls.push('cancel');
       scheduled.delete(id);

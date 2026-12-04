@@ -20,5 +20,14 @@ export type LocalNotifications = {
     date: number;
     data: Record<string, string | number>;
   }): Promise<void>;
+  /** Repeats every day at this local hour and minute, in the phone's time zone. */
+  scheduleDaily(request: {
+    id: string;
+    title: string;
+    body: string;
+    hour: number;
+    minute: number;
+    data: Record<string, string | number>;
+  }): Promise<void>;
   cancel(id: string): Promise<void>;
 };

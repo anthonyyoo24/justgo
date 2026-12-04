@@ -9,7 +9,7 @@ jest.mock('expo-notifications', () => ({
     PROVISIONAL: 3,
     EPHEMERAL: 4,
   },
-  SchedulableTriggerInputTypes: { DATE: 'date' },
+  SchedulableTriggerInputTypes: { DATE: 'date', DAILY: 'daily' },
   setNotificationHandler: jest.fn(),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
@@ -85,6 +85,27 @@ describe('createLocalNotifications', () => {
         sound: 'default',
       },
       trigger: { type: 'date', date },
+    });
+  });
+
+  it('schedules a daily trigger at a local hour and minute', async () => {
+    await createLocalNotifications()?.scheduleDaily({
+      id: 'justgo.daily-reminder.midday',
+      title: 'Title',
+      body: 'Body',
+      hour: 12,
+      minute: 30,
+      data: { kind: 'daily-reminder' },
+    });
+    expect(mocked.scheduleNotificationAsync).toHaveBeenCalledWith({
+      identifier: 'justgo.daily-reminder.midday',
+      content: {
+        title: 'Title',
+        body: 'Body',
+        data: { kind: 'daily-reminder' },
+        sound: 'default',
+      },
+      trigger: { type: 'daily', hour: 12, minute: 30 },
     });
   });
 

@@ -20,6 +20,7 @@ import { PaidAccess } from '../access/paid-access';
 import { createSuperwallBilling } from '../billing/superwall';
 import { createLocalNotifications } from '../notifications/local-notifications';
 import type { LocalNotifications } from '../notifications/local-notifications.types';
+import { DailyReminders } from '../notifications/daily-reminders';
 import { TrialReminder } from '../notifications/trial-reminder';
 import { IdentityController } from '../identity/controller';
 import { ManagedIdentityController } from '../identity/auth/managed-controller';
@@ -39,6 +40,7 @@ export function createAppRuntime<
   storage: JournalStorage = asyncStorageJournalStorage,
   billing = process.env.EXPO_PUBLIC_BILLING_ENABLED === 'true',
   notifications: () => LocalNotifications | null = createLocalNotifications,
+  reminders = process.env.EXPO_PUBLIC_ONBOARDING_ENABLED === 'true',
 ) {
   const client = new AccountClient(createHttpClient(url), {
     current: identity.currentSession,
@@ -72,7 +74,7 @@ export function createAppRuntime<
   const superwall = createSuperwallBilling(billing);
   // The trial reminder follows the saved access answer, so it waits for the
   // saved identity and the owner's saved answer before it changes anything.
-  const localNotifications = access ? notifications() : null;
+  const localNotifications = access || reminders ? notifications() : null;
   const trialReminder =
     access && localNotifications
       ? new TrialReminder({
@@ -94,6 +96,10 @@ export function createAppRuntime<
           },
         })
       : null;
+  // Daily reminders belong to the phone, so they follow no account.
+  const dailyReminders = reminders
+    ? new DailyReminders({ notifications: localNotifications, storage })
+    : null;
   // Saved access shares the erased namespace, so its writes finish first.
   const beforeErase = async (owner: string) => {
     if (access?.ownerId() === owner) access.changeOwner(null);
@@ -203,6 +209,7 @@ export function createAppRuntime<
     access,
     superwall,
     trialReminder,
+    dailyReminders,
     canStartChallenge: () => canStartChallenge(access),
     subscribe: () => {
       sync();
@@ -231,6 +238,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     const unsubscribe = runtime.subscribe();
     const stopSuperwall = runtime.superwall?.start();
     const stopTrialReminder = runtime.trialReminder?.start();
+    const stopDailyReminders = runtime.dailyReminders?.start();
     const unsubscribeNetwork = listenToConnectivity((nextOnline) => {
       const wasOnline = online;
       online = nextOnline;
@@ -261,6 +269,7 @@ export function AppProvider({ children }: PropsWithChildren) {
         void runtime.access?.refresh();
         // Notification permission can change in iOS Settings while away.
         void runtime.trialReminder?.refresh();
+        void runtime.dailyReminders?.refresh();
         runtime.telemetry.track('app_foregrounded');
       }
     });
@@ -269,6 +278,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       unsubscribe();
       stopSuperwall?.();
       stopTrialReminder?.();
+      stopDailyReminders?.();
       subscription.remove();
       unsubscribeNetwork();
       runtime.challenges.dispose();
