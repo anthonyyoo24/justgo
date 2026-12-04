@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { PaidAccess } from '../../../app-support/access/paid-access';
-import type { SuperwallBilling } from '../../../app-support/billing/superwall';
+import type {
+  PaidAccess,
+  PurchaseVerification,
+} from '../../../app-support/access/paid-access';
+import type { StoreBilling } from '../../../app-support/billing/superwall';
 import { useRuntime } from '../../../app-support/providers/AppProvider';
 import { SettingsIcon } from '../../../components/settings/SettingsIcon';
 import { SettingsPage } from '../../../components/settings/SettingsPage';
@@ -14,21 +17,40 @@ import { useTheme } from '../../../platform/appearance/appearance';
 import { openSubscriptionManagement } from '../../../platform/subscriptions/open-subscriptions';
 import { showMessageToast } from '../../../platform/toast/Toast';
 import { colors as tokens, fontFamilies } from '../../../theme/tokens';
-import { trialNotice, type SubscriptionSummary } from './subscription-summary';
-import { useStorePrice, useSubscription } from './use-subscription';
+import { annualOfferText } from './annual-offer';
+import {
+  annualProductId,
+  trialNotice,
+  type SubscriptionSummary,
+} from './subscription-summary';
+import { useStoreProducts, useSubscription } from './use-subscription';
 
 const title = 'Manage subscription';
+
+export const messages = {
+  upgraded: 'You’re on the Annual plan.',
+  upgradePending: 'Your upgrade is waiting for approval.',
+  upgradeFailed: 'Couldn’t upgrade. Please try again.',
+  upgradeUnconfirmed:
+    'Couldn’t confirm your upgrade yet. Try Restore Purchases in a moment.',
+  restored: 'Purchases restored.',
+  nothingToRestore: 'No active subscription found.',
+  restoreFailed: 'Couldn’t restore purchases. Please try again.',
+  otherAccount: 'This subscription belongs to another JustGO account.',
+  manageFailed: 'Couldn’t open subscription settings. Please try again.',
+} as const;
 
 /**
  * Board MS1 (navy) and MS1C (cream): the saved plan on one card, with a
  * free-trial notice above it, then Apple's subscription page and a restore.
  * The plan comes from the API-verified answer and the price from the App
- * Store. The monthly plan's annual offer has a place inside the card for a
- * later change.
+ * Store. A monthly plan offers Annual inside the card.
  */
 export function SubscriptionScreen() {
   const { access, superwall } = useRuntime();
   const summary = useSubscription(access);
+  // The screen owns the upgrade, since a verified one replaces the offer.
+  const upgrade = useUpgrade(superwall, access);
   if (!access || !summary)
     // Nothing links here without billing. A typed link says so and offers no
     // subscription actions.
@@ -49,9 +71,9 @@ export function SubscriptionScreen() {
         {plan?.trialDaysLeft != null && (
           <TrialNotice days={plan.trialDaysLeft} />
         )}
-        <PlanCard summary={summary} billing={superwall} />
+        <PlanCard summary={summary} billing={superwall} upgrade={upgrade} />
         <View style={styles.actions}>
-          {plan?.renews && <CancelButton />}
+          {plan?.renews && <CancelButton access={access} />}
           {superwall && <RestoreButton billing={superwall} access={access} />}
         </View>
       </View>
@@ -94,24 +116,35 @@ const headline = (summary: SubscriptionSummary) => {
 function PlanCard({
   summary,
   billing,
+  upgrade,
 }: {
   summary: SubscriptionSummary;
-  billing: SuperwallBilling | null;
+  billing: StoreBilling | null;
+  upgrade: OnePress;
 }) {
   const { colors } = useTheme();
   const roles = colors.settings;
   const plan = summary.kind === 'plan' ? summary : null;
-  const storePrice = useStorePrice(billing, plan?.productId ?? null);
+  const offersAnnual = !!plan && plan.period === 'month' && plan.active;
+  const products = useStoreProducts(
+    billing,
+    !plan
+      ? []
+      : offersAnnual
+        ? [plan.productId, annualProductId]
+        : [plan.productId],
+  );
+  const storePrice = products.find(
+    (product) => product.productId === plan?.productId,
+  )?.price;
+  const annual = offersAnnual
+    ? products.find((product) => product.productId === annualProductId)
+    : undefined;
   const price =
     plan?.period && storePrice ? `${storePrice} a ${plan.period}` : null;
   const name = headline(summary);
   return (
     <View
-      testID="subscription-plan-card"
-      accessible
-      accessibilityLabel={['Current plan', name, price, plan?.date]
-        .filter(Boolean)
-        .join(', ')}
       style={[
         styles.card,
         {
@@ -121,37 +154,144 @@ function PlanCard({
         },
       ]}
     >
-      <Text
-        maxFontSizeMultiplier={2}
-        style={[styles.eyebrow, { color: roles.planEyebrow }]}
+      {/* One stop for the plan. The offer's button stays its own stop, since an accessible parent hides its children from VoiceOver. */}
+      <View
+        testID="subscription-plan-card"
+        accessible
+        accessibilityLabel={['Current plan', name, price, plan?.date]
+          .filter(Boolean)
+          .join(', ')}
       >
-        CURRENT PLAN
-      </Text>
-      <Text maxFontSizeMultiplier={2} style={styles.planName}>
-        {name}
-      </Text>
-      {price && (
-        <Text maxFontSizeMultiplier={2} style={styles.price}>
-          {price}
+        <Text
+          maxFontSizeMultiplier={2}
+          style={[styles.eyebrow, { color: roles.planEyebrow }]}
+        >
+          CURRENT PLAN
         </Text>
-      )}
-      {plan && (
-        <View style={[styles.dateLine, { borderTopColor: roles.divider }]}>
-          <SettingsIcon name="calendar" color={roles.subtitle} size={16} />
-          <Text
-            maxFontSizeMultiplier={2}
-            style={[styles.date, { color: roles.subtitle }]}
-          >
-            {plan.date}
+        <Text maxFontSizeMultiplier={2} style={styles.planName}>
+          {name}
+        </Text>
+        {price && (
+          <Text maxFontSizeMultiplier={2} style={styles.price}>
+            {price}
           </Text>
-        </View>
+        )}
+        {plan && (
+          <View style={[styles.dateLine, { borderTopColor: roles.divider }]}>
+            <SettingsIcon name="calendar" color={roles.subtitle} size={16} />
+            <Text
+              maxFontSizeMultiplier={2}
+              style={[styles.date, { color: roles.subtitle }]}
+            >
+              {plan.date}
+            </Text>
+          </View>
+        )}
+      </View>
+      {annual && (
+        <AnnualOffer
+          text={annualOfferText(
+            annual,
+            products.find((product) => product.productId === plan?.productId),
+          )}
+          upgrade={upgrade}
+        />
       )}
     </View>
   );
 }
 
+// A finished upgrade or restore shows the saved check, and the rest the alert.
+const notify = (message: string) =>
+  showMessageToast(
+    'activity',
+    message,
+    message === messages.upgraded || message === messages.restored
+      ? 'saved'
+      : 'alert',
+  );
+
+const upgradeMessage = (verification: PurchaseVerification) => {
+  switch (verification) {
+    case 'verified':
+      return messages.upgraded;
+    case 'conflict':
+      return messages.otherAccount;
+    case 'unpaid':
+    case 'failed':
+      return messages.upgradeUnconfirmed;
+  }
+};
+
+/**
+ * Buys Annual. StoreKit's own sheet confirms the purchase, and only the API's
+ * verification moves the card to Annual.
+ */
+function useUpgrade(billing: StoreBilling | null, access: PaidAccess | null) {
+  return useOnePress(async (mounted) => {
+    if (!billing || !access) return;
+    const outcome = await billing.purchase(annualProductId);
+    let message: string | null;
+    switch (outcome.kind) {
+      case 'purchased':
+        // Verify even if the screen closed, since Apple has charged.
+        message = outcome.transactionId
+          ? upgradeMessage(await access.verifyPurchase(outcome.transactionId))
+          : messages.upgradeUnconfirmed;
+        break;
+      case 'pending':
+        // Ask to Buy or a bank check. The App Store finishes it later.
+        message = messages.upgradePending;
+        break;
+      case 'cancelled':
+        // The customer closed Apple's sheet, which says enough.
+        message = null;
+        break;
+      case 'failed':
+        message = messages.upgradeFailed;
+        break;
+    }
+    if (message && mounted.current) notify(message);
+  });
+}
+
+/** Board MS1's Switch to Annual box. */
+function AnnualOffer({ text, upgrade }: { text: string; upgrade: OnePress }) {
+  const { busy, press } = upgrade;
+  return (
+    <View testID="subscription-annual-offer" style={styles.offer}>
+      <Text maxFontSizeMultiplier={2} style={styles.offerTitle}>
+        Switch to Annual
+      </Text>
+      <Text maxFontSizeMultiplier={2} style={styles.offerText}>
+        {text}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Opens Apple's purchase sheet"
+        accessibilityState={{ busy, disabled: busy }}
+        disabled={busy}
+        onPress={() => {
+          // press() turns every store and API failure into a message.
+          void press();
+        }}
+        style={({ pressed }) => [
+          styles.offerButton,
+          (pressed || busy) && styles.pressed,
+        ]}
+      >
+        <Text maxFontSizeMultiplier={2} style={styles.offerButtonLabel}>
+          {busy ? 'Upgrading…' : 'Upgrade to Annual'}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+type OnePress = ReturnType<typeof useOnePress>;
+
 /** Runs one press at a time and keeps its busy state only while mounted. */
-function useOnePress(run: () => Promise<void>) {
+function useOnePress(run: (mounted: { current: boolean }) => Promise<void>) {
   const running = useRef(false);
   const mounted = useRef(true);
   const [busy, setBusy] = useState(false);
@@ -166,29 +306,28 @@ function useOnePress(run: () => Promise<void>) {
     running.current = true;
     setBusy(true);
     try {
-      await run();
+      await run(mounted);
     } finally {
       running.current = false;
       if (mounted.current) setBusy(false);
     }
   };
-  return { busy, press, mounted };
+  return { busy, press };
 }
 
-function CancelButton() {
+function CancelButton({ access }: { access: PaidAccess }) {
   const { colors } = useTheme();
-  const { busy, press, mounted } = useOnePress(async () => {
+  const { busy, press } = useOnePress(async (mounted) => {
     try {
-      // Apple owns cancelling. Its page shows the plan and the Cancel button.
+      // Apple owns cancelling. Its sheet shows the plan and the Cancel button.
       await openSubscriptionManagement();
     } catch {
       // StoreKit's reason stays private, and nothing implies a cancellation.
-      if (mounted.current)
-        showMessageToast(
-          'activity',
-          'Couldn’t open subscription settings. Please try again.',
-        );
+      if (mounted.current) showMessageToast('activity', messages.manageFailed);
+      return;
     }
+    // The sheet has closed. Only the API says whether renewal stopped.
+    await access.recheck();
   });
   return (
     <TextButton
@@ -204,27 +343,37 @@ function CancelButton() {
   );
 }
 
+const restoreMessage = (verification: PurchaseVerification) => {
+  switch (verification) {
+    case 'verified':
+      return messages.restored;
+    case 'unpaid':
+      return messages.nothingToRestore;
+    case 'conflict':
+      return messages.otherAccount;
+    case 'failed':
+      return messages.restoreFailed;
+  }
+};
+
 function RestoreButton({
   billing,
   access,
 }: {
-  billing: SuperwallBilling;
+  billing: StoreBilling;
   access: PaidAccess;
 }) {
   const { colors } = useTheme();
-  const { busy, press, mounted } = useOnePress(async () => {
-    const restored = await billing.restore();
-    // The API decides access. A restore only asks it again.
-    await access.recheck();
-    if (!mounted.current) return;
-    showMessageToast(
-      'activity',
-      !restored
-        ? 'Couldn’t restore purchases. Please try again.'
-        : access.hasAccess()
-          ? 'Purchases restored.'
-          : 'No active subscription found.',
-    );
+  const { busy, press } = useOnePress(async (mounted) => {
+    const outcome = await billing.restore();
+    // The API decides access. A restore only names a transaction for it.
+    const message =
+      outcome.kind === 'failed'
+        ? messages.restoreFailed
+        : outcome.transactionId
+          ? restoreMessage(await access.verifyPurchase(outcome.transactionId))
+          : messages.nothingToRestore;
+    if (mounted.current) notify(message);
   });
   return (
     <TextButton
@@ -232,7 +381,7 @@ function RestoreButton({
       color={colors.text}
       busy={busy}
       onPress={() => {
-        // restore() and recheck() never reject.
+        // restore() and verifyPurchase() never reject.
         void press();
       }}
     />
@@ -334,6 +483,41 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.medium,
     fontSize: 14,
     lineHeight: 18.2,
+  },
+  offer: {
+    marginTop: 16,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: tokens.peach,
+  },
+  offerTitle: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 15,
+    lineHeight: 18.75,
+    color: tokens.ink,
+  },
+  offerText: {
+    marginTop: 4,
+    fontFamily: fontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 18.2,
+    color: tokens.ink,
+  },
+  offerButton: {
+    marginTop: 12,
+    minHeight: 48,
+    borderRadius: 999,
+    backgroundColor: tokens.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  offerButtonLabel: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 15,
+    lineHeight: 15,
+    color: tokens.cream,
+    textAlign: 'center',
   },
   actions: { marginTop: 14, alignItems: 'center' },
   textButton: {

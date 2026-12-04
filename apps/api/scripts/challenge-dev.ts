@@ -120,6 +120,12 @@ if (fixtureBilling)
             .regex(/^[0-9]{1,32}$/)
             .optional(),
           expired: z.boolean().default(false),
+          // A journey's web store names the plan it buys and its period.
+          productId: z
+            .string()
+            .regex(/^[A-Za-z0-9._]{1,255}$/)
+            .optional(),
+          expiresInDays: z.number().int().min(1).max(400).optional(),
         })
         .strict(),
       requestBody(context),
@@ -134,7 +140,12 @@ if (fixtureBilling)
         ...(input.appAccountToken
           ? { appAccountToken: input.appAccountToken }
           : {}),
-        ...(input.expired ? { expiresDate: Date.now() - 60_000 } : {}),
+        ...(input.productId ? { productId: input.productId } : {}),
+        ...(input.expired
+          ? { expiresDate: Date.now() - 60_000 }
+          : input.expiresInDays
+            ? { expiresDate: Date.now() + input.expiresInDays * 86_400_000 }
+            : {}),
       }),
     );
     return context.json({ transactionId, originalTransactionId });

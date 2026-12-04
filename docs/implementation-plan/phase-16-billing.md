@@ -819,12 +819,15 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 **Build.**
 
 - [ ] Settings has a Manage subscriptions row after Data. Its Manage subscription screen (boards MS1 and MS1C) shows the plan card with the App Store price and the renewal date, a free-trial notice above the card, a Cancel subscription button that opens Apple's page, and Restore Purchases.
+- [ ] A Monthly plan's card holds the Switch to Annual box (MS1 Monthly). Its Upgrade to Annual button buys `com.anthonyyoo.justgo.pro.annual` through Superwall's direct product purchase and posts the App Store transaction to `POST /v1/billing/verifications`. Only a verified answer moves the card to Annual. Pending, cancelled and failed purchases leave the plan as it was, with a message for pending and failed. The box promises no free trial, because a monthly subscriber has used the group's intro offer. Its prices come from the App Store.
+- [ ] Restore Purchases posts the newest active transaction to the same route and says whether it restored, found nothing, belongs to another account or failed. Cancel subscription says so when Apple's page cannot open.
 - [ ] Account deletion keeps the notice that deleting does not cancel the Apple subscription, and asks Superwall to delete that user's data by the method Superwall confirmed.
 - [ ] Settings shows a guest's subscription under its guest account. Sign-in keeps or moves it as P16-14 builds, and this step adds no other handover.
 
 **You see.**
 
 - [ ] Manage subscription shows `Annual`, `$59.99 a year` and `Renews <date>` for a subscribed account, and `N days left in your free trial.` above the card during a trial.
+- [ ] A Monthly subscriber sees `Switch to Annual` with `$59.99 a year, about $5 a month. That’s 61% less than paying monthly.` and an `Upgrade to Annual` button. After a verified upgrade the card shows `Annual`.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 

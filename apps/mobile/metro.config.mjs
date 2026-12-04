@@ -79,6 +79,17 @@ if (process.env.JUSTGO_JOURNEY_FIXTURES === '1') {
         filePath: path.join(configRoot, 'test-support/journey-storage.ts'),
       };
     }
+    // Web has no App Store, so a journey buys through the fixture API's stub store.
+    if (
+      platform === 'web' &&
+      context.originModulePath ===
+        path.join(configRoot, 'src/app-support/providers/AppProvider.tsx') &&
+      moduleName === '../billing/superwall'
+    )
+      return {
+        type: 'sourceFile',
+        filePath: path.join(configRoot, 'test-support/journey-billing.ts'),
+      };
     if (
       platform === 'web' &&
       context.originModulePath ===
