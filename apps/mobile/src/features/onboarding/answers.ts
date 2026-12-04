@@ -10,7 +10,7 @@
 export type ChoiceOption = {
   readonly value: string;
   readonly label: string;
-  /** A second, muted line under the label (JG 11). */
+  /** A second, muted line under the label (JG 10, JG 11). */
   readonly detail?: string;
   /** Picking it clears every other pick, and any other pick clears it. */
   readonly exclusive?: true;
@@ -75,7 +75,8 @@ export const questions = {
       {
         value: 'other',
         label: 'Other',
-        writeIn: { placeholder: 'Tap to write your own', label: 'Your own' },
+        detail: 'Tap to write your own',
+        writeIn: { placeholder: 'Write your own', label: 'Your own' },
       },
     ],
   },

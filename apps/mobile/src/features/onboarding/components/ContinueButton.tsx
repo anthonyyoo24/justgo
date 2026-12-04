@@ -28,7 +28,10 @@ export function ContinueButton({
         pressed && styles.pressed,
       ]}
     >
-      <ScaledText maxFontSizeMultiplier={1.6} style={styles.label}>
+      <ScaledText
+        maxFontSizeMultiplier={1.6}
+        style={[styles.label, disabled && styles.disabledLabel]}
+      >
         {label}
       </ScaledText>
     </Pressable>
@@ -45,7 +48,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 18,
   },
-  disabled: { opacity: 0.45 },
+  // 02b, 14b and r30c draw a waiting button muted, not a faded peach.
+  disabled: {
+    backgroundColor: onboardingColors.disabledFill,
+    boxShadow: `0 4px 0 ${onboardingColors.rowLip}`,
+  },
   pressed: { transform: [{ translateY: 2 }] },
   label: {
     fontFamily: fontFamilies.semibold,
@@ -53,4 +60,5 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: onboardingColors.onPeach,
   },
+  disabledLabel: { color: onboardingColors.disabledText },
 });

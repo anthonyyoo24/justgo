@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ScaledText } from '../../../components/typography/ScaledText';
@@ -26,7 +27,7 @@ function CheckCircle({ picked }: { picked: boolean }) {
         viewBox="0 0 24 24"
         fill="none"
         stroke={onboardingColors.onPeach}
-        strokeWidth={3.2}
+        strokeWidth={3}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -37,9 +38,25 @@ function CheckCircle({ picked }: { picked: boolean }) {
 }
 
 /**
+ * Row height and gap: the boards' 50pt rows 10pt apart, n39's 44pt rows 7pt
+ * apart (`true`), or n40's 42pt rows 6pt apart (`'tight'`).
+ */
+export type ChoiceDensity = boolean | 'tight';
+
+const densities = {
+  regular: { minHeight: 50, gap: 10, padding: 6 },
+  dense: { minHeight: 44, gap: 7, padding: 5 },
+  tight: { minHeight: 42, gap: 6, padding: 5 },
+} as const;
+
+/** Per-option leading icons, usually `IconChip`s, keyed by option value. */
+export type ChoiceIcons = Readonly<Partial<Record<string, ReactNode>>>;
+
+/**
  * The boards' choice rows (n29 single, n39 multi). A single row shows a check
  * only when picked; a multi row shows an empty circle until picked. A picked
- * option with a write-in opens a short text field under its row.
+ * option with a write-in opens a short text field inside its row, which then
+ * hides the option's detail line.
  */
 export function ChoiceList({
   kind,
@@ -47,6 +64,7 @@ export function ChoiceList({
   picked,
   writeIns = {},
   dense = false,
+  icons = {},
   onPick,
   onWriteIn,
 }: {
@@ -54,20 +72,36 @@ export function ChoiceList({
   options: readonly ChoiceOption[];
   picked: readonly string[];
   writeIns?: Readonly<Record<string, string | undefined>>;
-  /** The n39 variant: 44pt rows, 7pt apart. */
-  dense?: boolean;
+  dense?: ChoiceDensity;
+  icons?: ChoiceIcons;
   onPick: (value: string) => void;
   onWriteIn?: (value: string, text: string) => void;
 }) {
+  const density =
+    dense === 'tight'
+      ? densities.tight
+      : dense
+        ? densities.dense
+        : densities.regular;
   return (
     <View
       accessibilityRole={kind === 'single' ? 'radiogroup' : 'list'}
-      style={{ gap: dense ? 7 : 10 }}
+      style={{ gap: density.gap }}
     >
       {options.map((option) => {
         const isPicked = picked.includes(option.value);
+        const writeIn = isPicked && onWriteIn ? option.writeIn : undefined;
+        const icon = icons[option.value];
         return (
-          <View key={option.value} style={styles.option}>
+          <View
+            key={option.value}
+            style={[
+              styles.row,
+              { minHeight: density.minHeight },
+              isPicked && styles.pickedRow,
+              writeIn && styles.rowWithField,
+            ]}
+          >
             <Pressable
               accessibilityRole={kind === 'single' ? 'radio' : 'checkbox'}
               accessibilityState={{ checked: isPicked }}
@@ -78,14 +112,17 @@ export function ChoiceList({
               }
               onPress={() => onPick(option.value)}
               style={[
-                styles.row,
-                { minHeight: dense ? 44 : 50 },
-                isPicked && styles.pickedRow,
+                styles.choice,
+                {
+                  minHeight: writeIn ? 36 : density.minHeight - 3,
+                  paddingVertical: writeIn ? 0 : density.padding,
+                },
               ]}
             >
+              {icon}
               <View style={styles.labels}>
                 <ScaledText style={styles.label}>{option.label}</ScaledText>
-                {option.detail !== undefined && (
+                {option.detail !== undefined && !writeIn && (
                   <ScaledText style={styles.detail}>{option.detail}</ScaledText>
                 )}
               </View>
@@ -93,14 +130,14 @@ export function ChoiceList({
                 <CheckCircle picked={isPicked} />
               )}
             </Pressable>
-            {isPicked && option.writeIn && onWriteIn && (
+            {writeIn && (
               <TextInput
-                accessibilityLabel={option.writeIn.label}
-                placeholder={option.writeIn.placeholder}
-                placeholderTextColor={onboardingColors.muted}
+                accessibilityLabel={writeIn.label}
+                placeholder={writeIn.placeholder}
+                placeholderTextColor={onboardingColors.fieldPlaceholder}
                 maxLength={writeInMaxLength}
                 value={writeIns[option.value] ?? ''}
-                onChangeText={(text) => onWriteIn(option.value, text)}
+                onChangeText={(text) => onWriteIn?.(option.value, text)}
                 style={styles.field}
               />
             )}
@@ -118,9 +155,11 @@ export function ChoiceList({
 export function ChoiceQuestion<K extends ChoiceKey>({
   answerKey,
   dense,
+  icons,
 }: {
   answerKey: K;
-  dense?: boolean;
+  dense?: ChoiceDensity | undefined;
+  icons?: ChoiceIcons | undefined;
 }) {
   const { answers, answer } = useOnboarding();
   const question = questions[answerKey];
@@ -133,6 +172,7 @@ export function ChoiceQuestion<K extends ChoiceKey>({
         options={question.options}
         picked={typeof current === 'string' ? [current] : []}
         dense={dense ?? false}
+        icons={icons ?? {}}
         onPick={save}
       />
     );
@@ -146,6 +186,7 @@ export function ChoiceQuestion<K extends ChoiceKey>({
       picked={multi?.picks ?? []}
       writeIns={multi?.writeIns ?? {}}
       dense={dense ?? false}
+      icons={icons ?? {}}
       onPick={(value) =>
         save(
           togglePick(
@@ -174,13 +215,9 @@ export function ChoiceQuestion<K extends ChoiceKey>({
 }
 
 const styles = StyleSheet.create({
-  option: { gap: 8 },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: onboardingColors.rowBorder,
@@ -192,17 +229,19 @@ const styles = StyleSheet.create({
     backgroundColor: onboardingColors.pickedFill,
     boxShadow: `0 3px 0 ${onboardingColors.peachLip}`,
   },
+  rowWithField: { gap: 6, paddingTop: 5, paddingBottom: 12 },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   labels: { flex: 1, gap: 2 },
   label: {
     fontFamily: fontFamilies.medium,
-    fontSize: 16,
-    lineHeight: 21,
+    fontSize: 15,
+    lineHeight: 19.5,
     color: onboardingColors.text,
   },
   detail: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 13,
-    lineHeight: 17,
+    fontFamily: fontFamilies.medium,
+    fontSize: 12.5,
+    lineHeight: 16.25,
     color: onboardingColors.muted,
   },
   circle: {
@@ -217,10 +256,12 @@ const styles = StyleSheet.create({
   field: {
     height: 36,
     borderRadius: 9,
+    borderWidth: 1,
+    borderColor: onboardingColors.backBorder,
     paddingHorizontal: 12,
     backgroundColor: onboardingColors.field,
     color: onboardingColors.text,
-    fontFamily: fontFamilies.regular,
-    fontSize: 15,
+    fontFamily: fontFamilies.medium,
+    fontSize: 14,
   },
 });
