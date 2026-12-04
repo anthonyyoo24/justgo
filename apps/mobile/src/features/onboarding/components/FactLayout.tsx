@@ -18,7 +18,7 @@ export type FactPoint = {
 /**
  * A "Did you know…" step (JG 14, 19, 34): an image well, the serif heading,
  * a bold lead line, points with icon chips that fade up one after another,
- * and the source line above Continue when the board cites one.
+ * and the source line pinned just above Continue when the board cites one.
  *
  * `compact` is JG 19's denser layout for long points: a 154pt well at top 132
  * and smaller, tighter points.
@@ -42,6 +42,7 @@ export function FactLayout({
   return (
     <OnboardingScaffold
       wide
+      fill
       contentTop={compact ? 132 : 150}
       footer={<ContinueButton onPress={next} />}
     >
@@ -64,7 +65,10 @@ export function FactLayout({
           ))}
         </View>
         {source !== undefined && (
-          <ScaledText style={styles.source}>{source}</ScaledText>
+          <>
+            <View style={styles.sourceGap} />
+            <ScaledText style={styles.source}>{source}</ScaledText>
+          </>
         )}
       </View>
     </OnboardingScaffold>
@@ -79,7 +83,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(252, 225, 203, 0.14)',
   },
   compactWell: { height: 154 },
-  body: { marginTop: 22 },
+  body: { flexGrow: 1, marginTop: 22 },
   compactBody: { marginTop: 18 },
   heading: {
     ...displayFont,
@@ -107,8 +111,13 @@ const styles = StyleSheet.create({
     color: 'rgba(249, 239, 232, 0.80)',
   },
   compactPointText: { fontSize: 14.5, lineHeight: 20 },
+  // Takes the free height, so the source sits on the board's `bottom: 116`
+  // above Continue, and keeps 28pt below the points when the screen is short.
+  sourceGap: { flexGrow: 1, minHeight: 28 },
   source: {
-    marginTop: 28,
+    // The scaffold reserves 128pt above the board's bottom edge for Continue;
+    // the board's source ends 12pt lower, at 116.
+    marginBottom: -12,
     marginHorizontal: 12,
     textAlign: 'center',
     fontFamily: fontFamilies.medium,

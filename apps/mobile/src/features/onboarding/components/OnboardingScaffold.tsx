@@ -32,6 +32,8 @@ const footerReserve = 52 + 4 + 24;
  * - `contentTop` moves the body's top from the boards' usual 140.
  * - `titleStyle` adjusts the title, such as n39's and n40's 21pt.
  * - `footerAboveKeyboard` lifts the footer 16pt above an open keyboard (02).
+ * - `fill` stretches the body to the screen's height, so a child with
+ *   `flexGrow` can centre itself or push a line down to the footer.
  */
 export function OnboardingScaffold({
   title,
@@ -42,6 +44,7 @@ export function OnboardingScaffold({
   contentTop = 140,
   titleStyle,
   footerAboveKeyboard = false,
+  fill = false,
 }: {
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -51,6 +54,7 @@ export function OnboardingScaffold({
   contentTop?: number;
   titleStyle?: StyleProp<TextStyle>;
   footerAboveKeyboard?: boolean;
+  fill?: boolean;
 }) {
   const { progress, canGoBack, back } = useOnboarding();
   const board = useBoardInsets();
@@ -62,6 +66,7 @@ export function OnboardingScaffold({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
+          flexGrow: fill ? 1 : undefined,
           paddingTop: board.top(contentTop),
           paddingHorizontal: margin,
           paddingBottom: footer
