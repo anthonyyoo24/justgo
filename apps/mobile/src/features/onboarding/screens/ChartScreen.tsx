@@ -26,13 +26,11 @@ import Svg, {
 } from 'react-native-svg';
 import { ScaledText } from '../../../components/typography/ScaledText';
 import { useReduceMotion } from '../../../platform/motion/motion';
+import { stopPaint } from '../../../theme/stop-paint';
 import { fontFamilies } from '../../../theme/tokens';
 import { ContinueButton } from '../components/ContinueButton';
 import { OnboardingScaffold } from '../components/OnboardingScaffold';
-import {
-  displayFont,
-  onboardingColors,
-} from '../components/onboarding-style';
+import { displayFont, onboardingColors } from '../components/onboarding-style';
 import { useOnboarding } from '../OnboardingProvider';
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
@@ -62,7 +60,10 @@ function useProgress(delay: number, duration: number) {
       return;
     }
     progress.value = 0;
-    progress.value = withDelay(delay, withTiming(1, { duration, easing: ease }));
+    progress.value = withDelay(
+      delay,
+      withTiming(1, { duration, easing: ease }),
+    );
     return () => cancelAnimation(progress);
   }, [reduceMotion, delay, duration, progress]);
   return progress;
@@ -208,9 +209,9 @@ function HabitChart() {
             x2={300}
             y2={0}
           >
-            <Stop offset={0} stopColor={blue} />
-            <Stop offset={0.5} stopColor="#2BAA9A" />
-            <Stop offset={1} stopColor={green} />
+            <Stop offset={0} {...stopPaint(blue)} />
+            <Stop offset={0.5} {...stopPaint('#2BAA9A')} />
+            <Stop offset={1} {...stopPaint(green)} />
           </LinearGradient>
           <LinearGradient
             id={`${id}-down`}
@@ -220,9 +221,9 @@ function HabitChart() {
             x2={230}
             y2={0}
           >
-            <Stop offset={0} stopColor={blue} />
-            <Stop offset={0.45} stopColor="#9A72C4" />
-            <Stop offset={1} stopColor={coral} />
+            <Stop offset={0} {...stopPaint(blue)} />
+            <Stop offset={0.45} {...stopPaint('#9A72C4')} />
+            <Stop offset={1} {...stopPaint(coral)} />
           </LinearGradient>
           <Filter
             id={`${id}-glow`}
@@ -489,8 +490,7 @@ export function ChartScreen() {
       <HabitChart />
       <View style={styles.body}>
         <ScaledText accessibilityRole="header" style={styles.heading}>
-          Everything can change in{' '}
-          <Figure>60 days</Figure>
+          Everything can change in <Figure>60 days</Figure>
         </ScaledText>
         <View style={styles.points}>
           {points.map((point, index) => (
