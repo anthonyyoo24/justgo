@@ -1,0 +1,265 @@
+:root {
+  --cream: #f9efe8;
+  --cream-58: rgba(249, 239, 232, 0.58);
+  --cream-72: rgba(249, 239, 232, 0.72);
+  --cream-40: rgba(249, 239, 232, 0.4);
+  --peach: #fce1cb;
+  --peach-shadow: #ddaf8a;
+  --ink: #102c49;
+  /* Superwall paints its root, route stack and each route with this. Clear
+     them so the gradient on html and body and the glow on .shell show
+     through. config.ts keeps #0B2133 as the native background behind the
+     page. The paywall has one page, so no route slides over another. */
+  --sw-background: transparent;
+  --sw-page-inset-bottom: 0px;
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  color: var(--cream);
+  background: linear-gradient(180deg, #1a3b5b 0%, #142f46 50%, #0b2133 100%)
+    fixed;
+  font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  background: radial-gradient(
+    ellipse 120% 62% at 50% 0%,
+    rgba(252, 225, 203, 0.3) 0%,
+    rgba(252, 225, 203, 0) 62%
+  );
+}
+
+.display {
+  font-family: Baskerville, 'Libre Baskerville', Georgia, serif;
+  font-weight: 400;
+}
+
+.page {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  padding: 54px 28px 24px;
+}
+
+h1.display {
+  margin: 0;
+  font-size: 28px;
+  line-height: 28px;
+}
+
+.subtitle,
+.by-lead {
+  margin: 9px 0 0;
+  font-size: 15px;
+  line-height: 18px;
+  color: var(--cream-58);
+}
+
+.by-lead {
+  margin-top: 34px;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.date-pill {
+  align-self: center;
+  margin: 20px 0 0;
+  border: 2.5px solid var(--peach);
+  border-radius: 10px;
+  padding: 11px 17px;
+  font-size: 14.5px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.benefits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefits li {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--cream-72);
+}
+
+/* PW 4: the content scrolls under this sheet, which stays pinned. */
+.sheet {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 24px calc(26px + var(--sw-safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, #183856 0%, #11293f 100%);
+  border-top: 1px solid rgba(249, 239, 232, 0.14);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -18px 40px rgba(2, 10, 18, 0.45);
+}
+
+.reassurance {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--cream-58);
+}
+
+.plans {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.plan {
+  position: relative;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(249, 239, 232, 0.24);
+  background: transparent;
+  color: var(--cream);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan[aria-checked='true'] {
+  border: 2.5px solid var(--peach);
+  background: rgba(252, 225, 203, 0.13);
+}
+
+.badge {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--peach);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+
+.plan-left,
+.plan-right {
+  display: flex;
+  flex-direction: column;
+}
+
+.plan-right {
+  text-align: right;
+}
+
+.plan-name {
+  font-family: Baskerville, 'Libre Baskerville', Georgia, serif;
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+.plan-price {
+  font-size: 15.5px;
+}
+
+.plan-note {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--cream-58);
+}
+
+.plan-right .plan-note {
+  font-size: 13.5px;
+}
+
+.plan-note.strong {
+  color: var(--cream);
+}
+
+.cta {
+  position: relative;
+  height: 56px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--peach);
+  box-shadow: 0 3px 0 var(--peach-shadow);
+  color: var(--ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.cta:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--peach-shadow);
+}
+
+.cta .arrow {
+  position: absolute;
+  right: 18px;
+  top: 16px;
+}
+
+.notice,
+.disclosure {
+  margin: 0;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 16.5px;
+  color: var(--cream-40);
+}
+
+.notice {
+  color: var(--cream);
+}
+
+.legal {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--cream-58);
+}
+
+.legal button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta:active {
+    transform: none;
+  }
+}

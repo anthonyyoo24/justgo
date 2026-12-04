@@ -158,6 +158,11 @@ export default tseslint.config(
       '.local/**',
       '.vercel/**',
       'design/source/**',
+      // The Superwall CLI writes these. `superwall dev` rewrites
+      // `superwall.d.ts` (its empty product interfaces are the CLI's own
+      // declaration-merging slots) and `.superwall/` holds its build output.
+      'superwall/superwall.d.ts',
+      'superwall/.superwall/**',
     ],
   },
   js.configs.recommended,

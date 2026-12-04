@@ -12,3 +12,7 @@ design/source
 
 # Generated design references and image-generation artifacts
 output/
+
+# The Superwall CLI writes and rewrites these
+superwall/superwall.d.ts
+superwall/.superwall

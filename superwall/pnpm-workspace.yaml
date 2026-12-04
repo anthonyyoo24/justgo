@@ -1,0 +1,10 @@
+# This folder is its own pnpm project, outside the root workspace (the root
+# pnpm-workspace.yaml lists only apps/* and packages/*). This file makes it a
+# workspace root, so `pnpm install` here reads these settings.
+#
+# The Superwall CLI runs with the platform binaries that @swc/core and esbuild
+# ship as optional dependencies, so their install scripts are not needed.
+# `superwall dev`, `build` and `tsc` were checked with both left off.
+allowBuilds:
+  '@swc/core': false
+  esbuild: false
