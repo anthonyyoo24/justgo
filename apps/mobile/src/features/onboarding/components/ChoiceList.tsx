@@ -38,14 +38,16 @@ function CheckCircle({ picked }: { picked: boolean }) {
 }
 
 /**
- * Row height and gap: the boards' 50pt rows 10pt apart, the venue board's
- * 46pt rows 8pt apart (`'snug'`), n39's 44pt rows 7pt
- * apart (`true`), or n40's 42pt rows 6pt apart (`'tight'`).
+ * Row height and gap: the boards' 50pt rows 10pt apart, n36 and n41's 60pt
+ * rows 10pt apart (`'tall'`), the venue board's 46pt rows 8pt apart
+ * (`'snug'`), n39's 44pt rows 7pt apart (`true`), or n40's 42pt rows 6pt
+ * apart (`'tight'`).
  */
-export type ChoiceDensity = boolean | 'snug' | 'tight';
+export type ChoiceDensity = boolean | 'tall' | 'snug' | 'tight';
 
 const densities = {
   regular: { minHeight: 50, gap: 10, padding: 6 },
+  tall: { minHeight: 60, gap: 10, padding: 9 },
   snug: { minHeight: 46, gap: 8, padding: 6 },
   dense: { minHeight: 44, gap: 7, padding: 5 },
   tight: { minHeight: 42, gap: 6, padding: 5 },
@@ -80,7 +82,7 @@ export function ChoiceList({
   onWriteIn?: (value: string, text: string) => void;
 }) {
   const density =
-    dense === 'tight' || dense === 'snug'
+    dense === 'tall' || dense === 'snug' || dense === 'tight'
       ? densities[dense]
       : dense
         ? densities.dense

@@ -161,10 +161,11 @@ const styles = StyleSheet.create({
   pillText: {
     fontFamily: fontFamilies.bold,
     fontSize: 17,
-    lineHeight: 20,
+    lineHeight: 17,
     color: onboardingColors.onPeach,
   },
-  tiles: { marginTop: 28, flexDirection: 'row', gap: 8 },
+  // The board's tiles start at top 272, 7pt under the 37pt date pill.
+  tiles: { marginTop: 7, flexDirection: 'row', gap: 8 },
   tile: {
     ...card,
     flex: 1,

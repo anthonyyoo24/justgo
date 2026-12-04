@@ -271,7 +271,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: onboardingColors.muted,
   },
-  list: { marginTop: 36, marginLeft: 20, marginRight: 4, gap: 20 },
+  // Under the board's two-line title, the list starts at its top 490.
+  list: { marginTop: 25, marginLeft: 20, marginRight: 4, gap: 20 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   check: {
     width: 24,

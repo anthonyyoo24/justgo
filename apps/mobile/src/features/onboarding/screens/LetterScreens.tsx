@@ -21,8 +21,12 @@ import { firstName, localDay, shortDate, venuePlaces } from '../plan';
 export const holdDuration = 1500;
 
 const glow = 'rgba(252, 225, 203, 0.30)';
+// The board's 58pt button; the progress ring draws 6pt outside it.
+const buttonSize = 58;
 const ringSize = 70;
 const ringRadius = 33;
+const ringInset = (ringSize - buttonSize) / 2;
+const glowInset = (150 - buttonSize) / 2;
 const ringLength = 2 * Math.PI * ringRadius;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -384,16 +388,23 @@ const styles = StyleSheet.create({
     lineHeight: 22.5,
     color: text,
   },
-  signOffName: { fontFamily: fontFamilies.bold },
-  hold: { marginTop: 34, alignItems: 'center', gap: 14 },
+  // A nested ScaledText starts again from 14pt, so it repeats the size.
+  signOffName: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 15.5,
+    lineHeight: 22.5,
+  },
+  // The board's 14pt gap sits above a 1.0 line-height label, whose glyphs
+  // start 2pt higher than this label's natural line.
+  hold: { marginTop: 39, alignItems: 'center', gap: 12 },
   fingerprint: {
-    width: ringSize,
-    height: ringSize,
+    width: buttonSize,
+    height: buttonSize,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  glow: { position: 'absolute', left: -40, top: -40 },
-  ring: { position: 'absolute', left: 0, top: 0 },
+  glow: { position: 'absolute', left: -glowInset, top: -glowInset },
+  ring: { position: 'absolute', left: -ringInset, top: -ringInset },
   holdLabel: {
     fontFamily: fontFamilies.medium,
     fontSize: 14.5,

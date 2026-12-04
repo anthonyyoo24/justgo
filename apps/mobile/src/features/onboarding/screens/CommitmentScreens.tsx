@@ -54,7 +54,11 @@ export function CommitmentScreen() {
       }
     >
       <View style={styles.list}>
-        <ChoiceQuestion answerKey="commitment" icons={commitmentIcons} />
+        <ChoiceQuestion
+          answerKey="commitment"
+          dense="tall"
+          icons={commitmentIcons}
+        />
       </View>
     </OnboardingScaffold>
   );
@@ -94,6 +98,7 @@ export function PracticeScreen() {
       title="How often can you practice?"
       subtitle={`${said}You can change this any time.`}
       answerKey="practice"
+      dense="tall"
       icons={practiceIcons}
     />
   );
