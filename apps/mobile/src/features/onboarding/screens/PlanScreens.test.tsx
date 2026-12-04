@@ -38,6 +38,9 @@ function storageWith(saved: object) {
   };
 }
 
+const commitmentHeader =
+  'How committed are you to improving this part of your life?';
+
 const venues = [
   'Cafe',
   'Gym',
@@ -192,7 +195,9 @@ describe('reminder times', () => {
     expect(savedAnswers(storage).reminderTimes).toBeUndefined();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Remind me' }));
-    expect(await screen.findByText('Step “commitment”')).toBeTruthy();
+    expect(
+      await screen.findByRole('header', { name: commitmentHeader }),
+    ).toBeTruthy();
     expect(savedAnswers(storage).reminderTimes).toEqual({
       remind: true,
       slots: {
@@ -400,7 +405,9 @@ describe('reminder times', () => {
     expect(remind).toBeDisabled();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
-    expect(await screen.findByText('Step “commitment”')).toBeTruthy();
+    expect(
+      await screen.findByRole('header', { name: commitmentHeader }),
+    ).toBeTruthy();
     expect(savedAnswers(storage).reminderTimes).toMatchObject({
       remind: false,
       slots: { morning: { on: false }, evening: { on: false } },
