@@ -108,17 +108,18 @@ export function BuildingScreen() {
   const { answers, next } = useOnboarding();
   const reduceMotion = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(reduceMotion ? 100 : 0));
-  const [percent, setPercent] = useState(reduceMotion ? 100 : 0);
+  const [counted, setCounted] = useState(0);
+  // Under Reduce Motion the ring stands still at 100%.
+  const percent = reduceMotion ? 100 : counted;
 
   useEffect(() => {
     if (reduceMotion) {
       progress.setValue(100);
-      setPercent(100);
       const timer = setTimeout(next, loaderDuration);
       return () => clearTimeout(timer);
     }
     const listener = progress.addListener(({ value }) => {
-      setPercent(Math.round(value));
+      setCounted(Math.round(value));
     });
     const animation = Animated.timing(progress, {
       toValue: 100,
@@ -153,6 +154,7 @@ export function BuildingScreen() {
       <Glow />
       <View
         style={styles.ringBox}
+        accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Building your plan"
         accessibilityValue={{ min: 0, max: 100, now: percent }}

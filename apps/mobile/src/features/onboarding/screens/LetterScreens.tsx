@@ -298,10 +298,7 @@ export function CommittedScreen() {
       <View style={styles.committed}>
         <Animated.View
           aria-hidden
-          style={[
-            styles.check,
-            { opacity: pop, transform: [{ scale: pop }] },
-          ]}
+          style={[styles.check, { opacity: pop, transform: [{ scale: pop }] }]}
         >
           <Svg
             width={30}

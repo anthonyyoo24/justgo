@@ -39,7 +39,11 @@ function Tile({
 
 function Step({ title, detail }: { title: string; detail: string }) {
   return (
-    <View style={styles.step} accessible accessibilityLabel={`${title}. ${detail}`}>
+    <View
+      style={styles.step}
+      accessible
+      accessibilityLabel={`${title}. ${detail}`}
+    >
       <View style={styles.stepCheck}>
         <Svg
           width={13}
