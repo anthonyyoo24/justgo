@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { loaderDuration } from '../components/LoaderScreen';
+import { loaderDuration, loaderInset } from '../components/LoaderScreen';
 import { OnboardingFlow } from '../OnboardingFlow';
 import { onboardingStorageKey } from '../OnboardingProvider';
 
@@ -45,6 +45,38 @@ function fadeOpacity(node: RenderedNode | null): unknown {
   return undefined;
 }
 
+type RenderedChild = RenderedNode & {
+  readonly children: readonly (RenderedChild | string)[];
+};
+
+/** The style of the element just before `node` or its nearest wrapper. */
+function previousSiblingStyle(
+  node: RenderedChild,
+): ViewStyle | null | undefined {
+  for (let current = node; current.parent;) {
+    const parent = current.parent as RenderedChild;
+    const index = parent.children.indexOf(current);
+    const before = parent.children[index - 1];
+    if (before !== undefined && typeof before !== 'string') {
+      return StyleSheet.flatten(before.props.style as StyleProp<ViewStyle>);
+    }
+    current = parent;
+  }
+  return undefined;
+}
+
+/** The flattened styles of `node` and its ancestors, nearest first. */
+function ancestorStyles(node: RenderedNode | null): ViewStyle[] {
+  const styles: ViewStyle[] = [];
+  for (let current = node; current; current = current.parent) {
+    const style = StyleSheet.flatten(
+      current.props.style as StyleProp<ViewStyle>,
+    );
+    if (style) styles.push(style);
+  }
+  return styles;
+}
+
 describe('fact steps', () => {
   it('JG 14 shows both figures and the cited sources, then moves on', async () => {
     await render(
@@ -75,6 +107,28 @@ describe('fact steps', () => {
     expect(
       await screen.findByText('Now let’s personalize your growth plan.'),
     ).toBeTruthy();
+  });
+
+  it('JG 14 pins its source to the board’s bottom: 116, just above Continue', async () => {
+    await render(
+      <OnboardingFlow
+        storage={memoryStorage({ step: 'fact-in-person', answers: {} })}
+      />,
+    );
+    const source = await screen.findByText(
+      'Economist/YouGov (2018); Pew Research Center (2023)',
+    );
+    // 128pt of the scaffold's bottom padding less 12 puts it at bottom: 116.
+    expect(StyleSheet.flatten(source.props.style)).toMatchObject({
+      marginBottom: -12,
+    });
+    // A growing gap just before it, held at 28pt or more, pushes it down.
+    expect(previousSiblingStyle(source)).toEqual({
+      flexGrow: 1,
+      minHeight: 28,
+    });
+    // The body, and the scroll content around it, fill the screen's height.
+    expect(ancestorStyles(source).some((s) => s.flexGrow === 1)).toBe(true);
   });
 
   it('JG 19 shows its three points and Craske et al., then moves on', async () => {
@@ -154,6 +208,19 @@ describe('loader steps', () => {
       }),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    // The board's box: centred between top and bottom 96, 40pt at the sides
+    // (the scaffold's 36 plus 4), so the peach phrase wraps whole to line 2.
+    expect(loaderInset).toEqual({ side: 40, top: 96, bottom: 96 });
+    expect(
+      ancestorStyles(
+        screen.getByText('Now let’s personalize your growth plan.'),
+      ),
+    ).toContainEqual({
+      flexGrow: 1,
+      justifyContent: 'center',
+      marginHorizontal: 4,
+      marginBottom: 48,
+    });
 
     await waitOut(loaderDuration - 1);
     expect(
