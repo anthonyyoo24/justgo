@@ -181,6 +181,24 @@ export class TrialReminder {
     const existing = (await notifications.scheduled()).find(
       (request) => request.id === reminderId,
     );
+    // The same owner with no saved answer yet keeps its reminder, so a launch
+    // that reads access before its answer does not cancel and reschedule it.
+    const pending = existing?.data.remindAt;
+    if (
+      typeof pending === 'number' &&
+      allowed &&
+      current.owner &&
+      current.answer === null &&
+      existing?.data.owner === current.owner
+    ) {
+      this.publish({
+        permission: this.permission,
+        trialEndsAt: pending + leadTime,
+        remindAt: pending,
+        explain: false,
+      });
+      return;
+    }
     const kept =
       !!existing &&
       !!wanted &&

@@ -253,8 +253,9 @@ data holds the owner ID and reminder time only so the phone can tell whether to
 keep it. Nothing about the reminder or the permission answer leaves the phone,
 so the App Privacy answers do not change. The app asks for notification
 permission only while such a trial is active, after a sheet explains the
-reminder, and asks once: Not now, or an iOS refusal, holds until the user turns
-notifications on in iOS Settings. Sign-out, an account switch, Delete account, a
+reminder, and asks once. Not now ends the question on this phone for good, and
+iOS is never asked. An iOS refusal holds until the user turns notifications on
+for JustGO in iOS Settings. Sign-out, an account switch, Delete account, a
 converted or cancelled trial and a plan change cancel or move the reminder.
 
 JustGO's own subscription records are in
