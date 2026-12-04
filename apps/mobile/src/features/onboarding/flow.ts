@@ -1,8 +1,4 @@
-import {
-  answerKeys,
-  type AnswerKey,
-  type OnboardingAnswers,
-} from './answers';
+import { answerKeys, type AnswerKey, type OnboardingAnswers } from './answers';
 
 /**
  * The onboarding steps in order, one per screen. `boards` names the navy
@@ -48,7 +44,13 @@ export const steps = [
   { id: 'learned', boards: ['JG 12'], chrome: 'bar', answers: ['learnedFrom'] },
   { id: 'tried', boards: ['JG 13'], chrome: 'bar', answers: ['metBefore'] },
   { id: 'fact-in-person', boards: ['JG 14'], chrome: 'bar', answers: [] },
-  { id: 'personalize', boards: ['JG 15'], chrome: 'bar', answers: [], auto: true },
+  {
+    id: 'personalize',
+    boards: ['JG 15'],
+    chrome: 'bar',
+    answers: [],
+    auto: true,
+  },
   { id: 'quick', boards: ['JG 16'], chrome: 'bar', answers: [], auto: true },
   { id: 'recharge', boards: ['JG 17'], chrome: 'bar', answers: ['recharge'] },
   {
@@ -107,7 +109,12 @@ export const steps = [
     showIf: (answers) =>
       asksForNumber(answers) && answers.numberSuccess !== 'never',
   },
-  { id: 'attraction', boards: ['JG 27'], chrome: 'bar', answers: ['attraction'] },
+  {
+    id: 'attraction',
+    boards: ['JG 27'],
+    chrome: 'bar',
+    answers: ['attraction'],
+  },
   {
     id: 'group',
     boards: ['JG 28'],
@@ -116,19 +123,42 @@ export const steps = [
     showIf: hasApproached,
   },
   { id: 'skills', boards: ['JG 29'], chrome: 'bar', answers: ['skillLevel'] },
-  { id: 'analyzing', boards: ['JG 30'], chrome: 'bar', answers: [], auto: true },
-  { id: 'generated', boards: ['JG 31'], chrome: 'bar', answers: [], auto: true },
+  {
+    id: 'analyzing',
+    boards: ['JG 30'],
+    chrome: 'bar',
+    answers: [],
+    auto: true,
+  },
+  {
+    id: 'generated',
+    boards: ['JG 31'],
+    chrome: 'bar',
+    answers: [],
+    auto: true,
+  },
   { id: 'scratch', boards: ['JG 32'], chrome: 'bar', answers: [] },
   { id: 'score', boards: ['JG 33'], chrome: 'bar', answers: [] },
   { id: 'fact-freezing', boards: ['JG 34'], chrome: 'bar', answers: [] },
   { id: 'chart', boards: ['JG 35'], chrome: 'bar', answers: [] },
   { id: 'venues', boards: ['JG 36'], chrome: 'bar', answers: ['venues'] },
   { id: 'reminder-times', boards: ['JG 37'], chrome: 'bar', answers: [] },
-  { id: 'commitment', boards: ['JG 38'], chrome: 'bar', answers: ['commitment'] },
+  {
+    id: 'commitment',
+    boards: ['JG 38'],
+    chrome: 'bar',
+    answers: ['commitment'],
+  },
   { id: 'practice', boards: ['JG 39'], chrome: 'bar', answers: ['practice'] },
   { id: 'letter', boards: ['JG 40'], chrome: 'bar', answers: ['committedOn'] },
   { id: 'committed', boards: ['JG 41'], chrome: 'bar', answers: [] },
-  { id: 'building', boards: ['JG 42'], chrome: 'bare', answers: [], auto: true },
+  {
+    id: 'building',
+    boards: ['JG 42'],
+    chrome: 'bare',
+    answers: [],
+    auto: true,
+  },
   { id: 'plan', boards: ['JG 43'], chrome: 'bar', answers: [] },
 ] as const satisfies readonly StepDefinition[];
 
@@ -155,9 +185,7 @@ function isShown(step: StepDefinition, answers: OnboardingAnswers) {
 
 /** The steps these answers show, in order. */
 export function shownSteps(answers: OnboardingAnswers): StepId[] {
-  return steps
-    .filter((step) => isShown(step, answers))
-    .map((step) => step.id);
+  return steps.filter((step) => isShown(step, answers)).map((step) => step.id);
 }
 
 /** The next shown step after `id`, or null when `id` is the last. */
@@ -179,8 +207,7 @@ export function previousStep(
 ): StepId | null {
   const earlier = definitions.slice(0, Math.max(stepIds.indexOf(id), 0));
   return (
-    earlier.findLast((step) => isShown(step, answers) && !step.auto)?.id ??
-    null
+    earlier.findLast((step) => isShown(step, answers) && !step.auto)?.id ?? null
   );
 }
 

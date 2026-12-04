@@ -5,7 +5,11 @@ import { Ground } from '../../../components/Ground';
 import { ScaledText } from '../../../components/typography/ScaledText';
 import { fontFamilies } from '../../../theme/tokens';
 import { useOnboarding } from '../OnboardingProvider';
-import { displayFont, onboardingColors, useBoardInsets } from './onboarding-style';
+import {
+  displayFont,
+  onboardingColors,
+  useBoardInsets,
+} from './onboarding-style';
 
 /** The Continue button's height plus its lip and a gap above it. */
 const footerReserve = 52 + 4 + 24;

@@ -33,7 +33,10 @@ import {
  * They belong to the installation, not to an account, and never sync.
  */
 export const onboardingStorageKey = 'justgo:onboarding:v1';
-export type OnboardingStorage = Pick<typeof AsyncStorage, 'getItem' | 'setItem'>;
+export type OnboardingStorage = Pick<
+  typeof AsyncStorage,
+  'getItem' | 'setItem'
+>;
 
 export type OnboardingState = {
   readonly step: StepId;
@@ -71,7 +74,10 @@ export type OnboardingController = OnboardingState & {
   readonly progress: StepProgress | null;
   readonly canGoBack: boolean;
   /** Saves one answer. `undefined` clears it. */
-  answer: <K extends AnswerKey>(key: K, value: AnswerValue<K> | undefined) => void;
+  answer: <K extends AnswerKey>(
+    key: K,
+    value: AnswerValue<K> | undefined,
+  ) => void;
   /** Moves on from the current step, or completes the flow after the last. */
   next: () => void;
   back: () => void;
@@ -136,7 +142,7 @@ export function OnboardingProvider({
         const answers: Record<string, unknown> = { ...current.answers };
         if (value === undefined) delete answers[key];
         else answers[key] = value;
-        return { ...current, answers: answers as OnboardingAnswers };
+        return { ...current, answers: answers };
       }),
     [],
   );

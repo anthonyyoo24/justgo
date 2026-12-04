@@ -15,10 +15,7 @@ export function IconChip({
   children: ReactNode;
 }) {
   return (
-    <View
-      aria-hidden
-      style={[styles.chip, { backgroundColor: `${tint}2E` }]}
-    >
+    <View aria-hidden style={[styles.chip, { backgroundColor: `${tint}2E` }]}>
       <Svg
         width={17}
         height={17}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, type StyleProp, type ViewStyle } from 'react-native';
 import { useReduceMotion } from '../../../platform/motion/motion';
 
@@ -18,7 +18,7 @@ export function FadeUp({
   style?: StyleProp<ViewStyle>;
 }) {
   const reduceMotion = useReduceMotion();
-  const progress = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const [progress] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
   useEffect(() => {
     if (reduceMotion) {
       progress.setValue(1);

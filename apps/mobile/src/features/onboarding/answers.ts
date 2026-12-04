@@ -418,7 +418,7 @@ export function parseAnswers(raw: unknown): OnboardingAnswers {
     const value = parseAnswer(questions[key], raw[key]);
     if (value !== undefined) answers[key] = value;
   }
-  return answers as OnboardingAnswers;
+  return answers;
 }
 
 /**
