@@ -139,7 +139,11 @@ it('shows the score, the four dimensions with the lowest tagged, and the profile
   ).toBeTruthy();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  expect(await screen.findByText('Step “fact-freezing”')).toBeTruthy();
+  expect(
+    await screen.findByText(
+      'When you bail on the approach, that doesn’t necessarily mean you lack courage',
+    ),
+  ).toBeTruthy();
 });
 
 it('still draws a score when the quiz answers are missing', async () => {
