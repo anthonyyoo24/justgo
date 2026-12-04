@@ -142,7 +142,12 @@ export const steps = [
   { id: 'fact-freezing', boards: ['JG 34'], chrome: 'bar', answers: [] },
   { id: 'chart', boards: ['JG 35'], chrome: 'bar', answers: [] },
   { id: 'venues', boards: ['JG 36'], chrome: 'bar', answers: ['venues'] },
-  { id: 'reminder-times', boards: ['JG 37'], chrome: 'bar', answers: [] },
+  {
+    id: 'reminder-times',
+    boards: ['JG 37'],
+    chrome: 'bar',
+    answers: ['reminderTimes'],
+  },
   {
     id: 'commitment',
     boards: ['JG 38'],

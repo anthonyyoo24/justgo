@@ -5,6 +5,7 @@ import { stepDefinition, type StepId } from './flow';
 import { useOnboarding } from './OnboardingProvider';
 import { AgeScreen } from './screens/AgeScreen';
 import { AnalyzingScreen } from './screens/AnalyzingScreen';
+import { ChartScreen } from './screens/ChartScreen';
 import { FactFreezingScreen } from './screens/FactFreezingScreen';
 import { FactInPersonScreen } from './screens/FactInPersonScreen';
 import { FactNervousScreen } from './screens/FactNervousScreen';
@@ -22,6 +23,7 @@ import { QuickScreen } from './screens/QuickScreen';
 import { ScoreScreen } from './screens/ScoreScreen';
 import { ScratchScreen } from './screens/ScratchScreen';
 import { TriedScreen } from './screens/TriedScreen';
+import { VenuesScreen } from './screens/VenuesScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import {
   AfterNumberScreen,
@@ -87,8 +89,8 @@ export const onboardingScreens: Record<StepId, ComponentType> = {
   scratch: ScratchScreen,
   score: ScoreScreen,
   'fact-freezing': FactFreezingScreen,
-  chart: PlaceholderScreen,
-  venues: PlaceholderScreen,
+  chart: ChartScreen,
+  venues: VenuesScreen,
   'reminder-times': PlaceholderScreen,
   commitment: PlaceholderScreen,
   practice: PlaceholderScreen,
