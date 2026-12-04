@@ -3,7 +3,14 @@ import { ContinueButton } from './components/ContinueButton';
 import { OnboardingScaffold } from './components/OnboardingScaffold';
 import { stepDefinition, type StepId } from './flow';
 import { useOnboarding } from './OnboardingProvider';
+import { AgeScreen } from './screens/AgeScreen';
 import { HeyScreen } from './screens/HeyScreen';
+import { HopesScreen } from './screens/HopesScreen';
+import { ImproveScreen } from './screens/ImproveScreen';
+import { LearnedScreen } from './screens/LearnedScreen';
+import { MotivationScreen } from './screens/MotivationScreen';
+import { NameScreen } from './screens/NameScreen';
+import { TriedScreen } from './screens/TriedScreen';
 
 /**
  * Stands in for a step whose screen is not built yet, so the whole flow can be
@@ -26,13 +33,13 @@ export const onboardingScreens: Record<StepId, ComponentType> = {
   problem: PlaceholderScreen,
   promise: PlaceholderScreen,
   welcome: PlaceholderScreen,
-  name: PlaceholderScreen,
-  age: PlaceholderScreen,
-  hopes: PlaceholderScreen,
-  improve: PlaceholderScreen,
-  motivation: PlaceholderScreen,
-  learned: PlaceholderScreen,
-  tried: PlaceholderScreen,
+  name: NameScreen,
+  age: AgeScreen,
+  hopes: HopesScreen,
+  improve: ImproveScreen,
+  motivation: MotivationScreen,
+  learned: LearnedScreen,
+  tried: TriedScreen,
   'fact-in-person': PlaceholderScreen,
   personalize: PlaceholderScreen,
   quick: PlaceholderScreen,
