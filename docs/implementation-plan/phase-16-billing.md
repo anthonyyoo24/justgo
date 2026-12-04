@@ -7,7 +7,7 @@ Superwall's paywall editor shows the paywall and buys through StoreKit. The Just
 The offer is Annual US$59.99 with a 7-day free trial, preselected and marked "Save 50%", and Monthly US$9.99 with no trial.
 Guests can buy without signing in. Continuing without sign-in gives the phone an anonymous server account, and a later Apple or Google sign-in keeps that account and its subscription.
 The program enforces one rule. No client flag, Superwall status or webhook payload unlocks paid use until the API has confirmed the subscription with Apple.
-PRs are P16-1 to P16-15. P16-13 to P16-15 were added on 2026-11-20 and run before P16-9 finishes. P16-17, the trial reminder, was added on 2026-12-03. P16-18, daily challenge reminders, and P16-19, the Transit venue, were added on 2026-12-04. Appendix E keeps the nine subscription rules and the decisions in force.
+PRs are P16-1 to P16-19. P16-13 to P16-15 were added on 2026-11-20 and run before P16-9 finishes. P16-17, the trial reminder, was added on 2026-12-03. P16-18, daily challenge reminders, and P16-19, the Transit venue, were added on 2026-12-04. Appendix E keeps the nine subscription rules and the decisions in force.
 
 ## How to read this
 
@@ -710,7 +710,7 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 - [ ] After `purchased` or `restored`, send the transaction to `POST /v1/billing/verifications` at once, bypassing the five-minute threshold (rule 5). Unlock only on a verified response. Show an honest pending state while it runs. A guest verifies with its guest account's bearer from P16-14.
 - [ ] A cancelled or failed purchase returns to the previous screen with nothing unlocked.
 - [ ] The paywall is hard. It has no close button and no sign-in link. Sign-in stays on JG 4 Welcome, and "Pro" naming stays (Anthony, 2026-12-04).
-- [ ] Follow the canvas paywall row, boards PW 1–8 in navy (Appendix D). PW 1 (trial explainer) and PW 2 (trial reminder ask) show for the annual plan only. PW 8 keeps its copy as drawn (Anthony, 2026-12-04).
+- [ ] Follow the canvas paywall row, boards PW 1–8 in navy (Appendix D). PW 1 (trial explainer) and PW 2 (trial reminder ask) show for the annual plan only. PW 8 keeps its copy as drawn (Anthony, 2026-12-04). P16-17 ships PW 8 as the trial reminder notification, so P16-9 adds no second one.
 
 **You see.**
 
@@ -968,7 +968,7 @@ A guest gets a Supabase anonymous user and a JustGO account when they continue w
 
 **Files.**
 
-- [ ] Add the daily reminder schedule beside the trial reminder in `apps/mobile/src/app-support/notifications/`, the JG 37 screen in `apps/mobile/src/features/onboarding/`, and a Settings row.
+- [ ] Add the daily reminder schedule beside the trial reminder in `apps/mobile/src/app-support/notifications/`, the hook the JG 37 screen calls, and a Settings row. P16-10 owns the JG 37 screen in `apps/mobile/src/features/onboarding/`.
 
 **Build.**
 
