@@ -21,11 +21,11 @@
     "test:edge": "tsx --env-file-if-exists=.env scripts/edge-smoke.ts"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.9",
+    "@hono/node-server": "2.1.11",
     "@justgo/contracts": "workspace:*",
-    "@supabase/supabase-js": "2.119.0",
+    "@supabase/supabase-js": "2.120.0",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.19",
+    "hono": "4.13.23",
     "pg": "8.23.1"
   },
   "devDependencies": {
